@@ -90,9 +90,27 @@ local function store(
 end
 
 -- Biblioteca registrada. Primeiro pacote (importação auditada de 2026-12-20).
--- buildings.houseA e houseB ficaram de fora: os candidatos tinham 616 e 1364
--- peças (limite 300); continuam no modelo procedural.
+-- Casas A e B: os primeiros candidatos (616 e 1364 peças) passavam do limite de
+-- 300 e foram trocados por modelos mais leves.
 Assets.ENTRIES = {
+	store(
+		"buildings.houseA",
+		"Buildings",
+		"HouseA",
+		8881398029,
+		"roblox_user_275228624",
+		0,
+		"Small House, 167 peças"
+	),
+	store(
+		"buildings.houseB",
+		"Buildings",
+		"HouseB",
+		4981073436,
+		"Hey_ItsJohn",
+		0,
+		"Low Poly House 1, 276 peças"
+	),
 	store("nature.tree", "Nature", "Tree", 4893246329, "Abishpc", 0, "Low Poly Tree, 3 peças"),
 	store(
 		"nature.treeAlt",

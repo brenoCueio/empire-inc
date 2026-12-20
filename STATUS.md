@@ -13,7 +13,7 @@ Atualizado em 2026-12-20.
 | Construção: 20 itens, pisos/lajes, paredes, escadas, elevador, móveis, decoração, cores e materiais, vender e desfazer | Pronto e testado no servidor (unidade + integração) |
 | Interface: Construir (câmera livre), Expandir, HUD novo, finanças com últimas movimentações, minimapa, mapa com destino, elevador, placas | Pronta; **só testável no Studio** |
 | Persistência: perfil v3 com migração v1/v2 → v3; território, andares e construções voltam em outro servidor | Pronta e testada (integração, 2 servidores) |
-| Biblioteca de assets (`assets/`, `Config/Assets.luau`, auditoria sem scripts no CI) | Primeiro pacote: 13 modelos auditados; faltam casas A e B (candidatos pesados demais) |
+| Biblioteca de assets (`assets/`, `Config/Assets.luau`, auditoria sem scripts no CI) | Primeiro pacote completo: 15 modelos auditados |
 | Desempenho: 10 territórios com 1.500 itens cada | ~59 mil peças no servidor (orçamento 90 mil); StreamingEnabled ligado |
 | Testes automáticos | 103 de unidade + 66 verificações de integração do servidor |
 | Teste manual no Studio (docs/SETUP_WINDOWS.md, seção 6) | **Pendente: dono do projeto** |
@@ -40,7 +40,6 @@ Atualizado em 2026-12-20.
 - A checagem de tipos `--!strict` acontece no Studio; o CI não roda verificador de tipos.
 - NPCs a pé, trânsito e carros ainda não existem (planejados na planta da cidade).
 - Desfazer múltiplo, mover item e plantas salvas ficam para depois.
-- Biblioteca de assets: casas A e B ainda procedurais; procurar modelos com menos de 300 peças.
 
 ## Próximo passo
 
