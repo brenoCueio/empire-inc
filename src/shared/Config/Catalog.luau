@@ -10,15 +10,23 @@
 	Medidas:
 	- w, d: tamanho em células da grade (1 célula = City.CELL studs) com r = 0.
 	- h: altura em studs (só visual).
-	- layer: "floor" (pisos) ou "object" (todo o resto). Um piso e um objeto
-	  podem ocupar a mesma célula; dois do mesmo layer não.
+	- layer: "floor" (pisos), "edge" (paredes, na borda da célula) ou
+	  "object" (o resto). Piso, parede e objeto convivem na mesma célula;
+	  dois do mesmo layer não. Medidas seguem Config/Dimensions.
 	- shape: como o ItemModel desenha o item (formas simples, visual próprio).
 	- color: RGB 0-255. material: nome de Enum.Material.
 	Módulo PURO (testado com Lune).
 ]]
 
-export type Category = "floors" | "walls" | "circulation" | "store" | "furniture" | "decor"
-export type Layer = "floor" | "object"
+export type Category =
+	"floors"
+	| "walls"
+	| "circulation"
+	| "store"
+	| "logistics"
+	| "furniture"
+	| "decor"
+export type Layer = "floor" | "object" | "edge"
 
 export type Item = {
 	id: string,
@@ -35,12 +43,14 @@ export type Item = {
 	special: string?,
 	-- Chave em Config/Assets: usa o modelo auditado da biblioteca, se existir.
 	asset: string?,
+	-- Escadas: false tira o corrimão.
+	rails: boolean?,
 }
 
 local Catalog = {}
 
 Catalog.CATEGORIES =
-	{ "floors", "walls", "circulation", "store", "furniture", "decor" } :: { Category }
+	{ "floors", "walls", "circulation", "store", "logistics", "furniture", "decor" } :: { Category }
 
 local ITEMS: { Item } = {
 	-- Estrutura
@@ -107,7 +117,7 @@ local ITEMS: { Item } = {
 	{
 		id = "wall",
 		category = "walls",
-		layer = "object",
+		layer = "edge",
 		shape = "wall",
 		w = 1,
 		d = 1,
@@ -119,7 +129,7 @@ local ITEMS: { Item } = {
 	{
 		id = "wall_window",
 		category = "walls",
-		layer = "object",
+		layer = "edge",
 		shape = "wallWindow",
 		w = 1,
 		d = 1,
@@ -131,7 +141,7 @@ local ITEMS: { Item } = {
 	{
 		id = "wall_door",
 		category = "walls",
-		layer = "object",
+		layer = "edge",
 		shape = "wallDoor",
 		w = 1,
 		d = 1,
@@ -143,11 +153,11 @@ local ITEMS: { Item } = {
 	{
 		id = "half_wall",
 		category = "walls",
-		layer = "object",
+		layer = "edge",
 		shape = "halfWall",
 		w = 1,
 		d = 1,
-		h = 4,
+		h = 3.5,
 		price = 35,
 		color = { 52, 62, 92 },
 		material = "SmoothPlastic",
@@ -158,10 +168,10 @@ local ITEMS: { Item } = {
 		layer = "object",
 		shape = "stairs",
 		special = "stairs",
-		w = 1,
-		d = 3,
+		w = 2,
+		d = 4,
 		h = 12,
-		price = 400,
+		price = 600,
 		color = { 150, 156, 168 },
 		material = "Concrete",
 	},
@@ -187,7 +197,7 @@ local ITEMS: { Item } = {
 		shape = "counter",
 		w = 2,
 		d = 1,
-		h = 3.5,
+		h = 4.2,
 		price = 350,
 		color = { 40, 52, 84 },
 		material = "SmoothPlastic",
@@ -200,7 +210,7 @@ local ITEMS: { Item } = {
 		shape = "shelf",
 		w = 2,
 		d = 1,
-		h = 6,
+		h = 5.6,
 		price = 220,
 		color = { 214, 220, 228 },
 		material = "Metal",
@@ -211,10 +221,10 @@ local ITEMS: { Item } = {
 		category = "store",
 		layer = "object",
 		shape = "fridge",
-		w = 1,
+		w = 3,
 		d = 1,
-		h = 7,
-		price = 480,
+		h = 6.5,
+		price = 1_200,
 		color = { 236, 244, 250 },
 		material = "SmoothPlastic",
 	},
@@ -225,7 +235,7 @@ local ITEMS: { Item } = {
 		shape = "table",
 		w = 2,
 		d = 2,
-		h = 3,
+		h = 2.8,
 		price = 140,
 		color = { 150, 104, 64 },
 		material = "Wood",
@@ -319,7 +329,7 @@ local ITEMS: { Item } = {
 	{
 		id = "wall_brick",
 		category = "walls",
-		layer = "object",
+		layer = "edge",
 		shape = "wall",
 		w = 1,
 		d = 1,
@@ -331,7 +341,7 @@ local ITEMS: { Item } = {
 	{
 		id = "wall_glass",
 		category = "walls",
-		layer = "object",
+		layer = "edge",
 		shape = "wallWindow",
 		w = 1,
 		d = 1,
@@ -348,7 +358,7 @@ local ITEMS: { Item } = {
 		shape = "shelf",
 		w = 3,
 		d = 1,
-		h = 6,
+		h = 5.6,
 		price = 320,
 		color = { 238, 232, 220 },
 		material = "SmoothPlastic",
@@ -360,7 +370,7 @@ local ITEMS: { Item } = {
 		shape = "table",
 		w = 2,
 		d = 2,
-		h = 3.5,
+		h = 3.2,
 		price = 260,
 		color = { 238, 232, 220 },
 		material = "SmoothPlastic",
@@ -373,7 +383,7 @@ local ITEMS: { Item } = {
 		shape = "counter",
 		w = 3,
 		d = 1,
-		h = 3.5,
+		h = 4.2,
 		price = 600,
 		color = { 24, 32, 56 },
 		material = "SmoothPlastic",
@@ -385,7 +395,7 @@ local ITEMS: { Item } = {
 		shape = "table",
 		w = 2,
 		d = 1,
-		h = 3,
+		h = 2.8,
 		price = 180,
 		color = { 52, 56, 66 },
 		material = "SmoothPlastic",
@@ -413,6 +423,94 @@ local ITEMS: { Item } = {
 		price = 110,
 		color = { 46, 128, 64 },
 		material = "Grass",
+	},
+	-- Revisão de escala e logística
+	{
+		id = "wall_door_double",
+		category = "walls",
+		layer = "edge",
+		shape = "wallDoor",
+		w = 2,
+		d = 1,
+		h = 12,
+		price = 260,
+		color = { 238, 232, 220 },
+		material = "SmoothPlastic",
+	},
+	{
+		id = "stairs_wood",
+		category = "circulation",
+		layer = "object",
+		shape = "stairs",
+		special = "stairs",
+		w = 2,
+		d = 4,
+		h = 12,
+		price = 750,
+		color = { 150, 104, 64 },
+		material = "WoodPlanks",
+	},
+	{
+		id = "stairs_open",
+		category = "circulation",
+		layer = "object",
+		shape = "stairs",
+		special = "stairs",
+		rails = false,
+		w = 2,
+		d = 4,
+		h = 12,
+		price = 450,
+		color = { 196, 196, 190 },
+		material = "Concrete",
+	},
+	{
+		id = "loading_dock",
+		category = "logistics",
+		layer = "object",
+		shape = "dock",
+		w = 3,
+		d = 2,
+		h = 4,
+		price = 1_800,
+		color = { 150, 156, 168 },
+		material = "Concrete",
+	},
+	{
+		id = "parking_spot",
+		category = "logistics",
+		layer = "floor",
+		shape = "parking",
+		w = 3,
+		d = 5,
+		h = 0.2,
+		price = 300,
+		color = { 52, 56, 66 },
+		material = "Asphalt",
+	},
+	{
+		id = "pallet_rack",
+		category = "logistics",
+		layer = "object",
+		shape = "rack",
+		w = 3,
+		d = 1,
+		h = 9,
+		price = 900,
+		color = { 40, 80, 170 },
+		material = "Metal",
+	},
+	{
+		id = "pallet",
+		category = "logistics",
+		layer = "object",
+		shape = "pallet",
+		w = 1,
+		d = 1,
+		h = 3,
+		price = 120,
+		color = { 196, 150, 100 },
+		material = "Cardboard",
 	},
 }
 

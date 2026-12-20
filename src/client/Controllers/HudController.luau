@@ -15,6 +15,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
@@ -36,6 +37,7 @@ local envLabel: TextLabel
 local buttons: { [string]: TextButton } = {}
 local devCash: TextButton
 local devPremium: TextButton
+local devDemo: TextButton
 local financePanel: Frame
 local financeRows: { [string]: TextLabel } = {}
 local financeNames: { [string]: TextLabel } = {}
@@ -149,10 +151,10 @@ local function buildCard()
 	diamondLabel = pill(card, "Diamonds", "💎", Color3.fromRGB(120, 200, 255))
 	local diamondPill = diamondLabel.Parent :: Frame
 	diamondPill.LayoutOrder = 2
-	diamondPill.Size = UDim2.fromOffset(150, 34)
-	envLabel = Theme.label(card, "Environment", 12, Theme.fonts.bold, Theme.colors.gold)
+	diamondPill.Size = UDim2.fromOffset(170, 36)
+	envLabel = Theme.label(card, "Environment", 14, Theme.fonts.bold, Theme.colors.gold)
 	envLabel.LayoutOrder = 3
-	envLabel.Size = UDim2.new(1, 0, 0, 16)
+	envLabel.Size = UDim2.new(1, 0, 0, 18)
 
 	-- Menu principal: trilho de ícones à esquerda, no meio da tela
 	local rail = Instance.new("Frame")
@@ -195,11 +197,11 @@ local function buildCard()
 		buttons[name] = b
 	end
 
-	-- Botões de teste (só fora da produção), discretos no canto de baixo
+	-- Botões de teste (só fora da produção), embaixo do saldo: no celular o
+	-- canto de baixo é do joystick.
 	local dev = Instance.new("Frame")
 	dev.Name = "Dev"
-	dev.AnchorPoint = Vector2.new(0, 1)
-	dev.Position = UDim2.new(0, 12, 1, -12)
+	dev.Position = UDim2.fromOffset(12, 150)
 	dev.Size = UDim2.fromOffset(200, 0)
 	dev.AutomaticSize = Enum.AutomaticSize.Y
 	dev.BackgroundTransparency = 1
@@ -225,6 +227,15 @@ local function buildCard()
 	devPremium.Visible = false
 	devPremium.Activated:Connect(function()
 		Net.fire("DevCommand", "unlockPremium")
+	end)
+
+	devDemo = Theme.button(dev, "DevDemo", Theme.colors.actionDark)
+	devDemo.LayoutOrder = 3
+	devDemo.Size = UDim2.new(1, 0, 0, 32)
+	devDemo.TextSize = 13
+	devDemo.Visible = false
+	devDemo.Activated:Connect(function()
+		Net.fire("DevCommand", "buildDemo")
 	end)
 end
 
@@ -397,7 +408,7 @@ end
 local function render(state: Types.ClientState)
 	local locale = state.locale
 	cashLabel.Text = Format.money(state.personalCash, locale)
-	diamondLabel.Text = `{t("hud.diamonds")}: {Format.integer(state.diamonds, locale)}`
+	diamondLabel.Text = Format.integer(state.diamonds, locale)
 	envLabel.Text = t("hud.environment", { env = string.upper(state.environment) })
 	envLabel.Visible = state.environment ~= "prod"
 	for _, name in BUTTONS do
@@ -412,6 +423,7 @@ local function render(state: Types.ClientState)
 	buttons.expand.Visible = hasLand
 	devCash.Text = t("dev.addCash")
 	devPremium.Text = t("dev.unlockPremium")
+	devDemo.Text = t("dev.buildDemo")
 
 	financeTitle.Text = t("finance.title")
 	financeClose.Text = t("common.close")
@@ -435,25 +447,39 @@ local function render(state: Types.ClientState)
 	renderRecent(state)
 end
 
+local focused = false
+
 local function renderMode(mode: Mode.Name)
 	-- A lista de jogadores do Roblox some nos modos de edição (não cobre os painéis).
 	pcall(function()
-		game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, mode == "play")
+		game:GetService("StarterGui")
+			:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, mode == "play" and not focused)
+	end)
+	-- Joystick e pulo do celular somem nos modos de edição (cobriam o catálogo).
+	pcall(function()
+		game:GetService("GuiService").TouchControlsEnabled = mode == "play"
 	end)
 	-- Construir tem barra própria (saldo, andar, sair): o HUD sai da frente.
 	-- Expandir mantém só o saldo, para ver quanto dá para gastar.
-	menuRail.Visible = mode == "play"
-	card.Visible = mode ~= "build"
+	menuRail.Visible = mode == "play" and not focused
+	card.Visible = mode ~= "build" and not focused
 	if mode ~= "play" then
 		financePanel.Visible = false
 	end
 	local state = ClientState.get()
-	devCash.Visible = mode == "play" and state ~= nil and state.devTools
+	devCash.Visible = mode == "play" and not focused and state ~= nil and state.devTools
 	devPremium.Visible = devCash.Visible
+	devDemo.Visible = devCash.Visible
 	for name, b in buttons do
 		local on = (name == "finance" and financePanel.Visible)
 		b.BackgroundColor3 = if on then Theme.colors.gold else Theme.colors.panelLight
 	end
+end
+
+-- Painel grande aberto (ex.: mapa): o HUD e a lista de jogadores saem da frente.
+function HudController.setFocus(on: boolean)
+	focused = on
+	renderMode(Mode.get())
 end
 
 function HudController.init()
@@ -466,7 +492,10 @@ function HudController.init()
 	scale.Parent = gui
 	local function rescale()
 		local size = workspace.CurrentCamera.ViewportSize
-		scale.Scale = math.clamp(math.min(size.X / 1280, size.Y / 760), 0.6, 1.15)
+		-- No toque, nunca abaixo de 0,8: botões continuam com 44 px ou mais.
+		local touch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+		scale.Scale =
+			math.clamp(math.min(size.X / 1280, size.Y / 760), if touch then 0.8 else 0.6, 1.15)
 	end
 	rescale()
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)

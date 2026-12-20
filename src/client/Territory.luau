@@ -104,20 +104,29 @@ function Territory.itemCFrame(item: any, x: number, z: number, f: number, r: num
 	if not spec then
 		return nil
 	end
-	local ox, oz = City.origin(spec)
 	local lx, lz = BuildLogic.localCenter(item, x, z, r, Estate.CELL)
+	local wx, wz = City.localToWorld(spec, lx, lz)
 	local y = Territory.SURFACE_Y + f * Estate.FLOOR_HEIGHT
-	return CFrame.new(ox + lx, y, oz + lz) * CFrame.Angles(0, -r * math.pi / 2, 0)
+	return CFrame.new(wx, y, wz) * CFrame.Angles(0, City.yaw(spec) - r * math.pi / 2, 0)
 end
 
--- Ponto do mundo -> coordenadas relativas ao canto do território.
+-- Ponto do mundo -> coordenadas locais do território (canto frente-esquerda).
+-- CFrame de um ponto local (lx, lz) do território, girado como o território.
+function Territory.frameAt(lx: number, lz: number, y: number): CFrame?
+	local spec = Territory.spec()
+	if not spec then
+		return nil
+	end
+	local wx, wz = City.localToWorld(spec, lx, lz)
+	return CFrame.new(wx, y, wz) * CFrame.Angles(0, City.yaw(spec), 0)
+end
+
 function Territory.toLocal(position: Vector3): (number, number)
 	local spec = Territory.spec()
 	if not spec then
 		return 0, 0
 	end
-	local ox, oz = City.origin(spec)
-	return position.X - ox, position.Z - oz
+	return City.worldToLocal(spec, position.X, position.Z)
 end
 
 return Territory

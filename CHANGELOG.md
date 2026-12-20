@@ -6,6 +6,26 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ## [Não lançado]
 
+### Mudado — Revisão arquitetônica: frente para a rua, escala, paredes, logística (2026-12-20)
+
+- **Território com frente para a rua:** coordenadas locais por território (`City.localToWorld`/`worldToLocal`/`yaw`); a parcela inicial é a do meio da frente, ligada à rua; 11 parcelas por $ crescem para os lados e fundos; 13 premium nas laterais (Expansão I) e no fundo (Expansão II), nunca na frente do meio.
+- **Perfil v4:** migração recomeça o território na frente e devolve à carteira todo o $ gasto em parcelas e itens da V0.2 (preços congelados na migração); andares continuam; passes são reentregues.
+- **Padrão dimensional** (`Config/Dimensions.luau`, `docs/DIMENSIONS.md`) com o personagem como régua; balcões, mesas, prateleiras, geladeiras, portas, janelas e escadas ajustados.
+- **Paredes nas bordas das células** (camada `edge`): cantos fecham sem fresta, móveis encostam na parede na mesma célula, porta dupla de 2 células.
+- **Escadas** 2×4 células, 16 degraus de 0,75, rampa invisível para subir andando, corrimão (opção sem corrimão e de madeira).
+- **Logística (infraestrutura):** categoria nova com doca de carga, vaga de estacionamento, porta-paletes e palete; GDD/ROADMAP com o fluxo centro de distribuição → transporte → doca → estoque → prateleiras.
+- **Supermercado de demonstração (DEV/TESTE):** botão de teste monta 191 peças (estacionamento, fachada de vidro, caixas, gôndolas, geladeiras, depósito, doca lateral, escada e mezanino com escritório); validado por teste de unidade e pela integração.
+- **Expandir:** rótulos deitados em cada parcela (não se amontoam mais).
+
+### Corrigido — QA do PC (commit 3cb98e9)
+
+- Modelos importados deitados/achatados: encaixe por caixa alinhada ao mundo (`ItemModel.worldBounds`/`fitAsset`), escala pela altura do padrão dimensional; geladeiras viram conjunto 3×1.
+- Carros estacionados não apareciam (condição nunca verdadeira); carros perdem eventos, sons, prompts e restrições, e os bancos ficam desativados.
+- Miniaturas enquadram pela caixa alinhada ao mundo.
+- Grade com linhas escuras (aparece no térreo claro); arrastar preenche todas as células entre um quadro e outro; limite do PlaceItem 40 + 20/s.
+- Celular: joystick e pulo somem nos modos de edição, escala mínima maior no toque, minimapa sobe para o topo, botões de teste saem de cima do joystick.
+- Mapa aberto esconde HUD e lista de jogadores; diamantes sem corte; placa do território com postes laterais; névoa mais leve de dia e escura à noite.
+
 ### Mudado — Revisão R1: construção, HUD e catálogo (2026-12-20)
 
 - Modo Construir refeito no padrão "tycoon de loja": barra do topo (modo, andar, saldo, itens, Sair), trilho de ferramentas com atalhos (Colocar 1, Mover M, Girar R, Duplicar F, Pintar C, Vender X), seletor de andar à direita e painel de baixo com abas por categoria, cartões com miniatura 3D, nome e preço, e detalhe do item (miniatura, descrição, tamanho, preço, cores e material).

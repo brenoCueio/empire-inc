@@ -19,6 +19,11 @@
 	rodar também nos testes com Lune.
 ]]
 
+-- No Roblox, pelo script; no Lune (testes), pelo caminho relativo.
+local Dims = if script ~= nil
+	then require(script.Parent.Parent.Config.Dimensions)
+	else (require :: any)("../Config/Dimensions")
+
 local ItemModel = {}
 
 type Rbx = {
@@ -35,6 +40,75 @@ local function shade(color: { number }, k: number): { number }
 		math.clamp(math.floor(color[2] * k), 0, 255),
 		math.clamp(math.floor(color[3] * k), 0, 255),
 	}
+end
+
+-- Caixa alinhada ao MUNDO das peças visíveis de um modelo (não usa a rotação
+-- da PrimaryPart/WorldPivot, que em muitos assets da Creator Store está
+-- deitada). Devolve centro e tamanho.
+function ItemModel.worldBounds(rbx: Rbx, model: any): (any, any)
+	local minV = { math.huge, math.huge, math.huge }
+	local maxV = { -math.huge, -math.huge, -math.huge }
+	local any = false
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 1 then
+			any = true
+			local cf, s = d.CFrame, d.Size
+			local r, u, l = cf.RightVector, cf.UpVector, cf.LookVector
+			local p = cf.Position
+			local ex = math.abs(r.X) * s.X / 2 + math.abs(u.X) * s.Y / 2 + math.abs(l.X) * s.Z / 2
+			local ey = math.abs(r.Y) * s.X / 2 + math.abs(u.Y) * s.Y / 2 + math.abs(l.Y) * s.Z / 2
+			local ez = math.abs(r.Z) * s.X / 2 + math.abs(u.Z) * s.Y / 2 + math.abs(l.Z) * s.Z / 2
+			minV[1], maxV[1] = math.min(minV[1], p.X - ex), math.max(maxV[1], p.X + ex)
+			minV[2], maxV[2] = math.min(minV[2], p.Y - ey), math.max(maxV[2], p.Y + ey)
+			minV[3], maxV[3] = math.min(minV[3], p.Z - ez), math.max(maxV[3], p.Z + ez)
+		end
+	end
+	if not any then
+		error("modelo sem peças visíveis")
+	end
+	local center =
+		rbx.Vector3.new((minV[1] + maxV[1]) / 2, (minV[2] + maxV[2]) / 2, (minV[3] + maxV[3]) / 2)
+	local size = rbx.Vector3.new(maxV[1] - minV[1], maxV[2] - minV[2], maxV[3] - minV[3])
+	return center, size
+end
+
+-- Encaixa um asset de pé, como foi modelado (eixo Y do mundo), com a base no
+-- `base` e o giro do `base`. Escala pela altura e limita pela pegada.
+-- spec: height?, maxW?, maxD?, longSideX? (lado comprido no eixo X local).
+function ItemModel.fitAsset(rbx: Rbx, model: any, base: any, spec: { [string]: any })
+	local center, size = ItemModel.worldBounds(rbx, model)
+	-- Gira 90° em Y (em volta do centro) se o lado comprido não bate.
+	if
+		spec.longSideX ~= nil
+		and (size.X >= size.Z) ~= spec.longSideX
+		and math.abs(size.X - size.Z) > 0.5
+	then
+		local pivot = rbx.CFrame.new(center)
+		model:PivotTo(
+			pivot * rbx.CFrame.Angles(0, math.pi / 2, 0) * pivot:Inverse() * model:GetPivot()
+		)
+		center, size = ItemModel.worldBounds(rbx, model)
+	end
+	local k = 1
+	if spec.height and size.Y > 0 then
+		k = spec.height / size.Y
+	end
+	if spec.maxW and size.X * k > spec.maxW then
+		k = spec.maxW / size.X
+	end
+	if spec.maxD and size.Z * k > spec.maxD then
+		k = spec.maxD / size.Z
+	end
+	if spec.maxSide and math.max(size.X, size.Z) * k > spec.maxSide then
+		k = spec.maxSide / math.max(size.X, size.Z)
+	end
+	if math.abs(k - 1) > 1e-3 then
+		model:ScaleTo(model:GetScale() * k)
+		center, size = ItemModel.worldBounds(rbx, model)
+	end
+	-- Ponto de apoio: meio da base da caixa, sem giro (de pé como no mundo).
+	local foot = rbx.CFrame.new(center.X, center.Y - size.Y / 2, center.Z)
+	model:PivotTo(base * foot:Inverse() * model:GetPivot())
 end
 
 function ItemModel.build(
@@ -91,27 +165,23 @@ function ItemModel.build(
 	local dark = shade(c, 0.6)
 
 	-- Modelo da biblioteca de assets (Creator Store auditado), se houver.
-	local getAsset = opts and opts.assets
-	local asset = if item.asset and getAsset then getAsset(item.asset) else nil
+	local getAsset: any = opts and opts.assets
+	local asset: any = if item.asset and getAsset then getAsset(item.asset) else nil
 	if asset then
 		local ok = pcall(function()
-			local _, size = asset:GetBoundingBox()
-			-- Lado comprido do asset acompanha o lado comprido do item.
-			if (size.X < size.Z) ~= (W < D) and math.abs(size.X - size.Z) > 0.5 then
-				asset:PivotTo(asset:GetPivot() * rbx.CFrame.Angles(0, math.pi / 2, 0))
-			end
-			local box, fit = asset:GetBoundingBox()
-			local k = math.min(W * 0.96 / fit.X, D * 0.96 / fit.Z, h / fit.Y)
-			asset:ScaleTo(asset:GetScale() * k)
-			box, fit = asset:GetBoundingBox()
-			local pivotFromBox = box:ToObjectSpace(asset:GetPivot())
-			asset:PivotTo(base * rbx.CFrame.new(0, fit.Y / 2 + 0.2, 0) * pivotFromBox)
+			-- Altura manda (padrão dimensional); a pegada só limita se sobrar.
+			ItemModel.fitAsset(rbx, asset, base * rbx.CFrame.new(0, 0.2, 0), {
+				height = h,
+				maxW = W * 1.02,
+				maxD = D * 1.02,
+				longSideX = W >= D,
+			})
 			local biggest, volume = nil, 0
 			for _, d in asset:GetDescendants() do
 				if d:IsA("BasePart") then
 					d.Anchored = true
 					local v = d.Size.X * d.Size.Y * d.Size.Z
-					if v > volume then
+					if v > volume and d.Transparency < 1 then
 						biggest, volume = d, v
 					end
 				end
@@ -134,22 +204,42 @@ function ItemModel.build(
 	local shape = item.shape
 	local back = -D / 2 + 0.4
 
+	-- Paredes ficam EM CIMA da borda da célula (centro da espessura na linha da
+	-- grade) e passam meia espessura de cada ponta: cantos fecham sem fresta.
+	local T = Dims.WALL_THICKNESS
+	local edgeZ = -D / 2
+	local L = W + T
 	if shape == "floor" then
 		part("Floor", W, h, D, 0, h / 2, 0, c)
 	elseif shape == "wall" or shape == "halfWall" then
-		part("Wall", W, h, 0.8, 0, h / 2, back, c)
+		part("Wall", L, h, T, 0, h / 2, edgeZ, c)
 	elseif shape == "wallWindow" then
-		part("Low", W, 3, 0.8, 0, 1.5, back, c)
-		part("High", W, 2, 0.8, 0, h - 1, back, c)
-		part("Glass", W, h - 5, 0.3, 0, 3 + (h - 5) / 2, back, { 170, 214, 240 }, "Glass", {
-			Transparency = 0.5,
-		})
+		local sill, top = Dims.WINDOW_SILL, Dims.WINDOW_TOP
+		part("Low", L, sill, T, 0, sill / 2, edgeZ, c)
+		part("High", L, h - top, T, 0, top + (h - top) / 2, edgeZ, c)
+		part("Frame", L, 0.3, T + 0.2, 0, sill + 0.15, edgeZ, dark)
+		part(
+			"Glass",
+			L - 0.2,
+			top - sill - 0.3,
+			0.2,
+			0,
+			sill + 0.3 + (top - sill - 0.3) / 2,
+			edgeZ,
+			{ 170, 214, 240 },
+			"Glass",
+			{
+				Transparency = 0.55,
+			}
+		)
 	elseif shape == "wallDoor" then
-		local side = 0.7
-		local opening = 7
-		part("Left", side, h, 0.8, -W / 2 + side / 2, h / 2, back, c)
-		part("Right", side, h, 0.8, W / 2 - side / 2, h / 2, back, c)
-		part("Top", W - 2 * side, h - opening, 0.8, 0, opening + (h - opening) / 2, back, c)
+		local opening = math.min(W - 1, Dims.DOOR_WIDTH * math.max(1, math.floor(W / Dims.CELL)))
+		local side = (L - opening) / 2
+		local dh = Dims.DOOR_HEIGHT
+		part("Left", side, h, T, -L / 2 + side / 2, h / 2, edgeZ, c)
+		part("Right", side, h, T, L / 2 - side / 2, h / 2, edgeZ, c)
+		part("Top", opening, h - dh, T, 0, dh + (h - dh) / 2, edgeZ, c)
+		part("Frame", opening, 0.3, T + 0.2, 0, dh + 0.15, edgeZ, dark)
 	elseif shape == "counter" then
 		part("Body", W - 0.2, h - 0.3, D * 0.8, 0, (h - 0.3) / 2, 0, c)
 		part("Top", W, 0.3, D, 0, h - 0.15, 0, { 214, 168, 52 }, "SmoothPlastic")
@@ -198,23 +288,158 @@ function ItemModel.build(
 		part("Box", W - 0.2, 1.6, D - 0.4, 0, 0.8, 0, c)
 		part("Green", W - 0.8, 0.9, D - 1, 0, 2, 0, { 70, 150, 80 }, "Grass")
 	elseif shape == "stairs" then
-		-- Sobe em direção a -Z (r = 0): degraus de 1 stud.
-		local steps = math.floor(h)
-		local depth = D / steps
+		-- Sobe em direção a -Z (r = 0) e chega exatamente no andar de cima.
+		-- Degraus visuais + rampa invisível: o personagem sobe andando, sem pular.
+		local steps = math.max(1, math.floor(h / Dims.STEP_RISE + 0.5))
+		local rise, run = h / steps, D / steps
 		for n = 1, steps do
-			part(`Step{n}`, W - 0.2, n, depth, 0, n / 2, D / 2 - (n - 0.5) * depth, c)
+			part(`Step{n}`, W - 0.4, rise * n, run, 0, rise * n / 2, D / 2 - (n - 0.5) * run, c)
 		end
+		local slope = math.sqrt(D * D + h * h)
+		local ramp = part("Ramp", W - 0.4, 0.4, slope, 0, h / 2, 0, c, nil, {
+			Transparency = 1,
+			CanQuery = false,
+		})
+		ramp.CFrame = base * rbx.CFrame.new(0, h / 2, 0) * rbx.CFrame.Angles(math.atan2(h, D), 0, 0)
+		if item.rails ~= false then
+			for _, sx in { -1, 1 } do
+				local rail = part(
+					`Rail{sx}`,
+					0.25,
+					0.25,
+					slope,
+					sx * (W / 2 - 0.3),
+					h / 2 + Dims.RAIL_HEIGHT,
+					0,
+					dark,
+					"Metal",
+					{ CanCollide = false }
+				)
+				rail.CFrame = base
+					* rbx.CFrame.new(sx * (W / 2 - 0.3), h / 2 + Dims.RAIL_HEIGHT, 0)
+					* rbx.CFrame.Angles(math.atan2(h, D), 0, 0)
+				for k = 0, 3 do
+					local zz = D / 2 - (k + 0.5) * D / 4
+					local yy = h * ((k + 0.5) / 4)
+					part(
+						`Post{sx}_{k}`,
+						0.2,
+						Dims.RAIL_HEIGHT,
+						0.2,
+						sx * (W / 2 - 0.3),
+						yy + Dims.RAIL_HEIGHT / 2,
+						zz,
+						dark,
+						"Metal",
+						{ CanCollide = false }
+					)
+				end
+			end
+		end
+	elseif shape == "dock" then
+		-- Plataforma na altura da carroceria, com para-choques e faixas.
+		part("Platform", W, h, D, 0, h / 2, 0, c, "Concrete")
 		part(
-			"RailL",
+			"Leveler",
+			W * 0.5,
 			0.2,
-			3,
-			D,
-			-W / 2 + 0.1,
-			h / 2 + 1.5,
+			1.6,
 			0,
-			dark,
-			"Metal",
-			{ CanCollide = false }
+			h + 0.1,
+			-D / 2 + 0.8,
+			{ 120, 124, 132 },
+			"DiamondPlate"
+		)
+		for _, sx in { -1, 1 } do
+			part(
+				`Bumper{sx}`,
+				1,
+				1.4,
+				0.6,
+				sx * (W / 2 - 1.2),
+				h - 0.9,
+				-D / 2 - 0.3,
+				{ 30, 30, 34 },
+				"Rubber"
+			)
+			part(
+				`Stripe{sx}`,
+				0.6,
+				0.05,
+				D - 0.4,
+				sx * (W / 2 - 0.4),
+				h + 0.03,
+				0,
+				{ 255, 196, 61 },
+				"SmoothPlastic"
+			)
+		end
+		part("Light", 0.6, 0.6, 0.3, W / 2 - 0.5, h + 0.4, -D / 2 + 0.2, { 255, 140, 60 }, "Neon")
+	elseif shape == "parking" then
+		part("Asphalt", W, h, D, 0, h / 2, 0, c, "Asphalt")
+		for _, sx in { -1, 1 } do
+			part(
+				`Line{sx}`,
+				0.4,
+				0.05,
+				D - 0.6,
+				sx * (W / 2 - 0.3),
+				h + 0.03,
+				0,
+				{ 245, 245, 245 },
+				"SmoothPlastic"
+			)
+		end
+		part("Stop", W - 1.6, 0.5, 0.6, 0, h + 0.25, D / 2 - 1, { 255, 196, 61 }, "Concrete")
+	elseif shape == "rack" then
+		-- Porta-paletes: colunas, longarinas e paletes com caixas.
+		local levels = { 0.3, h / 2, h - 0.4 }
+		for _, sx in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				part(
+					`Col{sx}{sz}`,
+					0.3,
+					h,
+					0.3,
+					sx * (W / 2 - 0.2),
+					h / 2,
+					sz * (D / 2 - 0.2),
+					{ 40, 80, 170 },
+					"Metal"
+				)
+			end
+		end
+		for n, y in levels do
+			part(`Beam{n}`, W - 0.2, 0.3, 0.2, 0, y, -D / 2 + 0.2, { 240, 140, 60 }, "Metal")
+			part(`BeamB{n}`, W - 0.2, 0.3, 0.2, 0, y, D / 2 - 0.2, { 240, 140, 60 }, "Metal")
+			if n < #levels then
+				part(
+					`Boxes{n}`,
+					W - 1,
+					1.8,
+					D - 0.8,
+					0,
+					y + 1.05,
+					0,
+					{ 196, 150, 100 },
+					"Cardboard"
+				)
+			end
+		end
+	elseif shape == "pallet" then
+		part("Pallet", W - 0.4, 0.5, D - 0.4, 0, 0.25, 0, { 168, 118, 72 }, "WoodPlanks")
+		part("Boxes", W - 0.8, h - 0.5, D - 0.8, 0, 0.5 + (h - 0.5) / 2, 0, c, "Cardboard")
+		part(
+			"Wrap",
+			W - 0.7,
+			0.1,
+			D - 0.7,
+			0,
+			h + 0.05,
+			0,
+			{ 220, 230, 240 },
+			"Glass",
+			{ Transparency = 0.5 }
 		)
 	elseif shape == "elevator" then
 		local floors = (opts and opts.floors) or 1

@@ -105,7 +105,23 @@ function BuildLogic.count(layout: { [string]: Entry }): number
 	return n
 end
 
+-- Borda da célula (x, z) onde fica uma parede com giro r. r = 0 fica no lado
+-- -Z da célula (o da rua), r = 1 no +X, r = 2 no +Z, r = 3 no -X. Bordas são
+-- normalizadas: a mesma borda vista das duas células tem a mesma chave, então
+-- duas paredes nunca se sobrepõem e cantos se encontram sem fresta.
+function BuildLogic.edgeOf(x: number, z: number, r: number): (string, number)
+	if r == 0 then
+		return `h{x}`, z
+	elseif r == 2 then
+		return `h{x}`, z + 1
+	elseif r == 1 then
+		return `v{x + 1}`, z
+	end
+	return `v{x}`, z
+end
+
 -- Reservas que um item faz: lista de { camada, x, z, andar }.
+-- Paredes (layer "edge") reservam bordas: x vira "h<x>"/"v<x>".
 function BuildLogic.claims(item: ItemLike, e: Entry, maxFloors: number): { { any } }
 	local f = e.f or 0
 	local out = {}
@@ -117,6 +133,9 @@ function BuildLogic.claims(item: ItemLike, e: Entry, maxFloors: number): { { any
 					table.insert(out, { "floor", c[1], c[2], level })
 				end
 			end
+		elseif item.layer == "edge" then
+			local ex, ez = BuildLogic.edgeOf(c[1], c[2], e.r)
+			table.insert(out, { "edge", ex, ez, f })
 		else
 			table.insert(out, { item.layer, c[1], c[2], f })
 			if item.special == "stairs" then
@@ -132,7 +151,7 @@ function BuildLogic.occupancy(
 	layout: { [string]: Entry },
 	ctx: Ctx
 ): { [string]: { [string]: string } }
-	local occ: { [string]: { [string]: string } } = { floor = {}, object = {} }
+	local occ: { [string]: { [string]: string } } = { floor = {}, object = {}, edge = {} }
 	for pid, entry in layout do
 		local item = ctx.getItem(entry.i)
 		if item then
@@ -204,8 +223,8 @@ function BuildLogic.validatePlace(
 			return false, "blocked"
 		end
 	end
-	-- Acima do térreo, objetos (e escadas) precisam de piso embaixo.
-	if f > 0 and item.layer == "object" then
+	-- Acima do térreo, objetos, paredes e escadas precisam de piso embaixo.
+	if f > 0 and item.layer ~= "floor" then
 		for _, c in cells do
 			if not hasFloorTile(layout, occ, ctx, c[1], c[2], f) then
 				return false, "no_support"
@@ -232,13 +251,24 @@ function BuildLogic.supports(layout: { [string]: Entry }, ctx: Ctx, pid: string)
 	if not item or item.layer ~= "floor" or (entry.f or 0) == 0 then
 		return false
 	end
-	local occ = BuildLogic.occupancy(layout, ctx)
+	local f = entry.f or 0
+	local mine: { [string]: boolean } = {}
 	for _, c in BuildLogic.cells(item, entry.x, entry.z, entry.r) do
-		local above = occ.object[BuildLogic.cellKey(c[1], c[2], entry.f or 0)]
-		if above then
-			local aboveItem = ctx.getItem(layout[above].i)
-			if aboveItem and aboveItem.special ~= "elevator" then
-				return true
+		mine[`{c[1]},{c[2]}`] = true
+	end
+	for otherPid, other in layout do
+		local otherItem = ctx.getItem(other.i)
+		if
+			otherPid ~= pid
+			and otherItem
+			and (other.f or 0) == f
+			and otherItem.layer ~= "floor"
+			and otherItem.special ~= "elevator"
+		then
+			for _, c in BuildLogic.cells(otherItem, other.x, other.z, other.r) do
+				if mine[`{c[1]},{c[2]}`] then
+					return true
+				end
 			end
 		end
 	end

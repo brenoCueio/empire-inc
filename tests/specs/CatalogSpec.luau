@@ -39,7 +39,10 @@ return function(t)
 				t.falsy(seen[item.id], `id repetido {item.id}`)
 				seen[item.id] = true
 				t.truthy(categories[item.category], `{item.id} categoria`)
-				t.truthy(item.layer == "floor" or item.layer == "object", `{item.id} layer`)
+				t.truthy(
+					item.layer == "floor" or item.layer == "object" or item.layer == "edge",
+					`{item.id} layer`
+				)
 				t.truthy(
 					item.price > 0 and math.floor(item.price) == item.price,
 					`{item.id} preço`

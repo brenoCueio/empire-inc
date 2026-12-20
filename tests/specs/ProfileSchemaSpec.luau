@@ -89,8 +89,38 @@ return function(t)
 			t.eq(migrated.tutorial.step, "welcome")
 			t.eq(migrated.personal.cash, 4321)
 			t.eq(migrated.deeds, nil)
-			t.truthy(migrated.estate.parcels["2,2"])
+			t.truthy(migrated.estate.parcels["2,0"])
 			t.eq(migrated.estate.floors, 1)
+			t.truthy(ProfileSchema.validate(migrated))
+		end)
+
+		t.it("v3 -> v4: território recomeça na frente e devolve tudo o que foi gasto", function()
+			local p = ProfileSchema.default(1)
+			p.schemaVersion = 3
+			p.personal.cash = 1000
+			p.estate = {
+				parcels = { ["2,2"] = true, ["2,1"] = true, ["1,2"] = true },
+				cashBought = 2,
+				floors = 3,
+				premiumFloors = false,
+				passes = { expansionI = true },
+				layout = {
+					p1 = { i = "wall", x = 40, z = 40, f = 0, r = 0, t = 1 },
+					p2 = { i = "shelf", x = 41, z = 41, f = 0, r = 0, t = 1 },
+					p3 = { i = "removido", x = 42, z = 42, f = 0, r = 0, t = 1 },
+				},
+				seq = 3,
+			}
+			local migrated, err = ProfileSchema.migrate(p)
+			t.eq(err, nil)
+			t.eq(migrated.schemaVersion, 4)
+			t.eq(migrated.personal.cash, 1000 + 7_500 + 12_000 + 60 + 220)
+			t.truthy(migrated.estate.parcels["2,0"])
+			t.falsy(migrated.estate.parcels["2,2"])
+			t.eq(migrated.estate.floors, 3)
+			t.eq(migrated.estate.seq, 3)
+			t.eq(next(migrated.estate.layout), nil)
+			t.eq(next(migrated.estate.passes), nil)
 			t.truthy(ProfileSchema.validate(migrated))
 		end)
 

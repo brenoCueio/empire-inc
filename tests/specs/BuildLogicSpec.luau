@@ -23,13 +23,18 @@ local function ctxFor(estate)
 	}
 end
 
--- Parcela central começa na célula 40 (2 × 20).
-local C = Estate.CENTER * Estate.PARCEL_CELLS
+-- Os testes usam a parcela do meio (2,2), liberada à parte: célula 40.
+local C = 2 * Estate.PARCEL_CELLS
+local function newEstate()
+	local e = EstateLogic.new(Estate)
+	e.parcels["2,2"] = true
+	return e
+end
 
 return function(t)
 	t.describe("BuildLogic (construção na grade)", function()
 		t.it("coloca um item na parcela central", function()
-			local e = EstateLogic.new(Estate)
+			local e = newEstate()
 			local ctx = ctxFor(e)
 			local ok, err = BuildLogic.validatePlace(e.layout, ctx, "wall", C, C, 0, 0, 1e9)
 			t.truthy(ok, tostring(err))
@@ -41,7 +46,7 @@ return function(t)
 		t.it(
 			"recusa fora do território, em parcela não comprada e argumentos forjados",
 			function()
-				local e = EstateLogic.new(Estate)
+				local e = newEstate()
 				local ctx = ctxFor(e)
 				t.eq(
 					select(2, BuildLogic.validatePlace(e.layout, ctx, "wall", 0, 0, 0, 0, 1e9)),
@@ -95,7 +100,7 @@ return function(t)
 		)
 
 		t.it("item que atravessa para parcela não comprada é recusado", function()
-			local e = EstateLogic.new(Estate)
+			local e = newEstate()
 			EstateLogic.buyFloor(e)
 			local ctx = ctxFor(e)
 			-- Escada 1×3 começando na última linha da parcela central.
@@ -107,7 +112,7 @@ return function(t)
 		end)
 
 		t.it("piso e objeto dividem a célula; dois objetos não", function()
-			local e = EstateLogic.new(Estate)
+			local e = newEstate()
 			local ctx = ctxFor(e)
 			BuildLogic.place(e, "floor_wood", C, C, 0, 0, 1)
 			t.truthy((BuildLogic.validatePlace(e.layout, ctx, "table", C, C, 0, 0, 1e9)))
@@ -123,7 +128,7 @@ return function(t)
 		end)
 
 		t.it("andar de cima: precisa do andar liberado e de piso embaixo dos objetos", function()
-			local e = EstateLogic.new(Estate)
+			local e = newEstate()
 			EstateLogic.buyFloor(e)
 			local ctx = ctxFor(e)
 			local function why(id, x, z)
@@ -143,12 +148,50 @@ return function(t)
 			t.falsy(BuildLogic.supports(e.layout, ctx, "p1"))
 		end)
 
+		t.it("paredes ficam nas bordas: cantos, móvel encostado e borda única", function()
+			local e = newEstate()
+			e.parcels["2,1"] = true
+			e.parcels["1,2"] = true
+			local ctx = ctxFor(e)
+			local function why(id, x, z, r)
+				return select(2, BuildLogic.validatePlace(e.layout, ctx, id, x, z, 0, r, 1e9))
+			end
+			BuildLogic.place(e, "wall", C, C, 0, 0, 1)
+			-- Canto: outra parede na mesma célula, na borda do lado.
+			t.eq(why("wall", C, C, 3), nil)
+			BuildLogic.place(e, "wall", C, C, 0, 3, 1)
+			-- Prateleira encostada na parede, na mesma célula.
+			t.eq(why("shelf", C, C, 0), nil)
+			-- A mesma borda vista da célula de trás (r = 2 em z - 1) já está ocupada.
+			t.eq(why("wall_window", C, C - 1, 2), "blocked")
+			-- E a borda lateral vista da célula vizinha (r = 1 em x - 1).
+			t.eq(why("wall", C - 1, C, 1), "blocked")
+			-- Porta dupla ocupa duas bordas seguidas.
+			t.eq(why("wall_door_double", C, C, 0), "blocked")
+			t.eq(why("wall_door_double", C + 1, C, 0), nil)
+			t.eq(BuildLogic.edgeOf(C, C, 0), `h{C}`)
+			t.eq(select(2, BuildLogic.edgeOf(C, C, 2)), C + 1)
+		end)
+
+		t.it("piso de andar alto com parede em cima não sai", function()
+			local e = newEstate()
+			EstateLogic.buyFloor(e)
+			local ctx = ctxFor(e)
+			local floorPid = BuildLogic.place(e, "floor_concrete", C, C, 1, 0, 1)
+			t.eq(
+				select(2, BuildLogic.validatePlace(e.layout, ctx, "wall", C + 1, C, 1, 0, 1e9)),
+				"no_support"
+			)
+			BuildLogic.place(e, "wall", C, C, 1, 0, 1)
+			t.truthy(BuildLogic.supports(e.layout, ctx, floorPid))
+		end)
+
 		t.it("mover: sem custo, ignora o próprio item, respeita as mesmas regras", function()
-			local e = EstateLogic.new(Estate)
+			local e = newEstate()
 			EstateLogic.buyFloor(e)
 			local ctx = ctxFor(e)
 			local shelf = BuildLogic.place(e, "shelf", C, C, 0, 0, 1, 3, 2)
-			BuildLogic.place(e, "wall", C + 5, C, 0, 0, 1)
+			BuildLogic.place(e, "plant", C + 5, C, 0, 0, 1)
 			-- Mover 1 célula para o lado: sobrepõe a si mesmo, e isso pode.
 			t.truthy(BuildLogic.validateMove(e.layout, ctx, shelf, C + 1, C, 0, 0))
 			-- Girar no mesmo lugar também.
@@ -184,7 +227,7 @@ return function(t)
 		end)
 
 		t.it("escada exige o andar de cima liberado e reserva o piso lá", function()
-			local e = EstateLogic.new(Estate)
+			local e = newEstate()
 			local ctx = ctxFor(e)
 			t.eq(
 				select(2, BuildLogic.validatePlace(e.layout, ctx, "stairs", C, C, 0, 0, 1e9)),
@@ -200,7 +243,7 @@ return function(t)
 		end)
 
 		t.it("elevador só no térreo e ocupa a coluna em todos os andares", function()
-			local e = EstateLogic.new(Estate)
+			local e = newEstate()
 			EstateLogic.buyFloor(e)
 			local ctx = ctxFor(e)
 			t.eq(
@@ -227,7 +270,7 @@ return function(t)
 		end)
 
 		t.it("limite de itens por território", function()
-			local e = EstateLogic.new(Estate)
+			local e = newEstate()
 			local ctx = ctxFor(e)
 			ctx.maxItems = 2
 			BuildLogic.place(e, "plant", C, C, 0, 0, 1)
@@ -240,7 +283,7 @@ return function(t)
 
 		t.it("venda: desfazer devolve tudo, depois só metade", function()
 			local item = Catalog.get("counter")
-			local ctx = ctxFor(EstateLogic.new(Estate))
+			local ctx = ctxFor(newEstate())
 			local entry = { i = "counter", x = 0, z = 0, r = 0, t = 1000 }
 			t.eq(BuildLogic.refundFor(entry, item, 1000 + Build.UNDO_WINDOW, ctx), item.price)
 			t.eq(
@@ -250,7 +293,7 @@ return function(t)
 		end)
 
 		t.it("cor e material: só índices válidos", function()
-			local ctx = ctxFor(EstateLogic.new(Estate))
+			local ctx = ctxFor(newEstate())
 			t.truthy(BuildLogic.validStyle(nil, nil, ctx))
 			t.truthy(BuildLogic.validStyle(1, #Build.MATERIALS, ctx))
 			t.falsy(BuildLogic.validStyle(0, nil, ctx))

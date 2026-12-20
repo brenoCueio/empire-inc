@@ -328,6 +328,12 @@ local function buildGui(parent: Instance)
 	-- Canto de baixo à direita (a esquerda tem o menu, o topo direito a lista do Roblox).
 	miniFrame.AnchorPoint = Vector2.new(1, 1)
 	miniFrame.Position = UDim2.new(1, -12, 1, -12)
+	-- No celular/tablet o canto de baixo é do botão de pular: vai para cima.
+	if UserInputService.TouchEnabled and not UserInputService.MouseEnabled then
+		miniFrame.AnchorPoint = Vector2.new(1, 0)
+		miniFrame.Position = UDim2.new(1, -12, 0, 12)
+		miniFrame.Size = UDim2.fromOffset(130, 130)
+	end
 	miniFrame.Size = UDim2.fromOffset(170, 170)
 	Theme.corner(miniFrame, 12)
 	Theme.stroke(miniFrame)
@@ -346,6 +352,11 @@ local function buildGui(parent: Instance)
 	destLabel.Name = "Distance"
 	destLabel.AnchorPoint = Vector2.new(1, 1)
 	destLabel.Position = UDim2.new(1, -12, 1, -190)
+	if UserInputService.TouchEnabled and not UserInputService.MouseEnabled then
+		destLabel.AnchorPoint = Vector2.new(1, 0)
+		destLabel.Position = UDim2.new(1, -12, 0, 150)
+		destLabel.Size = UDim2.fromOffset(130, 24)
+	end
 	destLabel.Size = UDim2.fromOffset(170, 26)
 	destLabel.BackgroundColor3 = Theme.colors.background
 	destLabel.BackgroundTransparency = 0.1
@@ -365,6 +376,10 @@ local function buildGui(parent: Instance)
 	fullPanel.Size = UDim2.fromScale(0.94, 0.94)
 	fullPanel.BackgroundColor3 = Theme.colors.background
 	fullPanel.Visible = false
+	-- Mapa aberto: o HUD e a lista de jogadores saem da frente.
+	fullPanel:GetPropertyChangedSignal("Visible"):Connect(function()
+		HudController.setFocus(fullPanel.Visible)
+	end)
 	Theme.corner(fullPanel, 16)
 	Theme.stroke(fullPanel)
 	Theme.padding(fullPanel, 10)

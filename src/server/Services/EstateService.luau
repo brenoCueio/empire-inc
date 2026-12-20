@@ -181,6 +181,19 @@ function EstateService.devUnlockPremium(player: Player)
 	fireChanged(player)
 end
 
+-- Libera parcelas e andares sem cobrar (ferramenta de teste, nunca em produção).
+function EstateService.devGrant(player: Player, parcels: { string }, floors: number)
+	local estate = EstateService.getEstate(player)
+	if not estate then
+		return
+	end
+	for _, key in parcels do
+		estate.parcels[key] = true
+	end
+	estate.floors = math.max(estate.floors, math.min(floors, Estate.PREMIUM_FLOOR_FROM - 1))
+	fireChanged(player)
+end
+
 local function pickTerritory(preferred: string?): string?
 	if preferred and City.territoryById(preferred) and not occupiedBy[preferred] then
 		return preferred

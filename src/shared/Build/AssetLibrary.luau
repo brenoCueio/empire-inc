@@ -10,6 +10,26 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Assets = require(script.Parent.Parent.Config.Assets)
+local ItemModel = require(script.Parent.ItemModel)
+
+local RBX =
+	{ Instance = Instance, Vector3 = Vector3, CFrame = CFrame, Color3 = Color3, Enum = Enum }
+
+-- Objetos que não fazem sentido num enfeite parado (carros da Creator Store
+-- trazem eventos, sons, prompts e restrições de física).
+local STRIP_CLASSES = {
+	"RemoteEvent",
+	"RemoteFunction",
+	"BindableEvent",
+	"BindableFunction",
+	"ProximityPrompt",
+	"Sound",
+	"Constraint",
+	"Animation",
+	"Trail",
+	"Beam",
+	"Camera",
+}
 
 local AssetLibrary = {}
 
@@ -46,6 +66,18 @@ function AssetLibrary.get(key: string): Instance?
 	if stripScripts(copy) > 0 then
 		warn(`[AssetLibrary] scripts removidos de {key}; reaudite o arquivo`)
 	end
+	for _, d in copy:GetDescendants() do
+		for _, class in STRIP_CLASSES do
+			if d:IsA(class) then
+				d:Destroy()
+				break
+			end
+		end
+		if d:IsA("Seat") or d:IsA("VehicleSeat") then
+			local seat: any = d
+			seat.Disabled = true
+		end
+	end
 	return copy
 end
 
@@ -70,24 +102,13 @@ function AssetLibrary.place(
 	-- pcall: fora do Roblox (testes no Lune) GetBoundingBox/ScaleTo não existem;
 	-- aí o chamador usa o modelo procedural.
 	local ok = pcall(function()
-		local box, size = model:GetBoundingBox()
-		if height and size.Y > 0 then
-			model:ScaleTo(model:GetScale() * height / size.Y)
-			box, size = model:GetBoundingBox()
-		end
-		local side = math.max(size.X, size.Z)
-		if fit and side > fit then
-			model:ScaleTo(model:GetScale() * fit / side)
-			box, size = model:GetBoundingBox()
-		end
 		for _, d in model:GetDescendants() do
 			if d:IsA("BasePart") then
 				d.Anchored = true
 			end
 		end
-		-- Base da caixa envolvente no ponto pedido, mantendo o pivô original.
-		local pivotFromBox = box:ToObjectSpace(model:GetPivot())
-		model:PivotTo(base * CFrame.new(0, size.Y / 2, 0) * pivotFromBox)
+		-- De pé como foi modelado (caixa alinhada ao mundo, não à PrimaryPart).
+		ItemModel.fitAsset(RBX, model, base, { height = height, maxSide = fit })
 	end)
 	if not ok then
 		model:Destroy()

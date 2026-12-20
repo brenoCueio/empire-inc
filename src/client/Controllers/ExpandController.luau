@@ -317,26 +317,31 @@ local function makeOverlay()
 			p.CastShadow = false
 			p.Material = Enum.Material.SmoothPlastic
 			p.Size = Vector3.new(size - 3, 0.4, size - 3)
-			p.Position = Vector3.new(x, Territory.SURFACE_Y + 0.6, z)
+			-- Girada como o território e mais 180°: o texto deitado no chão fica
+			-- de pé para quem olha da rua (sem rótulos flutuando uns sobre os outros).
+			p.CFrame = CFrame.new(x, Territory.SURFACE_Y + 0.6, z)
+				* CFrame.Angles(0, City.yaw(spec) + math.pi, 0)
 			p:SetAttribute("Px", px)
 			p:SetAttribute("Pz", pz)
 			p.Parent = folder
-			local billboard = Instance.new("BillboardGui")
-			billboard.Size = UDim2.fromOffset(170, 44)
-			billboard.StudsOffset = Vector3.new(0, 4, 0)
-			billboard.AlwaysOnTop = true
-			billboard.MaxDistance = 600
-			billboard.Parent = p
+			local surface = Instance.new("SurfaceGui")
+			surface.Face = Enum.NormalId.Top
+			surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			surface.PixelsPerStud = 4
+			surface.LightInfluence = 0
+			surface.Parent = p
 			local label = Instance.new("TextLabel")
-			label.Size = UDim2.fromScale(1, 1)
+			label.AnchorPoint = Vector2.new(0.5, 0.5)
+			label.Position = UDim2.fromScale(0.5, 0.5)
+			label.Size = UDim2.fromScale(0.84, 0.34)
 			label.BackgroundColor3 = Theme.colors.background
-			label.BackgroundTransparency = 0.25
-			label.Font = Theme.fonts.bold
+			label.BackgroundTransparency = 0.2
+			label.Font = Theme.fonts.title
 			label.TextScaled = true
 			label.TextColor3 = Theme.colors.text
-			label.Parent = billboard
-			Theme.corner(label, 8)
-			Theme.padding(label, 4)
+			label.Parent = surface
+			Theme.corner(label, 14)
+			Theme.padding(label, 8)
 			tiles[EstateLogic.key(px, pz)] = { part = p, label = label }
 		end
 	end
@@ -345,17 +350,18 @@ local function makeOverlay()
 end
 
 local function stateText(state: string, px: number, pz: number, price: number?): string
+	-- Curto: cabe deitado na parcela e lê de longe.
 	if state == "owned" then
 		return t("expand.owned")
 	elseif state == "available" then
-		return t("expand.available", { price = money(price or 0) })
+		return `🛒 {money(price or 0)}`
 	elseif state == "premium" then
 		local passKey = passFor(px, pz)
-		return if passKey then t(`pass.{passKey}.name`) else t("expand.premium")
+		return if passKey then `💎 {t(`pass.{passKey}.name`)}` else `💎 {t("expand.premium")}`
 	elseif state == "maxed" then
 		return t("expand.maxed")
 	end
-	return t("expand.blocked")
+	return "🔒"
 end
 
 function ExpandController.refresh()
@@ -389,8 +395,8 @@ function ExpandController.refresh()
 		tile.label.TextColor3 = if s == "available"
 			then STATE_COLORS.available:Lerp(Color3.new(1, 1, 1), 0.4)
 			else Theme.colors.text
-		local billboard = tile.label.Parent :: BillboardGui
-		billboard.Enabled = s ~= "owned"
+		local surface = tile.label.Parent :: SurfaceGui
+		surface.Enabled = s ~= "owned"
 	end
 
 	-- Andares

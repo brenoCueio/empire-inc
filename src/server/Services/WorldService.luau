@@ -18,6 +18,8 @@ local TerrainBuilder = require(script.Parent.Parent.Core.TerrainBuilder)
 
 local WorldService = {}
 
+local updateAtmosphere: (number) -> ()
+
 local territories: { [string]: Model } = {}
 local spawnLocation: SpawnLocation
 local lampLights: { PointLight } = {}
@@ -77,6 +79,32 @@ function WorldService.init()
 	)
 end
 
+-- Névoa acompanha o dia: clara e leve de dia, escura e mais rala à noite
+-- (antes ficava azul-clara à noite e escondia a cidade de longe).
+local DAY_ATMO = { color = Color3.fromRGB(199, 212, 230), decay = Color3.fromRGB(107, 115, 140) }
+local NIGHT_ATMO = { color = Color3.fromRGB(22, 28, 46), decay = Color3.fromRGB(10, 12, 22) }
+updateAtmosphere = function(clock: number)
+	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+	if not atmosphere then
+		return
+	end
+	-- 0 = dia pleno, 1 = noite (transições no amanhecer e no entardecer).
+	local night
+	if clock >= 7 and clock <= 17 then
+		night = 0
+	elseif clock >= 19 or clock <= 5 then
+		night = 1
+	elseif clock > 17 then
+		night = (clock - 17) / 2
+	else
+		night = 1 - (clock - 5) / 2
+	end
+	atmosphere.Color = DAY_ATMO.color:Lerp(NIGHT_ATMO.color, night)
+	atmosphere.Decay = DAY_ATMO.decay:Lerp(NIGHT_ATMO.decay, night)
+	atmosphere.Density = 0.22 + 0.08 * night
+	atmosphere.Haze = 0.5 * (1 - night)
+end
+
 function WorldService.start()
 	-- Ciclo de dia e noite: um dia inteiro dura DAY_LENGTH_MINUTES.
 	task.spawn(function()
@@ -86,9 +114,11 @@ function WorldService.start()
 			Lighting.ClockTime = (Lighting.ClockTime + dt * hoursPerSecond) % 24
 			local clock = Lighting.ClockTime
 			setLamps(clock >= 17.8 or clock < 6.4)
+			updateAtmosphere(clock)
 		end
 	end)
 	setLamps(Lighting.ClockTime >= 17.8 or Lighting.ClockTime < 6.4)
+	updateAtmosphere(Lighting.ClockTime)
 end
 
 function WorldService.getTerritory(id: string): Model?

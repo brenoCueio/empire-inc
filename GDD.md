@@ -104,9 +104,12 @@ A cidade é uma planta em código (`src/shared/Config/City.luau`) que o servidor
 Decisão central: o progresso fica no perfil do jogador, não numa posição do mapa. Ao entrar, ele recebe um território livre daquele servidor (de preferência o mesmo número da última vez) e tudo o que comprou e construiu reaparece. Com 10 jogadores por servidor e 10 territórios, sempre há lugar. Ninguém invade a área do outro: as coordenadas de construção são relativas ao próprio território e o servidor confere a posse de cada célula.
 
 - Território de **400 × 400 studs**, dividido em **5 × 5 parcelas de 80 × 80 studs** (grade de 4 studs: 20 × 20 células por parcela).
-- **Centro (1 parcela): grátis.** Já vem pavimentado.
-- **Anel do meio (8 parcelas): compradas com $**, sempre encostadas numa parcela já liberada. Preços crescentes: $7.500, $12.000, $20.000, $32.000, $50.000, $75.000, $110.000, $160.000.
-- **Anel externo (16 parcelas): premium**, sem sorteio, por dois Game Passes descritos na loja: *Expansão Premium I* (8 parcelas, lados norte e leste) e *Expansão Premium II* (8 parcelas, lados sul e oeste).
+- **Frente para a rua.** Todo território tem um lado de entrada. As coordenadas de construção são *locais*: a fileira 0 encosta na calçada e na rua, e cresce para os fundos. Por isso a mesma planta funciona em qualquer território, seja qual for o lado da rua.
+- **Parcela inicial (1): grátis, no meio da frente**, ligada à rua desde o começo. Clientes, funcionários e veículos de carga chegam por ela.
+- **Parcelas por $ (11):** as 3 colunas do meio, da frente até a 4ª fileira (menos a inicial), sempre encostadas numa já liberada. A expansão cresce para os lados e para os fundos. Preços crescentes: $7.500, $12.000, $20.000, $32.000, $50.000, $75.000, $110.000, $160.000, $230.000, $320.000, $450.000.
+- **Parcelas premium (13):** nas extremidades e nunca na frente do meio, para não bloquear o acesso à rua. *Expansão Premium I* libera as duas laterais (8). *Expansão Premium II* libera a fileira do fundo (5).
+- **Espaço reservado na frente:** estacionamento, entrada de clientes, docas de carga e circulação de veículos ficam na fileira da frente e nas laterais. As vagas e as docas são itens de construção, e o jogador decide onde ficam.
+- **Migração:** os territórios da V0.2 tinham a parcela inicial no centro. Na migração do perfil v3 → v4, o território recomeça na frente e **todo o $ gasto em parcelas e itens volta para a carteira**. Os andares comprados continuam, e os Game Passes são entregues de novo.
 - Estados visuais no modo Expandir: sua (dourado), à venda (verde), bloqueada (cinza) e premium (roxo). Parcela não comprada é gramado natural com arbustos e árvores; ao comprar, vira piso.
 - **Andares:** até 10. O térreo é grátis; andares 2 a 7 são comprados com $ em ordem ($15.000 a $210.000); andares 8 a 10 vêm do Game Pass *Arranha-céu*. Altura de 12 studs por andar. Subsolos: previstos na configuração (`BASEMENT_FLOORS`), ainda sem uso.
 - Escadas (ocupam o piso do andar de cima) e elevadores (coluna em todos os andares, com seletor de andar).
@@ -125,17 +128,23 @@ A construção usa uma grade de 4 studs por célula, rotação em passos de 90°
 
 | Categoria | Exemplos | Efeito no jogo |
 | --- | --- | --- |
-| Estrutura | Piso, laje 4×4, parede, parede com janela/porta, mureta, escada, elevador | Define área interna e andares |
-| Móveis | Balcão com caixa, prateleira, geladeira expositora, mesa, cadeira | Capacidade e produção (a partir da V0.3) |
-| Decoração | Vaso, luminária, banco, floreira | Beleza (cosmético + pequeno bônus futuro) |
+| Pisos | Concreto, madeira, porcelanato, carpete, lajes 4×4 de concreto, madeira e mármore | Define área interna e andares |
+| Paredes | Parede, tijolo, janela, vitrine de vidro, porta, porta dupla, mureta | Ficam nas bordas das células e fecham cantos sem fresta |
+| Escadas | Escada de concreto ou de madeira com corrimão, escada aberta, elevador | Ligam andares |
+| Loja | Caixa, balcão, prateleira, gôndola, mesa expositora, geladeira | Capacidade e produção (a partir da V0.3) |
+| Logística | Doca de carga, vaga de estacionamento, porta-paletes, palete | Recebimento e estoque (ver Logística) |
+| Móveis | Mesa, cadeira, escrivaninha, sofá | Conforto e escritório |
+| Decoração | Vasos, luminária, banco, floreira | Beleza (cosmético + pequeno bônus futuro) |
+
+Medidas seguem o padrão dimensional (`docs/DIMENSIONS.md`, `Config/Dimensions.luau`), com o personagem do Roblox como régua.
 
 Todo item pode ser pintado com 16 cores e 12 materiais. Itens importados da biblioteca de assets podem substituir os modelos procedurais (ver `docs/ASSETS.md`).
 
 ### Regras de colocação (validadas no servidor)
 
 - O item precisa estar inteiro dentro de parcelas do jogador e num andar liberado.
-- Sem sobreposição: um piso e um objeto dividem a célula; dois do mesmo tipo não.
-- Acima do térreo, objetos precisam de piso embaixo; não dá para tirar um piso com algo em cima.
+- Três camadas por célula: piso, parede (na borda) e objeto. Uma de cada convive; duas da mesma não. Paredes ocupam a borda, então duas células vizinhas não podem pôr parede na mesma linha.
+- Acima do térreo, objetos e paredes precisam de piso embaixo; não dá para tirar um piso com algo em cima.
 - Elevador só no térreo; escada só se o andar de cima estiver liberado.
 - Limite de itens por território; saldo conferido antes de cobrar.
 - Futuro (V0.3): itens funcionais exigem acesso a partir da porta; a empresa só abre com porta, caixa e um item de venda alcançáveis.
@@ -143,10 +152,11 @@ Todo item pode ser pintado com 16 cores e 12 materiais. Itens importados da bibl
 ### Modos e controles
 
 - **Construir:** câmera livre (WASD/setas movem, Q/E giram, roda dá zoom, botão direito inclina; no celular arrastar, pinça e girar com dois dedos), grade, catálogo em abas com preço, fantasma verde/vermelho, seletor de andar.
-- **Ferramentas:** colocar (arrastar para pisos em sequência), girar (R), vender (X), pintar (C), cor e material.
+- **Ferramentas:** colocar (1; arrastar coloca pisos e paredes em sequência), mover (M), girar (R), duplicar (F), pintar (C), vender (X), cor e material. Grade visível nas parcelas compradas; andares acima do atual ficam transparentes.
 - **Vender** devolve 50%; desfazer em até 60 segundos devolve 100%.
 - **Expandir:** visão de cima do território com o estado de cada parcela, compra com confirmação, compra de andares e Game Passes.
-- **Planejado:** desfazer múltiplo, mover item, plantas salvas.
+- **Supermercado de demonstração (só DEV/TESTE):** o botão de teste monta uma loja completa (estacionamento, fachada de vidro, caixas, gôndolas, geladeiras, depósito, doca lateral, escada e mezanino). Ela serve de régua de escala e de circulação.
+- **Planejado:** grade com precisão fina para decoração (meia célula), desfazer múltiplo, plantas salvas.
 
 ## Empresas iniciais
 
@@ -192,7 +202,25 @@ Cafeteria, farmácia, academia, posto de combustível, hotel (usa andares), escr
 
 ## Logística física
 
-O estoque chega à empresa fisicamente: o jogador compra no fornecedor, carrega o veículo, dirige pela cidade e descarrega na doca. Mais tarde ele contrata pessoas para fazer cada parte. Isso transforma reposição num pedaço de jogo, não num botão.
+O estoque chega à empresa fisicamente: o jogador compra no fornecedor, carrega o veículo, dirige pela cidade e descarrega na doca. Mais tarde ele contrata pessoas para fazer cada parte. Isso transforma reposição num pedaço de jogo, não num botão. **Mercadoria nunca aparece no estoque só por uma compra.**
+
+Fluxo (referência do dono, 2026-12-20): **Centro de distribuição → Transporte → Doca de carga → Estoque → Prateleiras.**
+
+1. **Centro de distribuição oficial do servidor** (já existe no mapa). Catálogo de mercadorias com preços tabelados, vendidas em **caixas** com uma quantidade fixa de unidades (ex.: refrigerante, caixa com 12).
+2. **Transporte:** picape, van e caminhão, cada um com capacidade em caixas, velocidade e custo de combustível e manutenção.
+3. **Doca de carga:** construída pelo jogador no modo Construir. O veículo estaciona de ré e descarrega. O servidor confere se a doca tem acesso à rua e espaço de manobra.
+4. **Estoque:** porta-paletes e depósito guardam as caixas, com capacidade por item.
+5. **Reposição:** do depósito para prateleiras e geladeiras, manual no começo e automática com estoquistas.
+6. **Automação progressiva:** motoristas, estoquistas e entregas automáticas são desbloqueados conforme a empresa cresce. Salários, combustível e manutenção são despesas da empresa.
+
+O jogador pode buscar a mercadoria pessoalmente ou contratar funcionários para isso.
+
+### Infraestrutura já preparada (revisão da V0.2)
+
+- O território tem frente para a rua, com espaço reservado para vagas, entrada e pista de caminhão.
+- Itens de construção da categoria **Logística**: doca de carga (3×2 células, plataforma na altura da carroceria, 4 studs), vaga de estacionamento (3×5 células = 12×20 studs), porta-paletes e palete com caixas.
+- Medidas de veículos no padrão dimensional: picape 6,5×14, van 7×16, caminhão 9×30 studs.
+- Próximas peças (V0.3+): validação de acesso da doca até a rua (caminho livre com a largura do veículo), estados da carga no servidor, veículos dirigíveis e o painel do centro de distribuição.
 
 ### Fornecedores
 

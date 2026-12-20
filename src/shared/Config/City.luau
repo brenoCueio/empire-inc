@@ -345,15 +345,33 @@ function City.address(t: Territory): string
 	return `{road and road.name or "?"}, {t.address}`
 end
 
+-- Moldura do território: coordenadas LOCAIS (lx, lz) em studs a partir do
+-- canto da frente-esquerda. lz = 0 encosta na rua (lado de entrada); lz cresce
+-- para os fundos. Mesmo terreno, mesma planta, seja qual for o lado da rua:
+-- a construção salva funciona em qualquer território.
+-- Local -Z aponta para a rua (como CFrame.lookAt(centro, centro + face)).
+function City.localToWorld(t: Territory, lx: number, lz: number): (number, number)
+	local half = City.TERRITORY / 2
+	local ux, uz = lx - half, lz - half
+	-- direita = (-faceZ, faceX); fundos = (-faceX, -faceZ)
+	return t.x - t.faceZ * ux - t.faceX * uz, t.z + t.faceX * ux - t.faceZ * uz
+end
+
+function City.worldToLocal(t: Territory, wx: number, wz: number): (number, number)
+	local half = City.TERRITORY / 2
+	local dx, dz = wx - t.x, wz - t.z
+	return -t.faceZ * dx + t.faceX * dz + half, -t.faceX * dx - t.faceZ * dz + half
+end
+
+-- Giro (em radianos, no eixo Y) que leva o -Z local para a frente do território.
+function City.yaw(t: Territory): number
+	return math.atan2(-t.faceX, -t.faceZ)
+end
+
 -- `estate` é o Shared.Config.Estate (passado para manter este módulo puro).
 function City.parcelCenter(t: Territory, px: number, pz: number, estate: any): (number, number)
 	local size = estate.PARCEL_CELLS * estate.CELL
-	return t.x + (px - estate.CENTER) * size, t.z + (pz - estate.CENTER) * size
-end
-
--- Canto (menor X, menor Z) da área construível: célula (0, 0) começa aqui.
-function City.origin(t: Territory): (number, number)
-	return t.x - City.TERRITORY / 2, t.z - City.TERRITORY / 2
+	return City.localToWorld(t, (px + 0.5) * size, (pz + 0.5) * size)
 end
 
 -- Ponto de chegada: na calçada, no meio do lado de entrada.

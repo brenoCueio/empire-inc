@@ -18,7 +18,7 @@
 
 local ProfileSchema = {}
 
-ProfileSchema.CURRENT_VERSION = 3
+ProfileSchema.CURRENT_VERSION = 4
 ProfileSchema.MAX_BALANCE = 1_000_000_000_000 -- $1 trilhão
 ProfileSchema.STARTING_CASH = 5000
 ProfileSchema.AUDIT_LOG_LIMIT = 50
@@ -84,11 +84,11 @@ export type Profile = {
 ProfileSchema.ESTATE_PARCELS = 5
 ProfileSchema.ESTATE_MAX_FLOORS = 10
 
--- Território inicial: só a parcela central (2,2) e o térreo. Tem que bater
--- com EstateLogic.new(Config.Estate); um teste confere.
+-- Território inicial: só a parcela do meio da frente (2,0) e o térreo. Tem que
+-- bater com EstateLogic.new(Config.Estate); um teste confere.
 function ProfileSchema.defaultEstate(): any
 	return {
-		parcels = { ["2,2"] = true },
+		parcels = { ["2,0"] = true },
 		cashBought = 0,
 		floors = 1,
 		premiumFloors = false,
@@ -118,6 +118,53 @@ function ProfileSchema.default(now: number): Profile
 	}
 end
 
+-- Preços da V0.2 (congelados aqui: a migração v3 -> v4 devolve o que foi gasto
+-- mesmo se o catálogo mudar depois).
+local V3_PARCEL_PRICES = { 7_500, 12_000, 20_000, 32_000, 50_000, 75_000, 110_000, 160_000 }
+local V3_ITEM_PRICES: { [string]: number } = {
+	floor_concrete = 15,
+	floor_wood = 30,
+	floor_tile = 40,
+	floor_slab = 220,
+	floor_wood_big = 440,
+	wall = 60,
+	wall_window = 110,
+	wall_door = 140,
+	half_wall = 35,
+	stairs = 400,
+	elevator = 2_500,
+	counter = 350,
+	shelf = 220,
+	fridge = 480,
+	table = 140,
+	chair = 45,
+	plant = 60,
+	lamp = 90,
+	bench = 95,
+	planter = 120,
+}
+
+-- Quanto um território da V0.2 custou em $ (parcelas + itens), para devolver.
+function ProfileSchema.v3EstateRefund(estate: any): number
+	if type(estate) ~= "table" then
+		return 0
+	end
+	local total = 0
+	local bought = if type(estate.cashBought) == "number" then estate.cashBought else 0
+	for n = 1, math.min(bought, #V3_PARCEL_PRICES) do
+		total += V3_PARCEL_PRICES[n]
+	end
+	if type(estate.layout) == "table" then
+		for _, entry in estate.layout do
+			local price = type(entry) == "table" and V3_ITEM_PRICES[entry.i]
+			if type(price) == "number" then
+				total += price
+			end
+		end
+	end
+	return total
+end
+
 -- MIGRATIONS[n] recebe um perfil na versão n e devolve na versão n + 1.
 local MIGRATIONS: { [number]: (any) -> any } = {
 	-- v1 -> v2 (V0.1): tutorial introdutório.
@@ -134,6 +181,30 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 		local step = type(p.tutorial) == "table" and p.tutorial.step or nil
 		if step ~= "done" then
 			p.tutorial = { step = "welcome" }
+		end
+		return p
+	end,
+	-- v3 -> v4 (revisão da V0.2): o território passa a ter frente para a rua
+	-- (parcela inicial na frente) e coordenadas locais. A planta antiga não
+	-- tem como ser reposicionada com sentido, então o território recomeça e
+	-- TUDO o que foi gasto nele em $ volta para a carteira. Andares comprados
+	-- continuam; passes premium são entregues de novo ao entrar (passes = {}).
+	[3] = function(p)
+		local old = p.estate
+		local refund = ProfileSchema.v3EstateRefund(old)
+		local fresh = ProfileSchema.defaultEstate()
+		if type(old) == "table" then
+			if type(old.floors) == "number" then
+				fresh.floors = old.floors
+			end
+			fresh.premiumFloors = old.premiumFloors == true
+			if type(old.seq) == "number" then
+				fresh.seq = old.seq -- ids de itens nunca se repetem
+			end
+		end
+		p.estate = fresh
+		if type(p.personal) == "table" and type(p.personal.cash) == "number" then
+			p.personal.cash = math.min(p.personal.cash + refund, ProfileSchema.MAX_BALANCE)
 		end
 		return p
 	end,

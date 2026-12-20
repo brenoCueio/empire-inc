@@ -15,9 +15,9 @@ pequena, estável e testável no ambiente de TESTE pelo app do Roblox.
 | Versão | Conteúdo | Etapas cobertas | Estado |
 | --- | --- | --- | --- |
 | V0.1 | Cidade com ruas e 32 terrenos, primeiro terreno grátis, placas, dinheiro inicial, painel financeiro, "Meu terreno", tutorial com seta, salvamento | 0, 2 (parte), 8 (parte) | Pronta e testada no Studio |
-| V0.2 | Empire City orgânica (ruas curvas, relevo, prédios, bairros, endereços, dia/noite, mapa e destino), território 5×5 parcelas de 80 studs com expansão por $ e Game Pass, 10 andares, construção em grade (câmera livre, catálogo, girar, vender, pintar, escadas, elevador), biblioteca de assets | 1, 2, 3 | Pronta, aguardando teste no Studio |
-| V0.3 | Minimercado: abrir a empresa, estoque com doca, caixa, NPCs visitantes, faturamento, despesas e lucro, melhorias e equipamentos | 4 (parte), 5 (parte) | |
-| V0.4 | Multiplayer e salvamento reforçados: vários jogadores, trocas de servidor, recuperação de falhas, testes com amigos | Portão 1 e 2 | |
+| V0.2 | (em revisão: reprovada no Studio e refeita: construção, HUD, catálogo, frente para a rua, escala, paredes nas bordas, itens de logística, supermercado demo) Empire City orgânica (ruas curvas, relevo, prédios, bairros, endereços, dia/noite, mapa e destino), território 5×5 parcelas de 80 studs com expansão por $ e Game Pass, 10 andares, construção em grade (câmera livre, catálogo, girar, vender, pintar, escadas, elevador), biblioteca de assets | 1, 2, 3 | Em revisão, aguardando teste no Studio |
+| V0.3 | Minimercado + logística manual: centro de distribuição com catálogo de caixas a preço tabelado, picape, carga e descarga na doca, depósito (porta-paletes), reposição manual; abrir a empresa, caixa, NPCs visitantes, faturamento, despesas e lucro, melhorias e equipamentos | 4 (parte), 5 (parte) | |
+| V0.4 | Logística automática inicial (estoquista, reposição automática, van) + multiplayer e salvamento reforçados: vários jogadores, trocas de servidor, recuperação de falhas, testes com amigos | Portão 1 e 2 | |
 | V1.0 | Tudo integrado: tutorial completo, PC e celular, PT/EN, restaurante e concessionária, loja com Game Passes, Developer Products, assinatura e multiplicadores visíveis (sem publicar sem autorização) | 6 a 9 | |
 
 ## v1 — 10 etapas em 4 fases (estimativa: ~18 semanas)

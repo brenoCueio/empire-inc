@@ -79,6 +79,7 @@ local CATEGORY_ICON: { [string]: string } = {
 	walls = "🧱",
 	circulation = "🪜",
 	store = "🛒",
+	logistics = "🚚",
 	furniture = "🪑",
 	decor = "🌿",
 }
@@ -191,7 +192,8 @@ local function line(
 	p.Color = color
 	p.Transparency = alpha
 	p.Size = size
-	p.Position = position
+	-- position vem em coordenadas locais do território (X, Z) e altura (Y).
+	p.CFrame = Territory.frameAt(position.X, position.Z, position.Y) or CFrame.new(position)
 	p.Parent = parent
 end
 
@@ -212,10 +214,11 @@ local function drawGrid()
 	gridKey = key
 	local folder = Instance.new("Folder")
 	folder.Name = "EmpireGrid"
-	local ox, oz = City.origin(spec)
+	local ox, oz = 0, 0 -- grade em coordenadas locais (Territory.frameAt gira)
 	local y = floorY() + 0.25
 	local size = Estate.PARCEL_CELLS * Estate.CELL
-	local white = Color3.fromRGB(255, 255, 255)
+	-- Linhas escuras: aparecem no gramado, no concreto e no porcelanato claro.
+	local white = Color3.fromRGB(28, 36, 60)
 	for _, parcelKey in e.parcels do
 		local px, pz = string.match(parcelKey, "^(%-?%d+),(%-?%d+)$")
 		if px and pz then
@@ -228,14 +231,14 @@ local function drawGrid()
 					Vector3.new(0.12, 0.05, size),
 					Vector3.new(x0 + d, y, z0 + size / 2),
 					white,
-					0.72
+					0.35
 				)
 				line(
 					folder,
 					Vector3.new(size, 0.05, 0.12),
 					Vector3.new(x0 + size / 2, y, z0 + d),
 					white,
-					0.72
+					0.35
 				)
 			end
 			-- Borda da parcela, mais forte.
@@ -459,6 +462,40 @@ local function placeNow()
 	ghostValid = false -- evita duplo clique na mesma célula antes da resposta
 end
 
+-- Arrastar: preenche todas as células entre a anterior e a atual (o mouse
+-- rápido pula células entre um quadro e outro). Passo = tamanho do item.
+local placedThisDrag: { [string]: boolean } = {}
+local function fillDrag(from: { x: number, z: number }, to: { x: number, z: number })
+	local item = currentItem()
+	local ctx = Territory.ctx()
+	local state = ClientState.get()
+	if not item or not ctx or not state then
+		return
+	end
+	local fw, fd = BuildLogic.footprint(item, rotation)
+	local dx, dz = to.x - from.x, to.z - from.z
+	local steps = math.max(math.abs(dx) // fw, math.abs(dz) // fd, 1)
+	local layout = Territory.layout()
+	local cash = state.personalCash
+	for n = 1, steps do
+		local x = from.x + math.floor(dx * n / steps + 0.5)
+		local z = from.z + math.floor(dz * n / steps + 0.5)
+		-- Encaixa no passo do item, a partir da célula onde o arrasto começou.
+		x = from.x + ((x - from.x) // fw) * fw
+		z = from.z + ((z - from.z) // fd) * fd
+		local key = `{x},{z}`
+		if not placedThisDrag[key] and cash >= item.price then
+			if BuildLogic.validatePlace(layout, ctx, item.id, x, z, floor, rotation, cash) then
+				placedThisDrag[key] = true
+				cash -= item.price
+				-- Reserva local para não repetir a célula antes da resposta.
+				layout[`drag{key}`] = { i = item.id, x = x, z = z, f = floor, r = rotation, t = 0 }
+				Net.fire("PlaceItem", item.id, x, z, floor, rotation, styleColor, styleMaterial)
+			end
+		end
+	end
+end
+
 -- ------------------------------------------------------------------ itens já colocados
 
 local function itemUnder(position: Vector2): Model?
@@ -598,7 +635,12 @@ local function thumbnail(parent: Instance, item: any, size: UDim2, position: UDi
 		end
 	end
 	model.Parent = viewport
-	local box, extents = model:GetBoundingBox()
+	-- Caixa alinhada ao mundo (assets com PrimaryPart girada enquadravam errado).
+	local ok, center, extents = pcall(ItemModel.worldBounds, RBX, model)
+	if not ok then
+		center, extents = model:GetBoundingBox()
+		center = (center :: CFrame).Position
+	end
 	-- Pisos são finos: olha mais de cima para aparecerem bem.
 	local flat = extents.Y < 1
 	local radius = math.max(extents.X, extents.Y, extents.Z) * 0.5
@@ -606,7 +648,7 @@ local function thumbnail(parent: Instance, item: any, size: UDim2, position: UDi
 	camera.FieldOfView = 40
 	local dir = if flat then Vector3.new(0.6, 1.4, 0.8).Unit else Vector3.new(1, 0.75, 1.1).Unit
 	local dist = radius / math.tan(math.rad(20)) + radius * 0.35
-	camera.CFrame = CFrame.lookAt(box.Position + dir * dist, box.Position)
+	camera.CFrame = CFrame.lookAt(center + dir * dist, center)
 	camera.Parent = viewport
 	viewport.CurrentCamera = camera
 	return viewport
@@ -975,12 +1017,12 @@ local function buildPanel()
 	-- Abas de categoria (coluna da esquerda)
 	tabsFrame = frame(panel, "Tabs", Theme.colors.background, 1)
 	tabsFrame.Size = UDim2.new(0, TABS_W, 1, 0)
-	list(tabsFrame, false, 4)
+	list(tabsFrame, false, 3)
 	for index, cat in Catalog.CATEGORIES do
 		local b = Theme.button(tabsFrame, cat, Theme.colors.panelLight)
 		b.LayoutOrder = index
-		b.Size = UDim2.new(1, 0, 0, 27)
-		b.TextSize = 13
+		b.Size = UDim2.new(1, 0, 0, 23)
+		b.TextSize = 12
 		b.TextXAlignment = Enum.TextXAlignment.Left
 		local pad = Instance.new("UIPadding")
 		pad.PaddingLeft = UDim.new(0, 8)
@@ -1014,8 +1056,11 @@ local function buildPanel()
 	detailName = Theme.label(detail, "Name", 15, Theme.fonts.title)
 	detailName.Position = UDim2.fromOffset(80, 0)
 	detailName.Size = UDim2.new(1, -80, 0, 22)
-	detailName.TextTruncate = Enum.TextTruncate.AtEnd
-	detailName.TextWrapped = false
+	detailName.TextScaled = true
+	detailName.TextWrapped = true
+	local nameLimit = Instance.new("UITextSizeConstraint")
+	nameLimit.MaxTextSize = 15
+	nameLimit.Parent = detailName
 	detailPrice = Theme.label(detail, "Price", 14, Theme.fonts.title, Theme.colors.positive)
 	detailPrice.Position = UDim2.fromOffset(80, 22)
 	detailPrice.Size = UDim2.new(1, -80, 0, 18)
@@ -1087,7 +1132,8 @@ end
 local function rescale()
 	local size = Workspace.CurrentCamera.ViewportSize
 	local k = math.min(size.X / 1280, size.Y / 760)
-	uiScale.Scale = math.clamp(k, 0.5, 1.15)
+	local touch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+	uiScale.Scale = math.clamp(k, if touch then 0.72 else 0.5, 1.15)
 	-- Em telas estreitas o detalhe some e os cartões ganham espaço.
 	local narrow = size.X / uiScale.Scale < 980
 	detail.Visible = not narrow
@@ -1169,7 +1215,7 @@ local function enter()
 					and before
 					and (before.x ~= ghostCell.x or before.z ~= ghostCell.z)
 				then
-					placeNow()
+					fillDrag(before, ghostCell)
 				end
 			elseif pointer then
 				setHovered(itemUnder(pointer))
@@ -1188,6 +1234,10 @@ local function enter()
 				end
 				if tool == "place" or carrying then
 					dragging = true
+					table.clear(placedThisDrag)
+					if ghostCell then
+						placedThisDrag[`{ghostCell.x},{ghostCell.z}`] = true
+					end
 					placeNow()
 				else
 					actOnHovered()

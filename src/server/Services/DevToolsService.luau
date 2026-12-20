@@ -14,6 +14,8 @@ local RunService = game:GetService("RunService")
 local Admins = require(ReplicatedStorage.Shared.Config.Admins)
 local Environment = require(ReplicatedStorage.Shared.Config.Environment)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
+local DemoStore = require(ReplicatedStorage.Shared.Config.DemoStore)
+local BuildService = require(script.Parent.BuildService)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local EstateService = require(script.Parent.EstateService)
@@ -21,7 +23,13 @@ local SecurityService = require(script.Parent.SecurityService)
 
 local DevToolsService = {}
 
-local COMMANDS = { addCash = true, saveNow = true, printProfile = true, unlockPremium = true }
+local COMMANDS = {
+	addCash = true,
+	saveNow = true,
+	printProfile = true,
+	unlockPremium = true,
+	buildDemo = true,
+}
 
 local function isAllowed(player: Player): boolean
 	if not Environment.devToolsAllowed(DataService.environment) then
@@ -63,6 +71,10 @@ function DevToolsService.start()
 		elseif command == "unlockPremium" then
 			-- Simula os Game Passes de expansão e de andares (só fora da produção).
 			EstateService.devUnlockPremium(player)
+		elseif command == "buildDemo" then
+			-- Supermercado de demonstração (Config/DemoStore) para validar escala.
+			EstateService.devGrant(player, DemoStore.PARCELS, DemoStore.FLOORS)
+			BuildService.devBuild(player, DemoStore.entries())
 		elseif command == "saveNow" then
 			print(`[DevTools] saveNow {player.UserId}: {DataService.saveNow(player.UserId)}`)
 		elseif command == "printProfile" then

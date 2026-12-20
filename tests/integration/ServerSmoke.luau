@@ -453,7 +453,7 @@ waitFor(function()
 end, 5, "perfil e território de Ana")
 local profile = DataService.getProfile(p1)
 local estate = profile and profile.estate
-check(profile and profile.schemaVersion == 3, "perfil novo na versão 3")
+check(profile and profile.schemaVersion == 4, "perfil novo na versão 4")
 check(profile and profile.tutorial.step == "welcome", "tutorial começa em welcome")
 local tid = EstateService.territoryId(p1)
 check(tid == "T1", "Ana ficou com o território T1")
@@ -463,8 +463,8 @@ check(
 	"placa: dona é Ana"
 )
 check(status:GetAttribute("T1") == "Ana", "CityStatus: T1 = Ana")
-local center = t1.Parcels:FindFirstChild("P2_2")
-check(center:GetAttribute("Owned") == true, "parcela central é dela e fica pavimentada")
+local center = t1.Parcels:FindFirstChild("P2_0")
+check(center:GetAttribute("Owned") == true, "parcela inicial (frente) é dela e fica pavimentada")
 check(
 	t1.Parcels:FindFirstChild("P2_1"):GetAttribute("Owned") == false,
 	"parcela vizinha continua gramado"
@@ -556,8 +556,9 @@ check(profile.tutorial.step == "build", "tutorial em build")
 
 print("Construir")
 local items = t1:FindFirstChild("Items")
-local C = 40 -- primeira célula da parcela central
-A:fire(p1, "PlaceItem", "wall", C, C, 0, 0)
+local C = 40 -- primeira coluna (x) da parcela do meio
+local Z = 20 -- primeira fileira (z) da parcela 2,1, comprada acima
+A:fire(p1, "PlaceItem", "wall", C, Z, 0, 0)
 task.wait(0.1)
 check(estate.layout.p1 and estate.layout.p1.i == "wall", "parede salva no layout")
 check(profile.personal.cash == 82440, "parede cobrada ($60)")
@@ -567,20 +568,20 @@ check(
 )
 check(profile.tutorial.step == "done", "primeira construção conclui o tutorial")
 
-A:fire(p1, "PlaceItem", "wall", C, C, 0, 0)
+A:fire(p1, "PlaceItem", "wall", C, Z, 0, 0)
 task.wait(0.1)
 check(lastNotify(A, p1)[1] == "notify.build.blocked", "mesmo lugar: bloqueado")
 A:fire(p1, "PlaceItem", "wall", 0, 0, 0, 0)
 task.wait(0.1)
 check(lastNotify(A, p1)[1] == "notify.build.not_owned", "parcela não comprada: recusado")
-A:fire(p1, "PlaceItem", "plant", C + 2, C, 1, 0)
+A:fire(p1, "PlaceItem", "plant", C + 2, Z, 1, 0)
 task.wait(0.1)
 check(lastNotify(A, p1)[1] == "notify.build.no_support", "andar 2 sem piso: recusado")
-A:fire(p1, "PlaceItem", "floor_slab", C + 2, C, 1, 0)
-A:fire(p1, "PlaceItem", "plant", C + 2, C, 1, 0)
+A:fire(p1, "PlaceItem", "floor_slab", C + 2, Z, 1, 0)
+A:fire(p1, "PlaceItem", "plant", C + 2, Z, 1, 0)
 task.wait(0.1)
 check(estate.layout.p2 ~= nil and estate.layout.p3 ~= nil, "piso no andar 2 e planta em cima")
-A:fire(p1, "PlaceItem", "wall_window", C + 1, C, 0, 1, 9, 7)
+A:fire(p1, "PlaceItem", "wall_window", C + 1, Z, 0, 1, 9, 7)
 task.wait(0.1)
 check(
 	estate.layout.p4 and estate.layout.p4.c == 9 and estate.layout.p4.m == 7,
@@ -612,10 +613,10 @@ check(profile.personal.cash == cashBefore + 60, "vender duas vezes não paga dua
 print("Mover")
 task.wait(1.1)
 local cashBeforeMove = profile.personal.cash
-A:fire(p1, "MoveItem", "p4", C + 6, C + 6, 0, 0)
+A:fire(p1, "MoveItem", "p4", C + 6, Z + 6, 0, 0)
 task.wait(0.1)
 check(
-	estate.layout.p4.x == C + 6 and estate.layout.p4.z == C + 6 and estate.layout.p4.r == 0,
+	estate.layout.p4.x == C + 6 and estate.layout.p4.z == Z + 6 and estate.layout.p4.r == 0,
 	"item movido no layout"
 )
 check(estate.layout.p4.c == 9 and estate.layout.p4.m == 7, "mover mantém cor e material")
@@ -625,7 +626,7 @@ check(
 	movedModel ~= nil and movedModel:GetAttribute("X") == C + 6,
 	"modelo redesenhado no lugar novo"
 )
-A:fire(p1, "MoveItem", "p4", C, C, 0, 0)
+A:fire(p1, "MoveItem", "p4", C, Z, 0, 0)
 task.wait(0.1)
 check(
 	lastNotify(A, p1)[1] == "notify.build.blocked" and estate.layout.p4.x == C + 6,
@@ -637,13 +638,13 @@ check(
 	lastNotify(A, p1)[1] == "notify.build.not_owned",
 	"mover para parcela não comprada: recusado"
 )
-A:fire(p1, "MoveItem", "p4", C + 7, C + 6, 0, 0, "extra")
+A:fire(p1, "MoveItem", "p4", C + 7, Z + 6, 0, 0, "extra")
 task.wait(0.1)
 check(estate.layout.p4.x == C + 6, "MoveItem com argumento a mais é ignorado")
 
 print("Elevador")
 task.wait(1.1)
-A:fire(p1, "PlaceItem", "elevator", C + 10, C + 10, 0, 0)
+A:fire(p1, "PlaceItem", "elevator", C + 10, Z + 10, 0, 0)
 task.wait(0.1)
 local elevatorPid
 for pid, e in estate.layout do
@@ -679,13 +680,35 @@ end, 5, "território de Bob")
 check(EstateService.territoryId(p2) == "T2", "Bob ficou com T2")
 A:fire(p2, "RemoveItem", "p1")
 A:fire(p2, "PaintItem", "p1", 1, 1)
-A:fire(p2, "MoveItem", "p1", C + 8, C + 8, 0, 0)
+A:fire(p2, "MoveItem", "p1", C + 8, Z + 8, 0, 0)
 task.wait(0.1)
 check(estate.layout.p1.x == C, "Bob não move os itens de Ana")
 check(estate.layout.p1 ~= nil and estate.layout.p1.c == 11, "Bob não mexe nos itens de Ana")
 A:fire(p2, "UseElevator", elevatorPid, 1)
 task.wait(0.1)
 check(p2.Character.root.Position.Y < 50, "Bob não usa o elevador de Ana")
+
+print("Supermercado de demonstração (DEV)")
+A:fire(p2, "DevCommand", "buildDemo")
+waitFor(function()
+	return lastNotify(A, p2)[1] == "dev.demoBuilt"
+end, 10, "supermercado demo")
+local demoNote = lastNotify(A, p2)
+local demoEstate = DataService.getProfile(p2).estate
+local demoCount = 0
+for _ in demoEstate.layout do
+	demoCount += 1
+end
+check(
+	demoNote and demoNote[2].skipped == 0 and demoNote[2].placed == demoCount,
+	`demo: {demoCount} peças, nenhuma pulada`
+)
+check(
+	demoEstate.parcels["2,1"] == true and demoEstate.floors >= 2,
+	"demo libera a parcela de trás e o 2º andar"
+)
+local t2Items = WorldService.getTerritory("T2"):FindFirstChild("Items")
+check(itemCount(t2Items) == demoCount, "todas as peças da demo estão no mundo")
 
 print("Ana sai: salvamento e liberação do território")
 local finalCash = profile.personal.cash
@@ -746,7 +769,7 @@ local parcelsB = 0
 for _ in profileB.estate.parcels do
 	parcelsB += 1
 end
-check(parcelsB == 18, "parcelas: central + 1 comprada + 16 premium = 18")
+check(parcelsB == 15, "parcelas: inicial + 1 comprada + 13 premium = 15")
 check(profileB.estate.premiumFloors == true, "andares 8 a 10 liberados")
 local stB = lastState(B, pB)
 waitFor(function()

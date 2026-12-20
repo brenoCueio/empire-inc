@@ -4,15 +4,16 @@ local EstateLogic = require("../../src/shared/Logic/EstateLogic")
 
 return function(t)
 	t.describe("EstateLogic (parcelas e andares)", function()
-		t.it("território novo: só a parcela central e o térreo", function()
+		t.it("território novo: só a parcela do meio da frente (rua) e o térreo", function()
 			local e = EstateLogic.new(Estate)
-			t.truthy(EstateLogic.owns(e, 2, 2))
+			t.truthy(EstateLogic.owns(e, 2, 0))
 			t.falsy(EstateLogic.owns(e, 2, 1))
+			t.falsy(EstateLogic.owns(e, 2, 2))
 			t.eq(e.floors, 1)
 			t.eq(EstateLogic.topFloor(e, Estate), 0)
 		end)
 
-		t.it("grade 5×5: 1 grátis, 8 por $, 16 premium", function()
+		t.it("grade 5×5: 1 grátis, 11 por $, 13 premium (laterais e fundo)", function()
 			local tiers = { free = 0, cash = 0, premium = 0 }
 			for px = 0, Estate.PARCELS - 1 do
 				for pz = 0, Estate.PARCELS - 1 do
@@ -21,12 +22,16 @@ return function(t)
 				end
 			end
 			t.eq(tiers.free, 1)
-			t.eq(tiers.cash, 8)
-			t.eq(tiers.premium, 16)
+			t.eq(tiers.cash, 11)
+			t.eq(tiers.premium, 13)
+			-- A frente do meio nunca é premium: a entrada pela rua fica livre.
+			for px = 1, 3 do
+				t.truthy(EstateLogic.tierOf(px, 0, Estate) ~= "premium", `frente {px}`)
+			end
 			t.eq(#Estate.CASH_PARCEL_PRICES, tiers.cash)
 		end)
 
-		t.it("os dois passes de expansão cobrem o anel externo sem repetir", function()
+		t.it("os dois passes de expansão cobrem as parcelas premium sem repetir", function()
 			local seen = {}
 			local n = 0
 			for key, list in Estate.PREMIUM_PARCEL_PASSES do
@@ -39,7 +44,7 @@ return function(t)
 					n += 1
 				end
 			end
-			t.eq(n, 16)
+			t.eq(n, 13)
 			t.truthy(Passes[Estate.PREMIUM_FLOOR_PASS])
 		end)
 
@@ -48,9 +53,9 @@ return function(t)
 			local ok, err = EstateLogic.validateBuyParcel(e, 1, 1, 1e9, Estate)
 			t.falsy(ok)
 			t.eq(err, "not_adjacent") -- diagonal não conta
-			ok, err = EstateLogic.validateBuyParcel(e, 0, 2, 1e9, Estate)
+			ok, err = EstateLogic.validateBuyParcel(e, 0, 0, 1e9, Estate)
 			t.eq(err, "premium_only")
-			ok, err = EstateLogic.validateBuyParcel(e, 2, 2, 1e9, Estate)
+			ok, err = EstateLogic.validateBuyParcel(e, 2, 0, 1e9, Estate)
 			t.eq(err, "owned")
 			local price
 			ok, err, price = EstateLogic.validateBuyParcel(e, 2, 1, 100, Estate)
@@ -75,12 +80,12 @@ return function(t)
 			end
 		end)
 
-		t.it("dá para comprar as 8 parcelas por $ e depois acabam", function()
+		t.it("dá para comprar as 11 parcelas por $ e depois acabam", function()
 			local e = EstateLogic.new(Estate)
 			local bought = 0
 			for _ = 1, 20 do
 				for px = 1, 3 do
-					for pz = 1, 3 do
+					for pz = 0, 3 do
 						if EstateLogic.validateBuyParcel(e, px, pz, 1e12, Estate) then
 							EstateLogic.buyParcel(e, px, pz)
 							bought += 1
@@ -88,7 +93,7 @@ return function(t)
 					end
 				end
 			end
-			t.eq(bought, 8)
+			t.eq(bought, 11)
 			t.eq(EstateLogic.nextParcelPrice(e, Estate), nil)
 			t.eq(EstateLogic.parcelState(e, 1, 1, Estate), "owned")
 			t.eq(EstateLogic.parcelState(e, 0, 0, Estate), "premium")
@@ -96,8 +101,9 @@ return function(t)
 
 		t.it("estados visuais: sua, à venda, bloqueada, premium", function()
 			local e = EstateLogic.new(Estate)
-			t.eq(EstateLogic.parcelState(e, 2, 2, Estate), "owned")
+			t.eq(EstateLogic.parcelState(e, 2, 0, Estate), "owned")
 			t.eq(EstateLogic.parcelState(e, 2, 1, Estate), "available")
+			t.eq(EstateLogic.parcelState(e, 1, 0, Estate), "available")
 			t.eq(EstateLogic.parcelState(e, 1, 1, Estate), "blocked")
 			t.eq(EstateLogic.parcelState(e, 4, 4, Estate), "premium")
 		end)

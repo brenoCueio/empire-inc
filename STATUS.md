@@ -26,6 +26,11 @@ escala por tela, catálogo de 30 itens com descrições e modelos da Creator
 Store, iluminação Future. Tipos do cliente conferidos com `luau-lsp analyze`
 (só avisos conhecidos do verificador, nenhum erro de API).
 
+Revisão arquitetônica (commit desta data): frente para a rua, perfil v4 com
+devolução do $ gasto, padrão dimensional, paredes nas bordas, escadas novas,
+itens de logística, supermercado demo e correções do QA do PC (docs/qa/r1-3cb98e9).
+**Aguardando novo QA no Studio.**
+
 ## Antes: V0.2 entregue (reprovada)
 
 | Item | Estado |

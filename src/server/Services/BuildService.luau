@@ -81,10 +81,10 @@ function BuildService.itemCFrame(territory: any, entry: BuildLogic.Entry): CFram
 	if not item then
 		return nil
 	end
-	local ox, oz = City.origin(territory)
 	local lx, lz = BuildLogic.localCenter(item, entry.x, entry.z, entry.r, Estate.CELL)
+	local wx, wz = City.localToWorld(territory, lx, lz)
 	local y = SURFACE_Y + (entry.f or 0) * Estate.FLOOR_HEIGHT
-	return CFrame.new(ox + lx, y, oz + lz) * CFrame.Angles(0, -entry.r * math.pi / 2, 0)
+	return CFrame.new(wx, y, wz) * CFrame.Angles(0, City.yaw(territory) - entry.r * math.pi / 2, 0)
 end
 
 local function render(folder: Instance, territory: any, estate: any, pid: string)
@@ -290,6 +290,30 @@ local function useElevator(player: Player, pid: string, floor: number)
 	root.CFrame = base + Vector3.new(0, floor * Estate.FLOOR_HEIGHT + 3.5, 0)
 end
 
+-- Monta uma planta pronta sem cobrar (ferramenta de teste, nunca em produção).
+-- Cada peça passa pela mesma validação de colocar; as inválidas são puladas.
+function BuildService.devBuild(player: Player, entries: { any }): (number, number)
+	local profile, territory, folder = context(player)
+	if not profile then
+		return 0, 0
+	end
+	local estate = profile.estate
+	local placed, skipped = 0, 0
+	for _, e in entries do
+		local ctx = BuildService.ctxFor(estate)
+		if BuildLogic.validatePlace(estate.layout, ctx, e.i, e.x, e.z, e.f, e.r, math.huge) then
+			local pid = BuildLogic.place(estate, e.i, e.x, e.z, e.f, e.r, 0)
+			render(folder :: Instance, territory, estate, pid)
+			placed += 1
+		else
+			skipped += 1
+		end
+	end
+	StateService.markDirty(player)
+	notify(player, "dev.demoBuilt", { placed = placed, skipped = skipped })
+	return placed, skipped
+end
+
 function BuildService.init()
 	EstateService.onMaterialized(renderAll)
 	EstateService.onChanged(function(player, estate, model)
@@ -325,8 +349,9 @@ end
 function BuildService.start()
 	local grid = Estate.gridCells()
 	SecurityService.listen("PlaceItem", {
-		capacity = 12,
-		perSecond = 6,
+		-- Arrastar uma fileira de pisos/paredes manda várias peças de uma vez.
+		capacity = 40,
+		perSecond = 20,
 		validate = function(itemId: any, x: any, z: any, f: any, r: any, c: any, m: any, ...)
 			return select("#", ...) == 0
 				and Validate.identifier(itemId, 32)

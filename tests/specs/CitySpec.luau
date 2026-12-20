@@ -153,14 +153,25 @@ return function(t)
 			end
 		end)
 
-		t.it("centro das parcelas: a do meio fica no centro do território", function()
-			local terr = City.territories()[1]
-			local x, z = City.parcelCenter(terr, Estate.CENTER, Estate.CENTER, Estate)
-			t.eq(x, terr.x)
-			t.eq(z, terr.z)
-			local ox, oz = City.origin(terr)
-			t.eq(ox, terr.x - City.TERRITORY / 2)
-			t.eq(oz, terr.z - City.TERRITORY / 2)
+		t.it("moldura local: parcela do meio no centro, fileira 0 encostada na rua", function()
+			local size = Estate.PARCEL_CELLS * Estate.CELL
+			for _, terr in City.territories() do
+				local x, z = City.parcelCenter(terr, 2, 2, Estate)
+				t.truthy(math.abs(x - terr.x) < 1e-6 and math.abs(z - terr.z) < 1e-6, terr.id)
+				-- A parcela inicial (2,0) fica do lado da entrada (rua).
+				local fx, fz = City.parcelCenter(terr, Estate.START_PX, Estate.START_PZ, Estate)
+				local ex, ez = City.entrance(terr)
+				local toEntrance = math.sqrt((fx - ex) ^ 2 + (fz - ez) ^ 2)
+				t.truthy(toEntrance < size, `{terr.id}: parcela inicial longe da rua`)
+				-- Ida e volta local <-> mundo.
+				local wx, wz = City.localToWorld(terr, 13, 271)
+				local lx, lz = City.worldToLocal(terr, wx, wz)
+				t.truthy(math.abs(lx - 13) < 1e-6 and math.abs(lz - 271) < 1e-6, terr.id)
+				-- O giro leva o -Z local para a frente.
+				local yaw = City.yaw(terr)
+				t.truthy(math.abs(-math.sin(yaw) - terr.faceX) < 1e-6, terr.id)
+				t.truthy(math.abs(-math.cos(yaw) - terr.faceZ) < 1e-6, terr.id)
+			end
 		end)
 	end)
 

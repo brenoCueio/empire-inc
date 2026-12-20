@@ -418,7 +418,7 @@ function CityBuilder.build(
 						tree(trees, tx, tz, G, 1)
 					end
 					-- Carros estacionados junto à calçada (só com asset).
-					if assets and slot % 5 == 2 and len > 30 then
+					if assets and slot % 5 == 2 then
 						local coff = City.ROAD_WIDTH / 2 - 5
 						local cx, cz = a[1] - nx * coff * sideSign, a[2] - nz * coff * sideSign
 						local carKey = ({ "vehicles.carA", "vehicles.carB", "vehicles.carC" })[slot % 3 + 1]
@@ -769,7 +769,7 @@ function CityBuilder.build(
 				tile:SetAttribute("Px", px)
 				tile:SetAttribute("Pz", pz)
 				tile:SetAttribute("Owned", false)
-				if px ~= Estate.CENTER or pz ~= Estate.CENTER then
+				if px ~= Estate.START_PX or pz ~= Estate.START_PZ then
 					-- Arbustos e uma árvore pequena: somem quando a parcela é comprada.
 					local group = folder(`N{px}_{pz}`, nature)
 					local ox, oz = ((px * 7 + pz * 3) % 5 - 2) * 5, ((px * 3 + pz * 5) % 5 - 2) * 5
@@ -806,7 +806,18 @@ function CityBuilder.build(
 
 		-- Placa com número, endereço e dono, ao lado da entrada.
 		local sx, sz = ex + t.faceZ * 14 + t.faceX * 4, ez + t.faceX * 14 + t.faceZ * 4
-		part(model, "SignPost", v3(0.6, 8, 0.6), at(sx, top + 4, sz), PALETTE.signPost, Mat.Metal)
+		-- Dois postes nas pontas, até a base da placa: nada cobre o texto.
+		local side = v3(t.faceZ, 0, -t.faceX) * 6
+		for _, k in { -1, 1 } do
+			part(
+				model,
+				"SignPost",
+				v3(0.6, 4.6, 0.6),
+				at(sx + side.X * k, top + 2.3, sz + side.Z * k),
+				PALETTE.signPost,
+				Mat.Metal
+			)
+		end
 		local pos = v3(sx, top + 8, sz)
 		local board = part(
 			model,

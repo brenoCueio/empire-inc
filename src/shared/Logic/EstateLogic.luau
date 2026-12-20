@@ -37,7 +37,7 @@ end
 
 function EstateLogic.new(E: any): any
 	return {
-		parcels = { [EstateLogic.key(E.CENTER, E.CENTER)] = true },
+		parcels = { [EstateLogic.key(E.START_PX, E.START_PZ)] = true },
 		cashBought = 0,
 		floors = E.FREE_FLOORS,
 		premiumFloors = false,
@@ -51,13 +51,12 @@ function EstateLogic.inBounds(px: any, pz: any, E: any): boolean
 	return isInt(px) and isInt(pz) and px >= 0 and pz >= 0 and px < E.PARCELS and pz < E.PARCELS
 end
 
-function EstateLogic.ring(px: number, pz: number, E: any): number
-	return math.max(math.abs(px - E.CENTER), math.abs(pz - E.CENTER))
-end
+local TIER_BY_LETTER = { S = "free", C = "cash", P = "premium" }
 
 function EstateLogic.tierOf(px: number, pz: number, E: any): string
-	local ring = EstateLogic.ring(px, pz, E)
-	return E.TIER_BY_RING[ring] or "premium"
+	local row = E.TIER_MAP[pz + 1]
+	local letter = row and string.sub(row, px + 1, px + 1)
+	return TIER_BY_LETTER[letter or ""] or "premium"
 end
 
 function EstateLogic.owns(estate: any, px: number, pz: number): boolean
