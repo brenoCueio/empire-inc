@@ -8,6 +8,13 @@
 
 return table.freeze({
 	GAME_NAME = "Empire Inc.",
+	-- Jogadores por servidor. Ajuste aqui E em Game Settings > Places > Server
+	-- Size (Studio) ou no Creator Hub; um teste confere que a cidade tem
+	-- terrenos para todos com folga para expandir.
+	MAX_PLAYERS = 10,
+	-- Folga mínima de terrenos livres com o servidor cheio (para expansão,
+	-- terrenos extras e escrituras que ainda não couberam).
+	MIN_FREE_LOTS_WHEN_FULL = 10,
 	AUTOSAVE_INTERVAL = 60, -- segundos
 	LOAD_RETRIES = 6,
 	LOAD_RETRY_DELAY = 5, -- segundos entre tentativas de carregar o perfil

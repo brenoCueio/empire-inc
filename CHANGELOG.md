@@ -6,6 +6,11 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ## [Não lançado]
 
+### Alterado — monetização e lotação (2026-12-20)
+
+- Monetização passa a ser comercial: Game Passes, Developer Products e assinatura com vantagens econômicas, multiplicadores somados por categoria com teto, painel de multiplicadores ativos, catálogo admin e métricas de conversão (GDD e ROADMAP; código a partir da V0.3).
+- Limite inicial de 10 jogadores por servidor (`GameConfig.MAX_PLAYERS`), com teste que garante terrenos livres de sobra.
+
 ### Adicionado — V0.1: primeira versão jogável (2026-12-20)
 
 - Cidade original 3x3: ruas com faixas, calçadas, postes, árvores, praça central com fonte, bancos e totem EMPIRE INC.

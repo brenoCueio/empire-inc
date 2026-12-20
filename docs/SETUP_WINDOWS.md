@@ -53,7 +53,8 @@ O jogo público nunca é usado para desenvolver. Crie uma experiência separada:
 1. No Roblox Studio: **File > New > Baseplate**.
 2. **File > Publish to Roblox As...** com o nome `Empire Inc. [DEV]`, deixando a experiência **privada**.
 3. **Home > Game Settings > Security** e ligue **Enable Studio Access to API Services** (necessário para salvar dados no Studio).
-4. Salve o arquivo do lugar onde preferir (fora da pasta do projeto).
+4. Em **Game Settings > Places**, abra o lugar e ponha **Server Size = 10** (o mesmo valor de `MAX_PLAYERS` em `src/shared/Config/Game.luau`). Faça o mesmo nas experiências de TESTE e produção.
+5. Salve o arquivo do lugar onde preferir (fora da pasta do projeto).
 
 A experiência pública só é criada e publicada pelo dono.
 

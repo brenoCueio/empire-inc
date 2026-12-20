@@ -18,7 +18,7 @@ pequena, estável e testável no ambiente de TESTE pelo app do Roblox.
 | V0.2 | Construção em grade (catálogo básico, pré-visualização, girar, vender, desfazer) e economia básica (compra de itens, despesas) | 1, 3 | Próxima |
 | V0.3 | Minimercado: abrir a empresa, estoque com doca, caixa, NPCs visitantes, faturamento, despesas e lucro, melhorias e equipamentos | 4 (parte), 5 (parte) | |
 | V0.4 | Multiplayer e salvamento reforçados: vários jogadores, trocas de servidor, recuperação de falhas, testes com amigos | Portão 1 e 2 | |
-| V1.0 | Tudo integrado: tutorial completo, PC e celular, PT/EN, restaurante e concessionária, Game Passes de conveniência (sem publicar sem autorização) | 6 a 9 | |
+| V1.0 | Tudo integrado: tutorial completo, PC e celular, PT/EN, restaurante e concessionária, loja com Game Passes, Developer Products, assinatura e multiplicadores visíveis (sem publicar sem autorização) | 6 a 9 | |
 
 ## v1 — 10 etapas em 4 fases (estimativa: ~18 semanas)
 
@@ -35,7 +35,7 @@ pequena, estável e testável no ambiente de TESTE pelo app do Roblox.
 | Conteúdo | 6 · Restaurante | Definição + comportamento do restaurante | Entrou sem alterar nenhum serviço |
 | Conteúdo | 7 · Concessionária e andares | Concessionária, cegonha, lotes M/G, andares | NPCs usam andares; test drive sem travar |
 | | **Portão 3** | | Empresas novas entram sem alterar os serviços existentes |
-| Lançamento | 8 · Interface e loja | Interface final, tutorial, celular, Game Passes de conveniência/personalização, convite por link | Fluxo completo só com toque; compras idempotentes |
+| Lançamento | 8 · Interface e loja | Interface final, tutorial, celular, loja comercial (passes, produtos, assinatura, multiplicadores com teto), convite por link | Fluxo completo só com toque; compras idempotentes |
 | Lançamento | 9 · Beta fechado | 20 a 50 jogadores na experiência de TESTE | Metas de retenção; nenhuma perda de dados |
 | | **Portão 4** | | Lançamento público **somente com autorização do dono** |
 
@@ -75,7 +75,7 @@ Tudo administrado pelo servidor. Nada aqui atrasa a V0.1.
 ## Progressão de longo prazo (6 a 12+ meses)
 
 Primeira empresa rápida e divertida; chegar ao bilhão leva meses de estratégia,
-sem dificuldade artificial e sem pressão por Robux.
+sem dificuldade artificial e sem pressão enganosa; quem paga avança mais rápido.
 
 | Peça | Quando |
 | --- | --- |
@@ -106,5 +106,20 @@ mecânicas de gênero; visual, nomes, interface e modelos são próprios.
 | Permissões por jogador no terreno | V1.x, base para Sociedades (v2.0) |
 | Calendário de recompensas, códigos e bônus limitado por amigo no servidor | V1.x |
 
-**Fora, pela regra de economia justa:** pacotes de dinheiro por Robux, "2x
-ganhos" pago e entrega instantânea paga com Robux.
+**Atualização de 20/12/2026:** vantagens pagas agora são permitidas (pacotes de
+E$, multiplicadores, entrega imediata), com tetos e transparência.
+
+## Monetização comercial (registrado em 2026-12-20)
+
+Detalhes no GDD, seção Monetização comercial.
+
+| Peça | Quando |
+| --- | --- |
+| `Config/Products` (catálogo de produtos) e `BenefitLogic` (soma por categoria com teto), com testes | V0.3 |
+| Painel "Multiplicadores ativos" no HUD | V0.3 |
+| Game Passes (VIP, Lucro em Dobro, Produtividade, Depósito, Equipe, Terreno Extra, Gerente Noturno, Construtor Pro, Garagem) | V0.4 a V1.0 |
+| Developer Products (pacotes de E$ proporcionais ao progresso com limite diário, impulsos temporários, atalhos, diamantes) | V0.4 a V1.0 |
+| Assinatura Empire Prime (Roblox Subscriptions) | V1.0 |
+| Painel admin de produtos, preços, tetos, conversão e receita | V1.0 |
+| Simulador: tempo até cada patamar para "sem compras", "VIP" e "compras pesadas" | V0.3, no CI |
+| Limite de jogadores por servidor: 10, ajustável | V0.1 (configuração) |

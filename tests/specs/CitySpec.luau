@@ -1,6 +1,8 @@
 local roblox = require("@lune/roblox")
 local City = require("../../src/shared/Config/City")
 local CityBuilder = require("../../src/server/Core/CityBuilder")
+local GameConfig = require("../../src/shared/Config/Game")
+local Plots = require("../../src/shared/Config/Plots")
 
 local rbx = {
 	Instance = roblox.Instance,
@@ -13,6 +15,15 @@ local rbx = {
 
 return function(t)
 	t.describe("City (layout)", function()
+		t.it("servidor cheio ainda deixa terrenos livres para expandir", function()
+			local needed = GameConfig.MAX_PLAYERS * Plots.MAX_DEEDS
+				+ GameConfig.MIN_FREE_LOTS_WHEN_FULL
+			t.truthy(
+				#City.slots() >= needed,
+				`{#City.slots()} terrenos para {GameConfig.MAX_PLAYERS} jogadores (precisa {needed})`
+			)
+		end)
+
 		t.it("tem 32 terrenos com ids únicos e uma praça", function()
 			local slots = City.slots()
 			t.eq(#slots, 32)

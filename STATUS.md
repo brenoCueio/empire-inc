@@ -14,11 +14,17 @@ Atualizado em 2026-12-20.
 | Tutorial com seta dourada até o terreno livre mais próximo | Pronto; interface só testada no Studio |
 | Migração de perfil v1 → v2 (tutorial) | Pronta e testada |
 | Publicação automática na experiência de TESTE | Script pronto; falta a experiência e a chave (dono) |
-| Testes automáticos | 71 de unidade + 35 verificações de integração do servidor |
+| Testes automáticos | 72 de unidade + 35 verificações de integração do servidor |
 | Teste manual no Studio (docs/SETUP_WINDOWS.md, seção 6) | **Pendente: dono do projeto** |
+
+## Decisões recentes
+
+- 2026-12-20: monetização comercial forte (vantagens econômicas pagas com teto por categoria, painel de multiplicadores, assinatura). Registrada no GDD e no ROADMAP; implementação a partir da V0.3.
+- 2026-12-20: 10 jogadores por servidor (`GameConfig.MAX_PLAYERS`), ajustável depois dos testes de desempenho.
 
 ## Pendências do dono
 
+- Pôr **Server Size = 10** nas configurações do lugar (seção 4 do guia).
 - Rodar o roteiro da seção 6 de `docs/SETUP_WINDOWS.md` no Studio.
 - Criar `Empire Inc. [TESTE]`, preencher `deploy/places.json` e `Environment.PLACE_IDS`, criar a chave só para TESTE (seção 4.1).
 - Colocar o UserId do dono em `src/shared/Config/Admins.luau` para usar comandos de teste no ambiente de TESTE.

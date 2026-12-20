@@ -16,7 +16,7 @@ Empire Inc. é um simulador empresarial multiplayer em que cada jogador começa 
 2. **Decisões, não cliques.** O dinheiro vem de NPCs que entram, escolhem, pagam e avaliam. O jogador ajusta preço, estoque e equipe e vê o efeito em minutos.
 3. **Crescimento visível.** O patrimônio aparece na cidade: mais lotes, prédios mais altos, fachadas melhores. Outros jogadores veem o seu império.
 4. **Cidade viva e compartilhada.** Todos os jogadores do servidor dividem o mesmo mapa, os mesmos NPCs e (no futuro) o mesmo mercado.
-5. **Justo e seguro.** Toda conta é feita no servidor. Pagar traz conveniência e estilo, nunca vantagem na concorrência nem atalho para o topo.
+5. **Justo e seguro.** Toda conta é feita no servidor. Compras dão vantagem econômica real e aceleram a progressão, sempre com tetos, transparência e sem mexer na divisão de clientes entre concorrentes.
 
 ### Público-alvo
 
@@ -47,7 +47,7 @@ Estas decisões valem para todas as etapas. Nenhuma delas precisa estar pronta n
 | Finanças separadas | Patrimônio pessoal, caixa de cada empresa, faturamento, despesas e lucro nunca se misturam | Economia: contas |
 | Sociedades | Sócios com permissões, administração compartilhada, divisão de lucros e transações seguras entre empresas | Arquitetura: sociedades |
 | Expansão | Bancos, shoppings, imobiliárias, transportadoras, fábricas, hotéis, holdings e filiais | Futuro |
-| Monetização justa | Pagar compra conveniência e personalização, nunca vantagem na concorrência | Monetização |
+| Monetização comercial | Monetização comercial forte, com multiplicadores limitados por teto e sempre visíveis | Monetização |
 | Dados seguros | Trava de sessão, migrações, livro permanente de compras, backup e recuperação | Persistência e segurança |
 | Ambientes separados | Desenvolvimento e teste longe da produção; nada vai ao jogo público sem autorização do dono | Persistência: ambientes |
 | Documentação no GitHub | GDD.md, AGENTS.md, ROADMAP.md, CHANGELOG.md e STATUS.md no repositório, para Claude e Codex colaborarem | Estrutura de pastas |
@@ -88,7 +88,7 @@ Decisão central: o jogador possui **escrituras** (lotes virtuais salvos no perf
 
 ### Layout da cidade (v1)
 
-- Mapa de \~1.200 × 1.200 studs, 8 jogadores por servidor (lotação recomendada para celular).
+- Mapa de \~1.200 × 1.200 studs, 10 jogadores por servidor no início, ajustável (`GameConfig.MAX_PLAYERS` e Server Size nas configurações do lugar) conforme os testes de desempenho; a cidade sempre tem terrenos de sobra para todos expandirem.
 - Praça central (spawn, corretor, quadro de ranking, loja premium).
 - 4 bairros com slots de lote em grade: **Centro** (lotes M e G, mais tráfego), **Comercial** (M), **Residencial** (P, gera clientes), **Avenida dos Automóveis** (G, para concessionárias).
 - Cada servidor tem 8 jogadores × até 4 lotes visíveis = 32 slots, com folga: 40 slots no mapa.
@@ -113,7 +113,7 @@ Decisão central: o jogador possui **escrituras** (lotes virtuais salvos no perf
 
 ### Renda offline
 
-Empresas não operam com o dono offline (NPCs reais exigem o lote materializado). Em troca, há renda offline **estimada**: 20% da média de lucro/min das últimas sessões, limitada a 4 horas (8 horas com Game Pass “Gerente Noturno”). Calculada no servidor ao entrar, com base no relógio do servidor.
+Empresas não operam com o dono offline (NPCs reais exigem o lote materializado). Em troca, há renda offline **estimada**: 20% da média de lucro/min das últimas sessões, limitada a 4 horas (até 12 horas e 40% com o Game Pass “Gerente Noturno”). Calculada no servidor ao entrar, com base no relógio do servidor.
 
 ## Construção modular
 
@@ -406,31 +406,117 @@ Cada empresa tem 4 trilhas de melhoria com 10 graus cada, custo base × 1,15 por
 
 Ao atingir o nível 30, o jogador pode “Abrir capital”: reinicia lotes e E$, guarda cosméticos e ganha ações permanentes (+10% de renda por rodada). Fica fora da v1 para não esconder problemas de balanceamento.
 
-## Monetização justa
+## Monetização comercial
 
-Regra de ouro: quem paga ganha conveniência e personalização, nunca vantagem na concorrência. Nada que é vendido entra na fórmula de escolha dos clientes, aumenta renda por minuto ou dá mais lotes. Nada de caixas aleatórias pagas.
+Decisão do dono em 20/12/2026: o jogo terá um modelo comercial forte. Compras podem dar vantagem econômica e acelerar bastante a progressão. Esta decisão substitui a regra anterior de "só conveniência e personalização". Três limites protegem a estabilidade, a retenção e a economia de longo prazo:
 
-### Game Passes (compra única)
+- **Teto por categoria.** Todo bônus tem um teto configurável. Nenhuma pilha de compras passa dele.
+- **Lucro, não clientela.** Multiplicadores agem sobre o dinheiro que a empresa recebe e sobre a capacidade dela. Não mudam a fórmula que divide os clientes entre concorrentes. Assim a proteção aos iniciantes continua valendo.
+- **Transparência.** O jogador vê o preço em Robux, o que recebe e, num painel, todos os multiplicadores ativos com origem e validade.
 
-| Game Pass | Preço sugerido (Robux) | Benefício | Tipo |
-| --- | --- | --- | --- |
-| VIP Empresário | 399 | Tag e cor de nome, sala VIP na praça, 10% de desconto em cosméticos | Personalização |
-| Construtor Pro | 199 | Plantas salvas ilimitadas, copiar e colar área, cores RGB livres | Conveniência |
-| Gerente Noturno | 249 | Renda offline estimada até 8 h (em vez de 4 h) | Conveniência |
-| Garagem de Luxo | 299 | Modelos e pinturas exclusivos de veículos, mesma capacidade dos gratuitos | Personalização |
-| Pacote Fachadas Neon | 149 | Tema visual exclusivo | Personalização |
+### Categorias de benefício (sistema configurável)
 
-### Produtos de desenvolvedor (compra repetível)
+| Categoria | O que muda | Exemplo de teto inicial |
+| --- | --- | --- |
+| Lucro | Multiplica o faturamento líquido das vendas | x3 no total |
+| Produtividade | Velocidade de caixas, repositores e produção | +100% |
+| Estoque | Capacidade do depósito e da doca | +150% |
+| Funcionários | Vagas extras de equipe | +10 vagas |
+| Terrenos | Escrituras extras além do limite do nível | +2 terrenos |
+| Dinheiro virtual | Pacotes de E$ | Escala com o progresso, com limite diário |
+| VIP | Pacote de vantagens e visual | Não acumula com ele mesmo |
+| Renda offline | Horas e porcentagem da renda estimada fora do jogo | 12 h e 40% |
 
-- Pacotes de Diamantes (80, 450, 1.000, 2.200 Robux).
-- Diamantes compram cosméticos, decorações temáticas, emotes e skins de funcionários.
-- **Não vendemos:** E$, níveis, lotes extras, boosts de clientes, melhorias de qualidade ou atendimento.
+**Regra de acúmulo:**
+- Bônus da mesma categoria se **somam**: +50% e +25% dão +75%.
+- Bônus temporários entram na mesma soma.
+- O total de cada categoria é **limitado pelo teto**.
+- Tudo fica num só módulo puro (`BenefitLogic`), com testes. O servidor calcula e o cliente só mostra.
+
+**Na tela:**
+- Um selo "Multiplicadores ativos" no HUD.
+- O painel do selo lista cada bônus, de onde vem (passe, assinatura, produto ou evento), o tempo restante e o total aplicado, com o teto.
+
+### Game Passes (compra única, permanente)
+
+| Game Pass | Preço sugerido | Benefício |
+| --- | --- | --- |
+| VIP Empresário | 499 | +25% lucro, +1 terreno, tag, sala VIP, recompensa diária maior |
+| Lucro em Dobro | 799 | +100% lucro (permanente) |
+| Produtividade Turbo | 399 | +50% produtividade |
+| Depósito Gigante | 299 | +100% estoque |
+| Equipe Ampliada | 349 | +5 vagas de funcionários |
+| Terreno Extra | 599 | +1 terreno |
+| Gerente Noturno | 249 | Renda offline de 12 h a 40% |
+| Construtor Pro | 199 | Plantas ilimitadas, copiar e colar, cores livres |
+| Garagem de Luxo | 299 | Veículos exclusivos, +20% carga |
+
+### Developer Products (compra repetível)
+
+- **Pacotes de E$.**
+  - O valor de cada pacote é calculado no servidor a partir do lucro por minuto do jogador (por exemplo, 30, 120 ou 480 minutos de lucro), com um piso para iniciantes.
+  - O pacote vale a mesma coisa em qualquer fase do jogo e não quebra a economia do começo.
+  - Há um limite diário de E$ comprado.
+- **Impulsos temporários:** Lucro x2 por 30 min ou 2 h, e Produtividade +50% por 1 h. A duração acumula até 8 h.
+- **Atalhos:**
+  - entrega imediata do fornecedor;
+  - concluir uma obra na hora;
+  - treinar um funcionário.
+- **Diamantes** para cosméticos.
+- **Sem caixas aleatórias pagas.** Se um dia existirem, mostram as chances, como exige o Roblox.
+
+### Assinaturas (Roblox Subscriptions)
+
+- **Empire Prime** (mensal, em Robux ou em moeda local de US$ 4,99):
+  - +25% lucro;
+  - +1 terreno enquanto ativa;
+  - bônus diário de E$;
+  - fila prioritária no fornecedor;
+  - cosmético mensal.
+- **Regras do Roblox:**
+  - Até 50 assinaturas por experiência.
+  - Não há níveis exclusivos entre si (bronze, prata, ouro): todas podem ser compradas juntas, então cada uma precisa valer sozinha.
+  - O benefício é igual em todas as plataformas e precisa ser cumprido durante todo o período pago.
+  - Preço em Robux só muda a cada 60 dias, com 30 dias de aviso para aumento.
+- **Verificação:**
+  - O servidor consulta `GetUserSubscriptionStatusAsync` ao entrar.
+  - Também escuta `UserSubscriptionStatusChanged`.
+  - Se a assinatura acaba, o terreno extra fica "congelado" (guardado, sem operar), nunca apagado.
+
+### Catálogo administrativo e métricas
+
+- **Catálogo único de produtos** em configuração (`Config/Products`). Cada produto tem:
+  - id do Roblox;
+  - tipo (passe, produto ou assinatura);
+  - preço exibido;
+  - benefícios por categoria;
+  - ativo ou inativo.
+- **Painel admin protegido** (só administradores; produção só com autorização do dono) para ver o catálogo e ajustar tetos e multiplicadores.
+- **Métricas por produto:**
+  - quantas vezes a oferta foi vista;
+  - quantas compras foram abertas e concluídas;
+  - taxa de conversão;
+  - receita estimada em Robux;
+  - receita por usuário ativo;
+  - E$ comprado em relação ao E$ ganho jogando, que é o alarme de inflação.
+- **O simulador econômico** roda as estratégias "sem compras", "VIP" e "compras pesadas" e mostra o tempo até cada patamar. Um ajuste que torne o jogo grátis injogável falha no teste.
+
+### Políticas e segurança
+
+- Compras seguem as regras do Roblox:
+  - preço sempre visível;
+  - sem cronômetros ou descontos falsos;
+  - sem "edição limitada" que não seja limitada de verdade;
+  - sem enganar crianças;
+  - sem mandar o jogador comprar fora do Roblox.
+- Ofertas aparecem em momentos naturais (loja, painel de multiplicadores, depois de uma meta), nunca bloqueando a tela nem repetindo sem parar.
+- Todas as entregas passam pelo `ReceiptProcessor` com livro permanente de compras. Nenhuma compra é entregue duas vezes nem perdida.
 
 ### Outras fontes
 
 - **[Creator Rewards](https://create.roblox.com/docs/creator-rewards)** (substituiu os pagamentos por engajamento em 24/07/2025): o Roblox paga 5 Robux por dia por cada Active Spender que joga 10+ minutos no jogo entre as 3 primeiras experiências que abriu naquele dia, e 35% das primeiras compras (até US$ 100, em 60 dias) de usuários novos ou reativados trazidos por link de compartilhamento ou busca pelo nome. A segunda parte exige média de 100+ usuários diários por 60 dias e conta verificada.
 - **O que isso muda no design:** sessões naturais acima de 10 minutos, motivo diário para voltar (missões, entregas, eventos) e um botão “Convidar amigos” com link de compartilhamento.
-- **Passe de temporada (pós-v1):** trilha gratuita e trilha paga só com cosméticos.
+- **Passe de temporada (pós-v1):** trilha gratuita e trilha paga com recompensas econômicas e cosméticas, dentro dos tetos.
 - **Itens UGC temáticos** (pós-v1): camiseta de magnata, chapéu de chef.
 
 ### Segurança das compras
@@ -690,7 +776,7 @@ O portão 1 é o mais importante: dinheiro, terrenos e salvamento precisam estar
 | 5 · Equipe e progressão | Funcionários, delegação da logística, XP, níveis, melhorias, missões | Curva das primeiras 3 h dentro das metas |
 | 6 · Restaurante | Definição + comportamento do restaurante | Entrou sem alterar nenhum serviço; gargalo aparece no painel |
 | 7 · Concessionária e andares | Concessionária, cegonha, lote M/G, andares, escadas | NPCs usam andares; carros e test drive sem travar |
-| 8 · Interface e loja | Interface final, tutorial, celular, Game Passes só de conveniência e personalização, convite com link | Fluxo completo só com toque; compras idempotentes |
+| 8 · Interface e loja | Interface final, tutorial, celular, loja com Game Passes, Developer Products, assinatura e painel de multiplicadores, convite com link | Fluxo completo só com toque; compras idempotentes |
 | 9 · Beta fechado | Teste com 20 a 50 jogadores na experiência de TESTE | Metas de retenção; nenhum relato de perda de dados; publicação só com autorização do dono |
 
 ### Primeiros passos concretos
@@ -780,7 +866,7 @@ Registrado em 2026-12-20. Implementação gradual; a ordem está no ROADMAP.md.
   - missões de introdução, desafios opcionais e metas permanentes.
 - **Competição e variedade:** rankings globais e entre amigos, e eventos econômicos.
 - **Simulador econômico automatizado.** Roda no CI e estima o tempo até cada patamar de patrimônio para várias estratégias. Uma mudança de preço que encurte demais a curva falha no teste.
-- **Sem pressão por Robux.** A dificuldade vem da economia, nunca de bloqueios artificiais.
+- **Sem pressão enganosa.** A dificuldade vem da economia, nunca de bloqueios artificiais; quem paga avança mais rápido, quem não paga continua conseguindo progredir.
 
 ### Referências de mecânica
 
@@ -793,10 +879,7 @@ Build a Bank e Retail Tycoon 2 servem só como referência de gênero. Nada de c
 - permissões por jogador;
 - calendário de recompensas.
 
-Ficam de fora, pela regra de economia justa:
-- dinheiro do jogo vendido por Robux;
-- multiplicador de ganhos pago;
-- entrega instantânea paga com Robux.
+Decisão de 20/12/2026: vantagens pagas (pacotes de E$, multiplicadores, entrega imediata) passam a ser permitidas, com tetos e transparência. Ver Monetização comercial.
 
 ## Futuro e operação ao vivo
 

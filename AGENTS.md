@@ -28,8 +28,10 @@ português (pt-BR) e inglês.
    `Core/ProfileSchema.luau` (MIGRATIONS[n]), aumente `CURRENT_VERSION` e
    escreva teste. Nunca apague ou renomeie campo sem migração.
 7. **Compras com Robux só pelo `ReceiptProcessor`** (livro permanente de
-   compras). Nada vendido pode dar vantagem na concorrência (ver GDD,
-   Monetização).
+   compras). Benefícios pagos passam pelo `BenefitLogic`: somam dentro da
+   categoria, respeitam o teto configurado, aparecem no painel de
+   multiplicadores e nunca mudam a divisão de clientes entre concorrentes
+   (ver GDD, Monetização comercial).
 8. **Todo RemoteEvent novo** entra no catálogo `src/shared/Net/Remotes.luau` e
    é escutado com `SecurityService.listen` (validação + limite de taxa).
 9. **Nenhum texto visível escrito direto no código.** Use
