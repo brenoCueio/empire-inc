@@ -34,3 +34,6 @@ jobs:
         run: |
           mkdir -p build
           rojo build default.project.json -o build/EmpireInc.rbxl
+
+      - name: Teste de integração do servidor (Lune + place montado)
+        run: lune run tests/integration/ServerSmoke

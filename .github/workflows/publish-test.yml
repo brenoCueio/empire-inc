@@ -1,0 +1,44 @@
+name: Publicar no TESTE
+
+# Publica automaticamente na experiência PRIVADA de teste depois que o CI passa
+# na branch main. Nunca publica na produção (não existe workflow para isso).
+# Precisa do segredo ROBLOX_TEST_API_KEY no repositório e de test.placeId em
+# deploy/places.json; sem isso, o job termina sem publicar nada.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-test
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Instalar ferramentas
+        uses: CompeyDev/setup-rokit@v0.2.1
+        with:
+          token: ${{ github.token }}
+
+      - name: Publicar na experiência de TESTE
+        env:
+          EMPIRE_TEST_API_KEY: ${{ secrets.ROBLOX_TEST_API_KEY }}
+        run: |
+          if [ -z "$EMPIRE_TEST_API_KEY" ]; then
+            echo "Segredo ROBLOX_TEST_API_KEY ainda não configurado: nada publicado."
+            exit 0
+          fi
+          scripts/publish-test.sh

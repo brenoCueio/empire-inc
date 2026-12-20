@@ -55,10 +55,33 @@ O jogo público nunca é usado para desenvolver. Crie uma experiência separada:
 3. **Home > Game Settings > Security** e ligue **Enable Studio Access to API Services** (necessário para salvar dados no Studio).
 4. Salve o arquivo do lugar onde preferir (fora da pasta do projeto).
 
-A experiência de **TESTE** (`Empire Inc. [TESTE]`) é criada do mesmo jeito antes
-do beta. Depois, coloque os PlaceIds dela e da produção em
-`src/shared/Config/Environment.luau`. A experiência pública só é criada e
-publicada pelo dono.
+A experiência pública só é criada e publicada pelo dono.
+
+### 4.1 Experiência de TESTE (para jogar com amigos pelo app do Roblox)
+
+Faça uma vez, quando a V0.1 passar no roteiro da seção 6:
+
+1. Repita os passos 1 e 2 acima com o nome `Empire Inc. [TESTE]`, também **privada**.
+2. No [Creator Hub](https://create.roblox.com/dashboard/creations), abra a
+   experiência e copie o **Universe ID** (na página da experiência) e o
+   **Place ID** (em **Places**).
+3. Coloque os dois números em `deploy/places.json` (campo `test`) **e** em
+   `src/shared/Config/Environment.luau` (`PLACE_IDS.test`). Um teste automático
+   confere que os dois arquivos batem e que TESTE nunca é igual à produção.
+4. Crie uma chave em **Creator Hub > Open Cloud > API Keys**:
+   - permissão **universe-places / universe:publish**, adicionando **só** a
+     experiência `Empire Inc. [TESTE]`;
+   - nunca inclua a experiência pública na chave.
+5. Guarde a chave **fora do repositório**, de um destes jeitos:
+   - arquivo `%USERPROFILE%\.empire-inc\test-api-key.txt` (para publicar do seu PC);
+   - secret `ROBLOX_TEST_API_KEY` no GitHub (**Settings > Secrets and variables >
+     Actions**), para o GitHub publicar sozinho a cada versão aprovada no CI.
+6. Publicar: `scripts\publish-test.ps1`. Ele roda todas as verificações antes e
+   recusa publicar se o alvo não estiver configurado ou se for igual à produção.
+7. Acesso dos amigos: a experiência continua privada. O Roblox muda essas opções
+   com frequência; hoje há duas saídas, que vamos confirmar juntos quando chegar a
+   hora: adicionar os amigos como colaboradores, ou usar o recurso de testes
+   fechados (betas) da experiência no Creator Hub.
 
 ## 5. Sincronizar o código com o Studio
 
@@ -71,22 +94,25 @@ publicada pelo dono.
 Edite sempre os arquivos da pasta `src/`, nunca os scripts dentro do Studio:
 o Rojo sobrescreve o que for mudado lá.
 
-## 6. Roteiro de teste da Etapa 0
+## 6. Roteiro de teste da V0.1
 
 Faça cada passo e confira o resultado esperado.
 
 | # | Faça | Resultado esperado |
 | --- | --- | --- |
-| 1 | **Play** (F5) | No Output: `[DataService] ambiente: dev` e `[Empire Inc.] servidor iniciado`. No canto da tela: Patrimônio E$ 5.000, Diamantes 0, Ambiente: DEV e o botão verde |
-| 2 | Clique em **+E$ 1.000 (teste)** | Patrimônio passa para E$ 6.000 |
-| 3 | **Stop** e **Play** de novo | Continua E$ 6.000 (dados salvos) |
-| 4 | Aba **Test > Clients and Servers**, 2 jogadores, **Start** | Cada jogador tem o próprio patrimônio; clicar num não muda o outro |
-| 5 | Na janela de um jogador, na **Command Bar**: `game.ReplicatedStorage.Remotes.DevCommand:FireServer("addCash", -500)` | Nada muda; o Output do servidor mostra `[Security] ... argumentos inválidos` |
-| 6 | Na mesma Command Bar: `for i = 1, 50 do game.ReplicatedStorage.Remotes.DevCommand:FireServer("addCash", 1) end` | O saldo sobe só uns poucos E$, não 50: o limite de taxa bloqueou o resto e o Output mostra `limite de taxa` |
-| 7 | Rode `scripts\check.ps1` | `Resultado: 49 passaram, 0 falharam` e `Tudo certo.` |
-
-Se algum resultado for diferente, copie o Output do Studio e mande para o
-agente que está desenvolvendo.
+| 1 | **Play** (F5) | No Output: `[DataService] ambiente: dev` e `[Empire Inc.] servidor iniciado`. Você nasce na praça central com a fonte e o totem EMPIRE INC. |
+| 2 | Olhe a tela | Cartão no canto com E$ 5.000, Diamantes 0 e Ambiente: DEV. No topo, o tutorial "Escolha seu terreno" e uma seta dourada saindo do personagem |
+| 3 | Siga a seta até uma placa dourada | A placa diz "À venda" e "Grátis". Ao chegar perto aparece o aviso "Pegar este terreno" (segure E, ou toque no celular) |
+| 4 | Segure **E** | Aviso de terreno conquistado; a placa passa a mostrar seu nome; a seta some; o tutorial mostra a mensagem de boas-vindas com **OK** |
+| 5 | Tente pegar outro terreno | Não aparece mais o aviso "Pegar este terreno" (limite de 1 terreno na V0.1) |
+| 6 | Clique em **Finanças** | Painel com patrimônio pessoal, caixa das empresas, faturamento, despesas e lucro (empresas ainda vazias) |
+| 7 | Clique em **+E$ 1.000 (teste)** | Patrimônio passa para E$ 6.000 |
+| 8 | Ande para longe e clique em **Meu terreno** | Você é levado para a frente do seu terreno |
+| 9 | **Stop** e **Play** de novo | Continua E$ 6.000, o terreno é seu e você nasce na frente dele |
+| 10 | Aba **Test > Clients and Servers**, 2 jogadores, **Start** | Cada um tem seu dinheiro; um não consegue pegar o terreno do outro |
+| 11 | Na Command Bar de um jogador: `game.ReplicatedStorage.Remotes.DevCommand:FireServer("addCash", -500)` | Nada muda; o Output do servidor mostra `[Security] ... argumentos inválidos` |
+| 12 | Celular: **Test > Device** e escolha um celular | Botões grandes e legíveis; dá para pegar o terreno tocando no aviso |
+| 13 | Rode `scripts\check.ps1` | Testes automáticos e o teste de integração passam e aparece `Tudo certo.` |
 
 ## 7. Rotina do dia a dia
 

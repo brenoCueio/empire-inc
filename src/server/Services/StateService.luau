@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Environment = require(ReplicatedStorage.Shared.Config.Environment)
+local Plots = require(ReplicatedStorage.Shared.Config.Plots)
 local GameConfig = require(ReplicatedStorage.Shared.Config.Game)
 local Types = require(ReplicatedStorage.Shared.Types)
 local NetService = require(script.Parent.NetService)
@@ -17,6 +18,9 @@ local SecurityService = require(script.Parent.SecurityService)
 local StateService = {}
 
 local dirty: { [Player]: boolean } = {}
+-- Outros serviços acrescentam campos ao estado sem que este módulo dependa
+-- deles (evita dependência circular). Ex.: PlotService informa homeSlotId.
+local providers: { (Player, any) -> () } = {}
 
 local function build(player: Player): Types.ClientState?
 	local profile = DataService.getProfile(player)
@@ -24,17 +28,39 @@ local function build(player: Player): Types.ClientState?
 		return nil
 	end
 	local businesses = {}
+	local totals = { businessCash = 0, revenue = 0, expenses = 0, profit = 0 }
 	for id, b in profile.businesses do
 		businesses[id] = { cash = b.cash, revenue = b.revenue, expenses = b.expenses }
+		totals.businessCash += b.cash
+		totals.revenue += b.revenue
+		totals.expenses += b.expenses
 	end
-	return {
+	totals.profit = totals.revenue - totals.expenses
+	local deedCount = 0
+	for _ in profile.deeds do
+		deedCount += 1
+	end
+	local state: Types.ClientState = {
 		environment = DataService.environment,
 		locale = profile.settings.locale or GameConfig.DEFAULT_LOCALE,
 		personalCash = profile.personal.cash,
 		diamonds = profile.personal.diamonds,
 		devTools = Environment.devToolsAllowed(DataService.environment),
 		businesses = businesses,
+		tutorialStep = profile.tutorial.step,
+		homeSlotId = nil,
+		deedCount = deedCount,
+		maxDeeds = Plots.MAX_DEEDS,
+		totals = totals,
 	}
+	for _, provider in providers do
+		provider(player, state)
+	end
+	return state
+end
+
+function StateService.addProvider(provider: (Player, any) -> ())
+	table.insert(providers, provider)
 end
 
 local function push(player: Player)

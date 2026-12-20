@@ -7,6 +7,19 @@ no [STATUS.md](STATUS.md).
 antes de a anterior passar no seu portão. Nada vai para a experiência pública
 sem autorização expressa do dono.
 
+## Versões jogáveis (prioridade atual)
+
+A primeira versão jogável vem antes de qualquer sistema complexo. Cada versão é
+pequena, estável e testável no ambiente de TESTE pelo app do Roblox.
+
+| Versão | Conteúdo | Etapas cobertas | Estado |
+| --- | --- | --- | --- |
+| V0.1 | Cidade com ruas e 32 terrenos, primeiro terreno grátis, placas, dinheiro inicial, painel financeiro, "Meu terreno", tutorial com seta, salvamento | 0, 2 (parte), 8 (parte) | Pronta, aguardando teste no Studio |
+| V0.2 | Construção em grade (catálogo básico, pré-visualização, girar, vender, desfazer) e economia básica (compra de itens, despesas) | 1, 3 | Próxima |
+| V0.3 | Minimercado: abrir a empresa, estoque com doca, caixa, NPCs visitantes, faturamento, despesas e lucro, melhorias e equipamentos | 4 (parte), 5 (parte) | |
+| V0.4 | Multiplayer e salvamento reforçados: vários jogadores, trocas de servidor, recuperação de falhas, testes com amigos | Portão 1 e 2 | |
+| V1.0 | Tudo integrado: tutorial completo, PC e celular, PT/EN, restaurante e concessionária, Game Passes de conveniência (sem publicar sem autorização) | 6 a 9 | |
+
 ## v1 — 10 etapas em 4 fases (estimativa: ~18 semanas)
 
 | Fase | Etapa | Entrega | Pronto quando |
@@ -40,3 +53,58 @@ sem autorização expressa do dono.
 | v2.2 | Fábricas que abastecem empresas de outros jogadores | Transportadora + transações entre empresas |
 | v2.3 | Shopping center com lojas de vários jogadores | Sociedades + imobiliária |
 | v2.4 | Holdings e abertura de capital (prestígio) | Sociedades + banco |
+
+## Economia central (registrado em 2026-12-20, implementação gradual)
+
+Tudo administrado pelo servidor. Nada aqui atrasa a V0.1.
+
+| Peça | Primeira versão | Evolução |
+| --- | --- | --- |
+| Catálogo modular único (terrenos, materiais, equipamentos, móveis, veículos, mercadorias) | V0.2 | Centenas de itens só com dados, sem mexer nos serviços |
+| Tabelas de preço configuráveis (compra, venda, revenda, manutenção, produção) | V0.2 | Ajuste pelo painel admin |
+| Fornecedores NPC com preço de compra e prazo | V0.3 | Vários fornecedores, contratos, entrega por veículo |
+| Estoque com limite de depósito, tamanho por unidade e doca | V0.3 | Depósitos maiores, logística física |
+| Demanda dos NPCs por produto, qualidade, atendimento e preço | V0.3 | Concorrência entre empresas por bairro |
+| Salários, manutenção, energia e capacidade de produção | V0.3 (manutenção) | V1.x (salários, energia, fábricas) |
+| Registro de todas as transações (livro-caixa) | Pronto (Etapa 0) | Métricas agregadas |
+| Controle de inflação: sumidouros (manutenção, impostos, licenças), teto de saldo, limites de oferta e demanda | V0.3 | Ajuste fino com o simulador |
+| Painel admin protegido para ajustar parâmetros | V0.4 | Ajuste ao vivo só em DEV/TESTE; produção com autorização |
+| Métricas (dinheiro em circulação, patrimônio, faturamento por empresa, comportamento) | V0.4 | Painel de métricas |
+| Mercado entre jogadores | v2.x | Depende de TransactionService com escrow |
+
+## Progressão de longo prazo (6 a 12+ meses)
+
+Primeira empresa rápida e divertida; chegar ao bilhão leva meses de estratégia,
+sem dificuldade artificial e sem pressão por Robux.
+
+| Peça | Quando |
+| --- | --- |
+| Níveis de empresa e de patrimônio | V0.3 |
+| Missões de introdução e metas permanentes | V0.3 / V1.0 |
+| Desbloqueio gradual de empresas, terrenos, equipamentos e tecnologias | V1.0 |
+| Licenças de negócio (custo e requisitos) | V1.0 |
+| Conquistas de curto, médio e longo prazo | V1.x |
+| Rankings globais e entre amigos | V1.2 |
+| Eventos econômicos (alta de demanda, crise de fornecedor, feriados) | V1.1 |
+| Limite de ganho passivo e offline | V0.3 (regra), V1.x (ajuste) |
+| Simulador econômico automatizado (tempo até cada patamar por estratégia) | V0.3, rodando no CI |
+| Ferramentas admin de economia | V0.4 |
+
+## Referências de mecânica (só ideias, nada copiado)
+
+Prints enviados pelo dono (Build a Bank e Retail Tycoon 2). Usamos apenas
+mecânicas de gênero; visual, nomes, interface e modelos são próprios.
+
+| Mecânica | Onde entra |
+| --- | --- |
+| Inventário com preço de compra e venda, tamanho por unidade, limite do depósito e doca | V0.3 |
+| Caixa com tempo de atendimento por item; prateleiras por produto | V0.3 |
+| Notas da loja (decoração, limpeza, filas, acessibilidade) que pesam na escolha dos NPCs | V0.3 |
+| Funcionários por função (caixa, repositor, faxineiro) com nível, XP, salário por minuto e zonas | V1.x (Etapa 5) |
+| Segurança com nota e eventos de roubo | V1.x |
+| Veículos com carga, velocidade e manobra diferentes | V1.x (logística física) |
+| Permissões por jogador no terreno | V1.x, base para Sociedades (v2.0) |
+| Calendário de recompensas, códigos e bônus limitado por amigo no servidor | V1.x |
+
+**Fora, pela regra de economia justa:** pacotes de dinheiro por Robux, "2x
+ganhos" pago e entrega instantânea paga com Robux.

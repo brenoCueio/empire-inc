@@ -11,10 +11,13 @@ local Services = script.Parent.Services
 
 local ORDER = {
 	"NetService",
+	"WorldService",
 	"DataService",
 	"SecurityService",
 	"StateService",
 	"EconomyService",
+	"TutorialService",
+	"PlotService",
 	"MonetizationService",
 	"DevToolsService",
 }

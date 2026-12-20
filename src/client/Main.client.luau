@@ -9,6 +9,8 @@ local Controllers = script.Parent:WaitForChild("Controllers")
 
 local ORDER = {
 	"HudController",
+	"PlotController",
+	"TutorialController",
 }
 
 local loaded: { any } = {}

@@ -7,4 +7,5 @@ stylua --check src tests
 selene src
 lune run tests/run
 mkdir -p build && rojo build default.project.json -o build/EmpireInc.rbxl
+lune run tests/integration/ServerSmoke
 echo "Tudo certo."

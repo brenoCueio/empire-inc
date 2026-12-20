@@ -12,6 +12,11 @@ export type ClientState = {
 	personalCash: number,
 	diamonds: number,
 	devTools: boolean,
+	tutorialStep: string,
+	homeSlotId: string?, -- terreno do jogador NESTE servidor
+	deedCount: number,
+	maxDeeds: number,
+	totals: { businessCash: number, revenue: number, expenses: number, profit: number },
 	businesses: { [string]: { cash: number, revenue: number, expenses: number } },
 }
 

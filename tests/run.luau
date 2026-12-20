@@ -11,6 +11,9 @@ local SPECS = {
 	"./specs/LedgerSpec",
 	"./specs/ReceiptProcessorSpec",
 	"./specs/SharedSpec",
+	"./specs/CitySpec",
+	"./specs/PlotLogicSpec",
+	"./specs/DeploySpec",
 }
 
 local kit, results = TestKit.new()

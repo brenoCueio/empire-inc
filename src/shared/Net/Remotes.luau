@@ -17,6 +17,12 @@ return table.freeze({
 	Notify = "toClient" :: Direction,
 	-- cliente -> servidor: pede o estado completo (ao abrir a interface)
 	RequestState = "toServer" :: Direction,
+	-- cliente -> servidor: comprar/reivindicar o terreno (slotId)
+	ClaimPlot = "toServer" :: Direction,
+	-- cliente -> servidor: ir para o próprio terreno
+	GoHome = "toServer" :: Direction,
+	-- cliente -> servidor: "OK" num passo do tutorial (id do passo)
+	TutorialAck = "toServer" :: Direction,
 	-- cliente -> servidor: comandos de teste (só admins, nunca em produção)
 	DevCommand = "toServer" :: Direction,
 })

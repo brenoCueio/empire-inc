@@ -2,31 +2,33 @@
 
 Atualizado em 2026-12-20.
 
-## Agora: Etapa 0 (base técnica) — código pronto, aguardando teste no Studio
+## Agora: V0.1 (primeira versão jogável) pronta, aguardando teste no Studio
 
 | Item | Estado |
 | --- | --- |
-| Repositório, Rojo, ferramentas com versão fixa, CI | Pronto |
-| Inicialização de serviços em ordem fixa | Pronto |
-| Catálogo de Remotes + SecurityService (validação e limite de taxa) | Pronto |
-| DataService: trava de sessão, autosave, BindToClose, migrações, backup diário | Pronto |
-| Livro-caixa com patrimônio pessoal e caixa das empresas | Pronto |
-| Compras com Robux uma única vez (livro permanente) | Pronto (sem produtos à venda ainda) |
-| Ambientes dev / teste / produção | Pronto (PlaceIds de teste e produção ainda vazios) |
-| Textos em português e inglês | Pronto |
-| HUD mínima e comandos de teste | Pronto |
-| Testes automáticos (Lune) | 49 passando |
+| Etapa 0 (base técnica: dados com trava, livro-caixa, compras, ambientes, PT/EN) | Pronta |
+| Cidade 3x3 com ruas, calçadas, praça central e 32 terrenos em 4 bairros | Pronta e testada (Lune) |
+| Primeiro terreno grátis, escritura salva no perfil, limite de 1 terreno | Pronta e testada (integração) |
+| Terreno reaparece em qualquer servidor (escritura → slot livre) | Pronta e testada (integração, 2 servidores) |
+| Placas com dono, botão "Meu terreno", painel de Finanças | Pronto; interface só testada no Studio |
+| Tutorial com seta dourada até o terreno livre mais próximo | Pronto; interface só testada no Studio |
+| Migração de perfil v1 → v2 (tutorial) | Pronta e testada |
+| Publicação automática na experiência de TESTE | Script pronto; falta a experiência e a chave (dono) |
+| Testes automáticos | 71 de unidade + 35 verificações de integração do servidor |
 | Teste manual no Studio (docs/SETUP_WINDOWS.md, seção 6) | **Pendente: dono do projeto** |
 
-## Portão 1 (fim da Etapa 3) ainda não alcançado
+## Pendências do dono
 
-## Pendências e decisões
-
-- Criar a experiência `Empire Inc. [DEV]` e ligar o acesso às APIs no Studio.
-- Preencher `Environment.PLACE_IDS` quando existirem as experiências de TESTE e produção.
+- Rodar o roteiro da seção 6 de `docs/SETUP_WINDOWS.md` no Studio.
+- Criar `Empire Inc. [TESTE]`, preencher `deploy/places.json` e `Environment.PLACE_IDS`, criar a chave só para TESTE (seção 4.1).
 - Colocar o UserId do dono em `src/shared/Config/Admins.luau` para usar comandos de teste no ambiente de TESTE.
-- A checagem de tipos `--!strict` acontece no Studio e no Luau Language Server; o CI ainda não roda um verificador de tipos.
+
+## Limites conhecidos
+
+- O código do cliente (interface) não roda nos testes automáticos; ele é validado no Studio.
+- A checagem de tipos `--!strict` acontece no Studio e no Luau Language Server; o CI não roda verificador de tipos.
+- Não há empresas nem construção ainda (V0.2 e V0.3).
 
 ## Próximo passo
 
-Etapa 1 · Economia, depois do roteiro de teste da Etapa 0 aprovado.
+V0.2: construção em grade com catálogo básico e economia básica (ver ROADMAP.md).

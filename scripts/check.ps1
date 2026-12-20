@@ -15,4 +15,13 @@ Write-Host "==> Testes automáticos (Lune)" -ForegroundColor Cyan
 lune run tests/run
 if ($LASTEXITCODE -ne 0) { exit 1 }
 
+Write-Host "==> Monta o jogo (Rojo)" -ForegroundColor Cyan
+New-Item -ItemType Directory -Force -Path build | Out-Null
+rojo build default.project.json -o build/EmpireInc.rbxl
+if ($LASTEXITCODE -ne 0) { exit 1 }
+
+Write-Host "==> Teste de integração do servidor" -ForegroundColor Cyan
+lune run tests/integration/ServerSmoke
+if ($LASTEXITCODE -ne 0) { exit 1 }
+
 Write-Host "Tudo certo." -ForegroundColor Green

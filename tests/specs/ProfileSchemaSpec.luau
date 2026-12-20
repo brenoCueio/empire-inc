@@ -39,8 +39,7 @@ return function(t)
 		end)
 
 		t.it("aplica migrações em sequência (v1 -> v2 -> v3) sem perder dados", function()
-			local original = ProfileSchema.CURRENT_VERSION
-			ProfileSchema._setMigrations({
+			local savedList, savedVersion = ProfileSchema._setMigrations({
 				[1] = function(p)
 					p.stats = { visits = 0 }
 					return p
@@ -54,7 +53,7 @@ return function(t)
 			p.schemaVersion = 1
 			p.personal.cash = 777
 			local migrated, err = ProfileSchema.migrate(p)
-			ProfileSchema._setMigrations({}, original)
+			ProfileSchema._setMigrations(savedList, savedVersion)
 			t.eq(err, nil)
 			t.eq(migrated.schemaVersion, 3)
 			t.eq(migrated.personal.cash, 777)
@@ -62,8 +61,7 @@ return function(t)
 		end)
 
 		t.it("migração com erro não carrega o perfil", function()
-			local original = ProfileSchema.CURRENT_VERSION
-			ProfileSchema._setMigrations({
+			local savedList, savedVersion = ProfileSchema._setMigrations({
 				[1] = function()
 					error("bug")
 				end,
@@ -71,18 +69,39 @@ return function(t)
 			local p = ProfileSchema.default(1)
 			p.schemaVersion = 1
 			local migrated, err = ProfileSchema.migrate(p)
-			ProfileSchema._setMigrations({}, original)
+			ProfileSchema._setMigrations(savedList, savedVersion)
 			t.eq(migrated, nil)
 			t.eq(err, "migration_failed")
 		end)
 
+		t.it("v1 -> v2 real: perfil sem terreno começa o tutorial em claimLot", function()
+			local p = ProfileSchema.default(1)
+			p.schemaVersion = 1
+			p.tutorial = nil
+			p.personal.cash = 4321
+			local migrated, err = ProfileSchema.migrate(p)
+			t.eq(err, nil)
+			t.eq(migrated.schemaVersion, 2)
+			t.eq(migrated.tutorial.step, "claimLot")
+			t.eq(migrated.personal.cash, 4321)
+			t.truthy(ProfileSchema.validate(migrated))
+		end)
+
+		t.it("v1 -> v2 real: quem já tem terreno pula para welcome", function()
+			local p = ProfileSchema.default(1)
+			p.schemaVersion = 1
+			p.tutorial = nil
+			p.deeds.d1 = { size = "P", district = "Centro", createdAt = 1 }
+			local migrated = ProfileSchema.migrate(p)
+			t.eq(migrated.tutorial.step, "welcome")
+		end)
+
 		t.it("migração faltando é detectada", function()
-			local original = ProfileSchema.CURRENT_VERSION
-			ProfileSchema._setMigrations({}, 2)
+			local savedList, savedVersion = ProfileSchema._setMigrations({}, 2)
 			local p = ProfileSchema.default(1)
 			p.schemaVersion = 1
 			local _, err = ProfileSchema.migrate(p)
-			ProfileSchema._setMigrations({}, original)
+			ProfileSchema._setMigrations(savedList, savedVersion)
 			t.eq(err, "missing_migration")
 		end)
 	end)

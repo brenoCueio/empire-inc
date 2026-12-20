@@ -18,7 +18,7 @@
 
 local ProfileSchema = {}
 
-ProfileSchema.CURRENT_VERSION = 1
+ProfileSchema.CURRENT_VERSION = 2
 ProfileSchema.MAX_BALANCE = 1_000_000_000_000 -- E$ 1 trilhão
 ProfileSchema.STARTING_CASH = 5000
 ProfileSchema.AUDIT_LOG_LIMIT = 50
@@ -61,6 +61,8 @@ export type Profile = {
 		recentTxIds: { string },
 		log: { AuditEntry },
 	},
+	-- Tutorial introdutório: id do passo atual (ver Shared.Config.Tutorial).
+	tutorial: { step: string },
 	receipts: {
 		-- Compras já entregues no perfil mas ainda não confirmadas no livro
 		-- permanente de compras (PurchaseLedger). Ver ReceiptProcessor.
@@ -83,19 +85,30 @@ function ProfileSchema.default(now: number): Profile
 		progression = { xp = 0, level = 1 },
 		settings = {},
 		ledger = { recentTxIds = {}, log = {} },
+		tutorial = { step = "claimLot" },
 		receipts = { pending = {} },
 	}
 end
 
 -- MIGRATIONS[n] recebe um perfil na versão n e devolve na versão n + 1.
--- Exemplo para o futuro:
--- MIGRATIONS[1] = function(p) p.stats = { visits = 0 } return p end
-local MIGRATIONS: { [number]: (any) -> any } = {}
+local MIGRATIONS: { [number]: (any) -> any } = {
+	-- v1 -> v2 (V0.1): tutorial introdutório.
+	[1] = function(p)
+		local hasDeed = type(p.deeds) == "table" and next(p.deeds) ~= nil
+		p.tutorial = { step = if hasDeed then "welcome" else "claimLot" }
+		return p
+	end,
+}
 
--- Permite que os testes injetem migrações de exemplo.
-function ProfileSchema._setMigrations(list: { [number]: (any) -> any }, currentVersion: number)
+-- Permite que os testes troquem as migrações; devolve as anteriores para restaurar.
+function ProfileSchema._setMigrations(
+	list: { [number]: (any) -> any },
+	currentVersion: number
+): ({ [number]: (any) -> any }, number)
+	local previous, previousVersion = MIGRATIONS, ProfileSchema.CURRENT_VERSION
 	MIGRATIONS = list
 	ProfileSchema.CURRENT_VERSION = currentVersion
+	return previous, previousVersion
 end
 
 export type MigrateError = "newer_version" | "missing_migration" | "migration_failed" | "invalid"
@@ -176,6 +189,12 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	end
 	if type(p.progression) ~= "table" or type(p.progression.level) ~= "number" then
 		return false, "progression missing"
+	end
+	if type(p.tutorial) ~= "table" or type(p.tutorial.step) ~= "string" then
+		return false, "tutorial missing"
+	end
+	if type(p.deeds) ~= "table" then
+		return false, "deeds missing"
 	end
 	return true, nil
 end

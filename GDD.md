@@ -746,6 +746,58 @@ Cada etapa só é considerada pronta quando passa nos quatro tipos de teste abai
 
 Tempo até a primeira venda (meta < 3 min), conclusão do tutorial (meta > 70%), sessão média (meta > 15 min) e taxa de erro por remote recusado (alvo próximo de zero para jogadores honestos).
 
+## Economia central e progressão de longo prazo
+
+Registrado em 2026-12-20. Implementação gradual; a ordem está no ROADMAP.md.
+
+### Economia central (servidor é a única autoridade)
+
+- **Catálogo modular único.** Terrenos, materiais, equipamentos, móveis, veículos e mercadorias vêm de um só catálogo de dados. Um item novo é uma entrada de dados, sem mudar serviços; o catálogo deve aguentar centenas de itens.
+- **Tabelas de preço configuráveis.** Cada item tem preço de compra, venda, revenda, manutenção e, quando houver, custo de produção. Ficam em configuração, não espalhadas pelo código.
+- **Fornecedores NPC.** Vendem mercadorias com preço e prazo. Comprar estoque é a principal despesa das lojas.
+- **Estoque.** O depósito tem limite. Cada mercadoria ocupa um tamanho por unidade e chega por uma doca de abastecimento.
+- **Demanda dos NPCs.** Depende do produto, da qualidade, do atendimento e do preço. As notas da loja (decoração, limpeza, filas, acessibilidade) entram na fórmula de escolha entre concorrentes.
+- **Custos reais.** Salários, manutenção, energia e capacidade de produção.
+- **Contra a inflação:**
+  - sumidouros de dinheiro: manutenção, licenças e impostos;
+  - teto de saldo de E$ 1 trilhão;
+  - limites de oferta e demanda por bairro;
+  - limite de ganho passivo e offline.
+- **Registro.** Toda transação passa pelo livro-caixa, com id único, o que bloqueia duplicação.
+- **Painel admin protegido.** Ajusta parâmetros da economia em DEV e TESTE. Em produção, só com autorização do dono.
+- **Métricas.** Dinheiro em circulação, patrimônio por jogador, faturamento por empresa e comportamento dos jogadores.
+- **Mercado entre jogadores.** Fica para a v2, com escrow.
+
+### Progressão de 6 a 12+ meses
+
+- **Curva.** A primeira empresa abre em minutos e é divertida. Chegar ao primeiro bilhão leva meses de estratégia.
+- **O que se ganha com o tempo:**
+  - níveis de empresa e de patrimônio;
+  - desbloqueio gradual de empresas, terrenos, equipamentos e tecnologias;
+  - licenças de negócio.
+- **Objetivos:**
+  - conquistas de curto, médio e longo prazo;
+  - missões de introdução, desafios opcionais e metas permanentes.
+- **Competição e variedade:** rankings globais e entre amigos, e eventos econômicos.
+- **Simulador econômico automatizado.** Roda no CI e estima o tempo até cada patamar de patrimônio para várias estratégias. Uma mudança de preço que encurte demais a curva falha no teste.
+- **Sem pressão por Robux.** A dificuldade vem da economia, nunca de bloqueios artificiais.
+
+### Referências de mecânica
+
+Build a Bank e Retail Tycoon 2 servem só como referência de gênero. Nada de código, mapas, modelos, interfaces ou assets é reproduzido. O que adotamos como ideia:
+- inventário com compra e venda, doca e caixa com tempo por item;
+- notas da loja;
+- funcionários por função, com nível e salário;
+- segurança e roubos;
+- veículos com carga diferente;
+- permissões por jogador;
+- calendário de recompensas.
+
+Ficam de fora, pela regra de economia justa:
+- dinheiro do jogo vendido por Robux;
+- multiplicador de ganhos pago;
+- entrega instantânea paga com Robux.
+
 ## Futuro e operação ao vivo
 
 Depois da v1, o jogo cresce por atualizações curtas e previsíveis: uma atualização pequena a cada 2 semanas e uma grande por mês.
