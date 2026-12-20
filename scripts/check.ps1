@@ -1,4 +1,4 @@
-# Roda as mesmas verificações do CI: formatação, lint e testes automáticos.
+﻿# Roda as mesmas verificações do CI: formatação, lint e testes automáticos.
 $ErrorActionPreference = "Stop"
 Set-Location (Split-Path -Parent $PSScriptRoot)
 

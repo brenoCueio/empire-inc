@@ -1,4 +1,4 @@
-# Empire Inc. - configuração automática no Windows.
+﻿# Empire Inc. - configuração automática no Windows.
 # Rode com: clique duplo em setup.cmd (na raiz do projeto)
 # ou:       powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
 #
