@@ -51,7 +51,14 @@ end
 
 -- Coloca o asset com a base no ponto e altura aproximada pedida.
 -- Devolve true se usou o asset, false para o chamador usar o procedural.
-function AssetLibrary.place(key: string, base: CFrame, height: number?, parent: Instance): boolean
+-- fit (opcional): maior lado permitido no chão; o modelo encolhe para caber.
+function AssetLibrary.place(
+	key: string,
+	base: CFrame,
+	height: number?,
+	parent: Instance,
+	fit: number?
+): boolean
 	local copy = AssetLibrary.get(key)
 	if not copy or not copy:IsA("Model") then
 		if copy then
@@ -66,6 +73,11 @@ function AssetLibrary.place(key: string, base: CFrame, height: number?, parent: 
 		local box, size = model:GetBoundingBox()
 		if height and size.Y > 0 then
 			model:ScaleTo(model:GetScale() * height / size.Y)
+			box, size = model:GetBoundingBox()
+		end
+		local side = math.max(size.X, size.Z)
+		if fit and side > fit then
+			model:ScaleTo(model:GetScale() * fit / side)
 			box, size = model:GetBoundingBox()
 		end
 		for _, d in model:GetDescendants() do

@@ -67,7 +67,13 @@ function CityBuilder.build(
 	City: any,
 	Estate: any,
 	parent: any,
-	assets: ((key: string, base: any, height: number, parent: any) -> boolean)?
+	assets: ((
+		key: string,
+		base: any,
+		height: number,
+		parent: any,
+		fit: number?
+	) -> boolean)?
 ): Result
 	local count = 0
 	local Mat = rbx.Enum.Material
@@ -333,6 +339,7 @@ function CityBuilder.build(
 	-- ------------------------------------------------------------- postes e árvores
 	local lights = folder("StreetLights", root)
 	local trees = folder("Trees", root)
+	local cars = folder("ParkedCars", root)
 
 	local function tree(p: any, x: number, z: number, y: number, scale: number)
 		local key = if (math.floor(x + z) % 3) == 0 then "nature.treeAlt" else "nature.tree"
@@ -357,6 +364,18 @@ function CityBuilder.build(
 		)
 		leaves.Shape = rbx.Enum.PartType.Ball
 		leaves.CastShadow = true
+	end
+
+	-- Arbusto e pedra: só com asset (sem versão procedural, para não poluir).
+	local function bush(p: any, x: number, z: number, y: number)
+		if assets then
+			assets("nature.bush", at(x, y, z), 4, p, 7)
+		end
+	end
+	local function rock(p: any, x: number, z: number, y: number)
+		if assets then
+			assets("nature.rock", at(x, y, z), 4, p, 8)
+		end
 	end
 
 	local function lamp(x: number, z: number)
@@ -398,6 +417,15 @@ function CityBuilder.build(
 					if slot % 3 ~= 0 and isFree(tx, tz, 2) then
 						tree(trees, tx, tz, G, 1)
 					end
+					-- Carros estacionados junto à calçada (só com asset).
+					if assets and slot % 5 == 2 and len > 30 then
+						local coff = City.ROAD_WIDTH / 2 - 5
+						local cx, cz = a[1] - nx * coff * sideSign, a[2] - nz * coff * sideSign
+						local carKey = ({ "vehicles.carA", "vehicles.carB", "vehicles.carC" })[slot % 3 + 1]
+						local look =
+							rbx.CFrame.lookAt(v3(cx, roadY, cz), v3(cx + dx, roadY, cz + dz))
+						assets(carKey, look, 5.5, cars, 15)
+					end
 				end
 			end
 		end
@@ -409,6 +437,15 @@ function CityBuilder.build(
 			local hash = (gx * 7 + gz * 13) % 5
 			if hash == 0 and isFree(x, z, 14) then
 				tree(trees, x, z, G, 1.2)
+				if isFree(x + 9, z + 5, 4) then
+					bush(trees, x + 9, z + 5, G)
+				end
+			elseif hash == 2 and isFree(x, z, 8) then
+				if (gx // 90) % 4 == 0 then
+					rock(trees, x, z, G)
+				else
+					bush(trees, x, z, G)
+				end
 			end
 		end
 	end
@@ -430,14 +467,20 @@ function CityBuilder.build(
 		tree(plaza, c[1] * 70, c[2] * 70, top, 1.1)
 		tree(plaza, c[1] * 40, c[2] * 85, top, 0.9)
 		lamp(c[1] * (P / 2 - 5), c[2] * (P / 2 - 5))
-		part(
-			plaza,
-			"Bench",
-			v3(10, 0.6, 3),
-			at(c[1] * 26, top + 1.6, c[2] * 14),
-			PALETTE.wood,
-			Mat.Wood
-		)
+		local benchAt = at(c[1] * 26, top, c[2] * 14)
+			* rbx.CFrame.Angles(0, if c[2] > 0 then math.pi else 0, 0)
+		if not (assets and assets("props.bench", benchAt, 3.2, plaza, 10)) then
+			part(
+				plaza,
+				"Bench",
+				v3(10, 0.6, 3),
+				at(c[1] * 26, top + 1.6, c[2] * 14),
+				PALETTE.wood,
+				Mat.Wood
+			)
+		end
+		bush(plaza, c[1] * 58, c[2] * 58, top)
+		bush(plaza, c[1] * 82, c[2] * 52, top)
 	end
 	sign(
 		plaza,
@@ -472,6 +515,10 @@ function CityBuilder.build(
 		local roof = PALETTE.roofs[h.style] or PALETTE.roofs[1]
 		local wh = 9 + h.style * 2
 		part(model, "Lawn", v3(s, 0.4, s), base + v3(0, G + 0.2, 0), PALETTE.plazaGrass, Mat.Grass)
+		local houseKey = ({ "buildings.houseA", "buildings.houseB", "buildings.houseC" })[(n - 1) % 3 + 1]
+		if assets and assets(houseKey, base + v3(0, G + 0.4, 0), wh + 8, model, s - 2) then
+			continue
+		end
 		part(model, "Body", v3(s - 8, wh, s - 10), base * rbx.CFrame.new(0, G + wh / 2, 1), wall)
 		for _, side in { -1, 1 } do
 			local r = rbx.Instance.new("WedgePart")
@@ -726,7 +773,7 @@ function CityBuilder.build(
 					-- Arbustos e uma árvore pequena: somem quando a parcela é comprada.
 					local group = folder(`N{px}_{pz}`, nature)
 					local ox, oz = ((px * 7 + pz * 3) % 5 - 2) * 5, ((px * 3 + pz * 5) % 5 - 2) * 5
-					local bush = part(
+					local shrub = part(
 						group,
 						"Bush",
 						v3(6, 4, 6),
@@ -734,7 +781,7 @@ function CityBuilder.build(
 						PALETTE.bush,
 						Mat.Grass
 					)
-					bush.Shape = rbx.Enum.PartType.Ball
+					shrub.Shape = rbx.Enum.PartType.Ball
 					if (px + pz) % 2 == 0 then
 						tree(group, x - ox, z - oz, padY, 0.8)
 					end

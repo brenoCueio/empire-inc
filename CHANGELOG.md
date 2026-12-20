@@ -15,6 +15,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 - HUD novo: saldo e diamantes em destaque, menu em trilho de ícones à esquerda (some nos modos de edição), minimapa no canto de baixo à direita; toda a interface escala com a tela (UIScale) para celular e monitor.
 - Catálogo com 6 categorias (Pisos, Paredes, Escadas, Loja, Móveis, Decoração), 30 itens, todos com descrição em PT/EN. Prateleira, gôndola, balcão, caixa e geladeira usam os modelos auditados da Creator Store (com o desenho próprio como reserva).
 - Iluminação Future, atmosfera, bloom, correção de cor e raios de sol (default.project.json).
+- Cidade usa os assets auditados: casas A/B/C nos bairros, bancos e arbustos na praça, arbustos e pedras nos bosques, ~38 carros estacionados nas ruas (procedural continua como reserva).
 - Testes: mover (unidade + 8 verificações novas na integração do servidor), toda peça ≤ 2048 studs, placas frente e verso, descrição obrigatória para todo item.
 
 ### Adicionado — primeiro pacote de assets (2026-12-20)
