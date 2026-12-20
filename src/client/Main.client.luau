@@ -9,7 +9,11 @@ local Controllers = script.Parent:WaitForChild("Controllers")
 
 local ORDER = {
 	"HudController",
-	"PlotController",
+	"SignController",
+	"BuildController",
+	"ExpandController",
+	"MapController",
+	"ElevatorController",
 	"TutorialController",
 }
 

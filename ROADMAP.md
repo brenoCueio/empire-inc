@@ -14,8 +14,8 @@ pequena, estável e testável no ambiente de TESTE pelo app do Roblox.
 
 | Versão | Conteúdo | Etapas cobertas | Estado |
 | --- | --- | --- | --- |
-| V0.1 | Cidade com ruas e 32 terrenos, primeiro terreno grátis, placas, dinheiro inicial, painel financeiro, "Meu terreno", tutorial com seta, salvamento | 0, 2 (parte), 8 (parte) | Pronta, aguardando teste no Studio |
-| V0.2 | Construção em grade (catálogo básico, pré-visualização, girar, vender, desfazer) e economia básica (compra de itens, despesas) | 1, 3 | Próxima |
+| V0.1 | Cidade com ruas e 32 terrenos, primeiro terreno grátis, placas, dinheiro inicial, painel financeiro, "Meu terreno", tutorial com seta, salvamento | 0, 2 (parte), 8 (parte) | Pronta e testada no Studio |
+| V0.2 | Empire City orgânica (ruas curvas, relevo, prédios, bairros, endereços, dia/noite, mapa e destino), território 5×5 parcelas de 80 studs com expansão por $ e Game Pass, 10 andares, construção em grade (câmera livre, catálogo, girar, vender, pintar, escadas, elevador), biblioteca de assets | 1, 2, 3 | Pronta, aguardando teste no Studio |
 | V0.3 | Minimercado: abrir a empresa, estoque com doca, caixa, NPCs visitantes, faturamento, despesas e lucro, melhorias e equipamentos | 4 (parte), 5 (parte) | |
 | V0.4 | Multiplayer e salvamento reforçados: vários jogadores, trocas de servidor, recuperação de falhas, testes com amigos | Portão 1 e 2 | |
 | V1.0 | Tudo integrado: tutorial completo, PC e celular, PT/EN, restaurante e concessionária, loja com Game Passes, Developer Products, assinatura e multiplicadores visíveis (sem publicar sem autorização) | 6 a 9 | |
@@ -107,7 +107,7 @@ mecânicas de gênero; visual, nomes, interface e modelos são próprios.
 | Calendário de recompensas, códigos e bônus limitado por amigo no servidor | V1.x |
 
 **Atualização de 20/12/2026:** vantagens pagas agora são permitidas (pacotes de
-E$, multiplicadores, entrega imediata), com tetos e transparência.
+$, multiplicadores, entrega imediata), com tetos e transparência.
 
 ## Monetização comercial (registrado em 2026-12-20)
 
@@ -118,7 +118,7 @@ Detalhes no GDD, seção Monetização comercial.
 | `Config/Products` (catálogo de produtos) e `BenefitLogic` (soma por categoria com teto), com testes | V0.3 |
 | Painel "Multiplicadores ativos" no HUD | V0.3 |
 | Game Passes (VIP, Lucro em Dobro, Produtividade, Depósito, Equipe, Terreno Extra, Gerente Noturno, Construtor Pro, Garagem) | V0.4 a V1.0 |
-| Developer Products (pacotes de E$ proporcionais ao progresso com limite diário, impulsos temporários, atalhos, diamantes) | V0.4 a V1.0 |
+| Developer Products (pacotes de $ proporcionais ao progresso com limite diário, impulsos temporários, atalhos, diamantes) | V0.4 a V1.0 |
 | Assinatura Empire Prime (Roblox Subscriptions) | V1.0 |
 | Painel admin de produtos, preços, tetos, conversão e receita | V1.0 |
 | Simulador: tempo até cada patamar para "sem compras", "VIP" e "compras pesadas" | V0.3, no CI |

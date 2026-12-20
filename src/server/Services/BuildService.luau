@@ -1,0 +1,338 @@
+--!strict
+--[[
+	BuildService: construção em grade dentro do território do jogador.
+
+	- PlaceItem(itemId, x, z, andar, rotação, cor?, material?)
+	- RemoveItem(pid)              vende (ou desfaz, se for logo depois)
+	- PaintItem(pid, cor?, material?) muda cor/material (grátis)
+	- UseElevator(pid, andar)      leva o dono até o andar escolhido
+
+	O servidor revalida tudo com BuildLogic: posse da parcela, andar liberado,
+	colisão, apoio, limite de itens e saldo. O dinheiro passa pelo
+	EconomyService. O layout fica no perfil (profile.estate.layout) e é
+	desenhado com ItemModel na pasta Items do território.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Build = require(ReplicatedStorage.Shared.Config.Build)
+local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
+local City = require(ReplicatedStorage.Shared.Config.City)
+local Estate = require(ReplicatedStorage.Shared.Config.Estate)
+local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
+local EstateLogic = require(ReplicatedStorage.Shared.Logic.EstateLogic)
+local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
+local ItemModel = require(ReplicatedStorage.Shared.Build.ItemModel)
+local DataService = require(script.Parent.DataService)
+local EconomyService = require(script.Parent.EconomyService)
+local EstateService = require(script.Parent.EstateService)
+local NetService = require(script.Parent.NetService)
+local SecurityService = require(script.Parent.SecurityService)
+local StateService = require(script.Parent.StateService)
+local TutorialService = require(script.Parent.TutorialService)
+
+local BuildService = {}
+
+local RBX =
+	{ Instance = Instance, Vector3 = Vector3, CFrame = CFrame, Color3 = Color3, Enum = Enum }
+local SURFACE_Y = City.GROUND_Y + 1 -- topo das parcelas
+local ELEVATOR_REACH = 16
+
+local function notify(player: Player, key: string, params: { [string]: any }?)
+	NetService.get("Notify"):FireClient(player, key, params)
+end
+
+function BuildService.ctxFor(estate: any): BuildLogic.Ctx
+	return {
+		getItem = Catalog.get :: any,
+		gridN = Estate.gridCells(),
+		maxFloors = Estate.MAX_FLOORS,
+		maxItems = Estate.MAX_ITEMS,
+		ownsCell = function(x, z)
+			return EstateLogic.ownsCell(estate, x, z, Estate)
+		end,
+		floorAllowed = function(f)
+			return EstateLogic.floorAllowed(estate, f, Estate)
+		end,
+		sellRefund = Build.SELL_REFUND,
+		undoWindow = Build.UNDO_WINDOW,
+		paletteSize = #Build.PALETTE,
+		materialCount = #Build.MATERIALS,
+	}
+end
+
+-- CFrame do centro do item no mundo (chão do andar), já girado.
+function BuildService.itemCFrame(territory: any, entry: BuildLogic.Entry): CFrame?
+	local item = Catalog.get(entry.i)
+	if not item then
+		return nil
+	end
+	local ox, oz = City.origin(territory)
+	local lx, lz = BuildLogic.localCenter(item, entry.x, entry.z, entry.r, Estate.CELL)
+	local y = SURFACE_Y + (entry.f or 0) * Estate.FLOOR_HEIGHT
+	return CFrame.new(ox + lx, y, oz + lz) * CFrame.Angles(0, -entry.r * math.pi / 2, 0)
+end
+
+local function render(folder: Instance, territory: any, estate: any, pid: string)
+	local old = folder:FindFirstChild(pid)
+	if old then
+		old:Destroy()
+	end
+	local entry = estate.layout[pid]
+	local item = entry and Catalog.get(entry.i)
+	local base = entry and BuildService.itemCFrame(territory, entry)
+	if not entry or not item or not base then
+		return
+	end
+	local color = entry.c and Build.PALETTE[entry.c]
+	local material = entry.m and Build.MATERIALS[entry.m]
+	local model = ItemModel.build(RBX, item, Estate.CELL, base, {
+		color = color,
+		material = material,
+		floors = EstateLogic.topFloor(estate, Estate) + 1,
+		floorHeight = Estate.FLOOR_HEIGHT,
+	})
+	model.Name = pid
+	model:SetAttribute("Pid", pid)
+	model:SetAttribute("ItemId", entry.i)
+	model:SetAttribute("X", entry.x)
+	model:SetAttribute("Z", entry.z)
+	model:SetAttribute("F", entry.f or 0)
+	model:SetAttribute("R", entry.r)
+	model.Parent = folder
+end
+
+local function renderAll(player: Player, estate: any, model: Model)
+	local territory = EstateService.territoryOf(player)
+	local folder = model:FindFirstChild("Items")
+	if not territory or not folder then
+		return
+	end
+	folder:ClearAllChildren()
+	local pids = {}
+	for pid in estate.layout do
+		table.insert(pids, pid)
+	end
+	table.sort(pids)
+	for n, pid in pids do
+		if EstateService.territoryId(player) ~= territory.id then
+			return -- saiu no meio do caminho
+		end
+		render(folder, territory, estate, pid)
+		if n % 150 == 0 then
+			task.wait() -- espalha construções grandes por vários quadros
+		end
+	end
+end
+
+local function context(player: Player): (any?, any?, Instance?)
+	local profile = DataService.getProfile(player)
+	local territory, model = EstateService.territoryOf(player)
+	local folder = model and model:FindFirstChild("Items")
+	if not profile or not territory or not folder then
+		return nil, nil, nil
+	end
+	return profile, territory, folder
+end
+
+local function place(
+	player: Player,
+	itemId: string,
+	x: number,
+	z: number,
+	f: number,
+	r: number,
+	c: number?,
+	m: number?
+)
+	local profile, territory, folder = context(player)
+	if not profile then
+		return
+	end
+	local estate = profile.estate
+	local ctx = BuildService.ctxFor(estate)
+	if not BuildLogic.validStyle(c, m, ctx) then
+		return
+	end
+	local ok, err =
+		BuildLogic.validatePlace(estate.layout, ctx, itemId, x, z, f, r, profile.personal.cash)
+	if not ok then
+		notify(player, `notify.build.{err}`)
+		return
+	end
+	local item = Catalog.get(itemId) :: Catalog.Item
+	local pidPreview = `p{estate.seq + 1}`
+	local paid = EconomyService.transact(player, {
+		id = `build_{player.UserId}_{pidPreview}_{estate.seq}`,
+		from = "personal",
+		amount = item.price,
+		reason = "build.buy",
+		category = "spend",
+	})
+	if not paid then
+		notify(player, "notify.noFunds")
+		return
+	end
+	local pid = BuildLogic.place(estate, itemId, x, z, f, r, os.time(), c, m)
+	render(folder :: Instance, territory, estate, pid)
+	StateService.markDirty(player)
+	TutorialService.complete(player, "build")
+end
+
+local function remove(player: Player, pid: string)
+	local profile, _, folder = context(player)
+	if not profile then
+		return
+	end
+	local estate = profile.estate
+	local entry = estate.layout[pid]
+	local item = entry and Catalog.get(entry.i)
+	if not entry or not item then
+		return
+	end
+	local ctx = BuildService.ctxFor(estate)
+	if BuildLogic.supports(estate.layout, ctx, pid) then
+		notify(player, "notify.build.supports")
+		return
+	end
+	local refund = BuildLogic.refundFor(entry, item, os.time(), ctx)
+	estate.layout[pid] = nil
+	if refund > 0 then
+		EconomyService.transact(player, {
+			id = `sell_{player.UserId}_{pid}`,
+			to = "personal",
+			amount = refund,
+			reason = "build.sell",
+			category = "income",
+		})
+	end
+	local model = (folder :: Instance):FindFirstChild(pid)
+	if model then
+		model:Destroy()
+	end
+	StateService.markDirty(player)
+end
+
+local function paint(player: Player, pid: string, c: number?, m: number?)
+	local profile, territory, folder = context(player)
+	if not profile then
+		return
+	end
+	local estate = profile.estate
+	local entry = estate.layout[pid]
+	if not entry or not BuildLogic.validStyle(c, m, BuildService.ctxFor(estate)) then
+		return
+	end
+	entry.c, entry.m = c, m
+	render(folder :: Instance, territory, estate, pid)
+end
+
+local function useElevator(player: Player, pid: string, floor: number)
+	local profile, territory = context(player)
+	if not profile then
+		return
+	end
+	local estate = profile.estate
+	local entry = estate.layout[pid]
+	local item = entry and Catalog.get(entry.i)
+	if not entry or not item or item.special ~= "elevator" then
+		return
+	end
+	if not EstateLogic.floorAllowed(estate, floor, Estate) then
+		notify(player, "notify.build.floor_locked")
+		return
+	end
+	local base = BuildService.itemCFrame(territory, entry) :: CFrame
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then
+		return
+	end
+	local flat =
+		Vector3.new(root.Position.X - base.Position.X, 0, root.Position.Z - base.Position.Z)
+	if flat.Magnitude > ELEVATOR_REACH then
+		return
+	end
+	root.CFrame = base + Vector3.new(0, floor * Estate.FLOOR_HEIGHT + 3.5, 0)
+end
+
+function BuildService.init()
+	EstateService.onMaterialized(renderAll)
+	EstateService.onChanged(function(player, estate, model)
+		-- Andar novo: os elevadores crescem até ele.
+		local territory = EstateService.territoryOf(player)
+		local folder = model:FindFirstChild("Items")
+		if not territory or not folder then
+			return
+		end
+		for pid, entry in estate.layout do
+			local item = Catalog.get(entry.i)
+			if item and item.special == "elevator" then
+				render(folder, territory, estate, pid)
+			end
+		end
+	end)
+	EstateService.onReleased(function(_, model)
+		local folder = model:FindFirstChild("Items")
+		if folder then
+			folder:ClearAllChildren()
+		end
+	end)
+end
+
+local function isPid(v: any): boolean
+	return Validate.string(v, 12, "^p%d+$")
+end
+
+local function isStyle(v: any, max: number): boolean
+	return v == nil or Validate.integer(v, 1, max)
+end
+
+function BuildService.start()
+	local grid = Estate.gridCells()
+	SecurityService.listen("PlaceItem", {
+		capacity = 12,
+		perSecond = 6,
+		validate = function(itemId: any, x: any, z: any, f: any, r: any, c: any, m: any, ...)
+			return select("#", ...) == 0
+				and Validate.identifier(itemId, 32)
+				and Validate.integer(x, 0, grid - 1)
+				and Validate.integer(z, 0, grid - 1)
+				and Validate.integer(f, 0, Estate.MAX_FLOORS - 1)
+				and Validate.integer(r, 0, 3)
+				and isStyle(c, #Build.PALETTE)
+				and isStyle(m, #Build.MATERIALS)
+		end,
+	}, place)
+
+	SecurityService.listen("RemoveItem", {
+		capacity = 12,
+		perSecond = 6,
+		validate = function(pid: any, ...)
+			return select("#", ...) == 0 and isPid(pid)
+		end,
+	}, remove)
+
+	SecurityService.listen("PaintItem", {
+		capacity = 12,
+		perSecond = 6,
+		validate = function(pid: any, c: any, m: any, ...)
+			return select("#", ...) == 0
+				and isPid(pid)
+				and isStyle(c, #Build.PALETTE)
+				and isStyle(m, #Build.MATERIALS)
+		end,
+	}, paint)
+
+	SecurityService.listen("UseElevator", {
+		capacity = 3,
+		perSecond = 1,
+		validate = function(pid: any, floor: any, ...)
+			return select("#", ...) == 0
+				and isPid(pid)
+				and Validate.integer(floor, 0, Estate.MAX_FLOORS - 1)
+		end,
+	}, useElevator)
+end
+
+return BuildService

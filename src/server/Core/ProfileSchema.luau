@@ -18,8 +18,8 @@
 
 local ProfileSchema = {}
 
-ProfileSchema.CURRENT_VERSION = 2
-ProfileSchema.MAX_BALANCE = 1_000_000_000_000 -- E$ 1 trilhão
+ProfileSchema.CURRENT_VERSION = 3
+ProfileSchema.MAX_BALANCE = 1_000_000_000_000 -- $1 trilhão
 ProfileSchema.STARTING_CASH = 5000
 ProfileSchema.AUDIT_LOG_LIMIT = 50
 ProfileSchema.RECENT_TX_LIMIT = 100
@@ -54,7 +54,16 @@ export type Profile = {
 		lifetimeSpent: number,
 	},
 	businesses: { [string]: BusinessAccount },
-	deeds: { [string]: any },
+	-- Território do jogador (parcelas, andares e construções). Ver EstateLogic.
+	estate: {
+		parcels: { [string]: boolean },
+		cashBought: number,
+		floors: number,
+		premiumFloors: boolean,
+		passes: { [string]: boolean },
+		layout: { [string]: any },
+		seq: number,
+	},
 	progression: { xp: number, level: number },
 	settings: { locale: string? },
 	ledger: {
@@ -70,6 +79,25 @@ export type Profile = {
 	},
 }
 
+-- Limites do território (iguais a Config.Estate; um teste confere). Ficam
+-- aqui para este módulo não depender da pasta Shared.
+ProfileSchema.ESTATE_PARCELS = 5
+ProfileSchema.ESTATE_MAX_FLOORS = 10
+
+-- Território inicial: só a parcela central (2,2) e o térreo. Tem que bater
+-- com EstateLogic.new(Config.Estate); um teste confere.
+function ProfileSchema.defaultEstate(): any
+	return {
+		parcels = { ["2,2"] = true },
+		cashBought = 0,
+		floors = 1,
+		premiumFloors = false,
+		passes = {},
+		layout = {},
+		seq = 0,
+	}
+end
+
 function ProfileSchema.default(now: number): Profile
 	return {
 		schemaVersion = ProfileSchema.CURRENT_VERSION,
@@ -81,7 +109,7 @@ function ProfileSchema.default(now: number): Profile
 			lifetimeSpent = 0,
 		},
 		businesses = {},
-		deeds = {},
+		estate = ProfileSchema.defaultEstate(),
 		progression = { xp = 0, level = 1 },
 		settings = {},
 		ledger = { recentTxIds = {}, log = {} },
@@ -96,6 +124,17 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 	[1] = function(p)
 		local hasDeed = type(p.deeds) == "table" and next(p.deeds) ~= nil
 		p.tutorial = { step = if hasDeed then "welcome" else "claimLot" }
+		return p
+	end,
+	-- v2 -> v3 (V0.2): terrenos pequenos viram território com parcelas. As
+	-- escrituras da V0.1 não tinham construções, então nada se perde.
+	[2] = function(p)
+		p.estate = ProfileSchema.defaultEstate()
+		p.deeds = nil
+		local step = type(p.tutorial) == "table" and p.tutorial.step or nil
+		if step ~= "done" then
+			p.tutorial = { step = "welcome" }
+		end
 		return p
 	end,
 }
@@ -193,8 +232,48 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	if type(p.tutorial) ~= "table" or type(p.tutorial.step) ~= "string" then
 		return false, "tutorial missing"
 	end
-	if type(p.deeds) ~= "table" then
-		return false, "deeds missing"
+	local e = p.estate
+	if type(e) ~= "table" or type(e.parcels) ~= "table" or type(e.passes) ~= "table" then
+		return false, "estate missing"
+	end
+	for k, v in e.parcels do
+		local px, pz
+		if type(k) == "string" then
+			px, pz = string.match(k, "^(%d+),(%d+)$")
+		end
+		local n = ProfileSchema.ESTATE_PARCELS
+		if v ~= true or not px or tonumber(px) >= n or tonumber(pz) >= n then
+			return false, "estate.parcels entry"
+		end
+	end
+	local function isCount(v: any): boolean
+		return type(v) == "number" and v == v and v >= 0 and math.floor(v) == v
+	end
+	if
+		not isCount(e.cashBought)
+		or not isCount(e.seq)
+		or not isCount(e.floors)
+		or e.floors < 1
+		or e.floors > ProfileSchema.ESTATE_MAX_FLOORS
+	then
+		return false, "estate counters"
+	end
+	if type(e.premiumFloors) ~= "boolean" or type(e.layout) ~= "table" then
+		return false, "estate.layout"
+	end
+	for pid, item in e.layout do
+		if
+			type(pid) ~= "string"
+			or type(item) ~= "table"
+			or type(item.i) ~= "string"
+			or not isCount(item.x)
+			or not isCount(item.z)
+			or not isCount(item.r)
+			or (item.f ~= nil and not isCount(item.f))
+			or type(item.t) ~= "number"
+		then
+			return false, `estate.layout.{pid}`
+		end
 	end
 	return true, nil
 end

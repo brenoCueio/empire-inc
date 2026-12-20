@@ -2,39 +2,46 @@
 
 Atualizado em 2026-12-20.
 
-## Agora: V0.1 (primeira versão jogável) pronta, aguardando teste no Studio
+## Agora: V0.2 pronta, aguardando teste no Studio
 
 | Item | Estado |
 | --- | --- |
-| Etapa 0 (base técnica: dados com trava, livro-caixa, compras, ambientes, PT/EN) | Pronta |
-| Cidade 3x3 com ruas, calçadas, praça central e 32 terrenos em 4 bairros | Pronta e testada (Lune) |
-| Primeiro terreno grátis, escritura salva no perfil, limite de 1 terreno | Pronta e testada (integração) |
-| Terreno reaparece em qualquer servidor (escritura → slot livre) | Pronta e testada (integração, 2 servidores) |
-| Placas com dono, botão "Meu terreno", painel de Finanças | Pronto; interface só testada no Studio |
-| Tutorial com seta dourada até o terreno livre mais próximo | Pronto; interface só testada no Studio |
-| Migração de perfil v1 → v2 (tutorial) | Pronta e testada |
-| Publicação automática na experiência de TESTE | Script pronto; falta a experiência e a chave (dono) |
-| Testes automáticos | 72 de unidade + 35 verificações de integração do servidor |
+| Etapa 0 e V0.1 | Prontas; V0.1 testada no Studio pelo dono |
+| Empire City: 4.200 × 4.200 studs, ruas curvas com nomes, relevo (montanhas e colinas), praça, prefeitura, banco, loja, garagem, posto, centro de distribuição, parque, bairros residenciais, postes, dia/noite | Pronta e testada (Lune: montagem, sobreposição, acesso, endereços) |
+| 10 territórios de 400 × 400 studs (5 × 5 parcelas de 80 studs) com endereço e placa localizada | Pronto e testado (unidade + integração) |
+| Compra de parcelas por $ (vizinhas, preço crescente), anel externo por Game Pass, andares 2–7 por $ e 8–10 por Game Pass | Pronto e testado (unidade + integração) |
+| Construção: 20 itens, pisos/lajes, paredes, escadas, elevador, móveis, decoração, cores e materiais, vender e desfazer | Pronto e testado no servidor (unidade + integração) |
+| Interface: Construir (câmera livre), Expandir, HUD novo, finanças com últimas movimentações, minimapa, mapa com destino, elevador, placas | Pronta; **só testável no Studio** |
+| Persistência: perfil v3 com migração v1/v2 → v3; território, andares e construções voltam em outro servidor | Pronta e testada (integração, 2 servidores) |
+| Biblioteca de assets (`assets/`, `Config/Assets.luau`, auditoria sem scripts no CI) | Pronta, vazia (aguardando a primeira importação) |
+| Desempenho: 10 territórios com 1.500 itens cada | ~59 mil peças no servidor (orçamento 90 mil); StreamingEnabled ligado |
+| Testes automáticos | 103 de unidade + 66 verificações de integração do servidor |
 | Teste manual no Studio (docs/SETUP_WINDOWS.md, seção 6) | **Pendente: dono do projeto** |
 
 ## Decisões recentes
 
-- 2026-12-20: monetização comercial forte (vantagens econômicas pagas com teto por categoria, painel de multiplicadores, assinatura). Registrada no GDD e no ROADMAP; implementação a partir da V0.3.
-- 2026-12-20: 10 jogadores por servidor (`GameConfig.MAX_PLAYERS`), ajustável depois dos testes de desempenho.
+- 2026-12-20: território por parcelas (5 × 5 de 80 studs), centro grátis, anel do meio por $, anel externo por Game Pass, 10 andares (8–10 por Game Pass). Expansão é mecânica principal de progressão e monetização.
+- 2026-12-20: cidade orgânica "Empire City" planejada inteira em `Config/City.luau`; essencial entregue na V0.2.
+- 2026-12-20: moeda só "$", formato brasileiro ($1.986.324,00).
+- 2026-12-20: assets prontos da Toolbox/Creator Store só com auditoria, sem scripts e registrados (docs/ASSETS.md).
+- 2026-12-20: monetização comercial forte e 10 jogadores por servidor.
 
 ## Pendências do dono
 
-- Pôr **Server Size = 10** nas configurações do lugar (seção 4 do guia).
-- Rodar o roteiro da seção 6 de `docs/SETUP_WINDOWS.md` no Studio.
-- Criar `Empire Inc. [TESTE]`, preencher `deploy/places.json` e `Environment.PLACE_IDS`, criar a chave só para TESTE (seção 4.1).
-- Colocar o UserId do dono em `src/shared/Config/Admins.luau` para usar comandos de teste no ambiente de TESTE.
+- Rodar o roteiro da seção 6 de `docs/SETUP_WINDOWS.md` no Studio (V0.2).
+- Pôr **Server Size = 10** nas configurações do lugar.
+- Criar os Game Passes (Expansão Premium I e II, Arranha-céu) só quando for liberar monetização; até lá ficam "Em breve" e o botão de teste simula.
+- Criar `Empire Inc. [TESTE]`, preencher `deploy/places.json` e `Environment.PLACE_IDS`, criar a chave só para TESTE.
+- Colocar o UserId do dono em `src/shared/Config/Admins.luau`.
 
 ## Limites conhecidos
 
-- O código do cliente (interface) não roda nos testes automáticos; ele é validado no Studio.
-- A checagem de tipos `--!strict` acontece no Studio e no Luau Language Server; o CI não roda verificador de tipos.
-- Não há empresas nem construção ainda (V0.2 e V0.3).
+- O código do cliente (interface) não roda nos testes automáticos; é validado no Studio.
+- A checagem de tipos `--!strict` acontece no Studio; o CI não roda verificador de tipos.
+- NPCs a pé, trânsito e carros ainda não existem (planejados na planta da cidade).
+- Desfazer múltiplo, mover item e plantas salvas ficam para depois.
+- Biblioteca de assets vazia: a cidade usa modelos próprios (procedurais) até a primeira importação auditada.
 
 ## Próximo passo
 
-V0.2: construção em grade com catálogo básico e economia básica (ver ROADMAP.md).
+V0.3: Minimercado (abrir a empresa, estoque, caixa, NPCs clientes, faturamento, despesas e lucro).

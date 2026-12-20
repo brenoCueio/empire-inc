@@ -5,6 +5,9 @@
 		"ReplicatedStorage": {
 			"Shared": {
 				"$path": "src/shared"
+			},
+			"AssetLibrary": {
+				"$path": "assets"
 			}
 		},
 		"ServerScriptService": {
@@ -17,6 +20,13 @@
 				"Client": {
 					"$path": "src/client"
 				}
+			}
+		},
+		"Workspace": {
+			"$properties": {
+				"StreamingEnabled": true,
+				"StreamingMinRadius": 256,
+				"StreamingTargetRadius": 1024
 			}
 		}
 	}

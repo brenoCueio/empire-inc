@@ -1,0 +1,593 @@
+--!strict
+--[[
+	MapController: minimapa, mapa completo e destino.
+
+	- Minimapa no canto inferior esquerdo: cidade inteira em escala, com
+	  você (seta dourada), seu território e o destino marcado.
+	- Mapa completo (botão "Mapa" ou tecla M): ruas com nomes, terrenos com
+	  número e dono, prédios da cidade, montanhas e morros.
+	- Tocar num terreno ou prédio marca o destino: aparece um feixe dourado
+	  do personagem até lá, um alfinete no mundo e a distância em metros.
+	O desenho vem do mesmo City.luau que o servidor usa para construir a
+	cidade, então o mapa nunca fica desatualizado. Os donos vêm da pasta
+	ReplicatedStorage.CityStatus (funciona com StreamingEnabled).
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local City = require(ReplicatedStorage.Shared.Config.City)
+local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
+local ClientState = require(script.Parent.Parent.ClientState)
+local Theme = require(script.Parent.Parent.UI.Theme)
+local HudController = require(script.Parent.HudController)
+
+local MapController = {}
+
+local player = Players.LocalPlayer
+
+local METERS_PER_STUD = 0.28 -- convenção do Roblox (1 stud ≈ 28 cm)
+local ARRIVE_DISTANCE = 30
+local COLORS = {
+	ground = Color3.fromRGB(96, 148, 84),
+	road = Color3.fromRGB(58, 62, 72),
+	plaza = Color3.fromRGB(214, 206, 186),
+	free = Color3.fromRGB(150, 205, 120),
+	taken = Color3.fromRGB(96, 140, 220),
+	mine = Color3.fromRGB(255, 196, 61),
+	landmark = Color3.fromRGB(240, 240, 245),
+	mountain = Color3.fromRGB(128, 112, 96),
+	hill = Color3.fromRGB(110, 165, 90),
+	destination = Color3.fromRGB(240, 98, 98),
+}
+
+type Target = { name: string, x: number, z: number }
+type MapView = {
+	frame: Frame,
+	scale: number,
+	territoryFrames: { [string]: Frame },
+	territoryLabels: { [string]: TextLabel },
+	landmarkLabels: { [string]: TextLabel },
+	me: Frame,
+	dest: Frame,
+}
+
+local gui: ScreenGui
+local mini: MapView
+local full: MapView
+local fullPanel: Frame
+local fullTitle: TextLabel
+local fullHint: TextLabel
+local clearButton: TextButton
+local closeButton: TextButton
+local destLabel: TextLabel
+local status: Instance? = nil
+
+local destination: Target? = nil
+local destPart: Part
+local destBeam: Beam
+local beamFrom: Attachment
+local pin: BillboardGui
+local pinLabel: TextLabel
+
+local function t(key: string, params: { [string]: any }?): string
+	return Strings.get(key, ClientState.locale(), params)
+end
+
+local function myTerritory(): string?
+	local state = ClientState.get()
+	return state and state.estate and state.estate.territoryId
+end
+
+-- ------------------------------------------------------------------ desenho
+
+-- Converte coordenada do mundo para posição no quadro do mapa (escala 0..1).
+local function toMap(x: number, z: number): UDim2
+	local half = City.MAP_SIZE / 2
+	return UDim2.fromScale((x + half) / City.MAP_SIZE, (z + half) / City.MAP_SIZE)
+end
+
+local function box(
+	parent: Instance,
+	name: string,
+	x: number,
+	z: number,
+	w: number,
+	d: number,
+	color: Color3,
+	round: boolean?
+): Frame
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = toMap(x, z)
+	f.Size = UDim2.fromScale(w / City.MAP_SIZE, d / City.MAP_SIZE)
+	f.BackgroundColor3 = color
+	f.BorderSizePixel = 0
+	if round then
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0.5, 0)
+		c.Parent = f
+	end
+	f.Parent = parent
+	return f
+end
+
+local function segment(parent: Instance, a: { number }, b: { number }, width: number)
+	local dx, dz = b[1] - a[1], b[2] - a[2]
+	local length = math.sqrt(dx * dx + dz * dz)
+	if length < 0.01 then
+		return
+	end
+	local f = Instance.new("Frame")
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = toMap((a[1] + b[1]) / 2, (a[2] + b[2]) / 2)
+	-- Largura em escala do quadro (quadro é quadrado, então X e Y batem).
+	f.Size = UDim2.fromScale((length + width * 0.6) / City.MAP_SIZE, width / City.MAP_SIZE)
+	f.Rotation = math.deg(math.atan2(dz, dx))
+	f.BackgroundColor3 = COLORS.road
+	f.BorderSizePixel = 0
+	f.Parent = parent
+end
+
+local function drawCity(frame: Frame, detailed: boolean): MapView
+	frame.BackgroundColor3 = COLORS.ground
+	frame.ClipsDescendants = true
+	local terrain = Instance.new("Folder")
+	terrain.Name = "Relief"
+	terrain.Parent = frame
+	for _, m in City.MOUNTAINS do
+		box(terrain, "Mountain", m.x, m.z, m.size, m.size, COLORS.mountain, true)
+	end
+	for _, h in City.HILLS do
+		box(terrain, "Hill", h.x, h.z, h.size, h.size, COLORS.hill, true)
+	end
+
+	local roads = Instance.new("Folder")
+	roads.Name = "Roads"
+	roads.Parent = frame
+	local step = if detailed then 2 else 4
+	local width = City.ROAD_WIDTH * (if detailed then 1.6 else 2.6)
+	for _, road in City.ROADS do
+		local path = City.roadPath(road)
+		local i = 1
+		while i < #path do
+			local j = math.min(i + step, #path)
+			segment(roads, path[i], path[j], width)
+			i = j
+		end
+		if detailed then
+			-- Nome da rua no meio do trecho.
+			local mid = path[math.max(1, math.floor(#path / 2))]
+			local label = Instance.new("TextLabel")
+			label.Name = "RoadName"
+			label.AnchorPoint = Vector2.new(0.5, 0.5)
+			label.Position = toMap(mid[1], mid[2])
+			label.Size = UDim2.fromOffset(160, 16)
+			label.BackgroundTransparency = 1
+			label.Font = Theme.fonts.bold
+			label.TextSize = 12
+			label.TextColor3 = Color3.new(1, 1, 1)
+			label.TextStrokeTransparency = 0.4
+			label.Text = road.name
+			label.ZIndex = 4
+			label.Parent = roads
+		end
+	end
+
+	box(frame, "Plaza", 0, 0, City.PLAZA_SIZE, City.PLAZA_SIZE, COLORS.plaza, true)
+
+	local view: MapView = {
+		frame = frame,
+		scale = 0,
+		territoryFrames = {},
+		territoryLabels = {},
+		landmarkLabels = {},
+		me = nil :: any,
+		dest = nil :: any,
+	}
+
+	for _, l in City.LANDMARKS do
+		local f = box(frame, `L_{l.id}`, l.x, l.z, l.w, l.d, COLORS.landmark)
+		f.ZIndex = 2
+		f:SetAttribute("Target", `landmark:{l.id}`)
+		if detailed then
+			local label = Instance.new("TextLabel")
+			label.Name = "Label"
+			label.AnchorPoint = Vector2.new(0.5, 0)
+			label.Position = UDim2.fromScale(0.5, 1)
+			label.Size = UDim2.fromOffset(140, 14)
+			label.BackgroundTransparency = 1
+			label.Font = Theme.fonts.bold
+			label.TextSize = 11
+			label.TextColor3 = Color3.new(1, 1, 1)
+			label.TextStrokeTransparency = 0.3
+			label.ZIndex = 4
+			label.Parent = f
+			view.landmarkLabels[l.id] = label
+		end
+	end
+
+	for _, terr in City.territories() do
+		local f =
+			box(frame, `T_{terr.id}`, terr.x, terr.z, City.TERRITORY, City.TERRITORY, COLORS.free)
+		f.ZIndex = 2
+		f.BackgroundTransparency = 0.15
+		f:SetAttribute("Target", `territory:{terr.id}`)
+		local label = Instance.new("TextLabel")
+		label.Name = "Label"
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.Font = Theme.fonts.title
+		label.TextScaled = true
+		label.TextColor3 = Theme.colors.background
+		label.ZIndex = 3
+		label.Text = tostring(terr.number)
+		label.Parent = f
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft = UDim.new(0.08, 0)
+		pad.PaddingRight = UDim.new(0.08, 0)
+		pad.PaddingTop = UDim.new(0.08, 0)
+		pad.PaddingBottom = UDim.new(0.08, 0)
+		pad.Parent = label
+		view.territoryFrames[terr.id] = f
+		view.territoryLabels[terr.id] = label
+	end
+
+	local dest = Instance.new("Frame")
+	dest.Name = "Destination"
+	dest.AnchorPoint = Vector2.new(0.5, 0.5)
+	dest.Size = UDim2.fromOffset(12, 12)
+	dest.BackgroundColor3 = COLORS.destination
+	dest.Visible = false
+	dest.ZIndex = 6
+	Theme.corner(dest, 6)
+	dest.Parent = frame
+	view.dest = dest
+
+	local me = Instance.new("TextLabel")
+	me.Name = "Me"
+	me.AnchorPoint = Vector2.new(0.5, 0.5)
+	me.Size = UDim2.fromOffset(18, 18)
+	me.BackgroundTransparency = 1
+	me.Font = Theme.fonts.title
+	me.TextSize = 18
+	me.TextColor3 = Theme.colors.gold
+	me.TextStrokeTransparency = 0
+	me.Text = "▲"
+	me.ZIndex = 7
+	me.Parent = frame
+	view.me = me :: any
+	return view
+end
+
+-- ------------------------------------------------------------------ destino
+
+local function targetFor(tag: string): Target?
+	local kind, id = string.match(tag, "^(%a+):(.+)$")
+	if kind == "territory" and id then
+		local terr = City.territoryById(id)
+		if terr then
+			local ex, ez = City.entrance(terr)
+			return { name = t("territory.title", { number = terr.number }), x = ex, z = ez }
+		end
+	elseif kind == "landmark" and id then
+		for _, l in City.LANDMARKS do
+			if l.id == id then
+				return {
+					name = t(`place.{l.kind}`),
+					x = l.x + l.faceX * (l.w / 2 + 12),
+					z = l.z + l.faceZ * (l.d / 2 + 12),
+				}
+			end
+		end
+	end
+	return nil
+end
+
+local function setDestination(target: Target?)
+	destination = target
+	if target then
+		destPart.Position = Vector3.new(target.x, City.GROUND_Y + 3, target.z)
+		pinLabel.Text = target.name
+	end
+	destBeam.Enabled = target ~= nil
+	pin.Enabled = target ~= nil
+	mini.dest.Visible = target ~= nil
+	full.dest.Visible = target ~= nil
+	destLabel.Visible = target ~= nil
+	clearButton.Visible = target ~= nil
+	if target then
+		mini.dest.Position = toMap(target.x, target.z)
+		full.dest.Position = toMap(target.x, target.z)
+	end
+end
+
+function MapController.setDestination(name: string, position: Vector3)
+	setDestination({ name = name, x = position.X, z = position.Z })
+end
+
+-- ------------------------------------------------------------------ interface
+
+local function buildGui(parent: Instance)
+	gui = Instance.new("ScreenGui")
+	gui.Name = "EmpireMap"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 3
+	gui.Parent = parent
+
+	-- Minimapa
+	local miniFrame = Instance.new("Frame")
+	miniFrame.Name = "Minimap"
+	miniFrame.AnchorPoint = Vector2.new(0, 1)
+	miniFrame.Position = UDim2.new(0, 12, 1, -12)
+	miniFrame.Size = UDim2.fromOffset(170, 170)
+	Theme.corner(miniFrame, 12)
+	Theme.stroke(miniFrame)
+	miniFrame.Parent = gui
+	mini = drawCity(miniFrame, false)
+	local miniButton = Instance.new("TextButton")
+	miniButton.Name = "Open"
+	miniButton.Size = UDim2.fromScale(1, 1)
+	miniButton.BackgroundTransparency = 1
+	miniButton.Text = ""
+	miniButton.ZIndex = 10
+	miniButton.Parent = miniFrame
+
+	destLabel = Instance.new("TextLabel")
+	destLabel.Name = "Distance"
+	destLabel.AnchorPoint = Vector2.new(0, 1)
+	destLabel.Position = UDim2.new(0, 12, 1, -190)
+	destLabel.Size = UDim2.fromOffset(170, 26)
+	destLabel.BackgroundColor3 = Theme.colors.background
+	destLabel.BackgroundTransparency = 0.1
+	destLabel.Font = Theme.fonts.bold
+	destLabel.TextScaled = true
+	destLabel.TextColor3 = Theme.colors.text
+	destLabel.Visible = false
+	Theme.corner(destLabel, 8)
+	Theme.padding(destLabel, 4)
+	destLabel.Parent = gui
+
+	-- Mapa completo
+	fullPanel = Instance.new("Frame")
+	fullPanel.Name = "FullMap"
+	fullPanel.AnchorPoint = Vector2.new(0.5, 0.5)
+	fullPanel.Position = UDim2.fromScale(0.5, 0.5)
+	fullPanel.Size = UDim2.fromScale(0.94, 0.94)
+	fullPanel.BackgroundColor3 = Theme.colors.background
+	fullPanel.Visible = false
+	fullPanel.ZIndex = 20
+	Theme.corner(fullPanel, 16)
+	Theme.stroke(fullPanel)
+	Theme.padding(fullPanel, 10)
+	fullPanel.Parent = gui
+
+	fullTitle = Theme.label(fullPanel, "Title", 20, Theme.fonts.title, Theme.colors.gold)
+	fullTitle.Size = UDim2.new(1, -120, 0, 24)
+	fullHint = Theme.label(fullPanel, "Hint", 13, Theme.fonts.body, Theme.colors.textMuted)
+	fullHint.Position = UDim2.fromOffset(0, 26)
+	fullHint.Size = UDim2.new(1, -120, 0, 18)
+
+	closeButton = Theme.button(fullPanel, "Close", Theme.colors.panelLight)
+	closeButton.AnchorPoint = Vector2.new(1, 0)
+	closeButton.Position = UDim2.fromScale(1, 0)
+	closeButton.Size = UDim2.fromOffset(110, 40)
+	closeButton.Activated:Connect(function()
+		fullPanel.Visible = false
+	end)
+
+	local area = Instance.new("Frame")
+	area.Name = "Area"
+	area.BackgroundTransparency = 1
+	area.Position = UDim2.fromOffset(0, 50)
+	area.Size = UDim2.new(1, 0, 1, -50)
+	area.Parent = fullPanel
+	local mapFrame = Instance.new("Frame")
+	mapFrame.Name = "Map"
+	mapFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+	mapFrame.Position = UDim2.fromScale(0.5, 0.5)
+	mapFrame.Size = UDim2.fromScale(1, 1)
+	Theme.corner(mapFrame, 10)
+	mapFrame.Parent = area
+	local aspect = Instance.new("UIAspectRatioConstraint")
+	aspect.AspectRatio = 1
+	aspect.Parent = mapFrame
+	full = drawCity(mapFrame, true)
+
+	-- Toques nos terrenos/prédios do mapa completo marcam destino.
+	for _, f in mapFrame:GetChildren() do
+		local tag = f:GetAttribute("Target")
+		if f:IsA("Frame") and type(tag) == "string" then
+			local hit = Instance.new("TextButton")
+			hit.Name = "Hit"
+			hit.Size = UDim2.fromScale(1, 1)
+			hit.BackgroundTransparency = 1
+			hit.Text = ""
+			hit.ZIndex = 8
+			hit.Parent = f
+			hit.Activated:Connect(function()
+				setDestination(targetFor(tag))
+				fullPanel.Visible = false
+			end)
+		end
+	end
+
+	clearButton = Theme.button(fullPanel, "Clear", Theme.colors.negative)
+	clearButton.AnchorPoint = Vector2.new(1, 0)
+	clearButton.Position = UDim2.new(1, -118, 0, 0)
+	clearButton.Size = UDim2.fromOffset(150, 40)
+	clearButton.Visible = false
+	clearButton.Activated:Connect(function()
+		setDestination(nil)
+	end)
+
+	miniButton.Activated:Connect(function()
+		MapController.toggle()
+	end)
+end
+
+local function buildWorldMarker()
+	destPart = Instance.new("Part")
+	destPart.Name = "EmpireDestination"
+	destPart.Anchored = true
+	destPart.CanCollide = false
+	destPart.CanQuery = false
+	destPart.CanTouch = false
+	destPart.Transparency = 1
+	destPart.Size = Vector3.one
+	destPart.Parent = Workspace.CurrentCamera
+	local to = Instance.new("Attachment")
+	to.Parent = destPart
+	beamFrom = Instance.new("Attachment")
+	destBeam = Instance.new("Beam")
+	destBeam.Attachment0 = beamFrom
+	destBeam.Attachment1 = to
+	destBeam.Color = ColorSequence.new(Theme.colors.gold)
+	destBeam.Width0 = 1.2
+	destBeam.Width1 = 1.2
+	destBeam.FaceCamera = true
+	destBeam.LightEmission = 0.6
+	destBeam.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	destBeam.TextureSpeed = 1.5
+	destBeam.TextureLength = 3
+	destBeam.Enabled = false
+	destBeam.Parent = destPart
+
+	pin = Instance.new("BillboardGui")
+	pin.Size = UDim2.fromOffset(180, 54)
+	pin.StudsOffset = Vector3.new(0, 10, 0)
+	pin.AlwaysOnTop = true
+	pin.Enabled = false
+	pin.Parent = destPart
+	pinLabel = Instance.new("TextLabel")
+	pinLabel.Size = UDim2.new(1, 0, 0, 30)
+	pinLabel.BackgroundColor3 = COLORS.destination
+	pinLabel.Font = Theme.fonts.bold
+	pinLabel.TextScaled = true
+	pinLabel.TextColor3 = Color3.new(1, 1, 1)
+	pinLabel.Parent = pin
+	Theme.corner(pinLabel, 8)
+	Theme.padding(pinLabel, 4)
+	local arrow = Instance.new("TextLabel")
+	arrow.Position = UDim2.fromOffset(0, 30)
+	arrow.Size = UDim2.new(1, 0, 0, 24)
+	arrow.BackgroundTransparency = 1
+	arrow.Font = Theme.fonts.title
+	arrow.TextScaled = true
+	arrow.TextColor3 = COLORS.destination
+	arrow.Text = "▼"
+	arrow.Parent = pin
+end
+
+local function attachToCharacter(character: Model)
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	if root then
+		beamFrom.Parent = root
+	end
+end
+
+function MapController.toggle()
+	fullPanel.Visible = not fullPanel.Visible
+end
+
+-- Donos e textos que mudam (idioma, territórios ocupados).
+local function refreshLabels()
+	local mine = myTerritory()
+	for _, terr in City.territories() do
+		local owner = status and status:GetAttribute(terr.id)
+		local taken = type(owner) == "string" and owner ~= ""
+		local color = if terr.id == mine
+			then COLORS.mine
+			elseif taken then COLORS.taken
+			else COLORS.free
+		for _, view in { mini, full } do
+			view.territoryFrames[terr.id].BackgroundColor3 = color
+		end
+		local label = full.territoryLabels[terr.id]
+		if terr.id == mine then
+			label.Text = `{terr.number}\n{t("map.you")}`
+		elseif taken then
+			label.Text = `{terr.number}\n{owner}`
+		else
+			label.Text = `{terr.number}\n{t("map.free")}`
+		end
+	end
+	for _, l in City.LANDMARKS do
+		local label = full.landmarkLabels[l.id]
+		if label then
+			label.Text = t(`place.{l.kind}`)
+		end
+	end
+	fullTitle.Text = t("map.title")
+	fullHint.Text = t("map.hint")
+	clearButton.Text = t("map.clear")
+	closeButton.Text = t("common.close")
+end
+
+function MapController.init()
+	buildGui(player:WaitForChild("PlayerGui"))
+	buildWorldMarker()
+end
+
+function MapController.start()
+	HudController.setMapToggle(MapController.toggle)
+	status = ReplicatedStorage:WaitForChild("CityStatus", 30)
+	if status then
+		status.AttributeChanged:Connect(refreshLabels)
+	end
+	ClientState.subscribe(function()
+		refreshLabels()
+	end)
+	refreshLabels()
+
+	if player.Character then
+		task.spawn(attachToCharacter, player.Character)
+	end
+	player.CharacterAdded:Connect(attachToCharacter)
+
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not processed and input.KeyCode == Enum.KeyCode.M then
+			MapController.toggle()
+		end
+	end)
+
+	-- Posição do jogador e distância até o destino (poucas vezes por segundo).
+	local elapsed = 0
+	RunService.Heartbeat:Connect(function(dt)
+		elapsed += dt
+		if elapsed < 0.15 then
+			return
+		end
+		elapsed = 0
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not root then
+			return
+		end
+		local p = root.Position
+		local look = root.CFrame.LookVector
+		local rotation = math.deg(math.atan2(look.X, -look.Z))
+		for _, view in { mini, full } do
+			view.me.Position = toMap(p.X, p.Z)
+			view.me.Rotation = rotation
+		end
+		local target = destination
+		if target then
+			local dist = Vector2.new(target.x - p.X, target.z - p.Z).Magnitude
+			if dist < ARRIVE_DISTANCE then
+				setDestination(nil)
+			else
+				destLabel.Text = t(
+					"map.destination",
+					{ name = target.name, dist = math.floor(dist * METERS_PER_STUD) }
+				)
+			end
+		end
+	end)
+end
+
+return MapController

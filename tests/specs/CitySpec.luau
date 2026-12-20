@@ -1,8 +1,10 @@
 local roblox = require("@lune/roblox")
 local City = require("../../src/shared/Config/City")
-local CityBuilder = require("../../src/server/Core/CityBuilder")
+local Estate = require("../../src/shared/Config/Estate")
 local GameConfig = require("../../src/shared/Config/Game")
-local Plots = require("../../src/shared/Config/Plots")
+local Strings = require("../../src/shared/Localization/Strings")
+local CityBuilder = require("../../src/server/Core/CityBuilder")
+local TerrainBuilder = require("../../src/server/Core/TerrainBuilder")
 
 local rbx = {
 	Instance = roblox.Instance,
@@ -13,84 +15,159 @@ local rbx = {
 	UDim2 = roblox.UDim2,
 }
 
+type Rect = { name: string, kind: string, x0: number, z0: number, x1: number, z1: number }
+
+local function rects(): { Rect }
+	local list: { Rect } = {}
+	local function add(name: string, kind: string, x: number, z: number, w: number, d: number)
+		table.insert(list, {
+			name = name,
+			kind = kind,
+			x0 = x - w / 2,
+			z0 = z - d / 2,
+			x1 = x + w / 2,
+			z1 = z + d / 2,
+		})
+	end
+	for _, t in City.territories() do
+		add(t.id, "territory", t.x, t.z, City.BLOCK_SIZE, City.BLOCK_SIZE)
+	end
+	for _, l in City.LANDMARKS do
+		add(l.id, "landmark", l.x, l.z, l.w, l.d)
+	end
+	for i, h in City.HOUSES do
+		add(`house{i}`, "house", h.x, h.z, City.HOUSE_SIZE, City.HOUSE_SIZE)
+	end
+	for i, m in City.MOUNTAINS do
+		add(`mountain{i}`, "relief", m.x, m.z, m.size, m.size)
+	end
+	for i, m in City.HILLS do
+		add(`hill{i}`, "relief", m.x, m.z, m.size, m.size)
+	end
+	add("plaza", "plaza", 0, 0, City.PLAZA_SIZE, City.PLAZA_SIZE)
+	return list
+end
+
+local function overlap(a: Rect, b: Rect, margin: number): boolean
+	return a.x0 < b.x1 + margin
+		and b.x0 < a.x1 + margin
+		and a.z0 < b.z1 + margin
+		and b.z0 < a.z1 + margin
+end
+
 return function(t)
-	t.describe("City (layout)", function()
-		t.it("servidor cheio ainda deixa terrenos livres para expandir", function()
-			local needed = GameConfig.MAX_PLAYERS * Plots.MAX_DEEDS
-				+ GameConfig.MIN_FREE_LOTS_WHEN_FULL
+	t.describe("City (planta da Empire City)", function()
+		t.it("tem 10 territórios com ids e números únicos, um por jogador", function()
+			local list = City.territories()
+			t.eq(#list, 10)
 			t.truthy(
-				#City.slots() >= needed,
-				`{#City.slots()} terrenos para {GameConfig.MAX_PLAYERS} jogadores (precisa {needed})`
+				#list >= GameConfig.MAX_PLAYERS,
+				"precisa de um território por jogador do servidor"
 			)
-		end)
-
-		t.it("tem 32 terrenos com ids únicos e uma praça", function()
-			local slots = City.slots()
-			t.eq(#slots, 32)
-			local seen = {}
-			for _, s in slots do
-				t.falsy(seen[s.id], `id repetido {s.id}`)
-				seen[s.id] = true
-			end
-			local plazas = 0
-			for _, b in City.blocks() do
-				if b.plaza then
-					plazas += 1
-				end
-			end
-			t.eq(plazas, 1)
-		end)
-
-		t.it("nenhum terreno sobrepõe outro", function()
-			local slots = City.slots()
-			for a = 1, #slots do
-				for b = a + 1, #slots do
-					local dx = math.abs(slots[a].x - slots[b].x)
-					local dz = math.abs(slots[a].z - slots[b].z)
-					t.truthy(
-						dx >= City.LOT_SIZE or dz >= City.LOT_SIZE,
-						`{slots[a].id} x {slots[b].id}`
-					)
-				end
+			local ids, numbers = {}, {}
+			for _, terr in list do
+				t.falsy(ids[terr.id], `id repetido {terr.id}`)
+				t.falsy(numbers[terr.number], `número repetido {terr.number}`)
+				ids[terr.id], numbers[terr.number] = true, true
 			end
 		end)
 
 		t.it(
-			"todo terreno fica dentro da área útil do quarteirão (fora da rua e da calçada)",
+			"território tem o mesmo tamanho da grade de parcelas (80 × 80, 400 × 400)",
 			function()
-				local limit = City.BLOCK_SIZE / 2 - City.SIDEWALK
-				for _, s in City.slots() do
-					local block
-					for _, b in City.blocks() do
-						if b.id == s.blockId then
-							block = b
-						end
-					end
-					local cx, cz = City.blockCenter(block)
-					t.truthy(math.abs(s.x - cx) + City.LOT_SIZE / 2 <= limit, `{s.id} em X`)
-					t.truthy(math.abs(s.z - cz) + City.LOT_SIZE / 2 <= limit, `{s.id} em Z`)
-				end
+				t.eq(Estate.PARCEL_CELLS * Estate.CELL, 80)
+				t.eq(Estate.sizeStuds(), 400)
+				t.eq(City.TERRITORY, Estate.sizeStuds())
 			end
 		)
 
-		t.it("a frente de cada terreno aponta para a avenida mais próxima", function()
-			for _, s in City.slots() do
-				local block
-				for _, b in City.blocks() do
-					if b.id == s.blockId then
-						block = b
+		t.it("nada se sobrepõe (territórios, prédios, casas, praça, relevo)", function()
+			local list = rects()
+			for i = 1, #list do
+				for j = i + 1, #list do
+					local a, b = list[i], list[j]
+					local bothRelief = a.kind == "relief" and b.kind == "relief"
+					local margin = if a.kind == "relief" or b.kind == "relief" then 0 else 10
+					if not bothRelief then
+						t.falsy(overlap(a, b, margin), `{a.name} sobrepõe {b.name}`)
 					end
 				end
-				local cx = City.blockCenter(block)
-				t.eq(s.frontX, if s.x < cx then -1 else 1, s.id)
 			end
+		end)
+
+		t.it("ruas não passam por cima de territórios, prédios, casas ou relevo", function()
+			local list = rects()
+			for _, road in City.ROADS do
+				for _, p in City.roadPath(road) do
+					for _, r in list do
+						if r.kind ~= "plaza" then
+							local dx = math.max(r.x0 - p[1], 0, p[1] - r.x1)
+							local dz = math.max(r.z0 - p[2], 0, p[2] - r.z1)
+							local d = math.sqrt(dx * dx + dz * dz)
+							t.truthy(d >= City.ROAD_WIDTH / 2 + 4, `{road.id} passa por {r.name}`)
+						end
+					end
+				end
+			end
+		end)
+
+		t.it("tudo fica dentro do mapa (relevo pode passar da borda, como moldura)", function()
+			local half = City.MAP_SIZE / 2
+			for _, r in rects() do
+				local inside = r.x0 >= -half and r.x1 <= half and r.z0 >= -half and r.z1 <= half
+				if r.kind == "relief" then
+					local cx, cz = (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2
+					inside = math.abs(cx) <= half and math.abs(cz) <= half
+				end
+				t.truthy(inside, `{r.name} fora do mapa`)
+			end
+		end)
+
+		t.it("todo território tem acesso por uma rua e endereço único", function()
+			local seen = {}
+			for _, terr in City.territories() do
+				t.truthy(City.roadById(terr.roadId), `{terr.id} sem rua`)
+				t.truthy(
+					terr.driveLength >= 0 and terr.driveLength <= 400,
+					`{terr.id} acesso de {terr.driveLength}`
+				)
+				t.truthy(
+					math.abs(terr.faceX) + math.abs(terr.faceZ) == 1,
+					`{terr.id} frente inválida`
+				)
+				local address = City.address(terr)
+				t.truthy(string.match(address, "^.+, %d+$"), address)
+				t.falsy(seen[address], `endereço repetido {address}`)
+				seen[address] = true
+			end
+		end)
+
+		t.it("ruas de expansão chegam até a borda do mapa", function()
+			local half = City.MAP_SIZE / 2
+			for _, road in City.ROADS do
+				if road.futureExpansion then
+					local last = road.points[#road.points]
+					local edge = math.max(math.abs(last[1]), math.abs(last[2]))
+					t.truthy(edge >= half - 300, `{road.id} termina longe da borda`)
+				end
+			end
+		end)
+
+		t.it("centro das parcelas: a do meio fica no centro do território", function()
+			local terr = City.territories()[1]
+			local x, z = City.parcelCenter(terr, Estate.CENTER, Estate.CENTER, Estate)
+			t.eq(x, terr.x)
+			t.eq(z, terr.z)
+			local ox, oz = City.origin(terr)
+			t.eq(ox, terr.x - City.TERRITORY / 2)
+			t.eq(oz, terr.z - City.TERRITORY / 2)
 		end)
 	end)
 
 	t.describe("CityBuilder (monta a cidade de verdade com a API do Roblox no Lune)", function()
 		local game = roblox.Instance.new("DataModel")
 		local workspace = game:GetService("Workspace")
-		local ok, result = pcall(CityBuilder.build, rbx, City, workspace)
+		local ok, result = pcall(CityBuilder.build, rbx, City, Estate, workspace)
 
 		t.it("monta sem erros", function()
 			t.truthy(ok, tostring(result))
@@ -100,31 +177,57 @@ return function(t)
 			return
 		end
 
-		t.it("cria um modelo por terreno com placa e atributos", function()
+		t.it("cria um modelo por território com 25 parcelas, Items e placa", function()
 			local n = 0
-			for id, model in result.lots do
+			for id, model in result.territories do
 				n += 1
-				t.eq(model:GetAttribute("SlotId"), id)
+				t.eq(model:GetAttribute("TerritoryId"), id)
 				t.eq(model:GetAttribute("OwnerUserId"), 0)
 				t.truthy(model.PrimaryPart, `{id} sem PrimaryPart`)
+				t.truthy(model:FindFirstChild("Items"), `{id} sem Items`)
+				local parcels = model:FindFirstChild("Parcels")
+				t.eq(#parcels:GetChildren(), Estate.PARCELS * Estate.PARCELS)
+				for _, tile in parcels:GetChildren() do
+					t.truthy(
+						tile:GetAttribute("Px") ~= nil and tile:GetAttribute("Pz") ~= nil,
+						tile.Name
+					)
+				end
 				local board = model:FindFirstChild("SignBoard")
-				t.truthy(board and board:FindFirstChild("Gui"), `{id} sem placa`)
+				local gui = board and board:FindFirstChild("Gui")
+				t.truthy(
+					gui and gui:FindFirstChild("Title") and gui:FindFirstChild("Footer"),
+					`{id} sem placa`
+				)
 			end
-			t.eq(n, 32)
+			t.eq(n, 10)
 		end)
 
-		t.it("tem um único ponto de spawn neutro", function()
+		t.it("toda placa com TextKey tem texto nos dois idiomas", function()
+			for _, inst in workspace:GetDescendants() do
+				local key = inst:GetAttribute("TextKey")
+				if key then
+					t.truthy(
+						Strings.TABLES["pt-br"][key] and Strings.TABLES.en[key],
+						`sem texto: {key}`
+					)
+				end
+			end
+		end)
+
+		t.it("tem um único ponto de spawn neutro, na praça", function()
 			local spawns = 0
 			for _, inst in workspace:GetDescendants() do
 				if inst.ClassName == "SpawnLocation" then
 					spawns += 1
 					t.truthy(inst.Neutral)
+					t.truthy(math.abs(inst.CFrame.Position.X) < City.PLAZA_SIZE / 2)
 				end
 			end
 			t.eq(spawns, 1)
 		end)
 
-		t.it("fica leve para celular (menos de 1.500 peças, todas ancoradas)", function()
+		t.it("cidade leve: todas as peças ancoradas e menos de 12.000 peças", function()
 			local parts = 0
 			for _, inst in workspace:GetDescendants() do
 				if inst:IsA("BasePart") then
@@ -132,8 +235,23 @@ return function(t)
 					t.truthy(inst.Anchored, inst:GetFullName())
 				end
 			end
-			t.truthy(parts < 1500, `peças: {parts}`)
+			t.truthy(parts < 12000, `peças: {parts}`)
 			print(`       (cidade com {parts} peças)`)
+		end)
+
+		t.it("relevo: montanhas e colinas viram chamadas no Terrain", function()
+			local calls = {}
+			local terrain = {
+				FillCylinder = function(_, cf, h, r, mat)
+					table.insert(calls, { "cyl", cf, h, r, mat })
+				end,
+				FillBall = function(_, center, r, mat)
+					table.insert(calls, { "ball", center, r, mat })
+				end,
+			}
+			local n = TerrainBuilder.build(rbx, terrain, City)
+			t.eq(n, #calls)
+			t.eq(n, #City.MOUNTAINS * 14 + #City.HILLS)
 		end)
 	end)
 end

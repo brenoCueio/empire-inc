@@ -12,7 +12,11 @@ local SPECS = {
 	"./specs/ReceiptProcessorSpec",
 	"./specs/SharedSpec",
 	"./specs/CitySpec",
-	"./specs/PlotLogicSpec",
+	"./specs/EstateLogicSpec",
+	"./specs/BuildLogicSpec",
+	"./specs/CatalogSpec",
+	"./specs/AssetsSpec",
+	"./specs/PerformanceSpec",
 	"./specs/DeploySpec",
 }
 

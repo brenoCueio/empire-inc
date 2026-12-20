@@ -8,7 +8,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Environment = require(ReplicatedStorage.Shared.Config.Environment)
-local Plots = require(ReplicatedStorage.Shared.Config.Plots)
 local GameConfig = require(ReplicatedStorage.Shared.Config.Game)
 local Types = require(ReplicatedStorage.Shared.Types)
 local NetService = require(script.Parent.NetService)
@@ -36,9 +35,15 @@ local function build(player: Player): Types.ClientState?
 		totals.expenses += b.expenses
 	end
 	totals.profit = totals.revenue - totals.expenses
-	local deedCount = 0
-	for _ in profile.deeds do
-		deedCount += 1
+	-- Últimas movimentações do patrimônio pessoal (mais recentes primeiro).
+	local recent = {}
+	local log = profile.ledger.log
+	for i = #log, math.max(1, #log - 7), -1 do
+		local e = log[i]
+		local sign = if e.to == "personal" then 1 elseif e.from == "personal" then -1 else 0
+		if sign ~= 0 then
+			table.insert(recent, { amount = e.amount * sign, reason = e.reason, at = e.at })
+		end
 	end
 	local state: Types.ClientState = {
 		environment = DataService.environment,
@@ -48,10 +53,8 @@ local function build(player: Player): Types.ClientState?
 		devTools = Environment.devToolsAllowed(DataService.environment),
 		businesses = businesses,
 		tutorialStep = profile.tutorial.step,
-		homeSlotId = nil,
-		deedCount = deedCount,
-		maxDeeds = Plots.MAX_DEEDS,
 		totals = totals,
+		recent = recent,
 	}
 	for _, provider in providers do
 		provider(player, state)

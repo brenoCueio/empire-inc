@@ -4,8 +4,9 @@
 
 	Carrega o place gerado pelo Rojo (build/EmpireInc.rbxl), executa o
 	Main.server real com TODOS os serviços reais e simula jogadores:
-	entrar, carregar perfil, reivindicar terreno, ganhar dinheiro (DevTools),
-	sair, voltar em OUTRO servidor e conferir que tudo persistiu.
+	entrar, receber o território, comprar parcelas e andares, construir,
+	pintar, vender, usar elevador, sair, voltar em OUTRO servidor e conferir
+	que tudo persistiu (dinheiro, parcelas, andares e construções).
 
 	O que é simulado (mock): Players/Player/personagem, RemoteEvents,
 	DataStoreService (memória com ida e volta em JSON), HttpService,
@@ -227,6 +228,12 @@ end
 
 local function bootServer(dataStores, jobId)
 	local place = roblox.deserializePlace(fs.readFile(PLACE_FILE))
+	-- O Lune não implementa Terrain:FillCylinder; o relevo tem teste próprio
+	-- (CitySpec). Sem Terrain, o WorldService pula essa etapa.
+	local terrain = place:GetService("Workspace"):FindFirstChildOfClass("Terrain")
+	if terrain then
+		terrain.Parent = nil
+	end
 	local function realService(name)
 		return place:FindFirstChildOfClass(name) or place:GetService(name)
 	end
@@ -404,165 +411,327 @@ end
 
 -- ---------------------------------------------------------------- Cenário
 
+local function lastNotify(server, player)
+	local list = server:remote("Notify").sent[player] or {}
+	return list[#list] or {}
+end
+
+local function lastState(server, player)
+	local last = server:remote("StateSync"):last(player)
+	return last and last[1]
+end
+
+local function itemCount(folder)
+	return folder and #folder:GetChildren() or 0
+end
+
 local dataStores = newDataStoreService()
 
 print("Servidor A: inicialização")
 local A = bootServer(dataStores, "job-A")
 local city = A.workspace:FindFirstChild("City")
-check(city ~= nil, "a cidade foi construída no Workspace")
+check(city ~= nil, "a Empire City foi construída no Workspace")
 check(A.workspace:FindFirstChild("Baseplate") == nil, "a Baseplate padrão foi removida")
-local lots = city and city:FindFirstChild("Lots")
-check(lots ~= nil and #lots:GetChildren() == 32, "32 terrenos criados")
+local territories = city and city:FindFirstChild("Territories")
+check(territories ~= nil and #territories:GetChildren() == 10, "10 territórios criados")
+local status = A.place:GetService("ReplicatedStorage"):FindFirstChild("CityStatus")
+check(
+	status ~= nil and status:GetAttribute("T1") == "",
+	"CityStatus replica os donos (vazio no início)"
+)
 
-local PlotService = A:service("PlotService")
 local DataService = A:service("DataService")
 local WorldService = A:service("WorldService")
+local EstateService = A:service("EstateService")
 check(DataService.environment == "dev", "ambiente resolvido como dev")
 
-print("Jogador 1 entra")
+print("Ana entra e recebe um território")
 local p1 = A.players:add(101, "Ana", "pt-br")
 p1:spawn(roblox.Vector3.new(0, 5, 0))
 waitFor(function()
-	return DataService.getProfile(p1) ~= nil
-end, 5, "perfil de Ana")
+	return DataService.getProfile(p1) ~= nil and EstateService.territoryId(p1) ~= nil
+end, 5, "perfil e território de Ana")
 local profile = DataService.getProfile(p1)
-check(profile ~= nil and profile.schemaVersion == 2, "perfil novo criado na versão 2")
-check(profile and profile.tutorial.step == "claimLot", "tutorial começa em claimLot")
+local estate = profile and profile.estate
+check(profile and profile.schemaVersion == 3, "perfil novo na versão 3")
+check(profile and profile.tutorial.step == "welcome", "tutorial começa em welcome")
+local tid = EstateService.territoryId(p1)
+check(tid == "T1", "Ana ficou com o território T1")
+local t1 = territories:FindFirstChild("T1")
+check(
+	t1:GetAttribute("OwnerUserId") == 101 and t1:GetAttribute("OwnerName") == "Ana",
+	"placa: dona é Ana"
+)
+check(status:GetAttribute("T1") == "Ana", "CityStatus: T1 = Ana")
+local center = t1.Parcels:FindFirstChild("P2_2")
+check(center:GetAttribute("Owned") == true, "parcela central é dela e fica pavimentada")
+check(
+	t1.Parcels:FindFirstChild("P2_1"):GetAttribute("Owned") == false,
+	"parcela vizinha continua gramado"
+)
+local entrance = WorldService.entrance("T1")
+waitFor(function()
+	return (p1.Character.root.Position - entrance.Position).Magnitude < 0.01
+end, 2, "Ana no território")
+check(
+	(p1.Character.root.Position - entrance.Position).Magnitude < 0.01,
+	"Ana foi levada ao território"
+)
 
 waitFor(function()
-	return A:remote("StateSync"):last(p1) ~= nil
-end, 3, "StateSync de Ana")
-local state = A:remote("StateSync"):last(p1)
-state = state and state[1]
-check(state and state.personalCash == 5000, "estado inicial: E$ 5.000")
-check(state and state.tutorialStep == "claimLot", "estado: tutorialStep = claimLot")
-check(state and state.homeSlotId == nil, "estado: sem terreno")
+	local st = lastState(A, p1)
+	return st and st.estate ~= nil
+end, 3, "StateSync com território")
+local st = lastState(A, p1)
+check(st and st.personalCash == 5000, "estado inicial: $5.000")
+check(st and st.estate.territoryId == "T1" and #st.estate.parcels == 1, "estado: T1 com 1 parcela")
+check(st and st.estate.nextParcelPrice == 7500, "estado: próxima parcela por $7.500")
+check(
+	st and st.estate.nextFloorNumber == 2 and st.estate.nextFloorPrice == 15000,
+	"estado: andar 2 por $15.000"
+)
 
-print("Reivindicar de longe deve falhar")
-A:fire(p1, "ClaimPlot", "A1")
+print("Argumentos forjados são ignorados e sinalizados")
+A:fire(p1, "BuyParcel", "2", 1)
+A:fire(p1, "BuyParcel", 9, 9)
+A:fire(p1, "PlaceItem", "wall", 40.5, 40, 0, 0)
+A:fire(p1, "PlaceItem", "wall", 40, 40, 0, 0, 99)
+A:fire(p1, "RemoveItem", "../p1")
 task.wait(0.1)
-check(table.find(notifications(A, p1), "notify.tooFar") ~= nil, "longe demais é recusado")
-check(next(profile.deeds) == nil, "nenhuma escritura criada")
+check(A:service("SecurityService").suspicionOf(p1) >= 5, "5 chamadas inválidas sinalizadas")
+check(next(estate.layout) == nil and estate.cashBought == 0, "nada mudou no território")
 
-print("Argumentos inválidos são ignorados")
-A:fire(p1, "ClaimPlot", { "A1" })
-A:fire(p1, "ClaimPlot", "A1", "extra")
+print("Comprar parcela sem saldo")
+task.wait(3.1)
+A:fire(p1, "BuyParcel", 2, 1)
 task.wait(0.1)
-check(A:service("SecurityService").suspicionOf(p1) >= 2, "argumentos inválidos são sinalizados")
+local n = lastNotify(A, p1)
+check(
+	n[1] == "notify.estate.insufficient_funds" and n[2] and n[2].price == 7500,
+	"sem saldo: avisa o preço"
+)
+check(not estate.parcels["2,1"], "parcela não foi entregue")
 
-print("Reivindicar perto deve funcionar")
-local slotId = "A1"
-local entrance = WorldService.lotEntrance(slotId)
-p1.Character.root.CFrame = entrance
-task.wait(2.5) -- deixa o limitador recarregar
-A:fire(p1, "ClaimPlot", slotId)
-waitFor(function()
-	return next(profile.deeds) ~= nil
-end, 2, "escritura criada")
-local lot = lots:FindFirstChild(slotId)
-check(lot:GetAttribute("OwnerUserId") == 101, "placa: dono é Ana")
-check(lot:GetAttribute("OwnerName") == "Ana", "placa: nome de Ana")
-check(PlotService.homeSlot(p1) == slotId, "terreno de casa = A1")
-check(profile.tutorial.step == "welcome", "tutorial avançou para welcome")
-check(profile.personal.cash == 5000, "primeiro terreno é grátis")
-check(table.find(notifications(A, p1), "notify.plotClaimed") ~= nil, "aviso de terreno conquistado")
+print("DevTools: +$100.000 (Studio/dev)")
+A:fire(p1, "DevCommand", "addCash", 100000)
+task.wait(0.1)
+check(profile.personal.cash == 105000, "saldo = $105.000")
 
-print("Segundo terreno deve ser recusado (limite 1)")
+print("Parcela na diagonal é bloqueada; vizinha é vendida")
 task.wait(1.1)
-local before = #notifications(A, p1)
-p1.Character.root.CFrame = WorldService.lotEntrance("A2")
-A:fire(p1, "ClaimPlot", "A2")
+A:fire(p1, "BuyParcel", 1, 1)
 task.wait(0.1)
-local keys = notifications(A, p1)
-check(#keys > before and keys[#keys] == "notify.maxDeeds", "limite de terrenos respeitado")
+check(lastNotify(A, p1)[1] == "notify.estate.not_adjacent", "diagonal sem vizinha: recusada")
+task.wait(1.1)
+A:fire(p1, "BuyParcel", 0, 0)
+task.wait(0.1)
+check(lastNotify(A, p1)[1] == "notify.estate.premium_only", "anel externo: só por Game Pass")
+task.wait(1.1)
+A:fire(p1, "BuyParcel", 2, 1)
+task.wait(0.1)
+check(estate.parcels["2,1"] == true and estate.cashBought == 1, "parcela 2,1 comprada")
+check(profile.personal.cash == 97500, "cobrado $7.500")
+check(
+	t1.Parcels:FindFirstChild("P2_1"):GetAttribute("Owned") == true,
+	"parcela 2,1 pavimentada no mundo"
+)
+task.wait(1.1)
+A:fire(p1, "BuyParcel", 2, 1)
+task.wait(0.1)
+check(
+	lastNotify(A, p1)[1] == "notify.estate.owned" and profile.personal.cash == 97500,
+	"comprar de novo não cobra"
+)
 
-print("Tutorial: confirmação do passo welcome")
-A:fire(p1, "TutorialAck", "claimLot") -- passo errado: ignorado
+print("Andar 2")
+A:fire(p1, "BuyFloor")
+task.wait(0.1)
+check(estate.floors == 2 and profile.personal.cash == 82500, "andar 2 liberado por $15.000")
+
+print("Tutorial: welcome -> build")
+A:fire(p1, "TutorialAck", "build") -- passo errado: ignorado
 A:fire(p1, "TutorialAck", "welcome")
 task.wait(0.1)
-check(profile.tutorial.step == "done", "tutorial concluído")
+check(profile.tutorial.step == "build", "tutorial em build")
 
-print("DevTools: +E$ 1.000 (Studio/dev)")
-A:fire(p1, "DevCommand", "addCash", 1000)
-A:fire(p1, "DevCommand", "addCash", -50) -- inválido
-A:fire(p1, "DevCommand", "addCash", 1.5) -- inválido
+print("Construir")
+local items = t1:FindFirstChild("Items")
+local C = 40 -- primeira célula da parcela central
+A:fire(p1, "PlaceItem", "wall", C, C, 0, 0)
 task.wait(0.1)
-check(profile.personal.cash == 6000, "saldo = E$ 6.000")
+check(estate.layout.p1 and estate.layout.p1.i == "wall", "parede salva no layout")
+check(profile.personal.cash == 82440, "parede cobrada ($60)")
+check(
+	itemCount(items) == 1 and items:GetChildren()[1]:GetAttribute("Pid") == "p1",
+	"parede aparece no mundo"
+)
+check(profile.tutorial.step == "done", "primeira construção conclui o tutorial")
 
-print("Voltar para casa")
-p1.Character.root.CFrame = roblox.CFrame.new(0, 5, 0)
-task.wait(2.1)
-A:fire(p1, "GoHome")
+A:fire(p1, "PlaceItem", "wall", C, C, 0, 0)
 task.wait(0.1)
-check((p1.Character.root.Position - entrance.Position).Magnitude < 0.01, "GoHome teleporta para A1")
+check(lastNotify(A, p1)[1] == "notify.build.blocked", "mesmo lugar: bloqueado")
+A:fire(p1, "PlaceItem", "wall", 0, 0, 0, 0)
+task.wait(0.1)
+check(lastNotify(A, p1)[1] == "notify.build.not_owned", "parcela não comprada: recusado")
+A:fire(p1, "PlaceItem", "plant", C + 2, C, 1, 0)
+task.wait(0.1)
+check(lastNotify(A, p1)[1] == "notify.build.no_support", "andar 2 sem piso: recusado")
+A:fire(p1, "PlaceItem", "floor_slab", C + 2, C, 1, 0)
+A:fire(p1, "PlaceItem", "plant", C + 2, C, 1, 0)
+task.wait(0.1)
+check(estate.layout.p2 ~= nil and estate.layout.p3 ~= nil, "piso no andar 2 e planta em cima")
+A:fire(p1, "PlaceItem", "wall_window", C + 1, C, 0, 1, 9, 7)
+task.wait(0.1)
+check(
+	estate.layout.p4 and estate.layout.p4.c == 9 and estate.layout.p4.m == 7,
+	"cor e material escolhidos são salvos"
+)
 
-waitFor(function()
-	local last = A:remote("StateSync"):last(p1)
-	return last and last[1].personalCash == 6000 and last[1].homeSlotId == slotId
-end, 3, "StateSync com saldo e terreno")
-local synced = A:remote("StateSync"):last(p1)[1]
-check(synced.tutorialStep == "done" and synced.deedCount == 1, "StateSync: tutorial e escrituras")
+print("Pintar, vender e apoio")
+task.wait(1.1)
+A:fire(p1, "PaintItem", "p1", 11, 5)
+task.wait(0.1)
+check(estate.layout.p1.c == 11 and estate.layout.p1.m == 5, "pintura salva")
+local cashBefore = profile.personal.cash
+A:fire(p1, "RemoveItem", "p2")
+task.wait(0.1)
+check(
+	lastNotify(A, p1)[1] == "notify.build.supports" and estate.layout.p2 ~= nil,
+	"piso com planta em cima não sai"
+)
+A:fire(p1, "RemoveItem", "p3")
+task.wait(0.1)
+check(
+	estate.layout.p3 == nil and profile.personal.cash == cashBefore + 60,
+	"desfazer devolve o preço inteiro"
+)
+A:fire(p1, "RemoveItem", "p3")
+task.wait(0.1)
+check(profile.personal.cash == cashBefore + 60, "vender duas vezes não paga duas vezes")
 
-print("Jogador 2 não pode pegar o terreno de Ana")
+print("Elevador")
+task.wait(1.1)
+A:fire(p1, "PlaceItem", "elevator", C + 10, C + 10, 0, 0)
+task.wait(0.1)
+local elevatorPid
+for pid, e in estate.layout do
+	if e.i == "elevator" then
+		elevatorPid = pid
+	end
+end
+check(elevatorPid ~= nil, "elevador construído")
+local base = A:service("BuildService")
+	.itemCFrame(A:service("EstateService").territoryOf(p1), estate.layout[elevatorPid])
+p1.Character.root.CFrame = base + roblox.Vector3.new(0, 3, 0)
+A:fire(p1, "UseElevator", elevatorPid, 1)
+task.wait(0.1)
+check(
+	math.abs(p1.Character.root.Position.Y - (base.Position.Y + 12 + 3.5)) < 0.01,
+	"elevador leva ao andar 2"
+)
+A:fire(p1, "UseElevator", elevatorPid, 5)
+task.wait(0.1)
+check(lastNotify(A, p1)[1] == "notify.build.floor_locked", "andar bloqueado: elevador recusa")
+local layoutCount = 0
+for _ in estate.layout do
+	layoutCount += 1
+end
+check(itemCount(items) == layoutCount, `mundo e layout com {layoutCount} itens`)
+
+print("Bob entra: outro território, sem acesso ao de Ana")
 local p2 = A.players:add(202, "Bob", "en-us")
 p2:spawn(roblox.Vector3.new(0, 5, 0))
 waitFor(function()
-	return DataService.getProfile(p2) ~= nil
-end, 5, "perfil de Bob")
-p2.Character.root.CFrame = entrance
-A:fire(p2, "ClaimPlot", slotId)
+	return EstateService.territoryId(p2) ~= nil
+end, 5, "território de Bob")
+check(EstateService.territoryId(p2) == "T2", "Bob ficou com T2")
+A:fire(p2, "RemoveItem", "p1")
+A:fire(p2, "PaintItem", "p1", 1, 1)
 task.wait(0.1)
-local bobKeys = notifications(A, p2)
-check(bobKeys[#bobKeys] == "notify.plotTaken", "terreno ocupado é recusado")
-check(lot:GetAttribute("OwnerUserId") == 101, "dono continua Ana")
+check(estate.layout.p1 ~= nil and estate.layout.p1.c == 11, "Bob não mexe nos itens de Ana")
+A:fire(p2, "UseElevator", elevatorPid, 1)
+task.wait(0.1)
+check(p2.Character.root.Position.Y < 50, "Bob não usa o elevador de Ana")
 
-print("Ana sai: salvamento e liberação do terreno")
+print("Ana sai: salvamento e liberação do território")
+local finalCash = profile.personal.cash
 A.players:remove(p1)
 waitFor(function()
 	local saved = dataStores:peek("dev_Profiles_v1", "user_101")
 	return saved ~= nil and saved.meta.lock == nil
 end, 5, "perfil salvo e trava liberada")
 local saved = dataStores:peek("dev_Profiles_v1", "user_101")
-check(saved and saved.data and saved.data.personal.cash == 6000, "saldo salvo = E$ 6.000")
-check(lot:GetAttribute("OwnerUserId") == 0, "terreno A1 liberado no servidor A")
+check(saved and saved.data.personal.cash == finalCash, "saldo salvo")
+check(
+	t1:GetAttribute("OwnerUserId") == 0 and status:GetAttribute("T1") == "",
+	"T1 liberado no servidor A"
+)
+check(itemCount(items) == 0, "construções de Ana somem do servidor A")
+check(
+	t1.Parcels:FindFirstChild("P2_1"):GetAttribute("Owned") == false,
+	"parcelas voltam a ser gramado"
+)
 
 print("Servidor B: Ana volta em outro servidor")
 local B = bootServer(dataStores, "job-B")
 local pB = B.players:add(101, "Ana", "pt-br")
 pB:spawn(roblox.Vector3.new(0, 5, 0))
 local DataB = B:service("DataService")
+local EstateB = B:service("EstateService")
 waitFor(function()
-	return DataB.getProfile(pB) ~= nil
-end, 5, "perfil de Ana no servidor B")
+	return DataB.getProfile(pB) ~= nil and EstateB.territoryId(pB) ~= nil
+end, 5, "perfil e território de Ana no servidor B")
 local profileB = DataB.getProfile(pB)
-check(profileB and profileB.personal.cash == 6000, "saldo persistiu (E$ 6.000)")
-check(profileB and profileB.tutorial.step == "done", "tutorial persistiu")
-local deedCount = 0
-for _ in (profileB and profileB.deeds or {}) do
-	deedCount += 1
-end
-check(deedCount == 1, "escritura persistiu")
-local homeB = B:service("PlotService").homeSlot(pB)
-check(homeB ~= nil, "escritura materializada num terreno do servidor B")
-local lotB = homeB and B.workspace.City.Lots:FindFirstChild(homeB)
-check(lotB and lotB:GetAttribute("OwnerUserId") == 101, "placa no servidor B mostra Ana")
-task.wait(0.4)
-local homeEntrance = homeB and B:service("WorldService").lotEntrance(homeB)
+check(profileB and profileB.personal.cash == finalCash, "saldo persistiu")
 check(
-	homeEntrance and (pB.Character.root.Position - homeEntrance.Position).Magnitude < 0.01,
-	"ao entrar, Ana é levada ao seu terreno"
+	profileB and profileB.estate.parcels["2,1"] and profileB.estate.floors == 2,
+	"parcelas e andares persistiram"
 )
+check(EstateB.territoryId(pB) == "T1", "volta para o mesmo território (T1)")
+local t1B = B.workspace.City.Territories.T1
+local countB = 0
+for _ in profileB.estate.layout do
+	countB += 1
+end
+task.wait(0.3)
+check(
+	countB == layoutCount and itemCount(t1B.Items) == countB,
+	"construções reaparecem no servidor B"
+)
+check(t1B.Parcels.P2_1:GetAttribute("Owned") == true, "parcela comprada pavimentada no servidor B")
+local entranceB = B:service("WorldService").entrance("T1")
+check(
+	(pB.Character.root.Position - entranceB.Position).Magnitude < 0.01,
+	"ao entrar, Ana é levada ao território"
+)
+
+print("Premium (teste): libera as 25 parcelas e os andares 8 a 10")
+B:fire(pB, "DevCommand", "unlockPremium")
+task.wait(0.2)
+local parcelsB = 0
+for _ in profileB.estate.parcels do
+	parcelsB += 1
+end
+check(parcelsB == 18, "parcelas: central + 1 comprada + 16 premium = 18")
+check(profileB.estate.premiumFloors == true, "andares 8 a 10 liberados")
+local stB = lastState(B, pB)
+waitFor(function()
+	stB = lastState(B, pB)
+	return stB and stB.estate and #stB.estate.passes == 3
+end, 3, "estado com os 3 passes")
+check(stB and #stB.estate.passes == 3, "estado mostra os 3 passes")
 
 print("Desligamento do servidor B salva todos")
 B:shutdown()
 local savedB = dataStores:peek("dev_Profiles_v1", "user_101")
 check(savedB and savedB.meta.lock == nil, "trava liberada no desligamento")
+check(savedB and savedB.data.estate.premiumFloors == true, "premium salvo")
 
 print("Bob sai do servidor A")
 A.players:remove(p2)
 waitFor(function()
-	local s = dataStores:peek("dev_Profiles_v1", "user_202")
-	return s ~= nil and s.meta.lock == nil
+	local s2 = dataStores:peek("dev_Profiles_v1", "user_202")
+	return s2 ~= nil and s2.meta.lock == nil
 end, 5, "perfil de Bob salvo")
 
 local unexpected = {}

@@ -6,7 +6,7 @@
 
 ## Visão geral
 
-Empire Inc. é um simulador empresarial multiplayer em que cada jogador começa com um lote vazio e E$ 5.000 e constrói, peça por peça, um império de empresas numa cidade compartilhada. A diferença para um Tycoon comum: o jogador **projeta** o negócio (layout, fluxo de clientes, preço, estoque, equipe), e o resultado financeiro nasce dessas decisões, não de apertar botões em sequência.
+Empire Inc. é um simulador empresarial multiplayer em que cada jogador começa com um lote vazio e $ 5.000 e constrói, peça por peça, um império de empresas numa cidade compartilhada. A diferença para um Tycoon comum: o jogador **projeta** o negócio (layout, fluxo de clientes, preço, estoque, equipe), e o resultado financeiro nasce dessas decisões, não de apertar botões em sequência.
 
 **Frase de venda:** “Construa do jeito que quiser. Lucre do jeito que souber.”
 
@@ -31,7 +31,7 @@ Empire Inc. é um simulador empresarial multiplayer em que cada jogador começa 
 
 - Estilo visual: low-poly limpo, cores saturadas, cidade ensolarada com ciclo de dia e noite.
 - Tom: otimista e aspiracional (“de barraquinha a magnata”).
-- Marca própria: moeda **Empire Cash (E$)** em vez de reais, logotipos de empresas fictícios, sem marcas reais de carros ou alimentos.
+- Marca própria: moeda **Empire Cash ($)** em vez de reais, logotipos de empresas fictícios, sem marcas reais de carros ou alimentos.
 - Sessão-alvo: 20–40 minutos; retenção D1 ≥ 30%, D7 ≥ 10% (metas de referência para o gênero).
 
 **Idiomas:** português (pt-BR) e inglês desde a primeira versão, para o público internacional. Nenhum texto fica escrito direto na interface: tudo passa por uma tabela de textos com as duas línguas, conferida por teste automático.
@@ -58,7 +58,7 @@ O jogo roda em três loops encaixados: o de minutos (atender e lucrar), o de ses
 
 | Loop | Duração | O jogador faz | Recompensa |
 | --- | --- | --- | --- |
-| Micro | 1–5 min | Repõe estoque, ajusta preço, coleta caixa, resolve gargalos (fila, prateleira vazia) | E$ e XP imediatos |
+| Micro | 1–5 min | Repõe estoque, ajusta preço, coleta caixa, resolve gargalos (fila, prateleira vazia) | $ e XP imediatos |
 | Médio | 20–40 min | Compra móveis e melhorias, contrata, abre andar novo, reorganiza layout | Renda/min maior, nova empresa desbloqueada |
 | Macro | Dias e semanas | Compra mais lotes, sobe de nível, coleciona temas, entra no ranking | Patrimônio, prestígio, cosméticos |
 
@@ -69,7 +69,7 @@ O jogo roda em três loops encaixados: o de minutos (atender e lucrar), o de ses
 3. Tutorial de construção: coloca piso, 4 paredes, porta, balcão e 2 prateleiras do minimercado (kit gratuito).
 4. Abre a loja; os primeiros NPCs chegam em 20 segundos e compram.
 5. Primeira coleta de caixa e primeira reposição de estoque.
-6. Missão: “Lucre E$ 1.000” → desbloqueia caixa automático e o painel financeiro.
+6. Missão: “Lucre $ 1.000” → desbloqueia caixa automático e o painel financeiro.
 7. Ao fim, o jogador já tem uma meta clara: juntar para o segundo lote ou para o restaurante (nível 5).
 
 ### Mecânicas centrais
@@ -82,34 +82,36 @@ O jogo roda em três loops encaixados: o de minutos (atender e lucrar), o de ses
 - **Progressão:** XP do jogador, nível de cada empresa, desbloqueios de itens e lotes.
 - **Social:** visitar empresas de outros jogadores, curtir, ranking de patrimônio por servidor.
 
-## Cidade e sistema de terrenos
+## Empire City e território do jogador
 
-Decisão central: o jogador possui **escrituras** (lotes virtuais salvos no perfil dele), não uma posição fixa do mapa. Ao entrar num servidor, cada escritura é “materializada” num slot livre do mesmo tamanho naquele servidor. Assim dois jogadores nunca disputam o mesmo lote entre servidores diferentes, e o progresso viaja com o jogador.
+### Empire City (planta)
 
-### Layout da cidade (v1)
+A cidade é uma planta em código (`src/shared/Config/City.luau`) que o servidor monta ao ligar (`CityBuilder` + `TerrainBuilder`). Mudar a cidade é mudar a planta: nada fica preso a um arquivo do Studio.
 
-- Mapa de \~1.200 × 1.200 studs, 10 jogadores por servidor no início, ajustável (`GameConfig.MAX_PLAYERS` e Server Size nas configurações do lugar) conforme os testes de desempenho; a cidade sempre tem terrenos de sobra para todos expandirem.
-- Praça central (spawn, corretor, quadro de ranking, loja premium).
-- 4 bairros com slots de lote em grade: **Centro** (lotes M e G, mais tráfego), **Comercial** (M), **Residencial** (P, gera clientes), **Avenida dos Automóveis** (G, para concessionárias).
-- Cada servidor tem 8 jogadores × até 4 lotes visíveis = 32 slots, com folga: 40 slots no mapa.
-- Ruas com calçadas e pontos de spawn de NPCs (ponto de ônibus, estacionamento, casas).
+- Mapa de 4.200 × 4.200 studs com relevo: 7 montanhas (rocha e neve) nas bordas e 4 colinas de grama.
+- **Praça Central** no meio (spawn, fonte, bancos, totem EMPIRE CITY), cortada pela **Avenida Central** (norte–sul).
+- Ruas curvas: Avenida das Palmeiras (leste), Avenida do Parque (oeste), Rua das Montanhas (norte) e Rua do Porto (sul). Todas terminam na borda do mapa com obra sinalizada, prontas para a expansão do mapa.
+- Prédios da cidade: Prefeitura (NE), Garagem & Concessionária (E), Banco Central e Loja (S da praça), Posto, Centro de Distribuição (fornecedores) e Parque da Cidade.
+- Bairros residenciais decorativos (Vila Oeste, Jardim Sul, Vale Verde) com casas estilizadas, árvores e postes com luz à noite.
+- Ciclo de dia e noite (um dia = 24 minutos, `GameConfig.DAY_LENGTH_MINUTES`); os postes acendem ao anoitecer.
+- **10 territórios** espalhados (perto e longe da praça), separados por ruas, áreas verdes e relevo. Cada um tem número, bairro e **endereço** (ex.: "Rua do Porto, 551"; números pares e ímpares por lado da rua).
+- Minimapa, mapa completo com donos e destino marcado (feixe dourado, alfinete e distância em metros).
+- `StreamingEnabled` ligado: o celular só recebe o que está perto; o território do próprio jogador fica sempre carregado para ele.
+- Futuro (planejado, não implementado): NPCs a pé e trânsito, novas regiões além das obras, mais postos e lojas.
 
-### Tamanhos de lote
+### Território e expansão por parcelas
 
-| Tamanho | Área (grade de 4 studs) | Andares máx. | Preço (E$) | Nível mínimo |
-| --- | --- | --- | --- | --- |
-| P | 12 × 12 células | 2 | Grátis (1º) / 15.000 | 1 |
-| M | 16 × 16 células | 4 | 60.000 | 8 |
-| G | 24 × 20 células | 6 | 250.000 | 15 |
+Decisão central: o progresso fica no perfil do jogador, não numa posição do mapa. Ao entrar, ele recebe um território livre daquele servidor (de preferência o mesmo número da última vez) e tudo o que comprou e construiu reaparece. Com 10 jogadores por servidor e 10 territórios, sempre há lugar. Ninguém invade a área do outro: as coordenadas de construção são relativas ao próprio território e o servidor confere a posse de cada célula.
 
-### Regras de posse
-
-- Limite de escrituras: 2 na v1 (3 e 4 desbloqueiam por nível; lotes nunca são vendidos por Robux).
-- Uma escritura guarda: tamanho, bairro preferido, tipo de empresa, layout completo, nível e estatísticas.
-- Bairro é preferência, não garantia: se o bairro estiver cheio, usa o slot livre mais próximo de mesmo tamanho e avisa o jogador.
-- O bônus de tráfego depende do bairro onde o lote foi materializado naquela sessão, então não é algo que se perde.
-- Vender uma escritura devolve 50% do preço do lote mais 40% do valor dos itens (nunca 100%, para evitar loops de dinheiro).
-- Quando o dono sai do servidor, o lote some com uma animação e o slot fica livre para o próximo.
+- Território de **400 × 400 studs**, dividido em **5 × 5 parcelas de 80 × 80 studs** (grade de 4 studs: 20 × 20 células por parcela).
+- **Centro (1 parcela): grátis.** Já vem pavimentado.
+- **Anel do meio (8 parcelas): compradas com $**, sempre encostadas numa parcela já liberada. Preços crescentes: $7.500, $12.000, $20.000, $32.000, $50.000, $75.000, $110.000, $160.000.
+- **Anel externo (16 parcelas): premium**, sem sorteio, por dois Game Passes descritos na loja: *Expansão Premium I* (8 parcelas, lados norte e leste) e *Expansão Premium II* (8 parcelas, lados sul e oeste).
+- Estados visuais no modo Expandir: sua (dourado), à venda (verde), bloqueada (cinza) e premium (roxo). Parcela não comprada é gramado natural com arbustos e árvores; ao comprar, vira piso.
+- **Andares:** até 10. O térreo é grátis; andares 2 a 7 são comprados com $ em ordem ($15.000 a $210.000); andares 8 a 10 vêm do Game Pass *Arranha-céu*. Altura de 12 studs por andar. Subsolos: previstos na configuração (`BASEMENT_FLOORS`), ainda sem uso.
+- Escadas (ocupam o piso do andar de cima) e elevadores (coluna em todos os andares, com seletor de andar).
+- Limite de 1.500 itens por território (`Estate.MAX_ITEMS`). Teste de desempenho: servidor cheio com 10 territórios no limite = cerca de 59 mil peças no servidor.
+- Tudo configurável em `src/shared/Config/Estate.luau` e `Passes.luau`. Expansão territorial é uma das principais formas de progressão e de monetização.
 
 ### Renda offline
 
@@ -117,36 +119,34 @@ Empresas não operam com o dono offline (NPCs reais exigem o lote materializado)
 
 ## Construção modular
 
-A construção usa uma grade de 4 studs por célula, rotação em passos de 90° e itens definidos em catálogo. O cliente só mostra a pré-visualização; o servidor decide se o item cabe, cobra e cria o objeto.
+A construção usa uma grade de 4 studs por célula, rotação em passos de 90° e itens definidos no catálogo (`Config/Catalog.luau`). O cliente só mostra a pré-visualização; o servidor decide se o item cabe, cobra e cria o objeto.
 
 ### Categorias de peças
 
 | Categoria | Exemplos | Efeito no jogo |
 | --- | --- | --- |
-| Estrutura | Piso, parede, meia-parede, pilar, escada, laje | Define área interna e andares |
-| Aberturas | Porta, porta automática, janela, vitrine | Entrada de clientes, atratividade |
-| Funcionais | Caixa, prateleira, freezer, fogão, mesa, vaga de exposição | Capacidade e produção |
-| Conforto | Ar-condicionado, iluminação, banheiro, plantas | Satisfação do cliente |
-| Fachada | Letreiro, toldo, revestimento, cor, luzes | Atratividade (tráfego) |
-| Decoração | Quadros, tapetes, objetos temáticos | Pontos de beleza (cosmético + pequeno bônus) |
+| Estrutura | Piso, laje 4×4, parede, parede com janela/porta, mureta, escada, elevador | Define área interna e andares |
+| Móveis | Balcão com caixa, prateleira, geladeira expositora, mesa, cadeira | Capacidade e produção (a partir da V0.3) |
+| Decoração | Vaso, luminária, banco, floreira | Beleza (cosmético + pequeno bônus futuro) |
+
+Todo item pode ser pintado com 16 cores e 12 materiais. Itens importados da biblioteca de assets podem substituir os modelos procedurais (ver `docs/ASSETS.md`).
 
 ### Regras de colocação (validadas no servidor)
 
-- O item precisa estar inteiro dentro do lote do jogador e da altura do andar.
-- Sem sobreposição com outro item (mapa de ocupação por andar, célula a célula).
-- Itens funcionais exigem acesso: pelo menos uma célula livre na frente, ligada à porta por caminho de piso.
-- Andar novo só sobre laje completa, com escada ou elevador ligando os andares.
-- Cada item tem limite por lote (ex.: 6 caixas) para controlar desempenho.
-- O jogo valida se a empresa “funciona” antes de abrir: porta, caixa e pelo menos um item de venda alcançáveis.
+- O item precisa estar inteiro dentro de parcelas do jogador e num andar liberado.
+- Sem sobreposição: um piso e um objeto dividem a célula; dois do mesmo tipo não.
+- Acima do térreo, objetos precisam de piso embaixo; não dá para tirar um piso com algo em cima.
+- Elevador só no térreo; escada só se o andar de cima estiver liberado.
+- Limite de itens por território; saldo conferido antes de cobrar.
+- Futuro (V0.3): itens funcionais exigem acesso a partir da porta; a empresa só abre com porta, caixa e um item de venda alcançáveis.
 
 ### Modos e controles
 
-- **Modo construção:** câmera de cima, grade visível, catálogo em abas, contagem de custo em tempo real.
-- **Mover / girar / vender** item (venda devolve 60% se colocado há mais de 5 minutos; 100% se desfeito em até 5 minutos, para corrigir erros).
-- **Desfazer** as últimas 20 ações da sessão de construção.
-- **Plantas salvas:** o jogador salva um layout e aplica em outro lote do mesmo tamanho, pagando só os itens que faltam.
-- **PC:** clique para colocar, R para girar, Q/E para andar acima/abaixo, Ctrl+Z.
-- **Celular:** arrastar com um dedo, botões grandes de girar, confirmar e cancelar, pinça para zoom.
+- **Construir:** câmera livre (WASD/setas movem, Q/E giram, roda dá zoom, botão direito inclina; no celular arrastar, pinça e girar com dois dedos), grade, catálogo em abas com preço, fantasma verde/vermelho, seletor de andar.
+- **Ferramentas:** colocar (arrastar para pisos em sequência), girar (R), vender (X), pintar (C), cor e material.
+- **Vender** devolve 50%; desfazer em até 60 segundos devolve 100%.
+- **Expandir:** visão de cima do território com o estado de cada parcela, compra com confirmação, compra de andares e Game Passes.
+- **Planejado:** desfazer múltiplo, mover item, plantas salvas.
 
 ## Empresas iniciais
 
@@ -156,7 +156,7 @@ As três empresas têm ritmos opostos de propósito: o minimercado vende muito c
 | --- | --- | --- | --- |
 | Desbloqueio | Nível 1 (kit grátis) | Nível 5 | Nível 12 |
 | Lote mínimo | P | P | M |
-| Ticket médio | E$ 15–60 | E$ 40–150 | E$ 8.000–90.000 |
+| Ticket médio | $ 15–60 | $ 40–150 | $ 8.000–90.000 |
 | Clientes/min (lote cheio) | 6–12 | 3–6 | 0,2–0,6 |
 | Margem bruta | 25–35% | 55–65% | 8–15% + comissão |
 | Gargalo típico | Prateleira vazia e fila no caixa | Cozinha lenta e mesas | Capital parado em estoque |
@@ -211,7 +211,7 @@ O estoque chega à empresa fisicamente: o jogador compra no fornecedor, carrega 
 4. **Descarga:** na doca ou depósito do lote; a mercadoria entra no estoque só ao chegar lá.
 5. **Reposição:** do depósito para prateleiras, cozinha ou vagas de exposição.
 
-| Veículo | Capacidade | Preço (E$) | Desbloqueio |
+| Veículo | Capacidade | Preço ($) | Desbloqueio |
 | --- | --- | --- | --- |
 | Picape inicial | 12 caixas | Grátis | Nível 1 |
 | Van de carga | 30 caixas | 25.000 | Nível 6 |
@@ -281,7 +281,7 @@ U₀ é a opção “não comprar”: se todas as empresas forem ruins, o NPC va
 
 ### Funcionários
 
-| Cargo | Empresas | Função | Salário (E$/min) |
+| Cargo | Empresas | Função | Salário ($/min) |
 | --- | --- | --- | --- |
 | Caixa | Todas | Atende a fila de pagamento | 4 |
 | Repositor | Minimercado | Leva estoque à prateleira | 3 |
@@ -290,20 +290,22 @@ U₀ é a opção “não comprar”: se todas as empresas forem ruins, o NPC va
 | Vendedor | Concessionária | Atende e negocia | 5 + 2% comissão |
 | Gerente | Todas (nível 10) | Repõe estoque automático e coleta caixa | 15 |
 
-- Funcionários têm nível (1 a 5) que aumenta velocidade em 10% por nível; treinar custa E$ e tempo.
+- Funcionários têm nível (1 a 5) que aumenta velocidade em 10% por nível; treinar custa $ e tempo.
 - Sem funcionário, o próprio jogador faz a tarefa (interagindo com o objeto), o que é divertido no começo e cansativo depois: é o incentivo natural para contratar.
 - Salários são cobrados a cada minuto de operação, só enquanto o lote está aberto.
 
 ## Economia e balanceamento
 
-A economia mira um ritmo de “uma conquista grande por sessão” nas primeiras 10 horas: o jogador sai de \~E$ 80/min para \~E$ 2.000/min. Todos os números abaixo são pontos de partida e ficam num único módulo de configuração, para ajustar sem mexer em código.
+A economia mira um ritmo de “uma conquista grande por sessão” nas primeiras 10 horas: o jogador sai de \~$ 80/min para \~$ 2.000/min. Todos os números abaixo são pontos de partida e ficam num único módulo de configuração, para ajustar sem mexer em código.
 
 ### Moedas
 
 | Moeda | Como ganha | Para que serve | Trocável? |
 | --- | --- | --- | --- |
-| Empire Cash (E$) | Vendas, missões, renda offline | Lotes, itens, estoque, salários | Não (v1) |
-| Diamantes | Robux, conquistas raras, ranking semanal | Cosméticos, acelerar entregas, skins | Nunca vira E$ em grande escala |
+| Dinheiro ($) | Vendas, missões, renda offline | Parcelas, andares, itens, estoque, salários | Não (v1) |
+| Diamantes | Robux, conquistas raras, ranking semanal | Cosméticos, acelerar entregas, skins | Nunca vira $ em grande escala |
+
+Formato do dinheiro: só o símbolo "$". Em português: $500,00 e $1.986.324,00; em inglês: $500.00 e $1,986,324.00 (`Format.money`).
 
 ### Contas: patrimônio pessoal e caixa das empresas
 
@@ -339,7 +341,7 @@ O dinheiro do jogador e o dinheiro de cada empresa ficam em contas separadas des
 
 ### Metas de progressão
 
-| Marco | Tempo de jogo | Nível | Lucro/min típico (E$) |
+| Marco | Tempo de jogo | Nível | Lucro/min típico ($) |
 | --- | --- | --- | --- |
 | Minimercado aberto | 5 min | 1 | 80 |
 | Restaurante desbloqueado | 1 h | 5 | 150 |
@@ -351,7 +353,7 @@ O dinheiro do jogador e o dinheiro de cada empresa ficam em contas separadas des
 
 ### Torneiras (entrada de dinheiro) e ralos (saída)
 
-- **Torneiras:** vendas, missões diárias (E$ escalado pelo nível), renda offline limitada, recompensa de login.
+- **Torneiras:** vendas, missões diárias ($ escalado pelo nível), renda offline limitada, recompensa de login.
 - **Ralos permanentes:** lotes, itens, melhorias com custo crescente, andares, treinamento.
 - **Ralos contínuos:** custo de mercadoria, salários, IPTU por minuto (P: 2, M: 8, G: 25), perdas por validade.
 - **Ralos de prestígio:** fachadas e decorações caras sem bônus de renda, só visual e ranking.
@@ -359,9 +361,9 @@ O dinheiro do jogador e o dinheiro de cada empresa ficam em contas separadas des
 
 ### Teto e controle de inflação
 
-- Dinheiro máximo na carteira: E$ 1 trilhão (proteção contra overflow e exploits).
+- Dinheiro máximo na carteira: $ 1 trilhão (proteção contra overflow e exploits).
 - Toda transação é inteira (sem centavos) e registrada num log de auditoria do servidor.
-- Telemetria de E$ ganho e gasto por hora e por fonte, para ajustar os números semanalmente.
+- Telemetria de $ ganho e gasto por hora e por fonte, para ajustar os números semanalmente.
 - Sinal de alerta: lucro/min de um jogador acima de 3× o máximo teórico do seu layout gera marcação para revisão.
 
 ## Progressão, níveis e desbloqueios
@@ -370,7 +372,7 @@ Há dois eixos de nível: o **nível do jogador** (1 a 30 na v1), que libera lot
 
 ### XP do jogador
 
-- 1 XP a cada E$ 10 de lucro (não de receita, para premiar gestão).
+- 1 XP a cada $ 10 de lucro (não de receita, para premiar gestão).
 - Missões diárias: 3 por dia, de 200 a 800 XP conforme o nível.
 - Conquistas únicas: “Primeira venda de carro”, “Restaurante 5 estrelas”, “3 andares” etc.
 
@@ -386,7 +388,7 @@ Há dois eixos de nível: o **nível do jogador** (1 a 30 na v1), que libera lot
 | 10 | Gerente, plantas salvas |
 | 12 | Concessionária |
 | 15 | Lote G, terceiro lote, elevador |
-| 20 | Quarto lote, fachadas premium por E$ |
+| 20 | Quarto lote, fachadas premium por $ |
 | 25–30 | Itens de prestígio, título “Magnata” |
 
 ### Nível da empresa
@@ -404,7 +406,7 @@ Cada empresa tem 4 trilhas de melhoria com 10 graus cada, custo base × 1,15 por
 
 ### Prestígio (pós-v1)
 
-Ao atingir o nível 30, o jogador pode “Abrir capital”: reinicia lotes e E$, guarda cosméticos e ganha ações permanentes (+10% de renda por rodada). Fica fora da v1 para não esconder problemas de balanceamento.
+Ao atingir o nível 30, o jogador pode “Abrir capital”: reinicia lotes e $, guarda cosméticos e ganha ações permanentes (+10% de renda por rodada). Fica fora da v1 para não esconder problemas de balanceamento.
 
 ## Monetização comercial
 
@@ -423,7 +425,7 @@ Decisão do dono em 20/12/2026: o jogo terá um modelo comercial forte. Compras 
 | Estoque | Capacidade do depósito e da doca | +150% |
 | Funcionários | Vagas extras de equipe | +10 vagas |
 | Terrenos | Escrituras extras além do limite do nível | +2 terrenos |
-| Dinheiro virtual | Pacotes de E$ | Escala com o progresso, com limite diário |
+| Dinheiro virtual | Pacotes de $ | Escala com o progresso, com limite diário |
 | VIP | Pacote de vantagens e visual | Não acumula com ele mesmo |
 | Renda offline | Horas e porcentagem da renda estimada fora do jogo | 12 h e 40% |
 
@@ -450,13 +452,18 @@ Decisão do dono em 20/12/2026: o jogo terá um modelo comercial forte. Compras 
 | Gerente Noturno | 249 | Renda offline de 12 h a 40% |
 | Construtor Pro | 199 | Plantas ilimitadas, copiar e colar, cores livres |
 | Garagem de Luxo | 299 | Veículos exclusivos, +20% carga |
+| Expansão Premium I | 499 | 8 parcelas do anel externo (norte e leste), para sempre (V0.2) |
+| Expansão Premium II | 499 | 8 parcelas do anel externo (sul e oeste), para sempre (V0.2) |
+| Arranha-céu | 699 | Andares 8, 9 e 10 (V0.2) |
+
+Com o território por parcelas (V0.2), "terreno extra" passa a significar mais área: um anel novo de parcelas em volta da grade 5×5 (grade 7×7), planejado para depois da V1.
 
 ### Developer Products (compra repetível)
 
-- **Pacotes de E$.**
+- **Pacotes de $.**
   - O valor de cada pacote é calculado no servidor a partir do lucro por minuto do jogador (por exemplo, 30, 120 ou 480 minutos de lucro), com um piso para iniciantes.
   - O pacote vale a mesma coisa em qualquer fase do jogo e não quebra a economia do começo.
-  - Há um limite diário de E$ comprado.
+  - Há um limite diário de $ comprado.
 - **Impulsos temporários:** Lucro x2 por 30 min ou 2 h, e Produtividade +50% por 1 h. A duração acumula até 8 h.
 - **Atalhos:**
   - entrega imediata do fornecedor;
@@ -470,7 +477,7 @@ Decisão do dono em 20/12/2026: o jogo terá um modelo comercial forte. Compras 
 - **Empire Prime** (mensal, em Robux ou em moeda local de US$ 4,99):
   - +25% lucro;
   - +1 terreno enquanto ativa;
-  - bônus diário de E$;
+  - bônus diário de $;
   - fila prioritária no fornecedor;
   - cosmético mensal.
 - **Regras do Roblox:**
@@ -498,7 +505,7 @@ Decisão do dono em 20/12/2026: o jogo terá um modelo comercial forte. Compras 
   - taxa de conversão;
   - receita estimada em Robux;
   - receita por usuário ativo;
-  - E$ comprado em relação ao E$ ganho jogando, que é o alarme de inflação.
+  - $ comprado em relação ao $ ganho jogando, que é o alarme de inflação.
 - **O simulador econômico** roda as estratégias "sem compras", "VIP" e "compras pesadas" e mostra o tempo até cada patamar. Um ajuste que torne o jogo grátis injogável falha no teste.
 
 ### Políticas e segurança
@@ -534,7 +541,7 @@ A interface é desenhada primeiro para celular (tela de 6", toque) e depois expa
 
 | Tela | Conteúdo | Acesso |
 | --- | --- | --- |
-| HUD | E$, Diamantes, nível e barra de XP, botões Construir / Empresa / Mapa / Loja | Sempre visível |
+| HUD | $, Diamantes, nível e barra de XP, botões Construir / Empresa / Mapa / Loja | Sempre visível |
 | Construir | Catálogo por abas, custo, girar, andar, desfazer, confirmar | Botão Construir dentro do próprio lote |
 | Painel da empresa | Lucro/min, gráfico das últimas sessões, gargalo atual, nota, abas Estoque, Preços, Equipe, Melhorias | Botão Empresa ou clicar no balcão |
 | Mapa / Imóveis | Lotes do servidor, escrituras do jogador, comprar e vender lote | Botão Mapa ou corretor |
@@ -544,7 +551,7 @@ A interface é desenhada primeiro para celular (tela de 6", toque) e depois expa
 
 ### Princípios
 
-- **Feedback imediato:** cada venda solta um “+E$ 35” flutuante; level up com efeito e som.
+- **Feedback imediato:** cada venda solta um “+$ 35” flutuante; level up com efeito e som.
 - **O problema aparece onde ele está:** prateleira vazia ganha ícone vermelho em 3D; fila longa mostra um relógio sobre o caixa.
 - **No máximo 2 toques** para as ações frequentes (repor estoque, coletar caixa, ajustar preço).
 - **Idioma:** PT-BR por padrão, inglês na v1 via `LocalizationService` para alcançar o público global.
@@ -676,7 +683,7 @@ Três riscos guiam o desenho: conflito de propriedade entre servidores, duplica�
 ```lua
 {
   schemaVersion = 1,
-  cash = 5000,            -- inteiro, E$
+  cash = 5000,            -- inteiro, $
   diamonds = 0,
   xp = 0, level = 1,
   deeds = {               -- escrituras (lotes)
@@ -704,7 +711,7 @@ Três riscos guiam o desenho: conflito de propriedade entre servidores, duplica�
 | --- | --- |
 | Mesmo jogador em dois servidores | Trava de sessão (ProfileStore): o segundo servidor só carrega depois que o primeiro solta ou a trava expira |
 | Dois jogadores donos do mesmo lote | Lotes são escrituras no perfil; slots do mapa são temporários e locais de cada servidor. Não existe dono global de uma posição |
-| Duplicar E$ | Só o `EconomyService` altera saldo; toda operação tem motivo e valor calculados no servidor e vai para log de auditoria |
+| Duplicar $ | Só o `EconomyService` altera saldo; toda operação tem motivo e valor calculados no servidor e vai para log de auditoria |
 | Duplicar itens ao vender/desfazer | Item tem id único no lote; vender remove o id antes de creditar; reembolso nunca maior que o preço pago |
 | Compra em Robux entregue duas vezes | `ProcessReceipt` grava o `PurchaseId` no livro permanente de compras (uma chave por compra, para sempre) e só confirma após salvar perfil e livro |
 | Queda do servidor | Autosave a cada 60 s, salvamento ao sair e `BindToClose` aguardando todos os perfis |
@@ -713,11 +720,11 @@ Três riscos guiam o desenho: conflito de propriedade entre servidores, duplica�
 
 ### Comércio entre jogadores (preparação)
 
-Não entra na v1, mas o desenho já prevê: troca sempre com **escrow** (itens/E$ saem dos dois perfis antes da troca), um id de transação gravado nos dois perfis e conclusão idempotente. Se um lado falhar, o escrow devolve tudo ao carregar o perfil.
+Não entra na v1, mas o desenho já prevê: troca sempre com **escrow** (itens/$ saem dos dois perfis antes da troca), um id de transação gravado nos dois perfis e conclusão idempotente. Se um lado falhar, o escrow devolve tudo ao carregar o perfil.
 
 ### Regras anti-exploit
 
-1. O cliente envia **intenções**, nunca valores: `PlaceItem(itemId, x, z, rot, andar)`, nunca “me dê E$ 500”.
+1. O cliente envia **intenções**, nunca valores: `PlaceItem(itemId, x, z, rot, andar)`, nunca “me dê $ 500”.
 2. Todo RemoteEvent valida tipo, intervalo e tamanho de cada argumento (strings com limite, números finitos, inteiros onde for inteiro).
 3. Checagem de posse: o jogador só age em lotes das próprias escrituras.
 4. Checagem de distância para interações físicas (coletar caixa, repor prateleira).
@@ -801,7 +808,7 @@ Cada etapa só é considerada pronta quando passa nos quatro tipos de teste abai
 **Dinheiro e dados**
 
 - [ ] Saldo nunca fica negativo nem passa do teto; comprar sem saldo é recusado.
-- [ ] Sair e voltar restaura E$, escrituras, layout, estoque e equipe exatamente iguais.
+- [ ] Sair e voltar restaura $, escrituras, layout, estoque e equipe exatamente iguais.
 - [ ] Fechar o servidor no meio de uma compra não perde nem duplica o valor.
 - [ ] Entrar em outro servidor 2 s depois de sair carrega o perfil atualizado (trava de sessão).
 - [ ] Perfil v1 migra para v2 sem perda (teste com perfil salvo de exemplo).
@@ -846,7 +853,7 @@ Registrado em 2026-12-20. Implementação gradual; a ordem está no ROADMAP.md.
 - **Custos reais.** Salários, manutenção, energia e capacidade de produção.
 - **Contra a inflação:**
   - sumidouros de dinheiro: manutenção, licenças e impostos;
-  - teto de saldo de E$ 1 trilhão;
+  - teto de saldo de $ 1 trilhão;
   - limites de oferta e demanda por bairro;
   - limite de ganho passivo e offline.
 - **Registro.** Toda transação passa pelo livro-caixa, com id único, o que bloqueia duplicação.
@@ -879,7 +886,7 @@ Build a Bank e Retail Tycoon 2 servem só como referência de gênero. Nada de c
 - permissões por jogador;
 - calendário de recompensas.
 
-Decisão de 20/12/2026: vantagens pagas (pacotes de E$, multiplicadores, entrega imediata) passam a ser permitidas, com tetos e transparência. Ver Monetização comercial.
+Decisão de 20/12/2026: vantagens pagas (pacotes de $, multiplicadores, entrega imediata) passam a ser permitidas, com tetos e transparência. Ver Monetização comercial.
 
 ## Futuro e operação ao vivo
 
@@ -900,7 +907,7 @@ Depois da v1, o jogo cresce por atualizações curtas e previsíveis: uma atuali
 
 ### Comunidade
 
-- Servidor no Discord e grupo Roblox desde o primeiro teste fechado; códigos de resgate (E$ e cosméticos) para quem entra.
+- Servidor no Discord e grupo Roblox desde o primeiro teste fechado; códigos de resgate ($ e cosméticos) para quem entra.
 - Changelog dentro do jogo a cada atualização.
 - Concursos mensais de fachada com o prêmio em cosmético exclusivo.
 - Canal de sugestões com votação: as mais votadas entram no roadmap.

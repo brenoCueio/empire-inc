@@ -85,8 +85,8 @@ return function(t)
 		end)
 		t.it("substitui parâmetros", function()
 			t.eq(
-				Strings.get("notify.cashAdded", "pt-br", { amount = "1.000" }),
-				"Você recebeu E$ 1.000"
+				Strings.get("notify.cashAdded", "pt-br", { amount = "$1.000,00" }),
+				"Você recebeu $1.000,00"
 			)
 			t.eq(Strings.get("chave.inexistente", "en"), "chave.inexistente")
 		end)
@@ -99,7 +99,10 @@ return function(t)
 			t.eq(Format.integer(999, "en"), "999")
 			t.eq(Format.integer(0, "en"), "0")
 			t.eq(Format.integer(-1500, "pt-br"), "-1.500")
-			t.eq(Format.money(5000, "pt-br"), "E$ 5.000")
+			t.eq(Format.money(500, "pt-br"), "$500,00")
+			t.eq(Format.money(1986324, "pt-br"), "$1.986.324,00")
+			t.eq(Format.money(1986324, "en"), "$1,986,324.00")
+			t.eq(Format.money(-1500, "pt-br"), "-$1.500,00")
 		end)
 	end)
 end

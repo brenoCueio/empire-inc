@@ -9,7 +9,7 @@
 	- Game Passes são sempre conferidos no servidor.
 
 	A Etapa 0 não vende nada ainda: a tabela de produtos começa vazia.
-	Política de monetização justa: ver GDD.md, seção Monetização.
+	Política: ver GDD.md, seção Monetização comercial.
 ]]
 
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -33,6 +33,12 @@ local MonetizationService = {}
 local PRODUCTS: { [number]: (profile: any, purchaseId: string) -> boolean } = {}
 
 local passCache: { [Player]: { [number]: boolean } } = {}
+local passPurchasedCallbacks: { (Player, number) -> () } = {}
+
+-- Avisa quando o jogador compra um Game Pass durante a partida.
+function MonetizationService.onPassPurchased(callback: (Player, number) -> ())
+	table.insert(passPurchasedCallbacks, callback)
+end
 local purchaseLedger: any
 
 local function grant(profile: any, productId: number, purchaseId: string): boolean
@@ -78,6 +84,9 @@ function MonetizationService.start()
 		if purchased then
 			passCache[player] = passCache[player] or {}
 			passCache[player][passId] = true
+			for _, callback in passPurchasedCallbacks do
+				task.spawn(callback, player, passId)
+			end
 		end
 	end)
 end

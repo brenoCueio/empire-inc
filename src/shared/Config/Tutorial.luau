@@ -6,7 +6,7 @@
 ]]
 
 return table.freeze({
-	STEPS = table.freeze({ "claimLot", "welcome", "done" }),
+	STEPS = table.freeze({ "welcome", "build", "done" }),
 	-- Passos que o jogador conclui só tocando em "OK" (os outros o servidor
 	-- avança quando a ação acontece).
 	ACK_STEPS = table.freeze({ welcome = true }),

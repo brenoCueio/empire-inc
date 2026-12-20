@@ -1,0 +1,123 @@
+--!strict
+--[[
+	Territory: ajuda o cliente a achar o próprio território, o layout já
+	construído (lido dos atributos dos itens) e a montar o contexto do
+	BuildLogic para a pré-visualização. O servidor sempre revalida.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Build = require(ReplicatedStorage.Shared.Config.Build)
+local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
+local City = require(ReplicatedStorage.Shared.Config.City)
+local Estate = require(ReplicatedStorage.Shared.Config.Estate)
+local EstateLogic = require(ReplicatedStorage.Shared.Logic.EstateLogic)
+local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
+local ClientState = require(script.Parent.ClientState)
+
+local Territory = {}
+
+Territory.SURFACE_Y = City.GROUND_Y + 1
+
+function Territory.spec(): any?
+	local state = ClientState.get()
+	local id = state and state.estate and state.estate.territoryId
+	return id and City.territoryById(id)
+end
+
+-- Modelo do território no Workspace (pode ainda não ter chegado pelo streaming).
+function Territory.model(): Model?
+	local spec = Territory.spec()
+	local city = Workspace:FindFirstChild("City")
+	local folder = city and city:FindFirstChild("Territories")
+	return spec and folder and folder:FindFirstChild(spec.id) :: Model?
+end
+
+function Territory.items(): Instance?
+	local model = Territory.model()
+	return model and model:FindFirstChild("Items")
+end
+
+-- Território no formato do EstateLogic, a partir do estado do servidor.
+function Territory.estateLike(): any?
+	local state = ClientState.get()
+	local e = state and state.estate
+	if not e then
+		return nil
+	end
+	local parcels = {}
+	for _, key in e.parcels do
+		parcels[key] = true
+	end
+	return { parcels = parcels, floors = e.floors, premiumFloors = e.premiumFloors, cashBought = 0 }
+end
+
+function Territory.layout(): { [string]: any }
+	local layout = {}
+	local items = Territory.items()
+	if not items then
+		return layout
+	end
+	for _, model in items:GetChildren() do
+		local pid = model:GetAttribute("Pid")
+		if pid then
+			layout[pid] = {
+				i = model:GetAttribute("ItemId"),
+				x = model:GetAttribute("X"),
+				z = model:GetAttribute("Z"),
+				f = model:GetAttribute("F"),
+				r = model:GetAttribute("R"),
+				t = 0,
+			}
+		end
+	end
+	return layout
+end
+
+function Territory.ctx(): any?
+	local estate = Territory.estateLike()
+	if not estate then
+		return nil
+	end
+	return {
+		getItem = Catalog.get,
+		gridN = Estate.gridCells(),
+		maxFloors = Estate.MAX_FLOORS,
+		maxItems = Estate.MAX_ITEMS,
+		ownsCell = function(x, z)
+			return EstateLogic.ownsCell(estate, x, z, Estate)
+		end,
+		floorAllowed = function(f)
+			return EstateLogic.floorAllowed(estate, f, Estate)
+		end,
+		sellRefund = Build.SELL_REFUND,
+		undoWindow = Build.UNDO_WINDOW,
+		paletteSize = #Build.PALETTE,
+		materialCount = #Build.MATERIALS,
+	}
+end
+
+-- Mesmo cálculo do servidor (BuildService.itemCFrame).
+function Territory.itemCFrame(item: any, x: number, z: number, f: number, r: number): CFrame?
+	local spec = Territory.spec()
+	if not spec then
+		return nil
+	end
+	local ox, oz = City.origin(spec)
+	local lx, lz = BuildLogic.localCenter(item, x, z, r, Estate.CELL)
+	local y = Territory.SURFACE_Y + f * Estate.FLOOR_HEIGHT
+	return CFrame.new(ox + lx, y, oz + lz) * CFrame.Angles(0, -r * math.pi / 2, 0)
+end
+
+-- Ponto do mundo -> coordenadas relativas ao canto do território.
+function Territory.toLocal(position: Vector3): (number, number)
+	local spec = Territory.spec()
+	if not spec then
+		return 0, 0
+	end
+	local ox, oz = City.origin(spec)
+	return position.X - ox, position.Z - oz
+end
+
+return Territory

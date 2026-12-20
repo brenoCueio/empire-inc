@@ -1,0 +1,313 @@
+--!strict
+--[[
+	BuildLogic: regras puras da construção em grade, com andares. Usada pelo
+	servidor (que decide) e pelo cliente (só para pintar a pré-visualização de
+	verde ou vermelho). O servidor sempre revalida.
+
+	Grade do território: gridN x gridN células; célula (0, 0) no canto de
+	menor X e menor Z. Andar f: 0 = térreo. Rotação r = 0..3 (quartos de
+	volta); com r ímpar, largura e profundidade trocam.
+
+	Layout salvo no território (profile.estate):
+	  layout[pid] = { i = itemId, x, z, f = andar, r = rotação, t = quando }
+	  seq = contador para gerar pids únicos ("p1", "p2", ...)
+
+	Regras especiais por item (campo `special` do catálogo):
+	  "stairs":   sobe do andar f para f + 1; o andar de cima precisa estar
+	              liberado e as células de cima ficam sem piso (o buraco).
+	  "elevator": só no térreo; reserva a coluna em todos os andares.
+	Nos andares acima do térreo, objetos precisam de piso embaixo.
+
+	Módulo PURO: catálogo, posse e regras chegam no `ctx`.
+]]
+
+local BuildLogic = {}
+
+-- c = índice da cor (Build.PALETTE), m = índice do material (Build.MATERIALS);
+-- sem c/m, o item usa a cor e o material do catálogo.
+export type Entry = {
+	i: string,
+	x: number,
+	z: number,
+	f: number?,
+	r: number,
+	t: number,
+	c: number?,
+	m: number?,
+}
+
+export type ItemLike = {
+	id: string,
+	layer: string,
+	w: number,
+	d: number,
+	price: number,
+	special: string?,
+}
+
+export type Ctx = {
+	getItem: (string) -> ItemLike?,
+	gridN: number,
+	maxFloors: number,
+	maxItems: number,
+	ownsCell: (x: number, z: number) -> boolean,
+	floorAllowed: (f: number) -> boolean,
+	sellRefund: number,
+	undoWindow: number,
+	paletteSize: number,
+	materialCount: number,
+}
+
+export type PlaceError =
+	"item_unknown"
+	| "bad_args"
+	| "out_of_bounds"
+	| "not_owned"
+	| "floor_locked"
+	| "blocked"
+	| "no_support"
+	| "max_items"
+	| "insufficient_funds"
+
+local function isInt(v: any): boolean
+	return type(v) == "number" and v == v and math.floor(v) == v
+end
+
+function BuildLogic.footprint(item: ItemLike, r: number): (number, number)
+	if r % 2 == 1 then
+		return item.d, item.w
+	end
+	return item.w, item.d
+end
+
+function BuildLogic.cellKey(x: number, z: number, f: number): string
+	return `{x},{z},{f}`
+end
+
+-- Células (x, z) cobertas pelo item.
+function BuildLogic.cells(item: ItemLike, x: number, z: number, r: number): { { number } }
+	local w, d = BuildLogic.footprint(item, r)
+	local list = {}
+	for dx = 0, w - 1 do
+		for dz = 0, d - 1 do
+			table.insert(list, { x + dx, z + dz })
+		end
+	end
+	return list
+end
+
+function BuildLogic.count(layout: { [string]: Entry }): number
+	local n = 0
+	for _ in layout do
+		n += 1
+	end
+	return n
+end
+
+-- Reservas que um item faz: lista de { camada, x, z, andar }.
+function BuildLogic.claims(item: ItemLike, e: Entry, maxFloors: number): { { any } }
+	local f = e.f or 0
+	local out = {}
+	for _, c in BuildLogic.cells(item, e.x, e.z, e.r) do
+		if item.special == "elevator" then
+			for level = 0, maxFloors - 1 do
+				table.insert(out, { "object", c[1], c[2], level })
+				if level > 0 then
+					table.insert(out, { "floor", c[1], c[2], level })
+				end
+			end
+		else
+			table.insert(out, { item.layer, c[1], c[2], f })
+			if item.special == "stairs" then
+				table.insert(out, { "floor", c[1], c[2], f + 1 })
+			end
+		end
+	end
+	return out
+end
+
+-- occ[camada][chave da célula com andar] = pid
+function BuildLogic.occupancy(
+	layout: { [string]: Entry },
+	ctx: Ctx
+): { [string]: { [string]: string } }
+	local occ: { [string]: { [string]: string } } = { floor = {}, object = {} }
+	for pid, entry in layout do
+		local item = ctx.getItem(entry.i)
+		if item then
+			for _, c in BuildLogic.claims(item, entry, ctx.maxFloors) do
+				local layer = occ[c[1]]
+				if layer then
+					layer[BuildLogic.cellKey(c[2], c[3], c[4])] = pid
+				end
+			end
+		end
+	end
+	return occ
+end
+
+-- Piso de verdade (item de camada floor, não reserva de escada/elevador).
+local function hasFloorTile(layout, occ, ctx, x, z, f): boolean
+	local pid = occ.floor[BuildLogic.cellKey(x, z, f)]
+	if not pid then
+		return false
+	end
+	local item = ctx.getItem(layout[pid].i)
+	return item ~= nil and item.layer == "floor" and item.special == nil
+end
+
+function BuildLogic.validatePlace(
+	layout: { [string]: Entry },
+	ctx: Ctx,
+	itemId: any,
+	x: any,
+	z: any,
+	f: any,
+	r: any,
+	cash: number
+): (boolean, PlaceError?)
+	local item = if type(itemId) == "string" then ctx.getItem(itemId) else nil
+	if not item then
+		return false, "item_unknown"
+	end
+	if not (isInt(x) and isInt(z) and isInt(f) and isInt(r)) or r < 0 or r > 3 then
+		return false, "bad_args"
+	end
+	local w, d = BuildLogic.footprint(item, r)
+	if x < 0 or z < 0 or x + w > ctx.gridN or z + d > ctx.gridN then
+		return false, "out_of_bounds"
+	end
+	if not ctx.floorAllowed(f) then
+		return false, "floor_locked"
+	end
+	if item.special == "elevator" and f ~= 0 then
+		return false, "bad_args"
+	end
+	if item.special == "stairs" and not ctx.floorAllowed(f + 1) then
+		return false, "floor_locked"
+	end
+	local cells = BuildLogic.cells(item, x, z, r)
+	for _, c in cells do
+		if not ctx.ownsCell(c[1], c[2]) then
+			return false, "not_owned"
+		end
+	end
+	if BuildLogic.count(layout) >= ctx.maxItems then
+		return false, "max_items"
+	end
+	local occ = BuildLogic.occupancy(layout, ctx)
+	local entry: Entry = { i = item.id, x = x, z = z, f = f, r = r, t = 0 }
+	for _, c in BuildLogic.claims(item, entry, ctx.maxFloors) do
+		local layer = occ[c[1]]
+		if layer == nil or layer[BuildLogic.cellKey(c[2], c[3], c[4])] then
+			return false, "blocked"
+		end
+	end
+	-- Acima do térreo, objetos (e escadas) precisam de piso embaixo.
+	if f > 0 and item.layer == "object" then
+		for _, c in cells do
+			if not hasFloorTile(layout, occ, ctx, c[1], c[2], f) then
+				return false, "no_support"
+			end
+		end
+	end
+	if cash < item.price then
+		return false, "insufficient_funds"
+	end
+	return true, nil
+end
+
+-- Cor e material escolhidos são válidos? (nil = padrão do catálogo)
+function BuildLogic.validStyle(c: any, m: any, ctx: Ctx): boolean
+	local okC = c == nil or (isInt(c) and c >= 1 and c <= ctx.paletteSize)
+	local okM = m == nil or (isInt(m) and m >= 1 and m <= ctx.materialCount)
+	return okC and okM
+end
+
+-- Itens que ficariam sem apoio se este piso saísse (bloqueia a remoção).
+function BuildLogic.supports(layout: { [string]: Entry }, ctx: Ctx, pid: string): boolean
+	local entry = layout[pid]
+	local item = entry and ctx.getItem(entry.i)
+	if not item or item.layer ~= "floor" or (entry.f or 0) == 0 then
+		return false
+	end
+	local occ = BuildLogic.occupancy(layout, ctx)
+	for _, c in BuildLogic.cells(item, entry.x, entry.z, entry.r) do
+		local above = occ.object[BuildLogic.cellKey(c[1], c[2], entry.f or 0)]
+		if above then
+			local aboveItem = ctx.getItem(layout[above].i)
+			if aboveItem and aboveItem.special ~= "elevator" then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- Grava no layout e devolve o pid novo. Chame só depois de validar e cobrar.
+function BuildLogic.place(
+	estate: any,
+	itemId: string,
+	x: number,
+	z: number,
+	f: number,
+	r: number,
+	now: number,
+	c: number?,
+	m: number?
+): string
+	estate.seq += 1
+	local pid = `p{estate.seq}`
+	estate.layout[pid] = { i = itemId, x = x, z = z, f = f, r = r, t = now, c = c, m = m }
+	return pid
+end
+
+-- Quanto volta ao vender: tudo se for logo depois de colocar (desfazer).
+function BuildLogic.refundFor(entry: Entry, item: ItemLike, now: number, ctx: Ctx): number
+	if now - entry.t <= ctx.undoWindow then
+		return item.price
+	end
+	return math.floor(item.price * ctx.sellRefund)
+end
+
+-- Centro do item em studs, relativo ao canto (0, 0) do território.
+function BuildLogic.localCenter(
+	item: ItemLike,
+	x: number,
+	z: number,
+	r: number,
+	cell: number
+): (number, number)
+	local w, d = BuildLogic.footprint(item, r)
+	return (x + w / 2) * cell, (z + d / 2) * cell
+end
+
+-- Inverso: dado um ponto relativo ao canto do território, a célula de canto
+-- que centraliza o item ali, presa dentro da grade.
+function BuildLogic.cellAt(
+	item: ItemLike,
+	lx: number,
+	lz: number,
+	r: number,
+	cell: number,
+	gridN: number
+): (number, number)
+	local w, d = BuildLogic.footprint(item, r)
+	local x = math.floor(lx / cell - w / 2 + 0.5)
+	local z = math.floor(lz / cell - d / 2 + 0.5)
+	return math.clamp(x, 0, gridN - w), math.clamp(z, 0, gridN - d)
+end
+
+function BuildLogic.isValidEntry(entry: any): boolean
+	return type(entry) == "table"
+		and type(entry.i) == "string"
+		and isInt(entry.x)
+		and isInt(entry.z)
+		and (entry.f == nil or isInt(entry.f))
+		and isInt(entry.r)
+		and type(entry.t) == "number"
+		and (entry.c == nil or isInt(entry.c))
+		and (entry.m == nil or isInt(entry.m))
+end
+
+return BuildLogic

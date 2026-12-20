@@ -36,7 +36,13 @@ português (pt-BR) e inglês.
    é escutado com `SecurityService.listen` (validação + limite de taxa).
 9. **Nenhum texto visível escrito direto no código.** Use
    `src/shared/Localization/Strings.luau`, sempre nas duas línguas.
-10. **Etapas com portões:** não comece funcionalidades de uma etapa antes de a
+10. **Assets externos** (Toolbox / Creator Store) só pela biblioteca:
+    arquivo em `assets/<Categoria>/`, registro em `src/shared/Config/Assets.luau`
+    com origem e licença, nenhum script dentro (ver `docs/ASSETS.md`).
+    Sistemas críticos nunca vêm de assets externos.
+11. **A cidade é código.** Mudanças no mapa vão em `src/shared/Config/City.luau`
+    (planta) e `src/server/Core/CityBuilder.luau`; nada de editar o mapa só no Studio.
+12. **Etapas com portões:** não comece funcionalidades de uma etapa antes de a
     anterior passar no seu portão (ver ROADMAP.md).
 
 ## Como o código está organizado
@@ -45,7 +51,8 @@ português (pt-BR) e inglês.
 | --- | --- | --- |
 | `src/shared` | `ReplicatedStorage.Shared` | Config, tipos, lógica pura, textos, remotes |
 | `src/server` | `ServerScriptService.Server` | `Main` (inicialização), `Core/` (lógica pura), `Adapters/`, `Services/` |
-| `src/client` | `StarterPlayerScripts.Client` | `Main` e `Controllers/` |
+| `src/client` | `StarterPlayerScripts.Client` | `Main`, `Controllers/`, `UI/` (tema, câmera), `Mode`, `Territory`, `Net` |
+| `assets` | `ReplicatedStorage.AssetLibrary` | Modelos `.rbxm` auditados (ver `docs/ASSETS.md`) |
 | `tests` | (não vai para o jogo) | Testes com Lune: `run.luau`, `specs/`, `mocks/` |
 
 - Serviços seguem `init()` e depois `start()`, na ordem fixa de `Main.server.luau`.

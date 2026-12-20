@@ -16,11 +16,12 @@ local Environment = require(ReplicatedStorage.Shared.Config.Environment)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
+local EstateService = require(script.Parent.EstateService)
 local SecurityService = require(script.Parent.SecurityService)
 
 local DevToolsService = {}
 
-local COMMANDS = { addCash = true, saveNow = true, printProfile = true }
+local COMMANDS = { addCash = true, saveNow = true, printProfile = true, unlockPremium = true }
 
 local function isAllowed(player: Player): boolean
 	if not Environment.devToolsAllowed(DataService.environment) then
@@ -59,6 +60,9 @@ function DevToolsService.start()
 				reason = "devtools.addCash",
 				category = "admin",
 			})
+		elseif command == "unlockPremium" then
+			-- Simula os Game Passes de expansão e de andares (só fora da produção).
+			EstateService.devUnlockPremium(player)
 		elseif command == "saveNow" then
 			print(`[DevTools] saveNow {player.UserId}: {DataService.saveNow(player.UserId)}`)
 		elseif command == "printProfile" then

@@ -2,6 +2,7 @@
 --[[
 	Format: números para exibição, de acordo com o idioma.
 	pt-br: 1.234.567 | en: 1,234,567
+	Dinheiro: pt-br $1.986.324,00 | en $1,986,324.00
 	Módulo PURO (testado com Lune).
 ]]
 
@@ -24,8 +25,11 @@ function Format.integer(n: number, locale: string?): string
 	return if negative then "-" .. text else text
 end
 
+-- Valores do jogo são inteiros; os centavos aparecem sempre como ,00 / .00.
 function Format.money(n: number, locale: string?): string
-	return "E$ " .. Format.integer(n, locale)
+	local decimal = if locale == "pt-br" then "," else "."
+	local text = Format.integer(math.abs(n), locale)
+	return (if n < 0 then "-$" else "$") .. text .. decimal .. "00"
 end
 
 return Format

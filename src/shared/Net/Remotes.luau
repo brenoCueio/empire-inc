@@ -4,7 +4,7 @@
 
 	O servidor cria todos na pasta ReplicatedStorage.Remotes ao iniciar; o
 	cliente só usa os nomes daqui. Regra: o cliente envia INTENÇÕES
-	("quero colocar o item X na célula Y"), nunca valores ("me dê E$ 500").
+	("quero colocar o item X na célula Y"), nunca valores ("me dê $500").
 	Todo remote do cliente passa pelo SecurityService (tipo, limite, taxa).
 ]]
 
@@ -17,10 +17,20 @@ return table.freeze({
 	Notify = "toClient" :: Direction,
 	-- cliente -> servidor: pede o estado completo (ao abrir a interface)
 	RequestState = "toServer" :: Direction,
-	-- cliente -> servidor: comprar/reivindicar o terreno (slotId)
-	ClaimPlot = "toServer" :: Direction,
-	-- cliente -> servidor: ir para o próprio terreno
+	-- cliente -> servidor: ir para o próprio território
 	GoHome = "toServer" :: Direction,
+	-- cliente -> servidor: comprar parcela com $ (px, pz)
+	BuyParcel = "toServer" :: Direction,
+	-- cliente -> servidor: liberar o próximo andar com $
+	BuyFloor = "toServer" :: Direction,
+	-- cliente -> servidor: construir (itemId, x, z, andar, rotação, cor?, material?)
+	PlaceItem = "toServer" :: Direction,
+	-- cliente -> servidor: vender/desfazer um item (pid)
+	RemoveItem = "toServer" :: Direction,
+	-- cliente -> servidor: mudar cor/material de um item (pid, cor?, material?)
+	PaintItem = "toServer" :: Direction,
+	-- cliente -> servidor: usar elevador (pid, andar)
+	UseElevator = "toServer" :: Direction,
 	-- cliente -> servidor: "OK" num passo do tutorial (id do passo)
 	TutorialAck = "toServer" :: Direction,
 	-- cliente -> servidor: comandos de teste (só admins, nunca em produção)

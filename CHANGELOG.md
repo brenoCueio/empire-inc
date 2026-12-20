@@ -6,6 +6,23 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ## [Não lançado]
 
+### Adicionado — V0.2: Empire City, território por parcelas e construção (2026-12-20)
+
+- Empire City orgânica em código: ruas curvas com nomes, calçadas, faixas, obras nas pontas para expansão, montanhas e colinas no Terrain, praça central, prefeitura, banco, loja, garagem, posto, centro de distribuição, parque, bairros residenciais, postes que acendem à noite e ciclo de dia e noite.
+- 10 territórios de 400 × 400 studs com endereço, placa localizada e acesso pela rua.
+- Território em 5 × 5 parcelas de 80 studs: centro grátis, 8 parcelas por $ (vizinhas, preço crescente), 16 premium por dois Game Passes; até 10 andares (2–7 por $, 8–10 por Game Pass).
+- Construção em grade validada no servidor: 20 itens (pisos, lajes 4×4, paredes, janelas, portas, escadas, elevador, móveis, decoração), girar, vender (50%, ou 100% em 60 s), pintar com 16 cores e 12 materiais.
+- Interface: modo Construir com câmera livre (PC e celular), modo Expandir, HUD novo, últimas movimentações nas Finanças, minimapa, mapa completo com donos e destino, seletor de andar do elevador.
+- Moeda "$" com formato brasileiro ($1.986.324,00) e inglês ($1,986,324.00).
+- Perfil versão 3 com migração automática (terrenos da V0.1 viram território).
+- Biblioteca de assets: pasta `assets/` no Rojo, registro com origem e licença, teste que recusa scripts, guia `docs/ASSETS.md` com script de importação auditada.
+- `StreamingEnabled` ligado; o território do jogador fica sempre carregado para ele.
+- Testes: especificações de território, construção, catálogo, cidade e desempenho (10 territórios cheios); integração do servidor reescrita (66 verificações).
+
+### Removido — V0.2
+
+- Terrenos pequenos da V0.1 (escrituras, `PlotService`, reivindicação por placa).
+
 ### Alterado — monetização e lotação (2026-12-20)
 
 - Monetização passa a ser comercial: Game Passes, Developer Products e assinatura com vantagens econômicas, multiplicadores somados por categoria com teto, painel de multiplicadores ativos, catálogo admin e métricas de conversão (GDD e ROADMAP; código a partir da V0.3).

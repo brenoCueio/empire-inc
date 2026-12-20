@@ -50,7 +50,7 @@ function TutorialService.start()
 	-- Perfis antigos com passo desconhecido voltam para um passo válido.
 	DataService.onProfileLoaded(function(player, profile)
 		if not indexOf(profile.tutorial.step) then
-			profile.tutorial.step = if next(profile.deeds) then "done" else "claimLot"
+			profile.tutorial.step = "welcome"
 			StateService.markDirty(player)
 		end
 	end)

@@ -16,9 +16,10 @@ local ORDER = {
 	"SecurityService",
 	"StateService",
 	"EconomyService",
-	"TutorialService",
-	"PlotService",
 	"MonetizationService",
+	"TutorialService",
+	"EstateService",
+	"BuildService",
 	"DevToolsService",
 }
 

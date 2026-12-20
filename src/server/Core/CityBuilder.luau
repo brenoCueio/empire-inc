@@ -1,12 +1,18 @@
 --!strict
 --[[
-	CityBuilder: desenha a cidade a partir de Shared.Config.City.
+	CityBuilder: desenha a Empire City a partir da planta (Shared.Config.City).
 
-	Tudo é feito com peças simples criadas por código (sem modelos de terceiros),
-	o que mantém o mapa original, versionado no Git e leve para celular.
+	Tudo é feito com peças simples criadas por código, num estilo próprio
+	(cores suaves, formas limpas), sem modelos de terceiros. Montanhas e
+	colinas usam o Terrain (ver TerrainBuilder).
 
-	As APIs do Roblox (Instance, Vector3, CFrame, Color3, Enum) são INJETADAS
-	em `rbx`, para que o Lune consiga montar a cidade nos testes automáticos.
+	As APIs do Roblox (Instance, Vector3, CFrame, Color3, Enum, UDim2) são
+	INJETADAS em `rbx`, para que o Lune monte a cidade nos testes.
+
+	Pastas criadas em `parent`:
+	  City/Ground, Roads, StreetLights, Trees, Plaza, Landmarks, Houses, Territories
+	Textos das placas ficam vazios com o atributo TextKey; o cliente escreve
+	no idioma do jogador.
 ]]
 
 local CityBuilder = {}
@@ -22,34 +28,49 @@ export type Rbx = {
 
 export type Result = {
 	root: any,
-	lots: { [string]: any },
+	territories: { [string]: any },
 	spawn: any,
 	partCount: number,
 }
 
 local PALETTE = {
-	grass = { 98, 164, 84 },
-	plazaGrass = { 110, 178, 92 },
-	asphalt = { 52, 55, 62 },
-	roadLine = { 240, 240, 232 },
-	sidewalk = { 200, 198, 190 },
-	curb = { 160, 158, 150 },
-	lotPad = { 226, 220, 204 },
-	lotBorder = { 255, 196, 61 }, -- dourado da marca Empire Inc.
-	signBoard = { 24, 32, 56 },
+	grass = { 112, 170, 92 },
+	plazaGrass = { 120, 184, 98 },
+	asphalt = { 58, 61, 70 },
+	roadLine = { 245, 240, 225 },
+	sidewalk = { 214, 210, 200 },
+	parcelWild = { 104, 160, 86 },
+	drive = { 76, 80, 90 },
+	gold = { 255, 196, 61 }, -- dourado da marca Empire Inc.
+	navy = { 24, 32, 56 },
 	signPost = { 70, 74, 84 },
-	trunk = { 110, 78, 52 },
-	leaves = { 64, 140, 72 },
-	lampPost = { 60, 64, 72 },
-	lampGlow = { 255, 236, 190 },
-	fountain = { 210, 214, 220 },
-	water = { 86, 170, 230 },
-	bench = { 150, 104, 64 },
-	logo = { 255, 196, 61 },
+	trunk = { 112, 82, 58 },
+	leaves = { 74, 150, 80 },
+	leavesLight = { 120, 184, 90 },
+	bush = { 86, 156, 78 },
+	lampPost = { 58, 62, 72 },
+	lampGlow = { 255, 232, 180 },
+	marble = { 236, 234, 228 },
+	water = { 90, 176, 232 },
+	wood = { 150, 104, 64 },
+	barrierA = { 255, 140, 40 },
+	barrierB = { 250, 250, 250 },
+	glass = { 160, 205, 235 },
+	roofs = { { 190, 92, 72 }, { 74, 92, 132 }, { 96, 104, 112 } },
+	walls = { { 246, 236, 214 }, { 222, 236, 244 }, { 238, 222, 226 } },
 }
 
-function CityBuilder.build(rbx: Rbx, City: any, parent: any): Result
+-- assets (opcional): tenta colocar um asset da biblioteca interna; se
+-- devolver false, o modelo procedural é usado (ver Build/AssetLibrary).
+function CityBuilder.build(
+	rbx: Rbx,
+	City: any,
+	Estate: any,
+	parent: any,
+	assets: ((key: string, base: any, height: number, parent: any) -> boolean)?
+): Result
 	local count = 0
+	local Mat = rbx.Enum.Material
 
 	local function color(rgb: { number }): any
 		return rbx.Color3.fromRGB(rgb[1], rgb[2], rgb[3])
@@ -62,29 +83,6 @@ function CityBuilder.build(rbx: Rbx, City: any, parent: any): Result
 		return f
 	end
 
-	local function part(
-		p: any,
-		name: string,
-		size: any,
-		cframe: any,
-		rgb: { number },
-		material: any?,
-		className: string?
-	): any
-		local inst = rbx.Instance.new(className or "Part")
-		inst.Name = name
-		inst.Anchored = true
-		inst.Size = size
-		inst.CFrame = cframe
-		inst.Color = color(rgb)
-		inst.Material = material or rbx.Enum.Material.SmoothPlastic
-		inst.TopSurface = rbx.Enum.SurfaceType.Smooth
-		inst.BottomSurface = rbx.Enum.SurfaceType.Smooth
-		inst.Parent = p
-		count += 1
-		return inst
-	end
-
 	local function v3(x: number, y: number, z: number): any
 		return rbx.Vector3.new(x, y, z)
 	end
@@ -93,323 +91,668 @@ function CityBuilder.build(rbx: Rbx, City: any, parent: any): Result
 		return rbx.CFrame.new(x, y, z)
 	end
 
-	local root = folder("City", parent)
-	local groundY = City.GROUND_Y
-	local extent = City.EXTENT
+	local function part(
+		p: any,
+		name: string,
+		size: any,
+		cframe: any,
+		rgb: { number },
+		material: any?
+	): any
+		local inst = rbx.Instance.new("Part")
+		inst.Name = name
+		inst.Anchored = true
+		inst.Size = size
+		inst.CFrame = cframe
+		inst.Color = color(rgb)
+		inst.Material = material or Mat.SmoothPlastic
+		inst.TopSurface = rbx.Enum.SurfaceType.Smooth
+		inst.BottomSurface = rbx.Enum.SurfaceType.Smooth
+		inst.Parent = p
+		count += 1
+		return inst
+	end
 
-	-- Chão
+	-- Disco (cilindro deitado) para juntar trechos de rua sem frestas.
+	local function disc(
+		p: any,
+		name: string,
+		diameter: number,
+		h: number,
+		x: number,
+		y: number,
+		z: number,
+		rgb,
+		mat
+	)
+		local d = part(
+			p,
+			name,
+			v3(h, diameter, diameter),
+			at(x, y, z) * rbx.CFrame.Angles(0, 0, math.rad(90)),
+			rgb,
+			mat
+		)
+		d.Shape = rbx.Enum.PartType.Cylinder
+		return d
+	end
+
+	-- Placa com SurfaceGui; o texto vem do cliente (atributos TextKey/TextArg).
+	local function sign(
+		p: any,
+		name: string,
+		size: any,
+		cframe: any,
+		key: string,
+		arg: string?,
+		rgb
+	)
+		local board = part(p, name, size, cframe, rgb or PALETTE.navy)
+		board.CastShadow = false
+		local gui = rbx.Instance.new("SurfaceGui")
+		gui.Name = "Gui"
+		gui.Face = rbx.Enum.NormalId.Front
+		gui.SizingMode = rbx.Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 24
+		gui.Parent = board
+		local label = rbx.Instance.new("TextLabel")
+		label.Name = "Text"
+		label.Size = rbx.UDim2.fromScale(0.92, 0.84)
+		label.Position = rbx.UDim2.fromScale(0.04, 0.08)
+		label.BackgroundTransparency = 1
+		label.TextScaled = true
+		label.Font = rbx.Enum.Font.GothamBlack
+		label.TextColor3 = color(PALETTE.gold)
+		label.Text = ""
+		label.Parent = gui
+		board:SetAttribute("TextKey", key)
+		if arg then
+			board:SetAttribute("TextArg", arg)
+		end
+		return board
+	end
+
+	local root = folder("City", parent)
+	local G = City.GROUND_Y
+	local top = G + 0.6 -- altura das calçadas
+
+	-- ------------------------------------------------------------- áreas ocupadas
+	-- Retângulos onde não pode nascer árvore nem poste.
+	local busy: { { number } } = {}
+	local function reserve(x: number, z: number, w: number, d: number)
+		table.insert(busy, { x - w / 2, z - d / 2, x + w / 2, z + d / 2 })
+	end
+	for _, t in City.territories() do
+		reserve(t.x, t.z, City.BLOCK_SIZE + 8, City.BLOCK_SIZE + 8)
+		local ex, ez = City.entrance(t)
+		local len = t.driveLength + 8
+		reserve(
+			ex + t.faceX * len / 2,
+			ez + t.faceZ * len / 2,
+			if t.faceX ~= 0 then len else 24,
+			if t.faceZ ~= 0 then len else 24
+		)
+	end
+	for _, l in City.LANDMARKS do
+		reserve(l.x, l.z, l.w + 10, l.d + 10)
+	end
+	for _, h in City.HOUSES do
+		reserve(h.x, h.z, City.HOUSE_SIZE + 6, City.HOUSE_SIZE + 6)
+	end
+	reserve(0, 0, City.PLAZA_SIZE + 10, City.PLAZA_SIZE + 10)
+	local function isFree(x: number, z: number, margin: number): boolean
+		if math.abs(x) > City.MAP_SIZE / 2 - 20 or math.abs(z) > City.MAP_SIZE / 2 - 20 then
+			return false
+		end
+		for _, r in busy do
+			if
+				x > r[1] - margin
+				and x < r[3] + margin
+				and z > r[2] - margin
+				and z < r[4] + margin
+			then
+				return false
+			end
+		end
+		for _, road in City.ROADS do
+			local d = City.distanceToPath(City.roadPath(road), x, z)
+			if d < City.ROAD_WIDTH / 2 + 4 + margin then
+				return false
+			end
+		end
+		return true
+	end
+
+	-- ------------------------------------------------------------- chão
 	local ground = folder("Ground", root)
 	part(
 		ground,
 		"Grass",
-		v3(extent + 240, 2, extent + 240),
-		at(0, groundY - 1, 0),
+		v3(City.MAP_SIZE, 2, City.MAP_SIZE),
+		at(0, G - 1, 0),
 		PALETTE.grass,
-		rbx.Enum.Material.Grass
+		Mat.Grass
 	)
 
-	-- Avenidas (asfalto + faixas tracejadas)
+	-- ------------------------------------------------------------- ruas
 	local roads = folder("Roads", root)
-	local roadY = groundY + 0.1
-	for _, line in City.roadLines() do
-		part(
-			roads,
-			"RoadX",
-			v3(extent, 0.2, City.ROAD_WIDTH),
-			at(0, roadY, line),
-			PALETTE.asphalt,
-			rbx.Enum.Material.Asphalt
-		)
-		part(
-			roads,
-			"RoadZ",
-			v3(City.ROAD_WIDTH, 0.2, extent),
-			at(line, roadY, 0),
-			PALETTE.asphalt,
-			rbx.Enum.Material.Asphalt
-		)
-	end
-	local dash, step = 8, 20
-	for _, line in City.roadLines() do
-		local pos = -extent / 2 + step / 2
-		while pos < extent / 2 do
-			-- Não desenha faixa dentro dos cruzamentos.
-			local inCrossing = false
-			for _, other in City.roadLines() do
-				if math.abs(pos - other) < City.ROAD_WIDTH / 2 + dash then
-					inCrossing = true
-					break
-				end
-			end
-			if not inCrossing then
+	local roadY = G + 0.25
+	local walkW = City.ROAD_WIDTH + 10
+	for _, road in City.ROADS do
+		local model = folder(road.id, roads)
+		local path = City.roadPath(road)
+		for i = 1, #path - 1 do
+			local a, b = path[i], path[i + 1]
+			local dx, dz = b[1] - a[1], b[2] - a[2]
+			local len = math.sqrt(dx * dx + dz * dz)
+			local mid = v3((a[1] + b[1]) / 2, 0, (a[2] + b[2]) / 2)
+			local look = rbx.CFrame.lookAt(mid, mid + v3(dx, 0, dz))
+			part(
+				model,
+				"Walk",
+				v3(walkW, 0.3, len + 0.2),
+				look + v3(0, G + 0.15, 0),
+				PALETTE.sidewalk,
+				Mat.Concrete
+			)
+			part(
+				model,
+				"Asphalt",
+				v3(City.ROAD_WIDTH, 0.3, len + 0.2),
+				look + v3(0, roadY, 0),
+				PALETTE.asphalt,
+				Mat.Asphalt
+			)
+			if i % 2 == 0 then
 				part(
-					roads,
-					"LineX",
-					v3(dash, 0.05, 0.8),
-					at(pos, roadY + 0.12, line),
-					PALETTE.roadLine
-				)
-				part(
-					roads,
-					"LineZ",
-					v3(0.8, 0.05, dash),
-					at(line, roadY + 0.12, pos),
+					model,
+					"Line",
+					v3(0.8, 0.05, math.min(10, len)),
+					look + v3(0, roadY + 0.18, 0),
 					PALETTE.roadLine
 				)
 			end
-			pos += step
+			if i > 1 then
+				disc(
+					model,
+					"JointW",
+					walkW,
+					0.3,
+					a[1],
+					G + 0.15,
+					a[2],
+					PALETTE.sidewalk,
+					Mat.Concrete
+				)
+				disc(
+					model,
+					"JointA",
+					City.ROAD_WIDTH,
+					0.3,
+					a[1],
+					roadY,
+					a[2],
+					PALETTE.asphalt,
+					Mat.Asphalt
+				)
+			end
+		end
+		-- Fim da rua na borda do mapa: obra (área preparada para expansão).
+		if road.futureExpansion then
+			local last, prev = path[#path], path[#path - 1]
+			local dir = v3(last[1] - prev[1], 0, last[2] - prev[2]).Unit
+			local base = v3(last[1], 0, last[2]) - dir * 6
+			local look = rbx.CFrame.lookAt(base, base + dir)
+			for k = -2, 2 do
+				part(
+					model,
+					"Barrier",
+					v3(6.4, 3, 1),
+					look * rbx.CFrame.new(k * 7, G + 2, 0),
+					if k % 2 == 0 then PALETTE.barrierA else PALETTE.barrierB
+				)
+			end
+			model:SetAttribute("FutureExpansion", true)
 		end
 	end
 
-	-- Quarteirões (calçada) e decoração
-	local blocksFolder = folder("Blocks", root)
-	local decor = folder("Decor", root)
-	local blockTop = groundY + 0.6
+	-- ------------------------------------------------------------- postes e árvores
+	local lights = folder("StreetLights", root)
+	local trees = folder("Trees", root)
 
-	local function tree(x: number, z: number)
+	local function tree(p: any, x: number, z: number, y: number, scale: number)
+		local key = if (math.floor(x + z) % 3) == 0 then "nature.treeAlt" else "nature.tree"
+		if assets and assets(key, at(x, y, z), 14.5 * scale, p) then
+			return
+		end
 		part(
-			decor,
+			p,
 			"Trunk",
-			v3(1.6, 8, 1.6),
-			at(x, blockTop + 4, z),
+			v3(1.6 * scale, 8 * scale, 1.6 * scale),
+			at(x, y + 4 * scale, z),
 			PALETTE.trunk,
-			rbx.Enum.Material.Wood
+			Mat.Wood
 		)
 		local leaves = part(
-			decor,
+			p,
 			"Leaves",
-			v3(9, 9, 9),
-			at(x, blockTop + 10, z),
-			PALETTE.leaves,
-			rbx.Enum.Material.Grass
+			v3(9 * scale, 9 * scale, 9 * scale),
+			at(x, y + 10 * scale, z),
+			if (math.floor(x + z) % 2) == 0 then PALETTE.leaves else PALETTE.leavesLight,
+			Mat.Grass
 		)
 		leaves.Shape = rbx.Enum.PartType.Ball
+		leaves.CastShadow = true
 	end
 
 	local function lamp(x: number, z: number)
-		part(
-			decor,
-			"LampPost",
-			v3(0.8, 14, 0.8),
-			at(x, blockTop + 7, z),
-			PALETTE.lampPost,
-			rbx.Enum.Material.Metal
-		)
-		local head = part(
-			decor,
-			"LampHead",
-			v3(2.4, 1, 2.4),
-			at(x, blockTop + 14.5, z),
-			PALETTE.lampGlow,
-			rbx.Enum.Material.Neon
-		)
+		local model = rbx.Instance.new("Model")
+		model.Name = "Lamp"
+		model.Parent = lights
+		part(model, "Post", v3(0.8, 14, 0.8), at(x, G + 7, z), PALETTE.lampPost, Mat.Metal)
+		local head =
+			part(model, "Head", v3(2.4, 0.8, 2.4), at(x, G + 14.4, z), PALETTE.lampGlow, Mat.Neon)
+		head.CastShadow = false
 		local light = rbx.Instance.new("PointLight")
-		light.Range = 28
-		light.Brightness = 1.2
+		light.Name = "Light"
+		light.Range = 30
+		light.Brightness = 1.4
 		light.Color = color(PALETTE.lampGlow)
 		light.Parent = head
 	end
 
-	local half = City.BLOCK_SIZE / 2
-	for _, block in City.blocks() do
-		local cx, cz = City.blockCenter(block)
-		local slab = part(
-			blocksFolder,
-			`Block{block.id}`,
-			v3(City.BLOCK_SIZE, 1.2, City.BLOCK_SIZE),
-			at(cx, groundY, cz),
-			PALETTE.sidewalk,
-			rbx.Enum.Material.Concrete
-		)
-		slab:SetAttribute("District", block.district or "Praca")
-		-- Árvores e postes nos cantos de cada quarteirão
-		local corner = half - City.SIDEWALK / 2
-		for _, sx in { -1, 1 } do
-			for _, sz in { -1, 1 } do
-				if block.plaza then
-					tree(cx + sx * (corner - 6), cz + sz * (corner - 6))
-				else
-					lamp(cx + sx * corner, cz + sz * corner)
+	for _, road in City.ROADS do
+		local path = City.roadPath(road)
+		local walked = 0
+		for i = 1, #path - 1 do
+			local a, b = path[i], path[i + 1]
+			local dx, dz = b[1] - a[1], b[2] - a[2]
+			local len = math.sqrt(dx * dx + dz * dz)
+			if len > 0 then
+				local nx, nz = -dz / len, dx / len -- normal (lado esquerdo)
+				walked += len
+				local slot = math.floor(walked / 60)
+				if walked % 60 < len then
+					local off = City.ROAD_WIDTH / 2 + 3
+					local sideSign = if slot % 2 == 0 then 1 else -1
+					local x, z = a[1] + nx * off * sideSign, a[2] + nz * off * sideSign
+					if slot % 2 == 0 and isFree(x, z, -6) then
+						lamp(x, z)
+					end
+					local tx, tz =
+						a[1] - nx * (off + 9) * sideSign, a[2] - nz * (off + 9) * sideSign
+					if slot % 3 ~= 0 and isFree(tx, tz, 2) then
+						tree(trees, tx, tz, G, 1)
+					end
 				end
 			end
 		end
 	end
-
-	-- Praça central: gramado, fonte, bancos, logotipo e spawn
-	local plaza = folder("Plaza", root)
-	local inner = City.BLOCK_SIZE - 2 * City.SIDEWALK
-	part(
-		plaza,
-		"Lawn",
-		v3(inner, 0.2, inner),
-		at(0, blockTop + 0.1, 0),
-		PALETTE.plazaGrass,
-		rbx.Enum.Material.Grass
-	)
-	local basin = part(
-		plaza,
-		"FountainBasin",
-		v3(3, 22, 22),
-		at(0, blockTop + 1.5, 0) * rbx.CFrame.Angles(0, 0, math.rad(90)),
-		PALETTE.fountain,
-		rbx.Enum.Material.Marble
-	)
-	basin.Shape = rbx.Enum.PartType.Cylinder
-	local water = part(
-		plaza,
-		"FountainWater",
-		v3(0.4, 19, 19),
-		at(0, blockTop + 2.9, 0) * rbx.CFrame.Angles(0, 0, math.rad(90)),
-		PALETTE.water,
-		rbx.Enum.Material.Glass
-	)
-	water.Shape = rbx.Enum.PartType.Cylinder
-	water.Transparency = 0.25
-	local column = part(
-		plaza,
-		"FountainColumn",
-		v3(8, 3, 3),
-		at(0, blockTop + 6, 0) * rbx.CFrame.Angles(0, 0, math.rad(90)),
-		PALETTE.fountain,
-		rbx.Enum.Material.Marble
-	)
-	column.Shape = rbx.Enum.PartType.Cylinder
-
-	for _, sx in { -1, 1 } do
-		part(
-			plaza,
-			"BenchSeat",
-			v3(10, 0.6, 3),
-			at(sx * 22, blockTop + 1.8, 0) * rbx.CFrame.Angles(0, math.rad(90), 0),
-			PALETTE.bench,
-			rbx.Enum.Material.Wood
-		)
-		part(
-			plaza,
-			"BenchBack",
-			v3(10, 2.5, 0.5),
-			at(sx * 23.5, blockTop + 3, 0) * rbx.CFrame.Angles(0, math.rad(90), 0),
-			PALETTE.bench,
-			rbx.Enum.Material.Wood
-		)
+	-- Bosques nas áreas verdes livres (posições fixas, sem sorteio).
+	for gx = -1200, 1200, 90 do
+		for gz = -1200, 1200, 90 do
+			local x, z = gx + ((gz // 90) % 3) * 22, gz + ((gx // 90) % 3) * 17
+			local hash = (gx * 7 + gz * 13) % 5
+			if hash == 0 and isFree(x, z, 14) then
+				tree(trees, x, z, G, 1.2)
+			end
+		end
 	end
 
-	-- Totem com o nome do jogo
-	local totem = part(
+	-- ------------------------------------------------------------- praça
+	local plaza = folder("Plaza", root)
+	local P = City.PLAZA_SIZE
+	part(plaza, "Sidewalk", v3(P, 1.2, P), at(0, G, 0), PALETTE.sidewalk, Mat.Concrete)
+	local inner = P - 2 * City.SIDEWALK
+	part(plaza, "Lawn", v3(inner, 0.2, inner), at(0, top + 0.1, 0), PALETTE.plazaGrass, Mat.Grass)
+	part(plaza, "PathX", v3(inner, 0.25, 16), at(0, top + 0.15, 0), PALETTE.sidewalk, Mat.Pavement)
+	part(plaza, "PathZ", v3(16, 0.25, inner), at(0, top + 0.15, 0), PALETTE.sidewalk, Mat.Pavement)
+	disc(plaza, "Circle", 60, 0.3, 0, top + 0.2, 0, PALETTE.sidewalk, Mat.Pavement)
+	disc(plaza, "FountainBasin", 26, 3, 0, top + 1.5, 0, PALETTE.marble, Mat.Marble)
+	local water = disc(plaza, "FountainWater", 23, 0.4, 0, top + 2.9, 0, PALETTE.water, Mat.Glass)
+	water.Transparency = 0.25
+	disc(plaza, "FountainColumn", 3, 8, 0, top + 6, 0, PALETTE.marble, Mat.Marble)
+	for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+		tree(plaza, c[1] * 70, c[2] * 70, top, 1.1)
+		tree(plaza, c[1] * 40, c[2] * 85, top, 0.9)
+		lamp(c[1] * (P / 2 - 5), c[2] * (P / 2 - 5))
+		part(
+			plaza,
+			"Bench",
+			v3(10, 0.6, 3),
+			at(c[1] * 26, top + 1.6, c[2] * 14),
+			PALETTE.wood,
+			Mat.Wood
+		)
+	end
+	sign(
 		plaza,
 		"LogoTotem",
-		v3(18, 8, 1.5),
-		at(0, blockTop + 4.2, -30),
-		PALETTE.signBoard,
-		rbx.Enum.Material.SmoothPlastic
+		v3(22, 8, 1.5),
+		at(0, top + 4.2, -40) * rbx.CFrame.Angles(0, math.rad(180), 0),
+		"city.logo"
 	)
-	local logoGui = rbx.Instance.new("SurfaceGui")
-	logoGui.Name = "Logo"
-	logoGui.Face = rbx.Enum.NormalId.Back
-	logoGui.SizingMode = rbx.Enum.SurfaceGuiSizingMode.PixelsPerStud
-	logoGui.PixelsPerStud = 40
-	logoGui.Parent = totem
-	local logoText = rbx.Instance.new("TextLabel")
-	logoText.Name = "Title"
-	logoText.Size = rbx.UDim2.fromScale(1, 1)
-	logoText.BackgroundTransparency = 1
-	logoText.Text = "EMPIRE INC."
-	logoText.TextScaled = true
-	logoText.Font = rbx.Enum.Font.GothamBlack
-	logoText.TextColor3 = color(PALETTE.logo)
-	logoText.Parent = logoGui
 
 	local spawn = rbx.Instance.new("SpawnLocation")
 	spawn.Name = "Spawn"
 	spawn.Anchored = true
 	spawn.Size = v3(12, 1, 12)
-	spawn.CFrame = at(0, blockTop + 0.5, 22)
+	spawn.CFrame = at(0, top + 0.5, 30)
 	spawn.Color = color(PALETTE.sidewalk)
-	spawn.Material = rbx.Enum.Material.Concrete
+	spawn.Material = Mat.Concrete
 	spawn.Neutral = true
 	spawn.Duration = 0 -- sem campo de força
+	spawn.Transparency = 0
 	spawn.Parent = plaza
 	count += 1
 
-	-- Terrenos
-	local lotsFolder = folder("Lots", root)
-	local lots: { [string]: any } = {}
-	local lotY = blockTop + 0.2
-	local L = City.LOT_SIZE
-	for _, slot in City.slots() do
+	-- ------------------------------------------------------------- casas
+	local houses = folder("Houses", root)
+	for n, h in City.HOUSES do
+		local s = City.HOUSE_SIZE
 		local model = rbx.Instance.new("Model")
-		model.Name = slot.id
-		model:SetAttribute("SlotId", slot.id)
-		model:SetAttribute("District", slot.district)
-		model:SetAttribute("Size", slot.size)
+		model.Name = `House{n}`
+		model.Parent = houses
+		local base = rbx.CFrame.lookAt(v3(h.x, 0, h.z), v3(h.x + h.faceX, 0, h.z + h.faceZ))
+		local wall = PALETTE.walls[h.style] or PALETTE.walls[1]
+		local roof = PALETTE.roofs[h.style] or PALETTE.roofs[1]
+		local wh = 9 + h.style * 2
+		part(model, "Lawn", v3(s, 0.4, s), base + v3(0, G + 0.2, 0), PALETTE.plazaGrass, Mat.Grass)
+		part(model, "Body", v3(s - 8, wh, s - 10), base * rbx.CFrame.new(0, G + wh / 2, 1), wall)
+		for _, side in { -1, 1 } do
+			local r = rbx.Instance.new("WedgePart")
+			r.Name = "Roof"
+			r.Anchored = true
+			r.Size = v3(s - 6, 6, (s - 8) / 2)
+			r.CFrame = base
+				* rbx.CFrame.new(0, G + wh + 3, 1 + side * (s - 8) / 4)
+				* rbx.CFrame.Angles(0, if side > 0 then 0 else math.rad(180), 0)
+			r.Color = color(roof)
+			r.Material = Mat.SmoothPlastic
+			r.Parent = model
+			count += 1
+		end
+		part(
+			model,
+			"Door",
+			v3(3, 6, 0.4),
+			base * rbx.CFrame.new(0, G + 3, -(s - 10) / 2 + 1 - 0.2),
+			PALETTE.wood,
+			Mat.Wood
+		)
+		for _, wx in { -6, 6 } do
+			part(
+				model,
+				"Window",
+				v3(3.5, 3, 0.3),
+				base * rbx.CFrame.new(wx, G + wh - 4, -(s - 10) / 2 + 0.8),
+				PALETTE.glass,
+				Mat.Glass
+			)
+		end
+	end
+
+	-- ------------------------------------------------------------- prédios públicos
+	local landmarks = folder("Landmarks", root)
+	for _, l in City.LANDMARKS do
+		local model = rbx.Instance.new("Model")
+		model.Name = l.id
+		model:SetAttribute("Kind", l.kind)
+		model.Parent = landmarks
+		local base = rbx.CFrame.lookAt(v3(l.x, 0, l.z), v3(l.x + l.faceX, 0, l.z + l.faceZ))
+		-- Em `base`, a fachada fica em -Z (frente). w = largura, d = profundidade.
+		local W, D = l.w, l.d
+		if l.faceX ~= 0 then
+			W, D = l.d, l.w -- largura sempre ao longo da fachada
+		end
+		local function p(
+			name: string,
+			sx: number,
+			sy: number,
+			sz: number,
+			ox: number,
+			oy: number,
+			oz: number,
+			rgb,
+			mat
+		)
+			return part(
+				model,
+				name,
+				v3(sx, sy, sz),
+				base * rbx.CFrame.new(ox, G + oy, oz),
+				rgb,
+				mat
+			)
+		end
+		p("Lot", W, 0.6, D, 0, 0.3, 0, PALETTE.sidewalk, Mat.Concrete)
+		local front = -D / 2
+		if l.kind == "cityhall" then
+			p("Podium", W - 16, 3, D - 20, 0, 1.5, 4, PALETTE.marble, Mat.Marble)
+			p("Body", W - 30, 22, D - 40, 0, 14, 10, PALETTE.marble, Mat.Marble)
+			for k = -3, 3 do
+				p("Column", 2.5, 18, 2.5, k * 10, 12, front + 16, PALETTE.marble, Mat.Marble)
+			end
+			p("Pediment", W - 34, 4, 8, 0, 23, front + 16, PALETTE.marble, Mat.Marble)
+			local dome = p("Dome", 22, 22, 22, 0, 25, 10, PALETTE.gold, Mat.SmoothPlastic)
+			dome.Shape = rbx.Enum.PartType.Ball
+			p("FlagPole", 0.6, 30, 0.6, -W / 2 + 10, 15, front + 6, PALETTE.lampPost, Mat.Metal)
+			p("Flag", 6, 4, 0.2, -W / 2 + 13, 28, front + 6, PALETTE.gold)
+			sign(
+				model,
+				"Sign",
+				v3(30, 5, 0.6),
+				base * rbx.CFrame.new(0, G + 28, front + 15.5),
+				"place.cityhall"
+			)
+		elseif l.kind == "bank" then
+			p("Body", W - 20, 20, D - 24, 0, 10, 6, { 220, 224, 232 }, Mat.Marble)
+			p("Trim", W - 18, 2, D - 22, 0, 20.5, 6, PALETTE.gold)
+			for k = -2, 2 do
+				p("Column", 2.5, 16, 2.5, k * 9, 8, front + 10, PALETTE.marble, Mat.Marble)
+			end
+			p("Roof", W - 16, 2, 10, 0, 17, front + 10, { 220, 224, 232 }, Mat.Marble)
+			p("Door", 8, 10, 0.4, 0, 5, front + 12.2, PALETTE.navy)
+			sign(
+				model,
+				"Sign",
+				v3(30, 5, 0.6),
+				base * rbx.CFrame.new(0, G + 23, front + 11.7),
+				"place.bank"
+			)
+		elseif l.kind == "shop" then
+			p("Body", W - 20, 16, D - 24, 0, 8, 6, { 250, 246, 238 })
+			p("Glass", W - 28, 10, 0.4, 0, 6, front + 12, PALETTE.glass, Mat.Glass).Transparency =
+				0.3
+			for k = -4, 4 do
+				p(
+					"Awning",
+					(W - 20) / 9,
+					0.6,
+					8,
+					k * (W - 20) / 9,
+					13,
+					front + 9,
+					if k % 2 == 0 then PALETTE.gold else PALETTE.barrierB
+				)
+			end
+			sign(
+				model,
+				"Sign",
+				v3(32, 5, 0.6),
+				base * rbx.CFrame.new(0, G + 19, front + 11.7),
+				"place.shop"
+			)
+		elseif l.kind == "garage" then
+			p("Body", W - 16, 20, D - 20, 0, 10, 4, { 200, 206, 214 }, Mat.Metal)
+			for k = -1, 1 do
+				p("Door", 22, 14, 0.4, k * 34, 7, front + 9.8, { 70, 78, 96 }, Mat.Metal)
+			end
+			sign(
+				model,
+				"Sign",
+				v3(40, 5, 0.6),
+				base * rbx.CFrame.new(0, G + 17.5, front + 9.6),
+				"place.garage"
+			)
+			for k, rgb in { { 220, 60, 60 }, { 60, 120, 220 }, { 250, 250, 250 } } do
+				local cx = (k - 2) * 30
+				p("CarBody", 7, 2.6, 14, cx, 2.2, front + 4, rgb)
+				p("CarTop", 6, 2.2, 7, cx, 4.6, front + 4.5, PALETTE.glass, Mat.Glass)
+			end
+		elseif l.kind == "distribution" then
+			p("Warehouse", W - 20, 24, D - 30, 0, 12, 8, { 186, 196, 206 }, Mat.Metal)
+			for k = -4, 4 do
+				p("Rib", 1, 1, D - 28, k * (W - 24) / 8, 24.5, 8, { 150, 160, 172 }, Mat.Metal)
+			end
+			for k = -3, 3 do
+				p("Dock", 12, 10, 0.4, k * 24, 5, front + 15, { 70, 78, 96 }, Mat.Metal)
+			end
+			p("TruckCab", 8, 8, 8, -40, 4, front + 6, PALETTE.gold)
+			p("TruckBox", 8, 10, 20, -40, 5, front + 20 - 6, { 240, 240, 240 })
+			sign(
+				model,
+				"Sign",
+				v3(46, 6, 0.6),
+				base * rbx.CFrame.new(0, G + 21, front + 14.7),
+				"place.distribution"
+			)
+		elseif l.kind == "gas" then
+			p("Canopy", W - 30, 1.5, D - 30, 0, 14, -4, { 250, 250, 250 })
+			p("CanopyTrim", W - 29, 1, D - 29, 0, 13, -4, PALETTE.gold)
+			for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+				p(
+					"Pillar",
+					1.2,
+					13,
+					1.2,
+					c[1] * (W / 2 - 20),
+					6.5,
+					-4 + c[2] * (D / 2 - 20),
+					PALETTE.lampPost,
+					Mat.Metal
+				)
+			end
+			for k = -1, 1, 2 do
+				p("Pump", 2, 5, 1.5, k * 10, 2.5, -4, { 220, 60, 60 })
+			end
+			p("Store", 30, 10, 14, 0, 5, D / 2 - 9, { 250, 246, 238 })
+			sign(
+				model,
+				"Sign",
+				v3(24, 4, 0.6),
+				base * rbx.CFrame.new(0, G + 16, -4 - (D - 30) / 2 - 0.4),
+				"place.gas"
+			)
+		elseif l.kind == "park" then
+			p("Lawn", W, 0.2, D, 0, 0.7, 0, PALETTE.plazaGrass, Mat.Grass)
+			local pond = disc(model, "Pond", 60, 0.4, l.x, G + 0.9, l.z, PALETTE.water, Mat.Glass)
+			pond.Transparency = 0.2
+			for k = 0, 5 do
+				local ang = k * math.pi / 3
+				tree(model, l.x + math.cos(ang) * 70, l.z + math.sin(ang) * 60, G + 0.8, 1.1)
+			end
+			for k = -1, 1, 2 do
+				p("Bench", 10, 0.6, 3, k * 40, 1.6, front + 14, PALETTE.wood, Mat.Wood)
+			end
+			sign(
+				model,
+				"Sign",
+				v3(20, 4, 0.6),
+				base * rbx.CFrame.new(0, G + 5, front + 2),
+				"place.park"
+			)
+		end
+	end
+
+	-- ------------------------------------------------------------- territórios
+	local territoriesFolder = folder("Territories", root)
+	local territories: { [string]: any } = {}
+	local parcelSize = Estate.PARCEL_CELLS * Estate.CELL
+	local padY = top + 0.2
+	for _, t in City.territories() do
+		local model = rbx.Instance.new("Model")
+		model.Name = t.id
+		model:SetAttribute("TerritoryId", t.id)
+		model:SetAttribute("Number", t.number)
+		model:SetAttribute("District", t.district)
+		model:SetAttribute("Address", City.address(t))
 		model:SetAttribute("OwnerUserId", 0)
 		model:SetAttribute("OwnerName", "")
-		model.Parent = lotsFolder
+		model.Parent = territoriesFolder
 
-		local pad = part(
+		local slab = part(
 			model,
-			"Pad",
-			v3(L, 0.4, L),
-			at(slot.x, lotY, slot.z),
-			PALETTE.lotPad,
-			rbx.Enum.Material.Concrete
+			"Sidewalk",
+			v3(City.BLOCK_SIZE, 1.2, City.BLOCK_SIZE),
+			at(t.x, G, t.z),
+			PALETTE.sidewalk,
+			Mat.Concrete
 		)
-		model.PrimaryPart = pad
+		model.PrimaryPart = slab
 
-		-- Moldura dourada
-		local t = 0.6
+		-- Parcelas: gramado natural até serem compradas (aí viram piso).
+		local parcels = folder("Parcels", model)
+		local nature = folder("Nature", model)
+		for px = 0, Estate.PARCELS - 1 do
+			for pz = 0, Estate.PARCELS - 1 do
+				local x, z = City.parcelCenter(t, px, pz, Estate)
+				local tile = part(
+					parcels,
+					`P{px}_{pz}`,
+					v3(parcelSize, 0.4, parcelSize),
+					at(x, padY, z),
+					PALETTE.parcelWild,
+					Mat.Grass
+				)
+				tile:SetAttribute("Px", px)
+				tile:SetAttribute("Pz", pz)
+				tile:SetAttribute("Owned", false)
+				if px ~= Estate.CENTER or pz ~= Estate.CENTER then
+					-- Arbustos e uma árvore pequena: somem quando a parcela é comprada.
+					local group = folder(`N{px}_{pz}`, nature)
+					local ox, oz = ((px * 7 + pz * 3) % 5 - 2) * 5, ((px * 3 + pz * 5) % 5 - 2) * 5
+					local bush = part(
+						group,
+						"Bush",
+						v3(6, 4, 6),
+						at(x + ox, padY + 1.5, z + oz),
+						PALETTE.bush,
+						Mat.Grass
+					)
+					bush.Shape = rbx.Enum.PartType.Ball
+					if (px + pz) % 2 == 0 then
+						tree(group, x - ox, z - oz, padY, 0.8)
+					end
+				end
+			end
+		end
+		folder("Items", model)
+
+		-- Acesso: da calçada até a rua.
+		local ex, ez = City.entrance(t)
+		local half = City.SIDEWALK / 2
+		local len = t.driveLength + half + City.ROAD_WIDTH / 2
+		local cx, cz = ex + t.faceX * (len / 2 - half), ez + t.faceZ * (len / 2 - half)
 		part(
 			model,
-			"BorderN",
-			v3(L, 0.5, t),
-			at(slot.x, lotY + 0.1, slot.z - L / 2 + t / 2),
-			PALETTE.lotBorder,
-			rbx.Enum.Material.Neon
-		)
-		part(
-			model,
-			"BorderS",
-			v3(L, 0.5, t),
-			at(slot.x, lotY + 0.1, slot.z + L / 2 - t / 2),
-			PALETTE.lotBorder,
-			rbx.Enum.Material.Neon
-		)
-		part(
-			model,
-			"BorderW",
-			v3(t, 0.5, L),
-			at(slot.x - L / 2 + t / 2, lotY + 0.1, slot.z),
-			PALETTE.lotBorder,
-			rbx.Enum.Material.Neon
-		)
-		part(
-			model,
-			"BorderE",
-			v3(t, 0.5, L),
-			at(slot.x + L / 2 - t / 2, lotY + 0.1, slot.z),
-			PALETTE.lotBorder,
-			rbx.Enum.Material.Neon
+			"Drive",
+			v3(if t.faceX ~= 0 then len else 18, 0.3, if t.faceZ ~= 0 then len else 18),
+			at(cx, G + 0.22, cz),
+			PALETTE.drive,
+			Mat.Asphalt
 		)
 
-		-- Placa na frente, virada para a avenida
-		local signX = slot.x + slot.frontX * (L / 2 - 3)
-		local signZ = slot.z - L / 2 + 8
-		local signPos = v3(signX, lotY + 6, signZ)
-		local facing = v3(signX + slot.frontX, lotY + 6, signZ)
-		part(
-			model,
-			"SignPost",
-			v3(0.6, 6, 0.6),
-			at(signX, lotY + 3, signZ),
-			PALETTE.signPost,
-			rbx.Enum.Material.Metal
-		)
+		-- Placa com número, endereço e dono, ao lado da entrada.
+		local sx, sz = ex + t.faceZ * 14 + t.faceX * 4, ez + t.faceX * 14 + t.faceZ * 4
+		part(model, "SignPost", v3(0.6, 8, 0.6), at(sx, top + 4, sz), PALETTE.signPost, Mat.Metal)
+		local pos = v3(sx, top + 8, sz)
 		local board = part(
 			model,
 			"SignBoard",
-			v3(9, 5, 0.4),
-			rbx.CFrame.lookAt(signPos, facing),
-			PALETTE.signBoard
+			v3(14, 7, 0.4),
+			rbx.CFrame.lookAt(pos, pos + v3(t.faceX, 0, t.faceZ)),
+			PALETTE.navy
 		)
 		local gui = rbx.Instance.new("SurfaceGui")
 		gui.Name = "Gui"
@@ -417,28 +760,34 @@ function CityBuilder.build(rbx: Rbx, City: any, parent: any): Result
 		gui.SizingMode = rbx.Enum.SurfaceGuiSizingMode.PixelsPerStud
 		gui.PixelsPerStud = 30
 		gui.Parent = board
-		local layout = {
-			{ name = "Title", y = 0.05, h = 0.4, text = "", textColor = PALETTE.logo },
-			{ name = "Subtitle", y = 0.5, h = 0.25, text = "", textColor = { 255, 255, 255 } },
-			{ name = "Footer", y = 0.77, h = 0.18, text = slot.id, textColor = { 170, 178, 196 } },
-		}
-		for _, entry in layout do
+		for _, row in
+			{
+				{ "Title", 0.05, 0.36, rbx.Enum.Font.GothamBlack, PALETTE.gold },
+				{ "Subtitle", 0.43, 0.26, rbx.Enum.Font.GothamMedium, { 255, 255, 255 } },
+				{ "Footer", 0.72, 0.22, rbx.Enum.Font.Gotham, { 190, 200, 220 } },
+			}
+		do
 			local label = rbx.Instance.new("TextLabel")
-			label.Name = entry.name
-			label.Position = rbx.UDim2.fromScale(0.05, entry.y)
-			label.Size = rbx.UDim2.fromScale(0.9, entry.h)
+			label.Name = row[1]
+			label.Position = rbx.UDim2.fromScale(0.05, row[2])
+			label.Size = rbx.UDim2.fromScale(0.9, row[3])
 			label.BackgroundTransparency = 1
-			label.Text = entry.text
 			label.TextScaled = true
-			label.Font = rbx.Enum.Font.GothamBold
-			label.TextColor3 = color(entry.textColor)
+			label.Font = row[4]
+			label.TextColor3 = color(row[5])
+			label.Text = ""
 			label.Parent = gui
 		end
 
-		lots[slot.id] = model
+		territories[t.id] = model
 	end
 
-	return { root = root, lots = lots, spawn = spawn, partCount = count }
+	return {
+		root = root,
+		territories = territories,
+		spawn = spawn,
+		partCount = count,
+	}
 end
 
 return CityBuilder

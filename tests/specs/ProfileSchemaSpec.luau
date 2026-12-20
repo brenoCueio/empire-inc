@@ -1,8 +1,10 @@
+local Estate = require("../../src/shared/Config/Estate")
+local EstateLogic = require("../../src/shared/Logic/EstateLogic")
 local ProfileSchema = require("../../src/server/Core/ProfileSchema")
 
 return function(t)
 	t.describe("ProfileSchema", function()
-		t.it("cria perfil padrão válido com E$ 5.000 no patrimônio pessoal", function()
+		t.it("cria perfil padrão válido com $5.000 no patrimônio pessoal", function()
 			local p = ProfileSchema.default(100)
 			t.eq(p.personal.cash, 5000)
 			t.eq(p.schemaVersion, ProfileSchema.CURRENT_VERSION)
@@ -74,26 +76,75 @@ return function(t)
 			t.eq(err, "migration_failed")
 		end)
 
-		t.it("v1 -> v2 real: perfil sem terreno começa o tutorial em claimLot", function()
+		t.it("v1 -> v3 real: perfil antigo ganha território com a parcela central", function()
 			local p = ProfileSchema.default(1)
 			p.schemaVersion = 1
 			p.tutorial = nil
+			p.estate = nil
+			p.deeds = { d1 = { size = "P", district = "Centro", createdAt = 1 } }
 			p.personal.cash = 4321
 			local migrated, err = ProfileSchema.migrate(p)
 			t.eq(err, nil)
-			t.eq(migrated.schemaVersion, 2)
-			t.eq(migrated.tutorial.step, "claimLot")
+			t.eq(migrated.schemaVersion, ProfileSchema.CURRENT_VERSION)
+			t.eq(migrated.tutorial.step, "welcome")
 			t.eq(migrated.personal.cash, 4321)
+			t.eq(migrated.deeds, nil)
+			t.truthy(migrated.estate.parcels["2,2"])
+			t.eq(migrated.estate.floors, 1)
 			t.truthy(ProfileSchema.validate(migrated))
 		end)
 
-		t.it("v1 -> v2 real: quem já tem terreno pula para welcome", function()
+		t.it("v2 -> v3 real: quem terminou o tutorial continua com ele terminado", function()
 			local p = ProfileSchema.default(1)
-			p.schemaVersion = 1
-			p.tutorial = nil
-			p.deeds.d1 = { size = "P", district = "Centro", createdAt = 1 }
-			local migrated = ProfileSchema.migrate(p)
-			t.eq(migrated.tutorial.step, "welcome")
+			p.schemaVersion = 2
+			p.estate = nil
+			p.deeds = {}
+			p.tutorial = { step = "done" }
+			local migrated, err = ProfileSchema.migrate(p)
+			t.eq(err, nil)
+			t.eq(migrated.tutorial.step, "done")
+			t.truthy(ProfileSchema.validate(migrated))
+		end)
+
+		t.it("limites do território batem com Config.Estate", function()
+			t.eq(ProfileSchema.ESTATE_PARCELS, Estate.PARCELS)
+			t.eq(ProfileSchema.ESTATE_MAX_FLOORS, Estate.MAX_FLOORS)
+		end)
+
+		t.it(
+			"território padrão é igual ao EstateLogic.new (servidor e testes concordam)",
+			function()
+				local a = ProfileSchema.defaultEstate()
+				local b = EstateLogic.new(Estate)
+				t.eq(a.cashBought, b.cashBought)
+				t.eq(a.floors, b.floors)
+				t.eq(a.premiumFloors, b.premiumFloors)
+				t.eq(a.seq, b.seq)
+				local ka, kb = {}, {}
+				for k in a.parcels do
+					table.insert(ka, k)
+				end
+				for k in b.parcels do
+					table.insert(kb, k)
+				end
+				t.eq(table.concat(ka, ";"), table.concat(kb, ";"))
+			end
+		)
+
+		t.it("recusa território corrompido (parcela fora da grade, item inválido)", function()
+			local p = ProfileSchema.default(1)
+			p.estate.parcels["9,9"] = true
+			t.falsy((ProfileSchema.validate(p)))
+			p = ProfileSchema.default(1)
+			p.estate.layout.p1 = { i = "wall", x = "a", z = 0, r = 0, t = 0 }
+			t.falsy((ProfileSchema.validate(p)))
+			p = ProfileSchema.default(1)
+			p.estate.floors = 99
+			t.falsy((ProfileSchema.validate(p)))
+			p = ProfileSchema.default(1)
+			p.estate.layout.p1 = { i = "wall", x = 3, z = 4, f = 0, r = 1, t = 5 }
+			p.estate.seq = 1
+			t.truthy(ProfileSchema.validate(p))
 		end)
 
 		t.it("migração faltando é detectada", function()

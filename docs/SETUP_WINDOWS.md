@@ -95,25 +95,33 @@ Faça uma vez, quando a V0.1 passar no roteiro da seção 6:
 Edite sempre os arquivos da pasta `src/`, nunca os scripts dentro do Studio:
 o Rojo sobrescreve o que for mudado lá.
 
-## 6. Roteiro de teste da V0.1
+## 6. Roteiro de teste da V0.2
 
+Antes: `git pull`, `scripts\dev.ps1` e reconecte o Rojo no Studio (o projeto
+agora liga `StreamingEnabled` e cria a pasta `ReplicatedStorage.AssetLibrary`).
 Faça cada passo e confira o resultado esperado.
 
 | # | Faça | Resultado esperado |
 | --- | --- | --- |
-| 1 | **Play** (F5) | No Output: `[DataService] ambiente: dev` e `[Empire Inc.] servidor iniciado`. Você nasce na praça central com a fonte e o totem EMPIRE INC. |
-| 2 | Olhe a tela | Cartão no canto com E$ 5.000, Diamantes 0 e Ambiente: DEV. No topo, o tutorial "Escolha seu terreno" e uma seta dourada saindo do personagem |
-| 3 | Siga a seta até uma placa dourada | A placa diz "À venda" e "Grátis". Ao chegar perto aparece o aviso "Pegar este terreno" (segure E, ou toque no celular) |
-| 4 | Segure **E** | Aviso de terreno conquistado; a placa passa a mostrar seu nome; a seta some; o tutorial mostra a mensagem de boas-vindas com **OK** |
-| 5 | Tente pegar outro terreno | Não aparece mais o aviso "Pegar este terreno" (limite de 1 terreno na V0.1) |
-| 6 | Clique em **Finanças** | Painel com patrimônio pessoal, caixa das empresas, faturamento, despesas e lucro (empresas ainda vazias) |
-| 7 | Clique em **+E$ 1.000 (teste)** | Patrimônio passa para E$ 6.000 |
-| 8 | Ande para longe e clique em **Meu terreno** | Você é levado para a frente do seu terreno |
-| 9 | **Stop** e **Play** de novo | Continua E$ 6.000, o terreno é seu e você nasce na frente dele |
-| 10 | Aba **Test > Clients and Servers**, 2 jogadores, **Start** | Cada um tem seu dinheiro; um não consegue pegar o terreno do outro |
-| 11 | Na Command Bar de um jogador: `game.ReplicatedStorage.Remotes.DevCommand:FireServer("addCash", -500)` | Nada muda; o Output do servidor mostra `[Security] ... argumentos inválidos` |
-| 12 | Celular: **Test > Device** e escolha um celular | Botões grandes e legíveis; dá para pegar o terreno tocando no aviso |
-| 13 | Rode `scripts\check.ps1` | Testes automáticos e o teste de integração passam e aparece `Tudo certo.` |
+| 1 | **Play** (F5) | Output: `[WorldService] Empire City montada: ... peças, 10 territórios`. Você aparece na frente do seu território (T1 no primeiro teste), com a parcela do meio pavimentada e o resto em gramado com arbustos |
+| 2 | Olhe a tela | Cartão com **$5.000,00**, botões Meu território, Construir, Expandir, Mapa e Finanças; minimapa no canto inferior; tutorial "Bem-vindo a Empire City" com **OK** |
+| 3 | Clique **OK** e depois **Construir** | Câmera livre de cima. Teste WASD, Q/E, roda do mouse e botão direito arrastando. Barra de baixo com abas Estrutura/Móveis/Decoração e preços |
+| 4 | Escolha **Parede** e clique no piso | Fantasma verde vira parede; o saldo cai $60,00; o tutorial some (concluído). Em área de grama o fantasma fica vermelho |
+| 5 | Escolha **Piso de madeira** e arraste segurando o clique | Vários pisos em sequência. **R** gira, **X** vende, **C** pinta (escolha cor e material na barra) |
+| 6 | Clique em **+$1.000,00 (teste)** várias vezes até passar de $8.000,00 | Saldo sobe |
+| 7 | **Expandir** | Parcelas coloridas: dourada (sua), verdes (à venda), cinza (bloqueadas), roxas (premium). Clique numa verde: confirmação com o preço ($7.500,00) |
+| 8 | Confirme | A parcela vira piso; o painel mostra o preço da próxima |
+| 9 | No painel, **Liberar andar 2** (precisa de $15.000,00) | Andar liberado. Volte a **Construir**, use **▲** (ou PgUp) para o andar 2: objetos pedem piso embaixo |
+| 10 | Coloque um **Elevador** no térreo e saia do modo Construir | Chegue perto do elevador: aviso **Usar** (E). Escolha o andar 2 |
+| 11 | Clique em **Liberar premium (teste)** | As 16 parcelas roxas e os andares 8 a 10 são liberados (simula os Game Passes, só fora da produção) |
+| 12 | **Mapa** (ou tecla M) | Mapa completo com ruas, prédios e territórios (o seu em dourado). Clique na Prefeitura: feixe dourado, alfinete e distância em metros |
+| 13 | **Stop** e **Play** de novo | Mesmo saldo, parcelas, andares e construções |
+| 14 | **Test > Clients and Servers**, 2 jogadores | Cada um recebe um território diferente; o mapa mostra o nome do outro; ninguém constrói no território do outro |
+| 15 | Celular: **Test > Device** | Construir com arrastar/pinça e botão **Colocar**; Expandir com toque |
+| 16 | Rode `scripts\check.ps1` | Testes e integração passam e aparece `Tudo certo.` |
+
+Configurações do lugar: **Server Size = 10** (Game Settings → Places).
+`StreamingEnabled` já vem ligado pelo Rojo.
 
 ## 7. Rotina do dia a dia
 

@@ -12,9 +12,9 @@ return table.freeze({
 	-- Size (Studio) ou no Creator Hub; um teste confere que a cidade tem
 	-- terrenos para todos com folga para expandir.
 	MAX_PLAYERS = 10,
-	-- Folga mínima de terrenos livres com o servidor cheio (para expansão,
-	-- terrenos extras e escrituras que ainda não couberam).
-	MIN_FREE_LOTS_WHEN_FULL = 10,
+	-- Ciclo de dia e noite
+	DAY_LENGTH_MINUTES = 24, -- um dia inteiro no jogo
+	DAY_START_CLOCK = 9, -- hora em que o servidor começa
 	AUTOSAVE_INTERVAL = 60, -- segundos
 	LOAD_RETRIES = 6,
 	LOAD_RETRY_DELAY = 5, -- segundos entre tentativas de carregar o perfil
