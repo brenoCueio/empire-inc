@@ -28,6 +28,57 @@
 				"StreamingMinRadius": 256,
 				"StreamingTargetRadius": 1024
 			}
+		},
+		"Lighting": {
+			"$properties": {
+				"Technology": "Future",
+				"GlobalShadows": true,
+				"EnvironmentDiffuseScale": 1,
+				"EnvironmentSpecularScale": 1,
+				"ShadowSoftness": 0.25
+			},
+			"Atmosphere": {
+				"$className": "Atmosphere",
+				"$properties": {
+					"Density": 0.3,
+					"Offset": 0.25,
+					"Color": [
+						0.78,
+						0.83,
+						0.9
+					],
+					"Decay": [
+						0.42,
+						0.45,
+						0.55
+					],
+					"Glare": 0.2,
+					"Haze": 1.2
+				}
+			},
+			"Bloom": {
+				"$className": "BloomEffect",
+				"$properties": {
+					"Intensity": 0.4,
+					"Size": 24,
+					"Threshold": 1.6
+				}
+			},
+			"ColorCorrection": {
+				"$className": "ColorCorrectionEffect",
+				"$properties": {
+					"Saturation": 0.12,
+					"Contrast": 0.06,
+					"Brightness": 0.02
+				}
+			},
+			"SunRays": {
+				"$className": "SunRaysEffect",
+				"$properties": {
+					"Intensity": 0.06,
+					"Spread": 0.8
+				}
+			}
 		}
 	}
 }

@@ -50,6 +50,11 @@ return function(t)
 				)
 				local key = `item.{item.id}`
 				t.truthy(Strings.TABLES["pt-br"][key] and Strings.TABLES.en[key], `sem nome: {key}`)
+				local desc = `desc.{item.id}`
+				t.truthy(
+					Strings.TABLES["pt-br"][desc] and Strings.TABLES.en[desc],
+					`sem descrição: {desc}`
+				)
 				t.eq(Catalog.get(item.id), item)
 			end
 		end)

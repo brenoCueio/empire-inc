@@ -6,6 +6,17 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ## [Não lançado]
 
+### Mudado — Revisão R1: construção, HUD e catálogo (2026-12-20)
+
+- Modo Construir refeito no padrão "tycoon de loja": barra do topo (modo, andar, saldo, itens, Sair), trilho de ferramentas com atalhos (Colocar 1, Mover M, Girar R, Duplicar F, Pintar C, Vender X), seletor de andar à direita e painel de baixo com abas por categoria, cartões com miniatura 3D, nome e preço, e detalhe do item (miniatura, descrição, tamanho, preço, cores e material).
+- Ferramenta **Mover** (validada no servidor, grátis, mantém cor/material) e **Duplicar** (copia item, giro, cor e material).
+- Grade visível nas parcelas compradas, no andar atual; andares acima do atual ficam quase invisíveis durante a edição.
+- Pisos e paredes: segurar e arrastar coloca vários.
+- HUD novo: saldo e diamantes em destaque, menu em trilho de ícones à esquerda (some nos modos de edição), minimapa no canto de baixo à direita; toda a interface escala com a tela (UIScale) para celular e monitor.
+- Catálogo com 6 categorias (Pisos, Paredes, Escadas, Loja, Móveis, Decoração), 30 itens, todos com descrição em PT/EN. Prateleira, gôndola, balcão, caixa e geladeira usam os modelos auditados da Creator Store (com o desenho próprio como reserva).
+- Iluminação Future, atmosfera, bloom, correção de cor e raios de sol (default.project.json).
+- Testes: mover (unidade + 8 verificações novas na integração do servidor), toda peça ≤ 2048 studs, placas frente e verso, descrição obrigatória para todo item.
+
 ### Adicionado — primeiro pacote de assets (2026-12-20)
 
 - 13 modelos auditados da Creator Store em `assets/` (2 árvores, arbusto, pedra, poste, banco, casa C, 3 carros, prateleira, balcão, geladeira), registrados em `Config/Assets.luau`. 14 scripts removidos do carro A. Casas A e B: trocados os candidatos pesados por Small House (167 peças) e Low Poly House 1 (276 peças); pacote completo com 15 modelos.

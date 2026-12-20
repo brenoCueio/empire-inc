@@ -69,10 +69,9 @@ function WorldService.init()
 	end
 
 	Lighting.ClockTime = GameConfig.DAY_START_CLOCK
-	Lighting.Brightness = 2.2
-	Lighting.OutdoorAmbient = Color3.fromRGB(150, 150, 160)
-	Lighting.EnvironmentDiffuseScale = 0.6
-	Lighting.EnvironmentSpecularScale = 0.4
+	-- Tecnologia de luz, atmosfera e efeitos ficam no default.project.json.
+	Lighting.Brightness = 2.6
+	Lighting.OutdoorAmbient = Color3.fromRGB(140, 145, 160)
 	print(
 		`[WorldService] {City.NAME} montada: {result.partCount} peças, {#City.territories()} territórios`
 	)

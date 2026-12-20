@@ -29,6 +29,7 @@ return table.freeze({
 	RemoveItem = "toServer" :: Direction,
 	-- cliente -> servidor: mudar cor/material de um item (pid, cor?, material?)
 	PaintItem = "toServer" :: Direction,
+	MoveItem = "toServer" :: Direction,
 	-- cliente -> servidor: usar elevador (pid, andar)
 	UseElevator = "toServer" :: Direction,
 	-- cliente -> servidor: "OK" num passo do tutorial (id do passo)

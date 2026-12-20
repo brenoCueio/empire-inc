@@ -156,12 +156,11 @@ function BuildCamera.enter(
 	table.insert(connections, RunService.RenderStepped:Connect(update))
 	table.insert(
 		connections,
-		UserInputService.InputBegan:Connect(function(input, processed)
+		UserInputService.InputBegan:Connect(function(input, _processed)
 			if input.UserInputType == Enum.UserInputType.MouseButton2 then
 				rotating = true
 			elseif
 				input.UserInputType == Enum.UserInputType.Keyboard
-				and not processed
 				and not UserInputService:GetFocusedTextBox()
 			then
 				keys[input.KeyCode] = true

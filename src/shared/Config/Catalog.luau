@@ -2,7 +2,8 @@
 --[[
 	Catalog: catálogo único de itens que o jogador compra e coloca no terreno.
 
-	Um item novo = uma entrada nesta tabela + o nome em Strings ("item.<id>").
+	Um item novo = uma entrada nesta tabela + nome e descrição em Strings
+	("item.<id>" e "desc.<id>").
 	Nenhum serviço precisa mudar. Preços ficam aqui para serem ajustados sem
 	mexer em código (ver GDD, "Economia central").
 
@@ -16,7 +17,7 @@
 	Módulo PURO (testado com Lune).
 ]]
 
-export type Category = "structure" | "furniture" | "decor"
+export type Category = "floors" | "walls" | "circulation" | "store" | "furniture" | "decor"
 export type Layer = "floor" | "object"
 
 export type Item = {
@@ -32,17 +33,20 @@ export type Item = {
 	material: string,
 	-- "stairs" ou "elevator": regras especiais em BuildLogic.
 	special: string?,
+	-- Chave em Config/Assets: usa o modelo auditado da biblioteca, se existir.
+	asset: string?,
 }
 
 local Catalog = {}
 
-Catalog.CATEGORIES = { "structure", "furniture", "decor" } :: { Category }
+Catalog.CATEGORIES =
+	{ "floors", "walls", "circulation", "store", "furniture", "decor" } :: { Category }
 
 local ITEMS: { Item } = {
 	-- Estrutura
 	{
 		id = "floor_concrete",
-		category = "structure",
+		category = "floors",
 		layer = "floor",
 		shape = "floor",
 		w = 1,
@@ -54,7 +58,7 @@ local ITEMS: { Item } = {
 	},
 	{
 		id = "floor_wood",
-		category = "structure",
+		category = "floors",
 		layer = "floor",
 		shape = "floor",
 		w = 1,
@@ -66,7 +70,7 @@ local ITEMS: { Item } = {
 	},
 	{
 		id = "floor_tile",
-		category = "structure",
+		category = "floors",
 		layer = "floor",
 		shape = "floor",
 		w = 1,
@@ -78,7 +82,7 @@ local ITEMS: { Item } = {
 	},
 	{
 		id = "floor_slab",
-		category = "structure",
+		category = "floors",
 		layer = "floor",
 		shape = "floor",
 		w = 4,
@@ -90,7 +94,7 @@ local ITEMS: { Item } = {
 	},
 	{
 		id = "floor_wood_big",
-		category = "structure",
+		category = "floors",
 		layer = "floor",
 		shape = "floor",
 		w = 4,
@@ -102,7 +106,7 @@ local ITEMS: { Item } = {
 	},
 	{
 		id = "wall",
-		category = "structure",
+		category = "walls",
 		layer = "object",
 		shape = "wall",
 		w = 1,
@@ -114,7 +118,7 @@ local ITEMS: { Item } = {
 	},
 	{
 		id = "wall_window",
-		category = "structure",
+		category = "walls",
 		layer = "object",
 		shape = "wallWindow",
 		w = 1,
@@ -126,7 +130,7 @@ local ITEMS: { Item } = {
 	},
 	{
 		id = "wall_door",
-		category = "structure",
+		category = "walls",
 		layer = "object",
 		shape = "wallDoor",
 		w = 1,
@@ -138,7 +142,7 @@ local ITEMS: { Item } = {
 	},
 	{
 		id = "half_wall",
-		category = "structure",
+		category = "walls",
 		layer = "object",
 		shape = "halfWall",
 		w = 1,
@@ -150,7 +154,7 @@ local ITEMS: { Item } = {
 	},
 	{
 		id = "stairs",
-		category = "structure",
+		category = "circulation",
 		layer = "object",
 		shape = "stairs",
 		special = "stairs",
@@ -163,7 +167,7 @@ local ITEMS: { Item } = {
 	},
 	{
 		id = "elevator",
-		category = "structure",
+		category = "circulation",
 		layer = "object",
 		shape = "elevator",
 		special = "elevator",
@@ -177,7 +181,8 @@ local ITEMS: { Item } = {
 	-- Móveis (base da futura loja)
 	{
 		id = "counter",
-		category = "furniture",
+		asset = "furniture.counter",
+		category = "store",
 		layer = "object",
 		shape = "counter",
 		w = 2,
@@ -189,7 +194,8 @@ local ITEMS: { Item } = {
 	},
 	{
 		id = "shelf",
-		category = "furniture",
+		asset = "furniture.shelf",
+		category = "store",
 		layer = "object",
 		shape = "shelf",
 		w = 2,
@@ -201,7 +207,8 @@ local ITEMS: { Item } = {
 	},
 	{
 		id = "fridge",
-		category = "furniture",
+		asset = "furniture.fridge",
+		category = "store",
 		layer = "object",
 		shape = "fridge",
 		w = 1,
@@ -283,6 +290,129 @@ local ITEMS: { Item } = {
 		price = 120,
 		color = { 92, 98, 110 },
 		material = "Concrete",
+	},
+	-- Novos no catálogo inicial (R1)
+	{
+		id = "floor_carpet",
+		category = "floors",
+		layer = "floor",
+		shape = "floor",
+		w = 1,
+		d = 1,
+		h = 0.2,
+		price = 35,
+		color = { 150, 40, 48 },
+		material = "Fabric",
+	},
+	{
+		id = "floor_marble_big",
+		category = "floors",
+		layer = "floor",
+		shape = "floor",
+		w = 4,
+		d = 4,
+		h = 0.2,
+		price = 560,
+		color = { 238, 238, 232 },
+		material = "Marble",
+	},
+	{
+		id = "wall_brick",
+		category = "walls",
+		layer = "object",
+		shape = "wall",
+		w = 1,
+		d = 1,
+		h = 12,
+		price = 80,
+		color = { 168, 84, 62 },
+		material = "Brick",
+	},
+	{
+		id = "wall_glass",
+		category = "walls",
+		layer = "object",
+		shape = "wallWindow",
+		w = 1,
+		d = 1,
+		h = 12,
+		price = 150,
+		color = { 52, 56, 66 },
+		material = "Metal",
+	},
+	{
+		id = "shelf_wide",
+		asset = "furniture.shelf",
+		category = "store",
+		layer = "object",
+		shape = "shelf",
+		w = 3,
+		d = 1,
+		h = 6,
+		price = 320,
+		color = { 238, 232, 220 },
+		material = "SmoothPlastic",
+	},
+	{
+		id = "display_table",
+		category = "store",
+		layer = "object",
+		shape = "table",
+		w = 2,
+		d = 2,
+		h = 3.5,
+		price = 260,
+		color = { 238, 232, 220 },
+		material = "SmoothPlastic",
+	},
+	{
+		id = "checkout",
+		asset = "furniture.counter",
+		category = "store",
+		layer = "object",
+		shape = "counter",
+		w = 3,
+		d = 1,
+		h = 3.5,
+		price = 600,
+		color = { 24, 32, 56 },
+		material = "SmoothPlastic",
+	},
+	{
+		id = "desk",
+		category = "furniture",
+		layer = "object",
+		shape = "table",
+		w = 2,
+		d = 1,
+		h = 3,
+		price = 180,
+		color = { 52, 56, 66 },
+		material = "SmoothPlastic",
+	},
+	{
+		id = "sofa",
+		category = "furniture",
+		layer = "object",
+		shape = "bench",
+		w = 3,
+		d = 1,
+		h = 2.5,
+		price = 240,
+		color = { 74, 120, 200 },
+		material = "Fabric",
+	},
+	{
+		id = "plant_big",
+		category = "decor",
+		layer = "object",
+		shape = "plant",
+		w = 1,
+		d = 1,
+		h = 6,
+		price = 110,
+		color = { 46, 128, 64 },
+		material = "Grass",
 	},
 }
 

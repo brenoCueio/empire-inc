@@ -36,7 +36,7 @@ local function buildCard(gui: ScreenGui)
 	card = Instance.new("Frame")
 	card.Name = "Tutorial"
 	card.AnchorPoint = Vector2.new(0.5, 0)
-	card.Position = UDim2.new(0.5, 0, 0, 12)
+	card.Position = UDim2.new(0.5, 0, 0, 66) -- abaixo da barra do modo Construir
 	card.Size = UDim2.fromScale(0.5, 0)
 	card.AutomaticSize = Enum.AutomaticSize.Y
 	card.BackgroundColor3 = Theme.colors.background

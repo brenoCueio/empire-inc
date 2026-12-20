@@ -10,6 +10,9 @@
 	- opts.floors / opts.floorHeight: altura do poço do elevador.
 	- opts.color ({r,g,b}) / opts.material (nome): personalização do jogador,
 	  aplicada às peças principais do item.
+	- opts.assets (key -> Model?): quando o item tem `asset` no catálogo e a
+	  biblioteca tem o arquivo, usa o modelo auditado (encaixado na área do
+	  item); senão, o desenho procedural abaixo.
 
 	O mesmo código serve ao servidor (itens reais) e ao cliente (pré-
 	visualização). `rbx` traz Instance, Vector3, CFrame, Color3 e Enum, para
@@ -86,6 +89,48 @@ function ItemModel.build(
 
 	local c = (opts and opts.color) or item.color
 	local dark = shade(c, 0.6)
+
+	-- Modelo da biblioteca de assets (Creator Store auditado), se houver.
+	local getAsset = opts and opts.assets
+	local asset = if item.asset and getAsset then getAsset(item.asset) else nil
+	if asset then
+		local ok = pcall(function()
+			local _, size = asset:GetBoundingBox()
+			-- Lado comprido do asset acompanha o lado comprido do item.
+			if (size.X < size.Z) ~= (W < D) and math.abs(size.X - size.Z) > 0.5 then
+				asset:PivotTo(asset:GetPivot() * rbx.CFrame.Angles(0, math.pi / 2, 0))
+			end
+			local box, fit = asset:GetBoundingBox()
+			local k = math.min(W * 0.96 / fit.X, D * 0.96 / fit.Z, h / fit.Y)
+			asset:ScaleTo(asset:GetScale() * k)
+			box, fit = asset:GetBoundingBox()
+			local pivotFromBox = box:ToObjectSpace(asset:GetPivot())
+			asset:PivotTo(base * rbx.CFrame.new(0, fit.Y / 2 + 0.2, 0) * pivotFromBox)
+			local biggest, volume = nil, 0
+			for _, d in asset:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Anchored = true
+					local v = d.Size.X * d.Size.Y * d.Size.Z
+					if v > volume then
+						biggest, volume = d, v
+					end
+				end
+			end
+			-- Cor e material do jogador vão para a peça principal do asset.
+			if biggest and opts and opts.color then
+				biggest.Color = rbx.Color3.fromRGB(c[1], c[2], c[3])
+			end
+			if biggest and opts and opts.material then
+				biggest.Material = (rbx.Enum.Material :: any)[opts.material]
+			end
+			asset.Name = "Asset"
+			asset.Parent = model
+		end)
+		if ok then
+			return model
+		end
+		asset:Destroy()
+	end
 	local shape = item.shape
 	local back = -D / 2 + 0.4
 

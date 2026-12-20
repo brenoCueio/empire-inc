@@ -68,6 +68,7 @@ export type PlaceError =
 	| "no_support"
 	| "max_items"
 	| "insufficient_funds"
+	| "supports"
 
 local function isInt(v: any): boolean
 	return type(v) == "number" and v == v and math.floor(v) == v
@@ -242,6 +243,43 @@ function BuildLogic.supports(layout: { [string]: Entry }, ctx: Ctx, pid: string)
 		end
 	end
 	return false
+end
+
+-- Mover um item já pago para (x, z, f, r): mesmas regras de colocar, sem
+-- cobrar, ignorando o próprio item. Um piso de andar alto que segura algo em
+-- cima não pode sair do lugar.
+function BuildLogic.validateMove(
+	layout: { [string]: Entry },
+	ctx: Ctx,
+	pid: any,
+	x: any,
+	z: any,
+	f: any,
+	r: any
+): (boolean, PlaceError?)
+	local entry = if type(pid) == "string" then layout[pid] else nil
+	if not entry then
+		return false, "item_unknown"
+	end
+	if entry.x == x and entry.z == z and (entry.f or 0) == f and entry.r == r then
+		return false, "bad_args"
+	end
+	if BuildLogic.supports(layout, ctx, pid) then
+		return false, "supports"
+	end
+	local others: { [string]: Entry } = {}
+	for key, e in layout do
+		if key ~= pid then
+			others[key] = e
+		end
+	end
+	return BuildLogic.validatePlace(others, ctx, entry.i, x, z, f, r, math.huge)
+end
+
+-- Aplica um movimento já validado (mantém cor, material e hora da compra).
+function BuildLogic.move(estate: any, pid: string, x: number, z: number, f: number, r: number)
+	local entry = estate.layout[pid]
+	entry.x, entry.z, entry.f, entry.r = x, z, f, r
 end
 
 -- Grava no layout e devolve o pid novo. Chame só depois de validar e cobrar.

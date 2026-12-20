@@ -1,8 +1,10 @@
 --!strict
 --[[
 	HudController: interface principal.
-	- Cartão no topo à esquerda: patrimônio ($), diamantes e ambiente (DEV/TEST).
-	- Botões: Meu território, Construir, Expandir, Mapa e Finanças.
+	- Canto de cima à esquerda: saldo ($), diamantes e ambiente (DEV/TEST).
+	- Menu em trilho de ícones à esquerda: Meu território, Construir,
+	  Expandir, Mapa e Finanças (some nos modos de edição).
+	- A interface inteira escala com a tela (UIScale), do celular ao monitor.
 	- Painel financeiro: patrimônio pessoal, caixa das empresas, faturamento,
 	  despesas, lucro e as últimas movimentações.
 	- Avisos rápidos (toasts) enviados pelo servidor; valores em $ formatados.
@@ -27,6 +29,7 @@ local HudController = {}
 local player = Players.LocalPlayer
 local gui: ScreenGui
 local card: Frame
+local menuRail: Frame
 local cashLabel: TextLabel
 local diamondLabel: TextLabel
 local envLabel: TextLabel
@@ -88,80 +91,137 @@ local function onButton(name: string)
 		end
 	elseif name == "finance" then
 		financePanel.Visible = not financePanel.Visible
+		local b = buttons.finance
+		b.BackgroundColor3 = if financePanel.Visible
+			then Theme.colors.gold
+			else Theme.colors.panelLight
 	end
 end
 
+local ICONS: { [string]: string } = {
+	home = "🏠",
+	build = "🔨",
+	expand = "📐",
+	map = "🗺️",
+	finance = "📊",
+}
+
+local function pill(parent: Instance, name: string, icon: string, color: Color3): TextLabel
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.BackgroundColor3 = Theme.colors.background
+	f.BackgroundTransparency = 0.08
+	f.Size = UDim2.fromOffset(230, 40)
+	Theme.corner(f, 20)
+	Theme.stroke(f)
+	f.Parent = parent
+	local i = Theme.label(f, "Icon", 20, Theme.fonts.bold)
+	i.Text = icon
+	i.Size = UDim2.fromOffset(36, 40)
+	i.Position = UDim2.fromOffset(6, 0)
+	i.TextXAlignment = Enum.TextXAlignment.Center
+	local v = Theme.label(f, "Value", 20, Theme.fonts.title, color)
+	v.Position = UDim2.fromOffset(42, 0)
+	v.Size = UDim2.new(1, -52, 1, 0)
+	v.TextScaled = true
+	v.TextWrapped = false
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = 20
+	limit.Parent = v
+	return v
+end
+
 local function buildCard()
+	-- Saldo e diamantes (canto de cima, à esquerda)
 	card = Instance.new("Frame")
 	card.Name = "Card"
-	card.Position = UDim2.fromOffset(12, 12)
-	card.Size = UDim2.fromOffset(270, 0)
+	card.Position = UDim2.fromOffset(12, 10)
+	card.Size = UDim2.fromOffset(230, 0)
 	card.AutomaticSize = Enum.AutomaticSize.Y
-	card.BackgroundColor3 = Theme.colors.background
-	card.BackgroundTransparency = 0.1
-	Theme.corner(card)
-	Theme.stroke(card)
-	Theme.padding(card, 12)
+	card.BackgroundTransparency = 1
 	card.Parent = gui
-
 	local list = Instance.new("UIListLayout")
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Padding = UDim.new(0, 6)
 	list.Parent = card
-
-	cashLabel = Theme.label(card, "Cash", 22, Theme.fonts.title, Theme.colors.gold)
-	cashLabel.LayoutOrder = 1
-	cashLabel.Size = UDim2.new(1, 0, 0, 28)
-	cashLabel.TextScaled = true
-
-	diamondLabel = Theme.label(card, "Diamonds", 15, Theme.fonts.bold, Theme.colors.textMuted)
-	diamondLabel.LayoutOrder = 2
-	diamondLabel.Size = UDim2.new(1, 0, 0, 20)
-
-	envLabel = Theme.label(card, "Environment", 13, Theme.fonts.bold, Theme.colors.gold)
+	cashLabel = pill(card, "Cash", "💵", Theme.colors.positive);
+	(cashLabel.Parent :: Frame).LayoutOrder = 1
+	diamondLabel = pill(card, "Diamonds", "💎", Color3.fromRGB(120, 200, 255))
+	local diamondPill = diamondLabel.Parent :: Frame
+	diamondPill.LayoutOrder = 2
+	diamondPill.Size = UDim2.fromOffset(150, 34)
+	envLabel = Theme.label(card, "Environment", 12, Theme.fonts.bold, Theme.colors.gold)
 	envLabel.LayoutOrder = 3
 	envLabel.Size = UDim2.new(1, 0, 0, 16)
 
-	local grid = Instance.new("Frame")
-	grid.Name = "Buttons"
-	grid.LayoutOrder = 4
-	grid.BackgroundTransparency = 1
-	grid.Size = UDim2.fromScale(1, 0)
-	grid.AutomaticSize = Enum.AutomaticSize.Y
-	grid.Parent = card
-	local layout = Instance.new("UIGridLayout")
-	layout.CellSize = UDim2.new(0.5, -4, 0, Theme.TOUCH_MIN)
-	layout.CellPadding = UDim2.fromOffset(8, 8)
+	-- Menu principal: trilho de ícones à esquerda, no meio da tela
+	local rail = Instance.new("Frame")
+	rail.Name = "Menu"
+	rail.AnchorPoint = Vector2.new(0, 0.5)
+	rail.Position = UDim2.new(0, 12, 0.5, 0)
+	rail.Size = UDim2.fromOffset(84, #BUTTONS * 72 + 10)
+	rail.BackgroundColor3 = Theme.colors.background
+	rail.BackgroundTransparency = 0.08
+	Theme.corner(rail, 16)
+	Theme.stroke(rail)
+	Theme.padding(rail, 5)
+	rail.Parent = gui
+	menuRail = rail
+	local layout = Instance.new("UIListLayout")
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Parent = grid
-
+	layout.Padding = UDim.new(0, 6)
+	layout.Parent = rail
 	for index, name in BUTTONS do
-		local color = if name == "build" or name == "expand"
-			then Theme.colors.action
-			else Theme.colors.panelLight
-		local b = Theme.button(grid, name, color)
+		local b = Theme.button(rail, name, Theme.colors.panelLight)
 		b.LayoutOrder = index
-		b.TextScaled = true
+		b.Size = UDim2.fromOffset(74, 66)
+		b.Text = ""
+		local icon = Theme.label(b, "Icon", 26, Theme.fonts.bold)
+		icon.Text = ICONS[name]
+		icon.Size = UDim2.new(1, 0, 0, 34)
+		icon.Position = UDim2.fromOffset(0, 5)
+		icon.TextXAlignment = Enum.TextXAlignment.Center
+		local caption = Theme.label(b, "Caption", 12, Theme.fonts.bold)
+		caption.Size = UDim2.new(1, -6, 0, 16)
+		caption.Position = UDim2.new(0, 3, 1, -20)
+		caption.TextXAlignment = Enum.TextXAlignment.Center
+		caption.TextScaled = true
 		local limit = Instance.new("UITextSizeConstraint")
-		limit.MaxTextSize = 16
-		limit.Parent = b
+		limit.MaxTextSize = 12
+		limit.Parent = caption
 		b.Activated:Connect(function()
 			onButton(name)
 		end)
 		buttons[name] = b
 	end
 
-	devCash = Theme.button(card, "DevAddCash", Theme.colors.actionDark)
-	devCash.LayoutOrder = 5
-	devCash.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
+	-- Botões de teste (só fora da produção), discretos no canto de baixo
+	local dev = Instance.new("Frame")
+	dev.Name = "Dev"
+	dev.AnchorPoint = Vector2.new(0, 1)
+	dev.Position = UDim2.new(0, 12, 1, -12)
+	dev.Size = UDim2.fromOffset(200, 0)
+	dev.AutomaticSize = Enum.AutomaticSize.Y
+	dev.BackgroundTransparency = 1
+	dev.Parent = gui
+	local devList = Instance.new("UIListLayout")
+	devList.SortOrder = Enum.SortOrder.LayoutOrder
+	devList.Padding = UDim.new(0, 4)
+	devList.Parent = dev
+
+	devCash = Theme.button(dev, "DevAddCash", Theme.colors.actionDark)
+	devCash.LayoutOrder = 1
+	devCash.Size = UDim2.new(1, 0, 0, 32)
+	devCash.TextSize = 13
 	devCash.Visible = false
 	devCash.Activated:Connect(function()
 		Net.fire("DevCommand", "addCash", 1000)
 	end)
 
-	devPremium = Theme.button(card, "DevPremium", Theme.colors.actionDark)
-	devPremium.LayoutOrder = 6
-	devPremium.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
+	devPremium = Theme.button(dev, "DevPremium", Theme.colors.actionDark)
+	devPremium.LayoutOrder = 2
+	devPremium.Size = UDim2.new(1, 0, 0, 32)
+	devPremium.TextSize = 13
 	devPremium.Visible = false
 	devPremium.Activated:Connect(function()
 		Net.fire("DevCommand", "unlockPremium")
@@ -240,6 +300,7 @@ local function buildFinancePanel()
 	financeClose.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
 	financeClose.Activated:Connect(function()
 		financePanel.Visible = false
+		buttons.finance.BackgroundColor3 = Theme.colors.panelLight
 	end)
 end
 
@@ -340,16 +401,17 @@ local function render(state: Types.ClientState)
 	envLabel.Text = t("hud.environment", { env = string.upper(state.environment) })
 	envLabel.Visible = state.environment ~= "prod"
 	for _, name in BUTTONS do
-		buttons[name].Text = t(`hud.{name}`)
+		local caption = buttons[name]:FindFirstChild("Caption") :: TextLabel?
+		if caption then
+			caption.Text = t(`hud.{name}`)
+		end
 	end
 	local hasLand = state.estate ~= nil
 	buttons.home.Visible = hasLand
 	buttons.build.Visible = hasLand
 	buttons.expand.Visible = hasLand
 	devCash.Text = t("dev.addCash")
-	devCash.Visible = state.devTools
 	devPremium.Text = t("dev.unlockPremium")
-	devPremium.Visible = state.devTools
 
 	financeTitle.Text = t("finance.title")
 	financeClose.Text = t("common.close")
@@ -378,22 +440,20 @@ local function renderMode(mode: Mode.Name)
 	pcall(function()
 		game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, mode == "play")
 	end)
-	-- Nos modos de edição o cartão encolhe para não cobrir o território.
-	devCash.Visible = mode == "play"
-		and (ClientState.get() and (ClientState.get() :: any).devTools or false)
+	-- Construir tem barra própria (saldo, andar, sair): o HUD sai da frente.
+	-- Expandir mantém só o saldo, para ver quanto dá para gastar.
+	menuRail.Visible = mode == "play"
+	card.Visible = mode ~= "build"
+	if mode ~= "play" then
+		financePanel.Visible = false
+	end
+	local state = ClientState.get()
+	devCash.Visible = mode == "play" and state ~= nil and state.devTools
 	devPremium.Visible = devCash.Visible
-	buttons.build.BackgroundColor3 = if mode == "build"
-		then Theme.colors.gold
-		else Theme.colors.action
-	buttons.expand.BackgroundColor3 = if mode == "expand"
-		then Theme.colors.gold
-		else Theme.colors.action
-	buttons.build.TextColor3 = if mode == "build"
-		then Theme.colors.background
-		else Theme.colors.text
-	buttons.expand.TextColor3 = if mode == "expand"
-		then Theme.colors.background
-		else Theme.colors.text
+	for name, b in buttons do
+		local on = (name == "finance" and financePanel.Visible)
+		b.BackgroundColor3 = if on then Theme.colors.gold else Theme.colors.panelLight
+	end
 end
 
 function HudController.init()
@@ -402,6 +462,14 @@ function HudController.init()
 	gui.ResetOnSpawn = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.DisplayOrder = 5
+	local scale = Instance.new("UIScale")
+	scale.Parent = gui
+	local function rescale()
+		local size = workspace.CurrentCamera.ViewportSize
+		scale.Scale = math.clamp(math.min(size.X / 1280, size.Y / 760), 0.6, 1.15)
+	end
+	rescale()
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
 	buildCard()
 	buildFinancePanel()
 	buildToasts()

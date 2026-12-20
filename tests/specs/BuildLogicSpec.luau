@@ -143,6 +143,46 @@ return function(t)
 			t.falsy(BuildLogic.supports(e.layout, ctx, "p1"))
 		end)
 
+		t.it("mover: sem custo, ignora o próprio item, respeita as mesmas regras", function()
+			local e = EstateLogic.new(Estate)
+			EstateLogic.buyFloor(e)
+			local ctx = ctxFor(e)
+			local shelf = BuildLogic.place(e, "shelf", C, C, 0, 0, 1, 3, 2)
+			BuildLogic.place(e, "wall", C + 5, C, 0, 0, 1)
+			-- Mover 1 célula para o lado: sobrepõe a si mesmo, e isso pode.
+			t.truthy(BuildLogic.validateMove(e.layout, ctx, shelf, C + 1, C, 0, 0))
+			-- Girar no mesmo lugar também.
+			t.truthy(BuildLogic.validateMove(e.layout, ctx, shelf, C, C, 0, 1))
+			-- Parado no mesmo lugar e giro: não é movimento.
+			t.eq(select(2, BuildLogic.validateMove(e.layout, ctx, shelf, C, C, 0, 0)), "bad_args")
+			t.eq(
+				select(2, BuildLogic.validateMove(e.layout, ctx, shelf, C + 4, C, 0, 0)),
+				"blocked"
+			)
+			t.eq(select(2, BuildLogic.validateMove(e.layout, ctx, shelf, 0, 0, 0, 0)), "not_owned")
+			t.eq(select(2, BuildLogic.validateMove(e.layout, ctx, shelf, C, C, 1, 0)), "no_support")
+			t.eq(
+				select(2, BuildLogic.validateMove(e.layout, ctx, "p99", C, C, 0, 0)),
+				"item_unknown"
+			)
+			-- Piso alto que segura algo não sai do lugar.
+			local floorPid = BuildLogic.place(e, "floor_concrete", C + 10, C, 1, 0, 1)
+			BuildLogic.place(e, "plant", C + 10, C, 1, 0, 1)
+			t.eq(
+				select(2, BuildLogic.validateMove(e.layout, ctx, floorPid, C + 11, C, 1, 0)),
+				"supports"
+			)
+			-- Aplicar mantém cor, material e hora da compra.
+			BuildLogic.move(e, shelf, C + 1, C + 2, 0, 1)
+			local entry = e.layout[shelf]
+			t.eq(entry.x, C + 1)
+			t.eq(entry.z, C + 2)
+			t.eq(entry.r, 1)
+			t.eq(entry.c, 3)
+			t.eq(entry.m, 2)
+			t.eq(entry.t, 1)
+		end)
+
 		t.it("escada exige o andar de cima liberado e reserva o piso lá", function()
 			local e = EstateLogic.new(Estate)
 			local ctx = ctxFor(e)

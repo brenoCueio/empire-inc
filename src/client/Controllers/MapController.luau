@@ -22,6 +22,7 @@ local Workspace = game:GetService("Workspace")
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local ClientState = require(script.Parent.Parent.ClientState)
+local Mode = require(script.Parent.Parent.Mode)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local HudController = require(script.Parent.HudController)
 
@@ -64,6 +65,7 @@ local fullHint: TextLabel
 local clearButton: TextButton
 local closeButton: TextButton
 local destLabel: TextLabel
+local miniHolder: Frame
 local status: Instance? = nil
 
 local destination: Target? = nil
@@ -323,12 +325,14 @@ local function buildGui(parent: Instance)
 	-- Minimapa
 	local miniFrame = Instance.new("Frame")
 	miniFrame.Name = "Minimap"
-	miniFrame.AnchorPoint = Vector2.new(0, 1)
-	miniFrame.Position = UDim2.new(0, 12, 1, -12)
+	-- Canto de baixo à direita (a esquerda tem o menu, o topo direito a lista do Roblox).
+	miniFrame.AnchorPoint = Vector2.new(1, 1)
+	miniFrame.Position = UDim2.new(1, -12, 1, -12)
 	miniFrame.Size = UDim2.fromOffset(170, 170)
 	Theme.corner(miniFrame, 12)
 	Theme.stroke(miniFrame)
 	miniFrame.Parent = gui
+	miniHolder = miniFrame
 	mini = drawCity(miniFrame, false)
 	local miniButton = Instance.new("TextButton")
 	miniButton.Name = "Open"
@@ -340,8 +344,8 @@ local function buildGui(parent: Instance)
 
 	destLabel = Instance.new("TextLabel")
 	destLabel.Name = "Distance"
-	destLabel.AnchorPoint = Vector2.new(0, 1)
-	destLabel.Position = UDim2.new(0, 12, 1, -190)
+	destLabel.AnchorPoint = Vector2.new(1, 1)
+	destLabel.Position = UDim2.new(1, -12, 1, -190)
 	destLabel.Size = UDim2.fromOffset(170, 26)
 	destLabel.BackgroundColor3 = Theme.colors.background
 	destLabel.BackgroundTransparency = 0.1
@@ -534,6 +538,13 @@ function MapController.init()
 end
 
 function MapController.start()
+	-- Nos modos de edição o minimapa e o mapa grande saem da frente.
+	Mode.subscribe(function(mode)
+		miniHolder.Visible = mode == "play"
+		if mode ~= "play" then
+			fullPanel.Visible = false
+		end
+	end)
 	HudController.setMapToggle(MapController.toggle)
 	status = ReplicatedStorage:WaitForChild("CityStatus", 30)
 	if status then
@@ -550,7 +561,7 @@ function MapController.start()
 	player.CharacterAdded:Connect(attachToCharacter)
 
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if not processed and input.KeyCode == Enum.KeyCode.M then
+		if not processed and input.KeyCode == Enum.KeyCode.M and Mode.get() == "play" then
 			MapController.toggle()
 		end
 	end)

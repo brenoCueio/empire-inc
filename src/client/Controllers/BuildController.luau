@@ -1,19 +1,26 @@
 --!strict
 --[[
-	BuildController: modo Construir.
+	BuildController: modo Construir (revisão R1, padrão "tycoon de loja").
 
-	- Câmera livre sobre o território (BuildCamera).
-	- Catálogo por categoria (Estrutura, Móveis, Decoração) com preço.
-	- Pré-visualização (fantasma) presa à grade: verde = pode, vermelho = não.
-	- Ferramentas: Colocar, Vender (X), Pintar (C); Girar (R); Andar (PgUp/PgDn).
-	- Cor e material escolhidos valem para o próximo item e para Pintar.
-	- Pisos: segure o clique e arraste para colocar vários.
-	- Celular: toque posiciona, botão Colocar confirma.
+	Tela:
+	- Barra do topo: título do modo, andar, saldo, itens usados e Sair.
+	- Trilho de ferramentas à esquerda: Colocar, Mover, Girar, Duplicar,
+	  Pintar, Vender (com atalho de teclado em cada botão).
+	- Seletor de andar à direita (subir / descer).
+	- Painel de baixo: abas de categoria, cartões com miniatura 3D, nome e
+	  preço, e o detalhe do item (miniatura grande, descrição, tamanho,
+	  preço, cores e material).
+	No mundo:
+	- Grade nas parcelas compradas, no andar atual.
+	- Fantasma do item preso à grade: verde = pode, vermelho = não.
+	- Andares acima do atual ficam quase invisíveis para ver o que se faz.
+	- Pisos e paredes: segure e arraste para colocar vários.
 
-	O cliente só mostra e pede; o servidor (BuildService) decide e cobra.
+	O cliente só mostra e pede; o servidor (BuildService) valida e cobra.
 ]]
 
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -25,6 +32,7 @@ local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
+local AssetLibrary = require(ReplicatedStorage.Shared.Build.AssetLibrary)
 local ItemModel = require(ReplicatedStorage.Shared.Build.ItemModel)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local ClientState = require(script.Parent.Parent.ClientState)
@@ -40,25 +48,81 @@ local RBX =
 	{ Instance = Instance, Vector3 = Vector3, CFrame = CFrame, Color3 = Color3, Enum = Enum }
 local GREEN = Color3.fromRGB(76, 220, 120)
 local RED = Color3.fromRGB(240, 80, 80)
-local GOLD = Color3.fromRGB(255, 196, 61)
+local GOLD = Theme.colors.gold
+local BLUE = Color3.fromRGB(90, 170, 255)
 
-type Tool = "place" | "sell" | "paint"
+-- Modelos auditados da biblioteca para itens com `asset` no catálogo.
+local function assetModel(key: string): Model?
+	local copy = AssetLibrary.get(key)
+	if copy and copy:IsA("Model") then
+		return copy
+	end
+	if copy then
+		copy:Destroy()
+	end
+	return nil
+end
+
+type Tool = "place" | "move" | "copy" | "paint" | "sell"
+
+-- Ícones (emoji têm fonte própria no Roblox; símbolos soltos viram quadrados).
+local TOOL_INFO: { { id: Tool | "rotate", icon: string, key: string, label: string } } = {
+	{ id = "place", icon = "🔨", key = "1", label = "build.place" },
+	{ id = "move", icon = "✋", key = "M", label = "build.move" },
+	{ id = "rotate", icon = "🔄", key = "R", label = "build.rotate" },
+	{ id = "copy", icon = "📄", key = "F", label = "build.copy" },
+	{ id = "paint", icon = "🎨", key = "C", label = "build.paint" },
+	{ id = "sell", icon = "💲", key = "X", label = "build.sell" },
+}
+local CATEGORY_ICON: { [string]: string } = {
+	floors = "🟫",
+	walls = "🧱",
+	circulation = "🪜",
+	store = "🛒",
+	furniture = "🪑",
+	decor = "🌿",
+}
+local DRAG_SHAPES = { floor = true, wall = true, halfWall = true, wallWindow = true }
+
+-- Tamanhos do painel (px antes do UIScale).
+local PANEL_H = 204
+local TABS_W = 132
+local DETAIL_W = 268
+local CARD_W, CARD_H = 112, 140
+
+-- ------------------------------------------------------------------ estado
 
 local gui: ScreenGui
-local bar: Frame
-local itemsFrame: ScrollingFrame
-local defaultButton: TextButton? = nil
+local uiScale: UIScale
+local panel: Frame
+local tabsFrame: Frame
+local itemsHolder: Frame
+local detail: Frame
+local detailThumb: Frame
+local detailName: TextLabel
+local detailDesc: TextLabel
+local detailSize: TextLabel
+local detailPrice: TextLabel
 local hintLabel: TextLabel
+local titleLabel: TextLabel
+local cashLabel: TextLabel
 local countLabel: TextLabel
 local floorLabel: TextLabel
+local floorUp: TextButton
+local floorDown: TextButton
+local exitButton: TextButton
 local placeButton: TextButton
+local materialButton: TextButton
+local defaultButton: TextButton
 local toolButtons: { [string]: TextButton } = {}
 local tabButtons: { [string]: TextButton } = {}
 local swatches: { [number]: TextButton } = {}
-local materialButton: TextButton
+local categoryLists: { [string]: ScrollingFrame } = {}
+local cards: { [string]: TextButton } = {}
 
-local category: Catalog.Category = "structure"
+local category: Catalog.Category = "floors"
 local selected: string? = nil
+local detailItem: string? = nil
 local rotation = 0
 local floor = 0
 local tool: Tool = "place"
@@ -72,8 +136,10 @@ local ghostValid = false
 local lastSignature = ""
 local hoverHighlight: Highlight? = nil
 local hovered: Model? = nil
-local levelPlane: Part? = nil
-local pointer: Vector2? = nil -- posição na tela (coordenadas de GUI)
+local carrying: { pid: string, item: string, model: Model }? = nil
+local gridFolder: Folder? = nil
+local gridKey = ""
+local pointer: Vector2? = nil
 local dragging = false
 local lastPlaced = 0
 local connections: { RBXScriptConnection } = {}
@@ -91,6 +157,145 @@ local function floorY(): number
 	return Territory.SURFACE_Y + floor * Estate.FLOOR_HEIGHT
 end
 
+local function currentItem(): any?
+	if carrying then
+		return Catalog.get(carrying.item)
+	end
+	return selected and Catalog.get(selected)
+end
+
+-- ------------------------------------------------------------------ grade
+
+local function clearGrid()
+	if gridFolder then
+		gridFolder:Destroy()
+	end
+	gridFolder = nil
+	gridKey = ""
+end
+
+local function line(
+	parent: Instance,
+	size: Vector3,
+	position: Vector3,
+	color: Color3,
+	alpha: number
+)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Material = Enum.Material.SmoothPlastic
+	p.Color = color
+	p.Transparency = alpha
+	p.Size = size
+	p.Position = position
+	p.Parent = parent
+end
+
+-- Desenha a grade só nas parcelas compradas, na altura do andar atual.
+local function drawGrid()
+	local spec = Territory.spec()
+	local state = ClientState.get()
+	local e = state and state.estate
+	if not spec or not e then
+		clearGrid()
+		return
+	end
+	local key = `{spec.id}|{floor}|{table.concat(e.parcels, ";")}`
+	if key == gridKey and gridFolder then
+		return
+	end
+	clearGrid()
+	gridKey = key
+	local folder = Instance.new("Folder")
+	folder.Name = "EmpireGrid"
+	local ox, oz = City.origin(spec)
+	local y = floorY() + 0.25
+	local size = Estate.PARCEL_CELLS * Estate.CELL
+	local white = Color3.fromRGB(255, 255, 255)
+	for _, parcelKey in e.parcels do
+		local px, pz = string.match(parcelKey, "^(%-?%d+),(%-?%d+)$")
+		if px and pz then
+			local x0 = ox + (tonumber(px) :: number) * size
+			local z0 = oz + (tonumber(pz) :: number) * size
+			for n = 1, Estate.PARCEL_CELLS - 1 do
+				local d = n * Estate.CELL
+				line(
+					folder,
+					Vector3.new(0.12, 0.05, size),
+					Vector3.new(x0 + d, y, z0 + size / 2),
+					white,
+					0.72
+				)
+				line(
+					folder,
+					Vector3.new(size, 0.05, 0.12),
+					Vector3.new(x0 + size / 2, y, z0 + d),
+					white,
+					0.72
+				)
+			end
+			-- Borda da parcela, mais forte.
+			line(
+				folder,
+				Vector3.new(0.35, 0.08, size),
+				Vector3.new(x0, y, z0 + size / 2),
+				GOLD,
+				0.25
+			)
+			line(
+				folder,
+				Vector3.new(0.35, 0.08, size),
+				Vector3.new(x0 + size, y, z0 + size / 2),
+				GOLD,
+				0.25
+			)
+			line(
+				folder,
+				Vector3.new(size, 0.08, 0.35),
+				Vector3.new(x0 + size / 2, y, z0),
+				GOLD,
+				0.25
+			)
+			line(
+				folder,
+				Vector3.new(size, 0.08, 0.35),
+				Vector3.new(x0 + size / 2, y, z0 + size),
+				GOLD,
+				0.25
+			)
+		end
+	end
+	folder.Parent = Workspace.CurrentCamera
+	gridFolder = folder
+end
+
+-- Andares acima do atual ficam quase invisíveis (só para este jogador).
+local function applyFloorFade(reset: boolean?)
+	local items = Territory.items()
+	if not items then
+		return
+	end
+	for _, model in items:GetChildren() do
+		local f = model:GetAttribute("F")
+		local fade = 0
+		if not reset and type(f) == "number" and f > floor then
+			fade = 0.9
+		end
+		if carrying and model == carrying.model and not reset then
+			fade = 0.75
+		end
+		for _, p in model:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.LocalTransparencyModifier = fade
+			end
+		end
+	end
+end
+
 -- ------------------------------------------------------------------ fantasma
 
 local function clearGhost()
@@ -98,20 +303,29 @@ local function clearGhost()
 		ghost:Destroy()
 	end
 	ghost, ghostHighlight, ghostCell = nil, nil, nil
+	ghostValid = false
 	lastSignature = ""
 end
 
 local function makeGhost()
 	clearGhost()
-	local item = selected and Catalog.get(selected)
-	if not item or tool ~= "place" then
+	local item = currentItem()
+	if not item or (tool ~= "place" and not carrying) then
 		return
 	end
+	local color, material = styleColor, styleMaterial
+	if carrying then
+		local c = carrying.model:GetAttribute("C")
+		local m = carrying.model:GetAttribute("M")
+		color = if type(c) == "number" then c else nil
+		material = if type(m) == "number" then m else nil
+	end
 	local model = ItemModel.build(RBX, item, Estate.CELL, CFrame.new(0, -500, 0), {
-		color = styleColor and Build.PALETTE[styleColor],
-		material = styleMaterial and Build.MATERIALS[styleMaterial],
+		color = color and Build.PALETTE[color],
+		material = material and Build.MATERIALS[material],
 		floors = 1,
 		floorHeight = Estate.FLOOR_HEIGHT,
+		assets = assetModel,
 	})
 	for _, p in model:GetDescendants() do
 		if p:IsA("BasePart") then
@@ -119,13 +333,13 @@ local function makeGhost()
 			p.CanQuery = false
 			p.CanTouch = false
 			p.CastShadow = false
-			p.Transparency = if p.Name == "Root" then 1 else math.max(p.Transparency, 0.35)
+			p.Transparency = if p.Name == "Root" then 1 else math.max(p.Transparency, 0.4)
 		elseif p:IsA("Light") then
 			p.Enabled = false
 		end
 	end
 	local highlight = Instance.new("Highlight")
-	highlight.FillTransparency = 0.65
+	highlight.FillTransparency = 0.55
 	highlight.OutlineTransparency = 0
 	highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 	highlight.Parent = model
@@ -140,11 +354,10 @@ end
 -- Ponto onde o raio cruza o plano do andar atual.
 local function planeHit(position: Vector2): Vector3?
 	local ray = screenRay(position)
-	local y = floorY()
 	if math.abs(ray.Direction.Y) < 1e-4 then
 		return nil
 	end
-	local k = (y - ray.Origin.Y) / ray.Direction.Y
+	local k = (floorY() - ray.Origin.Y) / ray.Direction.Y
 	if k <= 0 then
 		return nil
 	end
@@ -152,11 +365,12 @@ local function planeHit(position: Vector2): Vector3?
 end
 
 local function updateGhost()
-	local item = selected and Catalog.get(selected)
+	local item = currentItem()
 	if not ghost or not item or not pointer then
 		if ghost then
 			ghost:PivotTo(CFrame.new(0, -500, 0))
 		end
+		ghostCell = nil
 		return
 	end
 	local hit = planeHit(pointer)
@@ -171,11 +385,10 @@ local function updateGhost()
 		ghost:PivotTo(cf)
 	end
 	local state = ClientState.get()
-	-- Revalida só quando algo mudou (posição, giro, andar, saldo ou itens):
-	-- o layout pode ter 1.500 itens e isto roda a cada quadro.
+	-- Revalida só quando algo mudou: o layout pode ter 1.500 itens.
 	local items = Territory.items()
 	local signature =
-		`{item.id}|{x}|{z}|{floor}|{rotation}|{state and state.personalCash or 0}|{items and #items:GetChildren() or 0}`
+		`{item.id}|{carrying and carrying.pid or ""}|{x}|{z}|{floor}|{rotation}|{state and state.personalCash or 0}|{items and #items:GetChildren() or 0}`
 	if signature == lastSignature then
 		return
 	end
@@ -183,35 +396,56 @@ local function updateGhost()
 	local ctx = Territory.ctx()
 	local ok = false
 	if ctx and state then
-		ok = BuildLogic.validatePlace(
-			Territory.layout(),
-			ctx,
-			item.id,
-			x,
-			z,
-			floor,
-			rotation,
-			state.personalCash
-		)
+		if carrying then
+			ok = BuildLogic.validateMove(
+				Territory.layout(),
+				ctx,
+				carrying.pid,
+				x,
+				z,
+				floor,
+				rotation
+			)
+		else
+			ok = BuildLogic.validatePlace(
+				Territory.layout(),
+				ctx,
+				item.id,
+				x,
+				z,
+				floor,
+				rotation,
+				state.personalCash
+			)
+		end
 	end
 	ghostValid = ok
 	if ghostHighlight then
-		ghostHighlight.FillColor = if ok then GREEN else RED
-		ghostHighlight.OutlineColor = if ok then GREEN else RED
+		local color = if ok then (if carrying then BLUE else GREEN) else RED
+		ghostHighlight.FillColor = color
+		ghostHighlight.OutlineColor = color
 	end
 	placeButton.Visible = isTouch and ok
 end
 
 local function placeNow()
-	local item = selected and Catalog.get(selected)
+	local item = currentItem()
 	if not item or not ghostCell or not ghostValid then
 		return
 	end
 	local now = os.clock()
-	if now - lastPlaced < 0.12 then
+	if now - lastPlaced < 0.1 then
 		return
 	end
 	lastPlaced = now
+	if carrying then
+		Net.fire("MoveItem", carrying.pid, ghostCell.x, ghostCell.z, floor, rotation)
+		carrying = nil
+		clearGhost()
+		applyFloorFade()
+		BuildController.refresh()
+		return
+	end
 	Net.fire(
 		"PlaceItem",
 		item.id,
@@ -225,7 +459,7 @@ local function placeNow()
 	ghostValid = false -- evita duplo clique na mesma célula antes da resposta
 end
 
--- ------------------------------------------------------------------ vender / pintar
+-- ------------------------------------------------------------------ itens já colocados
 
 local function itemUnder(position: Vector2): Model?
 	local items = Territory.items()
@@ -241,7 +475,15 @@ local function itemUnder(position: Vector2): Model?
 	while inst and inst.Parent ~= items do
 		inst = inst.Parent
 	end
-	return inst :: Model?
+	local model = inst :: Model?
+	-- Itens de andares escondidos não podem ser escolhidos.
+	if model then
+		local f = model:GetAttribute("F")
+		if type(f) == "number" and f > floor then
+			return nil
+		end
+	end
+	return model
 end
 
 local function setHovered(model: Model?)
@@ -255,38 +497,92 @@ local function setHovered(model: Model?)
 	end
 	if model then
 		local h = Instance.new("Highlight")
-		h.FillTransparency = 0.6
-		h.FillColor = if tool == "sell" then RED else GOLD
+		h.FillTransparency = 0.55
+		h.FillColor = if tool == "sell" then RED elseif tool == "move" then BLUE else GOLD
 		h.OutlineColor = h.FillColor
+		h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 		h.Parent = model
 		hoverHighlight = h
 	end
 end
 
+local setTool: (Tool) -> ()
+
 local function actOnHovered()
 	local model = hovered
 	local pid = model and model:GetAttribute("Pid")
-	if type(pid) ~= "string" then
+	local itemId = model and model:GetAttribute("ItemId")
+	if not model or type(pid) ~= "string" or type(itemId) ~= "string" then
 		return
 	end
 	if tool == "sell" then
 		Net.fire("RemoveItem", pid)
 	elseif tool == "paint" then
 		Net.fire("PaintItem", pid, styleColor, styleMaterial)
+	elseif tool == "move" then
+		local r = model:GetAttribute("R")
+		rotation = if type(r) == "number" then r else 0
+		carrying = { pid = pid, item = itemId, model = model }
+		setHovered(nil)
+		applyFloorFade()
+		makeGhost()
+		BuildController.refresh()
+	elseif tool == "copy" then
+		local c, m, r = model:GetAttribute("C"), model:GetAttribute("M"), model:GetAttribute("R")
+		styleColor = if type(c) == "number" then c else nil
+		styleMaterial = if type(m) == "number" then m else nil
+		rotation = if type(r) == "number" then r else 0
+		selected = itemId
+		detailItem = itemId
+		local item = Catalog.get(itemId)
+		if item then
+			category = item.category
+		end
+		setTool("place")
 	end
 end
 
--- ------------------------------------------------------------------ interface
+local function cancelCarry()
+	if carrying then
+		carrying = nil
+		clearGhost()
+		applyFloorFade()
+		BuildController.refresh()
+	end
+end
 
--- Miniatura 3D do item (ViewportFrame com o mesmo modelo do jogo).
-local function thumbnail(parent: Instance, item: any)
+-- ------------------------------------------------------------------ interface: peças
+
+local function frame(parent: Instance, name: string, color: Color3?, alpha: number?): Frame
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.BackgroundColor3 = color or Theme.colors.background
+	f.BackgroundTransparency = alpha or 0
+	f.BorderSizePixel = 0
+	f.Parent = parent
+	return f
+end
+
+local function list(parent: Instance, horizontal: boolean, padding: number): UIListLayout
+	local l = Instance.new("UIListLayout")
+	l.FillDirection = if horizontal
+		then Enum.FillDirection.Horizontal
+		else Enum.FillDirection.Vertical
+	l.Padding = UDim.new(0, padding)
+	l.SortOrder = Enum.SortOrder.LayoutOrder
+	l.Parent = parent
+	return l
+end
+
+-- Miniatura 3D (ViewportFrame com o mesmo modelo do jogo).
+local function thumbnail(parent: Instance, item: any, size: UDim2, position: UDim2): ViewportFrame
 	local viewport = Instance.new("ViewportFrame")
 	viewport.Name = "Thumb"
-	viewport.Size = UDim2.new(1, -8, 0, 62)
-	viewport.Position = UDim2.fromOffset(4, 4)
-	viewport.BackgroundColor3 = Theme.colors.background
-	viewport.BackgroundTransparency = 0.3
-	viewport.Ambient = Color3.fromRGB(170, 170, 180)
+	viewport.Size = size
+	viewport.Position = position
+	viewport.BackgroundColor3 = Color3.fromRGB(46, 56, 86)
+	viewport.BackgroundTransparency = 0
+	viewport.Ambient = Color3.fromRGB(180, 180, 190)
 	viewport.LightColor = Color3.fromRGB(255, 255, 255)
 	viewport.LightDirection = Vector3.new(-1, -2, -1)
 	Theme.corner(viewport, 8)
@@ -294,6 +590,7 @@ local function thumbnail(parent: Instance, item: any)
 	local model = ItemModel.build(RBX, item, Estate.CELL, CFrame.new(), {
 		floors = 2,
 		floorHeight = Estate.FLOOR_HEIGHT,
+		assets = assetModel,
 	})
 	for _, d in model:GetDescendants() do
 		if d:IsA("Light") then
@@ -301,146 +598,246 @@ local function thumbnail(parent: Instance, item: any)
 		end
 	end
 	model.Parent = viewport
-	local box, size = model:GetBoundingBox()
-	local radius = math.max(size.X, size.Y, size.Z) * 0.5
+	local box, extents = model:GetBoundingBox()
+	-- Pisos são finos: olha mais de cima para aparecerem bem.
+	local flat = extents.Y < 1
+	local radius = math.max(extents.X, extents.Y, extents.Z) * 0.5
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 40
-	local dir = Vector3.new(1, 0.8, 1).Unit
-	local dist = radius / math.tan(math.rad(20)) + radius * 0.4
+	local dir = if flat then Vector3.new(0.6, 1.4, 0.8).Unit else Vector3.new(1, 0.75, 1.1).Unit
+	local dist = radius / math.tan(math.rad(20)) + radius * 0.35
 	camera.CFrame = CFrame.lookAt(box.Position + dir * dist, box.Position)
 	camera.Parent = viewport
 	viewport.CurrentCamera = camera
+	return viewport
 end
 
-local cardsCategory: string? = nil
-local cards: { [string]: TextButton } = {}
+local function iconButton(
+	parent: Instance,
+	name: string,
+	icon: string,
+	w: number,
+	h: number
+): TextButton
+	local b = Theme.button(parent, name, Theme.colors.panelLight)
+	b.Size = UDim2.fromOffset(w, h)
+	b.Text = ""
+	local iconLabel = Theme.label(b, "Icon", 24, Theme.fonts.bold)
+	iconLabel.Text = icon
+	iconLabel.TextXAlignment = Enum.TextXAlignment.Center
+	iconLabel.Size = UDim2.new(1, 0, 0, 30)
+	iconLabel.Position = UDim2.fromOffset(0, 6)
+	local caption = Theme.label(b, "Caption", 11, Theme.fonts.bold)
+	caption.TextXAlignment = Enum.TextXAlignment.Center
+	caption.Size = UDim2.new(1, -4, 0, 14)
+	caption.Position = UDim2.new(0, 2, 1, -18)
+	caption.TextScaled = true
+	local constraint = Instance.new("UITextSizeConstraint")
+	constraint.MaxTextSize = 12
+	constraint.Parent = caption
+	return b
+end
 
-local function refreshItems()
-	local state = ClientState.get()
-	local cash = state and state.personalCash or 0
-	if cardsCategory ~= category then
-		-- Monta os cartões só quando a aba muda (miniaturas 3D custam caro).
-		for _, child in itemsFrame:GetChildren() do
-			if child:IsA("GuiButton") then
-				child:Destroy()
-			end
-		end
-		table.clear(cards)
-		cardsCategory = category
-		for index, item in Catalog.byCategory(category) do
-			local card = Theme.button(itemsFrame, item.id, Theme.colors.panel)
-			card.LayoutOrder = index
-			card.Size = UDim2.fromOffset(112, 112)
-			card.Text = ""
-			thumbnail(card, item)
-			local name = Theme.label(card, "Name", 12, Theme.fonts.bold)
-			name.Position = UDim2.fromOffset(4, 68)
-			name.Size = UDim2.new(1, -8, 0, 26)
-			name.TextXAlignment = Enum.TextXAlignment.Center
-			name.TextScaled = true
-			name.Text = t("item." .. item.id)
-			local price = Theme.label(card, "Price", 13, Theme.fonts.title, Theme.colors.gold)
-			price.Position = UDim2.fromOffset(4, 94)
-			price.Size = UDim2.new(1, -8, 0, 16)
-			price.TextXAlignment = Enum.TextXAlignment.Center
-			price.Text = money(item.price)
-			local stroke = Instance.new("UIStroke")
-			stroke.Color = Theme.colors.gold
-			stroke.Thickness = 2
-			stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-			stroke.Parent = card
-			card.Activated:Connect(function()
-				selected = item.id
-				tool = "place"
-				rotation = 0
-				makeGhost()
-				BuildController.refresh()
-			end)
-			cards[item.id] = card
+-- ------------------------------------------------------------------ interface: atualização
+
+local function refreshDetail()
+	local id = detailItem or selected
+	local item = id and Catalog.get(id)
+	for _, child in detailThumb:GetChildren() do
+		if child:IsA("ViewportFrame") then
+			child:Destroy()
 		end
 	end
+	if not item then
+		detailName.Text = t("build.pickItem")
+		detailDesc.Text = ""
+		detailSize.Text = ""
+		detailPrice.Text = ""
+		return
+	end
+	thumbnail(detailThumb, item, UDim2.fromScale(1, 1), UDim2.new())
+	detailName.Text = t("item." .. item.id)
+	detailDesc.Text = t("desc." .. item.id)
+	detailSize.Text = t("build.size", { w = item.w, d = item.d })
+	local state = ClientState.get()
+	local cash = state and state.personalCash or 0
+	detailPrice.Text = money(item.price)
+	detailPrice.TextColor3 = if cash >= item.price
+		then Theme.colors.positive
+		else Theme.colors.negative
+end
+
+local function buildCards(cat: string)
+	if categoryLists[cat] then
+		return
+	end
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Name = cat
+	scroll.Size = UDim2.fromScale(1, 1)
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.ScrollBarThickness = 6
+	scroll.ScrollBarImageColor3 = GOLD
+	scroll.ScrollingDirection = Enum.ScrollingDirection.X
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.X
+	scroll.CanvasSize = UDim2.new()
+	scroll.Visible = false
+	scroll.Parent = itemsHolder
+	local l = list(scroll, true, 8)
+	l.VerticalAlignment = Enum.VerticalAlignment.Center
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 2)
+	pad.PaddingRight = UDim.new(0, 8)
+	pad.Parent = scroll
+	for index, item in Catalog.byCategory(cat :: Catalog.Category) do
+		local card = Theme.button(scroll, item.id, Theme.colors.panel)
+		card.LayoutOrder = index
+		card.Size = UDim2.fromOffset(CARD_W, CARD_H)
+		card.Text = ""
+		card.AutoButtonColor = true
+		thumbnail(card, item, UDim2.new(1, -10, 0, 82), UDim2.fromOffset(5, 5))
+		local name = Theme.label(card, "Name", 12, Theme.fonts.bold)
+		name.Position = UDim2.fromOffset(6, 90)
+		name.Size = UDim2.new(1, -12, 0, 28)
+		name.TextXAlignment = Enum.TextXAlignment.Center
+		name.TextYAlignment = Enum.TextYAlignment.Center
+		local price = Theme.label(card, "Price", 13, Theme.fonts.title, Theme.colors.positive)
+		price.Position = UDim2.fromOffset(6, 118)
+		price.Size = UDim2.new(1, -12, 0, 16)
+		price.TextXAlignment = Enum.TextXAlignment.Center
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = GOLD
+		stroke.Thickness = 2.5
+		stroke.Transparency = 1
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Parent = card
+		card.MouseEnter:Connect(function()
+			detailItem = item.id
+			refreshDetail()
+		end)
+		card.MouseLeave:Connect(function()
+			if detailItem == item.id then
+				detailItem = nil
+				refreshDetail()
+			end
+		end)
+		card.Activated:Connect(function()
+			selected = item.id
+			detailItem = nil
+			if tool ~= "place" or carrying then
+				carrying = nil
+				tool = "place"
+				applyFloorFade()
+			end
+			makeGhost()
+			BuildController.refresh()
+		end)
+		cards[item.id] = card
+	end
+	categoryLists[cat] = scroll
+end
+
+local function refreshCards()
+	buildCards(category)
+	for cat, scroll in categoryLists do
+		scroll.Visible = (cat == category)
+	end
+	local state = ClientState.get()
+	local cash = state and state.personalCash or 0
 	for id, card in cards do
 		local item = Catalog.get(id)
-		local on = selected == id
+		local on = selected == id and tool == "place"
 		card.BackgroundColor3 = if on then Theme.colors.panelLight else Theme.colors.panel
 		local stroke = card:FindFirstChildOfClass("UIStroke")
 		if stroke then
 			stroke.Transparency = if on then 0 else 1
 		end
-		local price = card:FindFirstChild("Price") :: TextLabel?
-		if price and item then
-			price.TextColor3 = if cash >= item.price
-				then Theme.colors.gold
-				else Theme.colors.negative
-		end
 		local name = card:FindFirstChild("Name") :: TextLabel?
 		if name then
 			name.Text = t("item." .. id)
+		end
+		local price = card:FindFirstChild("Price") :: TextLabel?
+		if price and item then
+			price.Text = money(item.price)
+			price.TextColor3 = if cash >= item.price
+				then Theme.colors.positive
+				else Theme.colors.negative
 		end
 	end
 end
 
 local function refreshTools()
-	for name, button in toolButtons do
-		local on = (name == tool)
+	for _, info in TOOL_INFO do
+		local button = toolButtons[info.id]
+		local on = info.id == tool
 		button.BackgroundColor3 = if on then Theme.colors.action else Theme.colors.panelLight
-	end
-	for name, button in tabButtons do
-		button.BackgroundColor3 = if name == category
-			then Theme.colors.gold
-			else Theme.colors.panelLight
-		button.TextColor3 = if name == category then Theme.colors.background else Theme.colors.text
-	end
-	for index, swatch in swatches do
-		local strokeOn = (index == (styleColor or 0))
-		local stroke = swatch:FindFirstChildOfClass("UIStroke")
-		if stroke then
-			stroke.Transparency = if strokeOn then 0 else 0.8
-			stroke.Thickness = if strokeOn then 3 else 1
+		local caption = button:FindFirstChild("Caption") :: TextLabel?
+		if caption then
+			caption.Text = t(info.label)
 		end
 	end
-	if defaultButton then
-		defaultButton.Text = t("build.default")
-		defaultButton.BackgroundColor3 = if styleColor == nil
-			then Theme.colors.gold
-			else Theme.colors.panelLight
-		defaultButton.TextColor3 = if styleColor == nil
-			then Theme.colors.background
-			else Theme.colors.text
+	for _, cat in Catalog.CATEGORIES do
+		local b = tabButtons[cat]
+		local on = cat == category
+		b.BackgroundColor3 = if on then GOLD else Theme.colors.panelLight
+		b.TextColor3 = if on then Theme.colors.background else Theme.colors.text
+		b.Text = `{CATEGORY_ICON[cat] or ""}  {t("build.cat." .. cat)}`
 	end
+	for index, swatch in swatches do
+		local on = index == styleColor
+		local stroke = swatch:FindFirstChildOfClass("UIStroke")
+		if stroke then
+			stroke.Transparency = if on then 0 else 0.7
+			stroke.Thickness = if on then 3 else 1
+			stroke.Color = if on then Color3.new(1, 1, 1) else GOLD
+		end
+	end
+	defaultButton.Text = t("build.default")
+	defaultButton.BackgroundColor3 = if styleColor == nil then GOLD else Theme.colors.panelLight
+	defaultButton.TextColor3 = if styleColor == nil
+		then Theme.colors.background
+		else Theme.colors.text
 	local matName = styleMaterial and Build.MATERIALS[styleMaterial]
 	materialButton.Text =
 		`{t("build.material")}: {if matName then t("material." .. matName) else t("build.default")}`
 end
 
 function BuildController.refresh()
-	if not bar then
+	if not gui then
 		return
 	end
 	local state = ClientState.get()
 	local e = state and state.estate
+	local top = e and e.topFloor or 0
+	titleLabel.Text = `🏗️  {t("build.mode")}`
 	floorLabel.Text = t("build.floor", { n = floor + 1 })
+	floorUp.AutoButtonColor = floor < top
+	floorUp.BackgroundTransparency = if floor < top then 0 else 0.6
+	floorDown.BackgroundTransparency = if floor > 0 then 0 else 0.6
+	cashLabel.Text = money(state and state.personalCash or 0)
 	countLabel.Text = if e then t("build.items", { count = e.itemCount, max = e.maxItems }) else ""
-	hintLabel.Text = if tool == "sell"
-		then t("build.sellMode")
+	exitButton.Text = t("build.exit")
+	placeButton.Text = t("build.place")
+	hintLabel.Text = if carrying
+		then t("build.moveCarry")
+		elseif tool == "sell" then t("build.sellMode")
 		elseif tool == "paint" then t("build.paintMode")
+		elseif tool == "move" then t("build.moveMode")
+		elseif tool == "copy" then t("build.copyMode")
+		elseif not selected then t("build.pickItem")
 		elseif isTouch then t("build.hintTouch")
 		else t("build.hintPC")
-	toolButtons.place.Text = t("build.place")
-	toolButtons.sell.Text = t("build.sell")
-	toolButtons.paint.Text = t("build.paint")
-	toolButtons.rotate.Text = `{t("build.rotate")} (R)`
-	toolButtons.exit.Text = t("build.exit")
-	for _, cat in Catalog.CATEGORIES do
-		tabButtons[cat].Text = t("build.cat." .. cat)
-	end
 	refreshTools()
-	refreshItems()
+	refreshCards()
+	refreshDetail()
+	drawGrid()
 end
 
-local function setTool(newTool: Tool)
+function setTool(newTool: Tool)
 	tool = newTool
+	carrying = nil
 	setHovered(nil)
+	applyFloorFade()
 	if tool == "place" then
 		makeGhost()
 	else
@@ -452,19 +849,251 @@ end
 local function setFloor(newFloor: number)
 	local state = ClientState.get()
 	local top = state and state.estate and state.estate.topFloor or 0
+	local before = floor
 	floor = math.clamp(newFloor, 0, top)
-	BuildCamera.setFocusHeight(floorY())
-	if levelPlane then
-		levelPlane.Position =
-			Vector3.new(levelPlane.Position.X, floorY() - 0.15, levelPlane.Position.Z)
-		levelPlane.Transparency = if floor > 0 then 0.85 else 1
+	if floor == before then
+		return
 	end
+	BuildCamera.setFocusHeight(floorY())
+	lastSignature = ""
+	applyFloorFade()
 	BuildController.refresh()
 end
 
 local function rotate()
 	rotation = (rotation + 1) % 4
+	lastSignature = ""
 	updateGhost()
+end
+
+-- ------------------------------------------------------------------ interface: montagem
+
+local function buildTopBar()
+	local top = frame(gui, "Top", Theme.colors.background, 0.08)
+	top.AnchorPoint = Vector2.new(0.5, 0)
+	top.Position = UDim2.new(0.5, 0, 0, 8)
+	top.Size = UDim2.fromOffset(620, 48)
+	Theme.corner(top, 14)
+	Theme.stroke(top)
+	titleLabel = Theme.label(top, "Title", 16, Theme.fonts.title, GOLD)
+	titleLabel.Position = UDim2.fromOffset(16, 0)
+	titleLabel.Size = UDim2.fromOffset(220, 48)
+	titleLabel.TextWrapped = false
+	floorLabel = Theme.label(top, "Floor", 15, Theme.fonts.bold)
+	floorLabel.Position = UDim2.fromOffset(236, 0)
+	floorLabel.Size = UDim2.fromOffset(80, 48)
+	floorLabel.TextXAlignment = Enum.TextXAlignment.Center
+	local cash = frame(top, "Cash", Theme.colors.panelLight)
+	cash.Position = UDim2.fromOffset(322, 8)
+	cash.Size = UDim2.fromOffset(150, 32)
+	Theme.corner(cash, 16)
+	cashLabel = Theme.label(cash, "Value", 15, Theme.fonts.title, Theme.colors.positive)
+	cashLabel.Size = UDim2.fromScale(1, 1)
+	cashLabel.TextXAlignment = Enum.TextXAlignment.Center
+	countLabel = Theme.label(top, "Count", 12, Theme.fonts.bold, Theme.colors.textMuted)
+	countLabel.Position = UDim2.fromOffset(478, 0)
+	countLabel.Size = UDim2.fromOffset(70, 48)
+	countLabel.TextXAlignment = Enum.TextXAlignment.Center
+	exitButton = Theme.button(top, "Exit", Theme.colors.negative)
+	exitButton.AnchorPoint = Vector2.new(1, 0.5)
+	exitButton.Position = UDim2.new(1, -6, 0.5, 0)
+	exitButton.Size = UDim2.fromOffset(64, 36)
+	exitButton.TextSize = 14
+	exitButton.Activated:Connect(function()
+		Mode.set("play")
+	end)
+end
+
+local function buildToolRail()
+	local rail = frame(gui, "Tools", Theme.colors.background, 0.08)
+	rail.AnchorPoint = Vector2.new(0, 0.5)
+	rail.Position = UDim2.new(0, 8, 0.42, 0)
+	rail.Size = UDim2.fromOffset(84, #TOOL_INFO * 70 + 10)
+	Theme.corner(rail, 14)
+	Theme.stroke(rail)
+	Theme.padding(rail, 5)
+	list(rail, false, 6)
+	for index, info in TOOL_INFO do
+		local b = iconButton(rail, info.id, info.icon, 74, 64)
+		b.LayoutOrder = index
+		local key = Theme.label(b, "Key", 10, Theme.fonts.bold, Theme.colors.textMuted)
+		key.Text = info.key
+		key.Position = UDim2.new(1, -16, 0, 2)
+		key.Size = UDim2.fromOffset(14, 12)
+		key.TextXAlignment = Enum.TextXAlignment.Center
+		toolButtons[info.id] = b
+		b.Activated:Connect(function()
+			if info.id == "rotate" then
+				rotate()
+			else
+				local id = info.id :: Tool
+				setTool(if tool == id and id ~= "place" then "place" else id)
+			end
+		end)
+	end
+end
+
+local function buildFloorRail()
+	local rail = frame(gui, "Floors", Theme.colors.background, 0.08)
+	rail.AnchorPoint = Vector2.new(1, 0.5)
+	rail.Position = UDim2.new(1, -8, 0.42, 0)
+	rail.Size = UDim2.fromOffset(72, 150)
+	Theme.corner(rail, 14)
+	Theme.stroke(rail)
+	Theme.padding(rail, 6)
+	list(rail, false, 6)
+	floorUp = iconButton(rail, "Up", "⬆️", 60, 56)
+	floorUp.LayoutOrder = 1
+	floorUp.Activated:Connect(function()
+		setFloor(floor + 1)
+	end)
+	local label = Theme.label(rail, "FloorN", 12, Theme.fonts.bold, GOLD)
+	label.LayoutOrder = 2
+	label.Size = UDim2.fromOffset(60, 14)
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	label.Text = "PgUp / PgDn"
+	label.TextScaled = true
+	floorDown = iconButton(rail, "Down", "⬇️", 60, 56)
+	floorDown.LayoutOrder = 3
+	floorDown.Activated:Connect(function()
+		setFloor(floor - 1)
+	end)
+end
+
+local function buildPanel()
+	panel = frame(gui, "Panel", Theme.colors.background, 0.06)
+	panel.AnchorPoint = Vector2.new(0.5, 1)
+	panel.Position = UDim2.new(0.5, 0, 1, -8)
+	panel.Size = UDim2.new(1, -16, 0, PANEL_H)
+	Theme.corner(panel, 16)
+	Theme.stroke(panel)
+	Theme.padding(panel, 8)
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(1180, PANEL_H)
+	limit.Parent = panel
+
+	-- Abas de categoria (coluna da esquerda)
+	tabsFrame = frame(panel, "Tabs", Theme.colors.background, 1)
+	tabsFrame.Size = UDim2.new(0, TABS_W, 1, 0)
+	list(tabsFrame, false, 4)
+	for index, cat in Catalog.CATEGORIES do
+		local b = Theme.button(tabsFrame, cat, Theme.colors.panelLight)
+		b.LayoutOrder = index
+		b.Size = UDim2.new(1, 0, 0, 27)
+		b.TextSize = 13
+		b.TextXAlignment = Enum.TextXAlignment.Left
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft = UDim.new(0, 8)
+		pad.Parent = b
+		b.Activated:Connect(function()
+			category = cat
+			BuildController.refresh()
+		end)
+		tabButtons[cat] = b
+	end
+
+	-- Cartões (meio)
+	itemsHolder = frame(panel, "Items", Theme.colors.background, 1)
+	itemsHolder.Position = UDim2.fromOffset(TABS_W + 8, 0)
+	itemsHolder.Size = UDim2.new(1, -(TABS_W + DETAIL_W + 16), 1, -22)
+	hintLabel = Theme.label(panel, "Hint", 12, Theme.fonts.body, Theme.colors.textMuted)
+	hintLabel.Position = UDim2.new(0, TABS_W + 8, 1, -18)
+	hintLabel.Size = UDim2.new(1, -(TABS_W + DETAIL_W + 16), 0, 18)
+	hintLabel.TextWrapped = false
+	hintLabel.TextTruncate = Enum.TextTruncate.AtEnd
+
+	-- Detalhe do item (direita)
+	detail = frame(panel, "Detail", Theme.colors.panel)
+	detail.AnchorPoint = Vector2.new(1, 0)
+	detail.Position = UDim2.fromScale(1, 0)
+	detail.Size = UDim2.new(0, DETAIL_W, 1, 0)
+	Theme.corner(detail, 12)
+	Theme.padding(detail, 8)
+	detailThumb = frame(detail, "ThumbHolder", Theme.colors.panel, 1)
+	detailThumb.Size = UDim2.fromOffset(72, 72)
+	detailName = Theme.label(detail, "Name", 15, Theme.fonts.title)
+	detailName.Position = UDim2.fromOffset(80, 0)
+	detailName.Size = UDim2.new(1, -80, 0, 22)
+	detailName.TextTruncate = Enum.TextTruncate.AtEnd
+	detailName.TextWrapped = false
+	detailPrice = Theme.label(detail, "Price", 14, Theme.fonts.title, Theme.colors.positive)
+	detailPrice.Position = UDim2.fromOffset(80, 22)
+	detailPrice.Size = UDim2.new(1, -80, 0, 18)
+	detailSize = Theme.label(detail, "Size", 11, Theme.fonts.body, Theme.colors.textMuted)
+	detailSize.Position = UDim2.fromOffset(80, 40)
+	detailSize.Size = UDim2.new(1, -80, 0, 14)
+	detailDesc = Theme.label(detail, "Desc", 12, Theme.fonts.body, Theme.colors.textMuted)
+	detailDesc.Position = UDim2.fromOffset(80, 54)
+	detailDesc.Size = UDim2.new(1, -80, 0, 34)
+	detailDesc.TextYAlignment = Enum.TextYAlignment.Top
+	detailDesc.TextScaled = true
+	local descLimit = Instance.new("UITextSizeConstraint")
+	descLimit.MaxTextSize = 12
+	descLimit.Parent = detailDesc
+
+	-- Cores (2 fileiras de 8) e material
+	local colors = frame(detail, "Colors", Theme.colors.panel, 1)
+	colors.Position = UDim2.fromOffset(0, 92)
+	colors.Size = UDim2.new(1, 0, 0, 52)
+	local grid = Instance.new("UIGridLayout")
+	grid.CellSize = UDim2.fromOffset(26, 24)
+	grid.CellPadding = UDim2.fromOffset(4, 4)
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.Parent = colors
+	for index, rgb in Build.PALETTE do
+		local s = Instance.new("TextButton")
+		s.Name = `Color{index}`
+		s.LayoutOrder = index
+		s.Text = ""
+		s.AutoButtonColor = true
+		s.BackgroundColor3 = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+		Theme.corner(s, 6)
+		Theme.stroke(s, GOLD, 1)
+		s.Parent = colors
+		s.Activated:Connect(function()
+			styleColor = index
+			if tool ~= "paint" and tool ~= "place" then
+				setTool("paint")
+			else
+				makeGhost()
+				refreshTools()
+			end
+		end)
+		swatches[index] = s
+	end
+	defaultButton = Theme.button(detail, "Default", Theme.colors.panelLight)
+	defaultButton.Position = UDim2.new(0, 0, 1, -28)
+	defaultButton.Size = UDim2.fromOffset(72, 28)
+	defaultButton.TextSize = 12
+	defaultButton.Activated:Connect(function()
+		styleColor = nil
+		styleMaterial = nil
+		makeGhost()
+		refreshTools()
+	end)
+	materialButton = Theme.button(detail, "Material", Theme.colors.panelLight)
+	materialButton.Position = UDim2.new(0, 78, 1, -28)
+	materialButton.Size = UDim2.new(1, -78, 0, 28)
+	materialButton.TextSize = 12
+	materialButton.Activated:Connect(function()
+		local n = (styleMaterial or 0) + 1
+		styleMaterial = if n > #Build.MATERIALS then nil else n
+		makeGhost()
+		refreshTools()
+	end)
+end
+
+-- Escala toda a tela para caber em qualquer resolução (celular a monitor).
+local function rescale()
+	local size = Workspace.CurrentCamera.ViewportSize
+	local k = math.min(size.X / 1280, size.Y / 760)
+	uiScale.Scale = math.clamp(k, 0.5, 1.15)
+	-- Em telas estreitas o detalhe some e os cartões ganham espaço.
+	local narrow = size.X / uiScale.Scale < 980
+	detail.Visible = not narrow
+	local right = if narrow then 0 else DETAIL_W + 8
+	itemsHolder.Size = UDim2.new(1, -(TABS_W + 8 + right), 1, -22)
+	hintLabel.Size = UDim2.new(1, -(TABS_W + 8 + right), 0, 18)
 end
 
 local function buildGui(parent: Instance)
@@ -474,179 +1103,25 @@ local function buildGui(parent: Instance)
 	gui.Enabled = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = parent
+	uiScale = Instance.new("UIScale")
+	uiScale.Parent = gui
 
-	bar = Instance.new("Frame")
-	bar.Name = "Bar"
-	bar.AnchorPoint = Vector2.new(0.5, 1)
-	bar.Position = UDim2.new(0.5, 0, 1, -8)
-	bar.Size = UDim2.new(1, -16, 0, 214)
-	bar.BackgroundColor3 = Theme.colors.background
-	bar.BackgroundTransparency = 0.08
-	Theme.corner(bar, 14)
-	Theme.stroke(bar)
-	Theme.padding(bar, 8)
-	bar.Parent = gui
-	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(980, 214)
-	limit.Parent = bar
-
-	local list = Instance.new("UIListLayout")
-	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Padding = UDim.new(0, 6)
-	list.Parent = bar
-
-	-- Linha 1: categorias + andar + ferramentas
-	local row1 = Instance.new("Frame")
-	row1.BackgroundTransparency = 1
-	row1.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
-	row1.LayoutOrder = 1
-	row1.Parent = bar
-	local l1 = Instance.new("UIListLayout")
-	l1.FillDirection = Enum.FillDirection.Horizontal
-	l1.Padding = UDim.new(0, 6)
-	l1.SortOrder = Enum.SortOrder.LayoutOrder
-	l1.Parent = row1
-	for index, cat in Catalog.CATEGORIES do
-		local b = Theme.button(row1, cat, Theme.colors.panelLight)
-		b.LayoutOrder = index
-		b.Size = UDim2.fromOffset(104, Theme.TOUCH_MIN)
-		b.Activated:Connect(function()
-			category = cat
-			BuildController.refresh()
-		end)
-		tabButtons[cat] = b
-	end
-	local down = Theme.button(row1, "FloorDown", Theme.colors.panelLight)
-	down.LayoutOrder = 10
-	down.Size = UDim2.fromOffset(Theme.TOUCH_MIN, Theme.TOUCH_MIN)
-	down.Text = "▼"
-	down.Activated:Connect(function()
-		setFloor(floor - 1)
-	end)
-	floorLabel = Theme.label(row1, "Floor", 15, Theme.fonts.bold, Theme.colors.gold)
-	floorLabel.LayoutOrder = 11
-	floorLabel.Size = UDim2.fromOffset(72, Theme.TOUCH_MIN)
-	floorLabel.TextXAlignment = Enum.TextXAlignment.Center
-	local up = Theme.button(row1, "FloorUp", Theme.colors.panelLight)
-	up.LayoutOrder = 12
-	up.Size = UDim2.fromOffset(Theme.TOUCH_MIN, Theme.TOUCH_MIN)
-	up.Text = "▲"
-	up.Activated:Connect(function()
-		setFloor(floor + 1)
-	end)
-	for index, name in { "place", "rotate", "sell", "paint", "exit" } do
-		local b = Theme.button(row1, name, Theme.colors.panelLight)
-		b.LayoutOrder = 20 + index
-		b.Size = UDim2.fromOffset(if name == "exit" then 70 else 84, Theme.TOUCH_MIN)
-		toolButtons[name] = b
-	end
-	toolButtons.place.Activated:Connect(function()
-		setTool("place")
-	end)
-	toolButtons.sell.Activated:Connect(function()
-		setTool(if tool == "sell" then "place" else "sell")
-	end)
-	toolButtons.paint.Activated:Connect(function()
-		setTool(if tool == "paint" then "place" else "paint")
-	end)
-	toolButtons.rotate.Activated:Connect(rotate)
-	toolButtons.exit.BackgroundColor3 = Theme.colors.negative
-	toolButtons.exit.Activated:Connect(function()
-		Mode.set("play")
-	end)
-
-	-- Linha 2: cores e material
-	local row2 = Instance.new("Frame")
-	row2.BackgroundTransparency = 1
-	row2.Size = UDim2.new(1, 0, 0, 30)
-	row2.LayoutOrder = 2
-	row2.Parent = bar
-	local l2 = Instance.new("UIListLayout")
-	l2.FillDirection = Enum.FillDirection.Horizontal
-	l2.Padding = UDim.new(0, 4)
-	l2.SortOrder = Enum.SortOrder.LayoutOrder
-	l2.VerticalAlignment = Enum.VerticalAlignment.Center
-	l2.Parent = row2
-	local default = Theme.button(row2, "Default", Theme.colors.panelLight)
-	default.Size = UDim2.fromOffset(64, 28)
-	default.TextSize = 12
-	default.LayoutOrder = 0
-	default.Text = ""
-	defaultButton = default
-	default.Activated:Connect(function()
-		styleColor = nil
-		makeGhost()
-		refreshTools()
-	end)
-	for index, rgb in Build.PALETTE do
-		local s = Instance.new("TextButton")
-		s.Name = `Color{index}`
-		s.LayoutOrder = index
-		s.Text = ""
-		s.Size = UDim2.fromOffset(28, 28)
-		s.BackgroundColor3 = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
-		Theme.corner(s, 14)
-		Theme.stroke(s, Theme.colors.gold, 1)
-		s.Parent = row2
-		s.Activated:Connect(function()
-			styleColor = index
-			makeGhost()
-			refreshTools()
-		end)
-		swatches[index] = s
-	end
-	materialButton = Theme.button(row2, "Material", Theme.colors.panelLight)
-	materialButton.LayoutOrder = 100
-	materialButton.Size = UDim2.fromOffset(180, 28)
-	materialButton.TextSize = 13
-	materialButton.Activated:Connect(function()
-		local n = (styleMaterial or 0) + 1
-		styleMaterial = if n > #Build.MATERIALS then nil else n
-		makeGhost()
-		refreshTools()
-	end)
-
-	-- Linha 3: itens da categoria
-	itemsFrame = Instance.new("ScrollingFrame")
-	itemsFrame.Name = "Items"
-	itemsFrame.LayoutOrder = 3
-	itemsFrame.Size = UDim2.new(1, 0, 0, 124)
-	itemsFrame.BackgroundTransparency = 1
-	itemsFrame.ScrollBarThickness = 6
-	itemsFrame.ScrollingDirection = Enum.ScrollingDirection.X
-	itemsFrame.AutomaticCanvasSize = Enum.AutomaticSize.X
-	itemsFrame.CanvasSize = UDim2.new()
-	itemsFrame.Parent = bar
-	local l3 = Instance.new("UIListLayout")
-	l3.FillDirection = Enum.FillDirection.Horizontal
-	l3.Padding = UDim.new(0, 6)
-	l3.SortOrder = Enum.SortOrder.LayoutOrder
-	l3.Parent = itemsFrame
-
-	-- Linha 4: dica e contagem
-	local row4 = Instance.new("Frame")
-	row4.BackgroundTransparency = 1
-	row4.Size = UDim2.new(1, 0, 0, 20)
-	row4.LayoutOrder = 4
-	row4.Parent = bar
-	hintLabel = Theme.label(row4, "Hint", 12, Theme.fonts.body, Theme.colors.textMuted)
-	hintLabel.Size = UDim2.fromScale(0.8, 1)
-	countLabel = Theme.label(row4, "Count", 12, Theme.fonts.bold, Theme.colors.textMuted)
-	countLabel.Position = UDim2.fromScale(0.8, 0)
-	countLabel.Size = UDim2.fromScale(0.2, 1)
-	countLabel.TextXAlignment = Enum.TextXAlignment.Right
+	buildTopBar()
+	buildToolRail()
+	buildFloorRail()
+	buildPanel()
 
 	-- Botão grande de confirmar (celular)
 	placeButton = Theme.button(gui, "PlaceNow", Theme.colors.action)
-	placeButton.AnchorPoint = Vector2.new(1, 1)
-	placeButton.Position = UDim2.new(1, -16, 1, -236)
-	placeButton.Size = UDim2.fromOffset(140, 56)
+	placeButton.AnchorPoint = Vector2.new(0.5, 1)
+	placeButton.Position = UDim2.new(0.5, 0, 1, -(PANEL_H + 20))
+	placeButton.Size = UDim2.fromOffset(160, 52)
 	placeButton.TextSize = 20
 	placeButton.Visible = false
-	placeButton.Activated:Connect(function()
-		placeNow()
-		placeButton.Text = t("build.place")
-	end)
+	placeButton.Activated:Connect(placeNow)
+
+	rescale()
+	Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
 end
 
 -- ------------------------------------------------------------------ entrar / sair
@@ -658,8 +1133,11 @@ local function enter()
 		return
 	end
 	isTouch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+	local state = ClientState.get()
+	local top = state and state.estate and state.estate.topFloor or 0
+	floor = math.clamp(floor, 0, top)
 	gui.Enabled = true
-	placeButton.Text = t("build.place")
+	rescale()
 	local half = City.TERRITORY / 2
 	BuildCamera.enter(Vector3.new(spec.x, floorY(), spec.z), {
 		minX = spec.x - half,
@@ -667,21 +1145,10 @@ local function enter()
 		minZ = spec.z - half,
 		maxZ = spec.z + half,
 	}, 140)
-	local plane = Instance.new("Part")
-	plane.Name = "EmpireLevelPlane"
-	plane.Anchored = true
-	plane.CanCollide = false
-	plane.CanQuery = false
-	plane.CanTouch = false
-	plane.CastShadow = false
-	plane.Material = Enum.Material.ForceField
-	plane.Color = GOLD
-	plane.Size = Vector3.new(City.TERRITORY, 0.2, City.TERRITORY)
-	plane.Position = Vector3.new(spec.x, floorY() - 0.15, spec.z)
-	plane.Transparency = if floor > 0 then 0.85 else 1
-	plane.Parent = Workspace.CurrentCamera
-	levelPlane = plane
-	setTool("place")
+	tool = "place"
+	carrying = nil
+	makeGhost()
+	applyFloorFade()
 
 	table.insert(
 		connections,
@@ -689,19 +1156,20 @@ local function enter()
 			if not isTouch then
 				pointer = UserInputService:GetMouseLocation() - GuiService:GetGuiInset()
 			end
-			if tool == "place" then
+			if tool == "place" or carrying then
 				local before = ghostCell
 				updateGhost()
+				local item = currentItem()
 				if
 					dragging
+					and not carrying
+					and item
+					and DRAG_SHAPES[item.shape]
 					and ghostCell
 					and before
 					and (before.x ~= ghostCell.x or before.z ~= ghostCell.z)
 				then
-					local item = selected and Catalog.get(selected)
-					if item and item.layer == "floor" then
-						placeNow()
-					end
+					placeNow()
 				end
 			elseif pointer then
 				setHovered(itemUnder(pointer))
@@ -711,24 +1179,36 @@ local function enter()
 	table.insert(
 		connections,
 		UserInputService.InputBegan:Connect(function(input, processed)
-			if processed then
+			if UserInputService:GetFocusedTextBox() then
 				return
 			end
 			if input.UserInputType == Enum.UserInputType.MouseButton1 then
-				if tool == "place" then
+				if processed then
+					return
+				end
+				if tool == "place" or carrying then
 					dragging = true
 					placeNow()
 				else
 					actOnHovered()
 				end
 			elseif input.UserInputType == Enum.UserInputType.Touch then
+				if processed then
+					return
+				end
 				pointer = Vector2.new(input.Position.X, input.Position.Y)
-				if tool ~= "place" then
+				if tool ~= "place" and not carrying then
 					setHovered(itemUnder(pointer))
 					actOnHovered()
 				end
 			elseif input.KeyCode == Enum.KeyCode.R then
 				rotate()
+			elseif input.KeyCode == Enum.KeyCode.One then
+				setTool("place")
+			elseif input.KeyCode == Enum.KeyCode.M then
+				setTool(if tool == "move" then "place" else "move")
+			elseif input.KeyCode == Enum.KeyCode.F then
+				setTool(if tool == "copy" then "place" else "copy")
 			elseif input.KeyCode == Enum.KeyCode.X then
 				setTool(if tool == "sell" then "place" else "sell")
 			elseif input.KeyCode == Enum.KeyCode.C then
@@ -737,6 +1217,8 @@ local function enter()
 				setFloor(floor + 1)
 			elseif input.KeyCode == Enum.KeyCode.PageDown then
 				setFloor(floor - 1)
+			elseif input.KeyCode == Enum.KeyCode.Escape then
+				cancelCarry()
 			end
 		end)
 	)
@@ -748,6 +1230,16 @@ local function enter()
 			end
 		end)
 	)
+	-- Itens novos (do servidor) também respeitam o andar escondido.
+	local items = Territory.items()
+	if items then
+		table.insert(
+			connections,
+			items.ChildAdded:Connect(function()
+				task.defer(applyFloorFade)
+			end)
+		)
+	end
 	BuildController.refresh()
 end
 
@@ -756,14 +1248,14 @@ local function exit()
 		c:Disconnect()
 	end
 	table.clear(connections)
+	carrying = nil
 	clearGhost()
 	setHovered(nil)
-	if levelPlane then
-		levelPlane:Destroy()
-		levelPlane = nil
-	end
+	clearGrid()
+	applyFloorFade(true)
 	dragging = false
 	pointer = nil
+	placeButton.Visible = false
 	if gui then
 		gui.Enabled = false
 	end
@@ -773,8 +1265,7 @@ local function exit()
 end
 
 function BuildController.init()
-	local player = game:GetService("Players").LocalPlayer
-	buildGui(player:WaitForChild("PlayerGui"))
+	buildGui(Players.LocalPlayer:WaitForChild("PlayerGui"))
 end
 
 function BuildController.start()

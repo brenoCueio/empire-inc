@@ -5,6 +5,7 @@
 	- PlaceItem(itemId, x, z, andar, rotação, cor?, material?)
 	- RemoveItem(pid)              vende (ou desfaz, se for logo depois)
 	- PaintItem(pid, cor?, material?) muda cor/material (grátis)
+	- MoveItem(pid, x, z, andar, giro) muda o item de lugar (grátis)
 	- UseElevator(pid, andar)      leva o dono até o andar escolhido
 
 	O servidor revalida tudo com BuildLogic: posse da parcela, andar liberado,
@@ -22,6 +23,7 @@ local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
 local EstateLogic = require(ReplicatedStorage.Shared.Logic.EstateLogic)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
+local AssetLibrary = require(ReplicatedStorage.Shared.Build.AssetLibrary)
 local ItemModel = require(ReplicatedStorage.Shared.Build.ItemModel)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -37,6 +39,18 @@ local RBX =
 	{ Instance = Instance, Vector3 = Vector3, CFrame = CFrame, Color3 = Color3, Enum = Enum }
 local SURFACE_Y = City.GROUND_Y + 1 -- topo das parcelas
 local ELEVATOR_REACH = 16
+
+-- Modelos auditados da biblioteca para itens com `asset` no catálogo.
+local function assetModel(key: string): Model?
+	local copy = AssetLibrary.get(key)
+	if copy and copy:IsA("Model") then
+		return copy
+	end
+	if copy then
+		copy:Destroy()
+	end
+	return nil
+end
 
 local function notify(player: Player, key: string, params: { [string]: any }?)
 	NetService.get("Notify"):FireClient(player, key, params)
@@ -91,6 +105,7 @@ local function render(folder: Instance, territory: any, estate: any, pid: string
 		material = material,
 		floors = EstateLogic.topFloor(estate, Estate) + 1,
 		floorHeight = Estate.FLOOR_HEIGHT,
+		assets = assetModel,
 	})
 	model.Name = pid
 	model:SetAttribute("Pid", pid)
@@ -99,6 +114,8 @@ local function render(folder: Instance, territory: any, estate: any, pid: string
 	model:SetAttribute("Z", entry.z)
 	model:SetAttribute("F", entry.f or 0)
 	model:SetAttribute("R", entry.r)
+	model:SetAttribute("C", entry.c)
+	model:SetAttribute("M", entry.m)
 	model.Parent = folder
 end
 
@@ -227,6 +244,23 @@ local function paint(player: Player, pid: string, c: number?, m: number?)
 	render(folder :: Instance, territory, estate, pid)
 end
 
+local function move(player: Player, pid: string, x: number, z: number, f: number, r: number)
+	local profile, territory, folder = context(player)
+	if not profile then
+		return
+	end
+	local estate = profile.estate
+	local ok, err =
+		BuildLogic.validateMove(estate.layout, BuildService.ctxFor(estate), pid, x, z, f, r)
+	if not ok then
+		notify(player, `notify.build.{err}`)
+		return
+	end
+	BuildLogic.move(estate, pid, x, z, f, r)
+	render(folder :: Instance, territory, estate, pid)
+	StateService.markDirty(player)
+end
+
 local function useElevator(player: Player, pid: string, floor: number)
 	local profile, territory = context(player)
 	if not profile then
@@ -323,6 +357,19 @@ function BuildService.start()
 				and isStyle(m, #Build.MATERIALS)
 		end,
 	}, paint)
+
+	SecurityService.listen("MoveItem", {
+		capacity = 12,
+		perSecond = 6,
+		validate = function(pid: any, x: any, z: any, f: any, r: any, ...)
+			return select("#", ...) == 0
+				and isPid(pid)
+				and Validate.integer(x, 0, grid - 1)
+				and Validate.integer(z, 0, grid - 1)
+				and Validate.integer(f, 0, Estate.MAX_FLOORS - 1)
+				and Validate.integer(r, 0, 3)
+		end,
+	}, move)
 
 	SecurityService.listen("UseElevator", {
 		capacity = 3,

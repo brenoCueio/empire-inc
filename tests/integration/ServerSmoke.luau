@@ -609,6 +609,38 @@ A:fire(p1, "RemoveItem", "p3")
 task.wait(0.1)
 check(profile.personal.cash == cashBefore + 60, "vender duas vezes não paga duas vezes")
 
+print("Mover")
+task.wait(1.1)
+local cashBeforeMove = profile.personal.cash
+A:fire(p1, "MoveItem", "p4", C + 6, C + 6, 0, 0)
+task.wait(0.1)
+check(
+	estate.layout.p4.x == C + 6 and estate.layout.p4.z == C + 6 and estate.layout.p4.r == 0,
+	"item movido no layout"
+)
+check(estate.layout.p4.c == 9 and estate.layout.p4.m == 7, "mover mantém cor e material")
+check(profile.personal.cash == cashBeforeMove, "mover é grátis")
+local movedModel = items:FindFirstChild("p4")
+check(
+	movedModel ~= nil and movedModel:GetAttribute("X") == C + 6,
+	"modelo redesenhado no lugar novo"
+)
+A:fire(p1, "MoveItem", "p4", C, C, 0, 0)
+task.wait(0.1)
+check(
+	lastNotify(A, p1)[1] == "notify.build.blocked" and estate.layout.p4.x == C + 6,
+	"mover para cima de outro: recusado"
+)
+A:fire(p1, "MoveItem", "p4", 0, 0, 0, 0)
+task.wait(0.1)
+check(
+	lastNotify(A, p1)[1] == "notify.build.not_owned",
+	"mover para parcela não comprada: recusado"
+)
+A:fire(p1, "MoveItem", "p4", C + 7, C + 6, 0, 0, "extra")
+task.wait(0.1)
+check(estate.layout.p4.x == C + 6, "MoveItem com argumento a mais é ignorado")
+
 print("Elevador")
 task.wait(1.1)
 A:fire(p1, "PlaceItem", "elevator", C + 10, C + 10, 0, 0)
@@ -647,7 +679,9 @@ end, 5, "território de Bob")
 check(EstateService.territoryId(p2) == "T2", "Bob ficou com T2")
 A:fire(p2, "RemoveItem", "p1")
 A:fire(p2, "PaintItem", "p1", 1, 1)
+A:fire(p2, "MoveItem", "p1", C + 8, C + 8, 0, 0)
 task.wait(0.1)
+check(estate.layout.p1.x == C, "Bob não move os itens de Ana")
 check(estate.layout.p1 ~= nil and estate.layout.p1.c == 11, "Bob não mexe nos itens de Ana")
 A:fire(p2, "UseElevator", elevatorPid, 1)
 task.wait(0.1)

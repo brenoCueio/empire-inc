@@ -17,7 +17,14 @@ infinito), personagem congela no modo de edição e a câmera volta ao sair,
 mapa completo aparecia vazio (ZIndexBehavior), símbolos que viravam
 quadrados, miniaturas 3D nos itens, ranking da lista de jogadores com "$",
 chão dividido em ladrilhos (peça > 2048 studs era cortada), placas com texto
-dos dois lados. **Aguardando teste no Studio.**
+dos dois lados.
+
+R1 (em andamento, código pronto, **aguardando teste no Studio**): modo
+Construir refeito (ferramentas Mover/Duplicar, grade, andares de cima
+transparentes, painel com miniaturas e detalhes), HUD com menu de ícones e
+escala por tela, catálogo de 30 itens com descrições e modelos da Creator
+Store, iluminação Future. Tipos do cliente conferidos com `luau-lsp analyze`
+(só avisos conhecidos do verificador, nenhum erro de API).
 
 ## Antes: V0.2 entregue (reprovada)
 
