@@ -6,6 +6,11 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ## [Não lançado]
 
+### Adicionado — primeiro pacote de assets (2026-12-20)
+
+- 13 modelos auditados da Creator Store em `assets/` (2 árvores, arbusto, pedra, poste, banco, casa C, 3 carros, prateleira, balcão, geladeira), registrados em `Config/Assets.luau`. 14 scripts removidos do carro A. Casas A e B ficaram no procedural (candidatos com mais de 300 peças).
+- `AssetLibrary.place` volta ao modelo procedural se o ambiente não suportar `GetBoundingBox`/`ScaleTo` (testes no Lune).
+
 ### Adicionado — V0.2: Empire City, território por parcelas e construção (2026-12-20)
 
 - Empire City orgânica em código: ruas curvas com nomes, calçadas, faixas, obras nas pontas para expansão, montanhas e colinas no Terrain, praça central, prefeitura, banco, loja, garagem, posto, centro de distribuição, parque, bairros residenciais, postes que acendem à noite e ciclo de dia e noite.

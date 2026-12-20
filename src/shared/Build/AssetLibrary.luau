@@ -60,19 +60,27 @@ function AssetLibrary.place(key: string, base: CFrame, height: number?, parent: 
 		return false
 	end
 	local model = copy :: Model
-	local box, size = model:GetBoundingBox()
-	if height and size.Y > 0 then
-		model:ScaleTo(model:GetScale() * height / size.Y)
-		box, size = model:GetBoundingBox()
-	end
-	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") then
-			d.Anchored = true
+	-- pcall: fora do Roblox (testes no Lune) GetBoundingBox/ScaleTo não existem;
+	-- aí o chamador usa o modelo procedural.
+	local ok = pcall(function()
+		local box, size = model:GetBoundingBox()
+		if height and size.Y > 0 then
+			model:ScaleTo(model:GetScale() * height / size.Y)
+			box, size = model:GetBoundingBox()
 		end
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+			end
+		end
+		-- Base da caixa envolvente no ponto pedido, mantendo o pivô original.
+		local pivotFromBox = box:ToObjectSpace(model:GetPivot())
+		model:PivotTo(base * CFrame.new(0, size.Y / 2, 0) * pivotFromBox)
+	end)
+	if not ok then
+		model:Destroy()
+		return false
 	end
-	-- Base da caixa envolvente no ponto pedido, mantendo o pivô original.
-	local pivotFromBox = box:ToObjectSpace(model:GetPivot())
-	model:PivotTo(base * CFrame.new(0, size.Y / 2, 0) * pivotFromBox)
 	model.Parent = parent
 	return true
 end

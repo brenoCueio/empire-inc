@@ -60,8 +60,125 @@ Assets.SLOTS = table.freeze({
 	"furniture.fridge",
 })
 
--- Biblioteca registrada. Vazia até a primeira importação auditada.
-Assets.ENTRIES = {} :: { Entry }
+local LICENSE = "Roblox Creator Store (modelo gratuito, uso em experiências)"
+local REVIEWER = "Claude"
+local DATE = "2026-12-20"
+
+local function store(
+	key: string,
+	category: string,
+	name: string,
+	assetId: number,
+	creator: string,
+	scriptsRemoved: number,
+	notes: string?
+): Entry
+	return {
+		key = key,
+		category = category,
+		name = name,
+		source = "creator-store",
+		assetId = assetId,
+		creator = creator,
+		license = LICENSE,
+		url = `https://create.roblox.com/store/asset/{assetId}`,
+		reviewedBy = REVIEWER,
+		reviewedAt = DATE,
+		scriptsRemoved = scriptsRemoved,
+		notes = notes,
+	}
+end
+
+-- Biblioteca registrada. Primeiro pacote (importação auditada de 2026-12-20).
+-- buildings.houseA e houseB ficaram de fora: os candidatos tinham 616 e 1364
+-- peças (limite 300); continuam no modelo procedural.
+Assets.ENTRIES = {
+	store("nature.tree", "Nature", "Tree", 4893246329, "Abishpc", 0, "Low Poly Tree, 3 peças"),
+	store(
+		"nature.treeAlt",
+		"Nature",
+		"TreeAlt",
+		3287226226,
+		"akbarbinta",
+		0,
+		"Low-Poly Tree, 2 peças"
+	),
+	store("nature.bush", "Nature", "Bush", 8647777369, "Seespotbyte", 0, "1 peça"),
+	store("nature.rock", "Nature", "Rock", 4038061999, "FinisMaps", 0, "9 peças"),
+	store(
+		"props.streetLamp",
+		"Props",
+		"StreetLamp",
+		15472204631,
+		"BryanROBLOXgamer10",
+		0,
+		"Street Lamp Light, 4 peças"
+	),
+	store(
+		"props.bench",
+		"Props",
+		"Bench",
+		185280084,
+		"Carollicious",
+		0,
+		"Generic Park Bench, 10 peças"
+	),
+	store(
+		"buildings.houseC",
+		"Buildings",
+		"HouseC",
+		10651759353,
+		"DogeABit",
+		0,
+		"Small Modern House, 163 peças"
+	),
+	store(
+		"vehicles.carA",
+		"Vehicles",
+		"CarA",
+		14215126016,
+		"Roblox Resources",
+		14,
+		"Car, 75 peças; scripts de direção removidos (decorativo)"
+	),
+	store("vehicles.carB", "Vehicles", "CarB", 2221955477, "IMHYPERNINJA", 0, "Car model, 1 peça"),
+	store(
+		"vehicles.carC",
+		"Vehicles",
+		"CarC",
+		11573553721,
+		"ArtiDemonBoy",
+		0,
+		"Car (Mesh), 3 peças"
+	),
+	store(
+		"furniture.shelf",
+		"Furniture",
+		"Shelf",
+		2770430570,
+		"Atarki",
+		0,
+		"Store Shelf, 12 peças"
+	),
+	store(
+		"furniture.counter",
+		"Furniture",
+		"Counter",
+		8509855137,
+		"oceanicwavss",
+		0,
+		"Counter and Cash Register, 35 peças"
+	),
+	store(
+		"furniture.fridge",
+		"Furniture",
+		"Fridge",
+		11660374924,
+		"hx_xr3i",
+		0,
+		"Fridges for Convenience Store, 72 peças"
+	),
+} :: { Entry }
 
 function Assets.byKey(key: string): Entry?
 	for _, entry in Assets.ENTRIES do
