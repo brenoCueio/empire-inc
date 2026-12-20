@@ -1,0 +1,30 @@
+--!strict
+--[[
+	Empire Inc. - ponto de entrada do cliente.
+	Mesma ideia do servidor: ordem fixa, init() de todos e depois start().
+	O cliente só desenha e envia intenções; nunca decide valores.
+]]
+
+local Controllers = script.Parent:WaitForChild("Controllers")
+
+local ORDER = {
+	"HudController",
+}
+
+local loaded: { any } = {}
+for _, name in ORDER do
+	local moduleScript = Controllers:WaitForChild(name)
+	table.insert(loaded, (require :: any)(moduleScript))
+end
+
+for _, controller in loaded do
+	if type(controller.init) == "function" then
+		controller.init()
+	end
+end
+
+for _, controller in loaded do
+	if type(controller.start) == "function" then
+		task.spawn(controller.start)
+	end
+end

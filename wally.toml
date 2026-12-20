@@ -1,0 +1,12 @@
+[package]
+name = "brenocueio/empire-inc"
+version = "0.1.0"
+registry = "https://github.com/UpliftGames/wally-index"
+realm = "shared"
+private = true
+
+# A Etapa 0 não usa pacotes externos de propósito: a persistência é própria
+# e testada (ver GDD.md, seção Persistência). Adicione aqui quando necessário.
+[dependencies]
+
+[server-dependencies]

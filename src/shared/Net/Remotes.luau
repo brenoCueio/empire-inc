@@ -1,0 +1,22 @@
+--!strict
+--[[
+	Remotes: catálogo ÚNICO de RemoteEvents do jogo.
+
+	O servidor cria todos na pasta ReplicatedStorage.Remotes ao iniciar; o
+	cliente só usa os nomes daqui. Regra: o cliente envia INTENÇÕES
+	("quero colocar o item X na célula Y"), nunca valores ("me dê E$ 500").
+	Todo remote do cliente passa pelo SecurityService (tipo, limite, taxa).
+]]
+
+export type Direction = "toServer" | "toClient"
+
+return table.freeze({
+	-- servidor -> cliente: estado do jogador (saldos, ambiente, idioma)
+	StateSync = "toClient" :: Direction,
+	-- servidor -> cliente: aviso curto na tela (chave de texto + parâmetros)
+	Notify = "toClient" :: Direction,
+	-- cliente -> servidor: pede o estado completo (ao abrir a interface)
+	RequestState = "toServer" :: Direction,
+	-- cliente -> servidor: comandos de teste (só admins, nunca em produção)
+	DevCommand = "toServer" :: Direction,
+})

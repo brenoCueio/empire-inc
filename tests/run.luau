@@ -1,0 +1,31 @@
+--!strict
+-- Roda todos os testes automáticos com o Lune:  lune run tests/run
+-- Sai com código 1 se algum teste falhar (o CI usa isso).
+
+local process = require("@lune/process")
+local TestKit = require("./TestKit")
+
+local SPECS = {
+	"./specs/ProfileSchemaSpec",
+	"./specs/ProfileSessionSpec",
+	"./specs/LedgerSpec",
+	"./specs/ReceiptProcessorSpec",
+	"./specs/SharedSpec",
+}
+
+local kit, results = TestKit.new()
+for _, path in SPECS do
+	print(path)
+	local spec = (require :: any)(path)
+	spec(kit)
+end
+
+local passed, failed, failures = results()
+print("")
+print(`Resultado: {passed} passaram, {failed} falharam`)
+if failed > 0 then
+	for _, failure in failures do
+		print(" - " .. failure)
+	end
+	process.exit(1)
+end

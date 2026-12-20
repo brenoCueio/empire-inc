@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar ferramentas (versões do rokit.toml)
+        uses: CompeyDev/setup-rokit@v0.2.1
+        with:
+          token: ${{ github.token }}
+
+      - name: Formatação (StyLua)
+        run: stylua --check src tests
+
+      - name: Lint (Selene)
+        run: |
+          selene generate-roblox-std
+          selene src
+
+      - name: Testes automáticos (Lune)
+        run: lune run tests/run
+
+      - name: Monta o arquivo do jogo (Rojo)
+        run: rojo build default.project.json -o build/EmpireInc.rbxl
