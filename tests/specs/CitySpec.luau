@@ -215,6 +215,31 @@ return function(t)
 			end
 		end)
 
+		t.it("nenhuma peça passa de 2048 studs por eixo (limite do Roblox)", function()
+			for _, inst in workspace:GetDescendants() do
+				if inst:IsA("BasePart") then
+					local s = inst.Size
+					t.truthy(
+						s.X <= City.MAX_PART_SIZE
+							and s.Y <= City.MAX_PART_SIZE
+							and s.Z <= City.MAX_PART_SIZE,
+						`{inst:GetFullName()} grande demais: {s}`
+					)
+				end
+			end
+		end)
+
+		t.it("placas têm texto dos dois lados (frente e verso)", function()
+			for _, inst in workspace:GetDescendants() do
+				if inst:GetAttribute("TextKey") or inst.Name == "SignBoard" then
+					t.truthy(
+						inst:FindFirstChild("Gui") and inst:FindFirstChild("GuiBack"),
+						inst:GetFullName()
+					)
+				end
+			end
+		end)
+
 		t.it("tem um único ponto de spawn neutro, na praça", function()
 			local spawns = 0
 			for _, inst in workspace:GetDescendants() do

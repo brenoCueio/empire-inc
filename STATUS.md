@@ -2,7 +2,24 @@
 
 Atualizado em 2026-12-20.
 
-## Agora: V0.2 pronta, aguardando teste no Studio
+## Agora: V0.2 REPROVADA no Studio, em revisão profunda
+
+O dono testou a V0.2 no Studio e reprovou (câmera presa, construção sem
+funcionar, mapa vazio, itens sem miniatura, menus confusos, ranking errado).
+Novas funcionalidades estão **congeladas** até a V0.2 ficar bonita, estável e
+jogável. Checkpoint do estado anterior: branch `checkpoint/v0.2` (bb40a49).
+Plano: R0 hotfix → R1 construção e interface no padrão de Build a Bank e
+Retail Tycoon 2 → R2 catálogo real (Creator Store, auditado) → R3 cidade →
+R4 QA manual no Studio com prints. Nada é "pronto" sem teste manual no Studio.
+
+R0 (hotfix) feito: câmera não trava mais (`WaitForChild("PlayerModule")`
+infinito), personagem congela no modo de edição e a câmera volta ao sair,
+mapa completo aparecia vazio (ZIndexBehavior), símbolos que viravam
+quadrados, miniaturas 3D nos itens, ranking da lista de jogadores com "$",
+chão dividido em ladrilhos (peça > 2048 studs era cortada), placas com texto
+dos dois lados. **Aguardando teste no Studio.**
+
+## Antes: V0.2 entregue (reprovada)
 
 | Item | Estado |
 | --- | --- |
@@ -11,7 +28,7 @@ Atualizado em 2026-12-20.
 | 10 territórios de 400 × 400 studs (5 × 5 parcelas de 80 studs) com endereço e placa localizada | Pronto e testado (unidade + integração) |
 | Compra de parcelas por $ (vizinhas, preço crescente), anel externo por Game Pass, andares 2–7 por $ e 8–10 por Game Pass | Pronto e testado (unidade + integração) |
 | Construção: 20 itens, pisos/lajes, paredes, escadas, elevador, móveis, decoração, cores e materiais, vender e desfazer | Pronto e testado no servidor (unidade + integração) |
-| Interface: Construir (câmera livre), Expandir, HUD novo, finanças com últimas movimentações, minimapa, mapa com destino, elevador, placas | Pronta; **só testável no Studio** |
+| Interface: Construir (câmera livre), Expandir, HUD novo, finanças com últimas movimentações, minimapa, mapa com destino, elevador, placas | **Reprovada no Studio; sendo refeita (R1)** |
 | Persistência: perfil v3 com migração v1/v2 → v3; território, andares e construções voltam em outro servidor | Pronta e testada (integração, 2 servidores) |
 | Biblioteca de assets (`assets/`, `Config/Assets.luau`, auditoria sem scripts no CI) | Primeiro pacote completo: 15 modelos auditados |
 | Desempenho: 10 territórios com 1.500 itens cada | ~59 mil peças no servidor (orçamento 90 mil); StreamingEnabled ligado |
@@ -43,4 +60,4 @@ Atualizado em 2026-12-20.
 
 ## Próximo passo
 
-V0.3: Minimercado (abrir a empresa, estoque, caixa, NPCs clientes, faturamento, despesas e lucro).
+Revisão da V0.2 (R1–R4). A V0.3 (Minimercado) só começa depois que o dono aprovar a V0.2 no Studio.

@@ -11,6 +11,16 @@ Versões publicadas na experiência pública só existem com autorização do do
 - 13 modelos auditados da Creator Store em `assets/` (2 árvores, arbusto, pedra, poste, banco, casa C, 3 carros, prateleira, balcão, geladeira), registrados em `Config/Assets.luau`. 14 scripts removidos do carro A. Casas A e B: trocados os candidatos pesados por Small House (167 peças) e Low Poly House 1 (276 peças); pacote completo com 15 modelos.
 - `AssetLibrary.place` volta ao modelo procedural se o ambiente não suportar `GetBoundingBox`/`ScaleTo` (testes no Lune).
 
+### Corrigido — V0.2 hotfix após teste no Studio (2026-12-20)
+
+- Câmera do modo Construir/Expandir travava esperando o `PlayerModule` para sempre; agora não espera, congela o personagem durante a edição e devolve a câmera ao personagem ao sair.
+- Mapa completo abria como painel escuro vazio (camadas da interface); todas as telas usam `ZIndexBehavior.Sibling`.
+- Símbolos que a fonte não tem (⟳, ✕) apareciam como quadrados.
+- Itens da construção agora têm miniatura 3D, nome e preço em cartões.
+- Lista de jogadores mostra o dinheiro ("$") e some nos modos de edição.
+- Chão da cidade dividido em ladrilhos: peças acima de 2048 studs eram cortadas pelo Roblox (teste novo garante o limite).
+- Placas com texto dos dois lados e reescritas quando o texto chega depois pelo streaming.
+
 ### Adicionado — V0.2: Empire City, território por parcelas e construção (2026-12-20)
 
 - Empire City orgânica em código: ruas curvas com nomes, calçadas, faixas, obras nas pontas para expansão, montanhas e colinas no Terrain, praça central, prefeitura, banco, loja, garagem, posto, centro de distribuição, parque, bairros residenciais, postes que acendem à noite e ciclo de dia e noite.

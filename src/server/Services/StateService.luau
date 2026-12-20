@@ -66,10 +66,30 @@ function StateService.addProvider(provider: (Player, any) -> ())
 	table.insert(providers, provider)
 end
 
+-- Ranking da lista de jogadores (leaderstats): patrimônio pessoal em $.
+local function updateLeaderstats(player: Player, state: Types.ClientState)
+	pcall(function()
+		local stats = player:FindFirstChild("leaderstats")
+		if not stats then
+			stats = Instance.new("Folder")
+			stats.Name = "leaderstats"
+			local cash = Instance.new("IntValue")
+			cash.Name = "$"
+			cash.Parent = stats
+			stats.Parent = player
+		end
+		local cash = (stats :: Instance):FindFirstChild("$") :: IntValue?
+		if cash then
+			cash.Value = math.floor(state.personalCash)
+		end
+	end)
+end
+
 local function push(player: Player)
 	local state = build(player)
 	if state then
 		NetService.get("StateSync"):FireClient(player, state)
+		updateLeaderstats(player, state)
 	end
 end
 

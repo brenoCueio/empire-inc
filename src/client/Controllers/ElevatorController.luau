@@ -126,6 +126,7 @@ end
 
 local function buildGui(parent: Instance)
 	gui = Instance.new("ScreenGui")
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Name = "EmpireElevator"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 6

@@ -17,6 +17,7 @@ local City = {}
 City.NAME = "Empire City"
 City.GROUND_Y = 0
 City.MAP_SIZE = 4200 -- lado do chão da cidade
+City.MAX_PART_SIZE = 2048 -- limite do Roblox por eixo de uma peça
 City.ROAD_WIDTH = 36
 City.SIDEWALK = 8 -- calçada em volta de cada território
 -- Lado da área construível de um território: igual a Estate.sizeStuds() (teste confere).

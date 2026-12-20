@@ -27,46 +27,59 @@ local function t(key: string, params: { [string]: any }?): string
 	return Strings.get(key, ClientState.locale(), params)
 end
 
+-- Uma placa tem uma SurfaceGui por face (frente e verso).
+local function surfaces(board: Instance): { Instance }
+	local list = {}
+	for _, child in board:GetChildren() do
+		if child:IsA("SurfaceGui") then
+			table.insert(list, child)
+		end
+	end
+	return list
+end
+
+local function setText(gui: Instance, name: string, text: string)
+	local label = gui:FindFirstChild(name)
+	if label and label:IsA("TextLabel") then
+		label.Text = text
+	end
+end
+
 local function writeKeySign(board: Instance)
 	local key = board:GetAttribute("TextKey")
 	if type(key) ~= "string" then
 		return
 	end
-	local gui = board:FindFirstChild("Gui")
-	local label = gui and gui:FindFirstChild("Text")
-	if label and label:IsA("TextLabel") then
-		local arg = board:GetAttribute("TextArg")
-		label.Text = t(key, if arg ~= nil then { arg = arg } else nil)
+	local arg = board:GetAttribute("TextArg")
+	local text = t(key, if arg ~= nil then { arg = arg } else nil)
+	for _, gui in surfaces(board) do
+		setText(gui, "Text", text)
 	end
 end
 
 local function writeTerritorySign(model: Instance)
 	local board = model:FindFirstChild("SignBoard")
-	local gui = board and board:FindFirstChild("Gui")
-	if not gui then
+	if not board then
 		return
 	end
-	local title = gui:FindFirstChild("Title") :: TextLabel?
-	local subtitle = gui:FindFirstChild("Subtitle") :: TextLabel?
-	local footer = gui:FindFirstChild("Footer") :: TextLabel?
 	local ownerId = model:GetAttribute("OwnerUserId")
 	local ownerName = model:GetAttribute("OwnerName")
-	if title then
-		title.Text = t("territory.title", { number = model:GetAttribute("Number") })
+	local title = t("territory.title", { number = model:GetAttribute("Number") })
+	local subtitle
+	if ownerId == player.UserId then
+		subtitle = t("territory.yours")
+	elseif type(ownerId) == "number" and ownerId ~= 0 then
+		subtitle = t("territory.ownedBy", { name = ownerName })
+	else
+		subtitle = t("territory.free")
 	end
-	if subtitle then
-		if ownerId == player.UserId then
-			subtitle.Text = t("territory.yours")
-		elseif type(ownerId) == "number" and ownerId ~= 0 then
-			subtitle.Text = t("territory.ownedBy", { name = ownerName })
-		else
-			subtitle.Text = t("territory.free")
-		end
-	end
-	if footer then
-		local district = t("district." .. tostring(model:GetAttribute("District")))
-		local address = model:GetAttribute("Address") or ""
-		footer.Text = `{address} • {district}`
+	local district = t("district." .. tostring(model:GetAttribute("District")))
+	local address = model:GetAttribute("Address") or ""
+	local footer = `{address} • {district}`
+	for _, gui in surfaces(board) do
+		setText(gui, "Title", title)
+		setText(gui, "Subtitle", subtitle)
+		setText(gui, "Footer", footer)
 	end
 end
 
@@ -100,6 +113,16 @@ local function consider(instance: Instance)
 		and instance.Parent:GetAttribute("TerritoryId")
 	then
 		task.defer(writeTerritorySign, instance.Parent)
+	elseif instance:IsA("TextLabel") or instance:IsA("SurfaceGui") then
+		-- Com streaming, a Gui/texto pode chegar depois da placa: reescreve.
+		local board = instance:FindFirstAncestorWhichIsA("BasePart")
+		if board then
+			if board:GetAttribute("TextKey") ~= nil then
+				task.defer(writeKeySign, board)
+			elseif board.Name == "SignBoard" and board.Parent then
+				task.defer(writeTerritorySign, board.Parent)
+			end
+		end
 	end
 end
 

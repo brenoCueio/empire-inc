@@ -314,6 +314,7 @@ end
 
 local function buildGui(parent: Instance)
 	gui = Instance.new("ScreenGui")
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Name = "EmpireMap"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 3
@@ -360,7 +361,6 @@ local function buildGui(parent: Instance)
 	fullPanel.Size = UDim2.fromScale(0.94, 0.94)
 	fullPanel.BackgroundColor3 = Theme.colors.background
 	fullPanel.Visible = false
-	fullPanel.ZIndex = 20
 	Theme.corner(fullPanel, 16)
 	Theme.stroke(fullPanel)
 	Theme.padding(fullPanel, 10)

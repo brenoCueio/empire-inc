@@ -374,6 +374,10 @@ local function render(state: Types.ClientState)
 end
 
 local function renderMode(mode: Mode.Name)
+	-- A lista de jogadores do Roblox some nos modos de edição (não cobre os painéis).
+	pcall(function()
+		game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, mode == "play")
+	end)
 	-- Nos modos de edição o cartão encolhe para não cobrir o território.
 	devCash.Visible = mode == "play"
 		and (ClientState.get() and (ClientState.get() :: any).devTools or false)

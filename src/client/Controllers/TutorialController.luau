@@ -92,6 +92,7 @@ end
 
 function TutorialController.init()
 	local gui = Instance.new("ScreenGui")
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Name = "EmpireTutorial"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 2

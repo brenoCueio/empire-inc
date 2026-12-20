@@ -47,6 +47,7 @@ type Tool = "place" | "sell" | "paint"
 local gui: ScreenGui
 local bar: Frame
 local itemsFrame: ScrollingFrame
+local defaultButton: TextButton? = nil
 local hintLabel: TextLabel
 local countLabel: TextLabel
 local floorLabel: TextLabel
@@ -277,36 +278,105 @@ end
 
 -- ------------------------------------------------------------------ interface
 
-local function refreshItems()
-	for _, child in itemsFrame:GetChildren() do
-		if child:IsA("GuiButton") then
-			child:Destroy()
+-- Miniatura 3D do item (ViewportFrame com o mesmo modelo do jogo).
+local function thumbnail(parent: Instance, item: any)
+	local viewport = Instance.new("ViewportFrame")
+	viewport.Name = "Thumb"
+	viewport.Size = UDim2.new(1, -8, 0, 62)
+	viewport.Position = UDim2.fromOffset(4, 4)
+	viewport.BackgroundColor3 = Theme.colors.background
+	viewport.BackgroundTransparency = 0.3
+	viewport.Ambient = Color3.fromRGB(170, 170, 180)
+	viewport.LightColor = Color3.fromRGB(255, 255, 255)
+	viewport.LightDirection = Vector3.new(-1, -2, -1)
+	Theme.corner(viewport, 8)
+	viewport.Parent = parent
+	local model = ItemModel.build(RBX, item, Estate.CELL, CFrame.new(), {
+		floors = 2,
+		floorHeight = Estate.FLOOR_HEIGHT,
+	})
+	for _, d in model:GetDescendants() do
+		if d:IsA("Light") then
+			d:Destroy()
 		end
 	end
+	model.Parent = viewport
+	local box, size = model:GetBoundingBox()
+	local radius = math.max(size.X, size.Y, size.Z) * 0.5
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 40
+	local dir = Vector3.new(1, 0.8, 1).Unit
+	local dist = radius / math.tan(math.rad(20)) + radius * 0.4
+	camera.CFrame = CFrame.lookAt(box.Position + dir * dist, box.Position)
+	camera.Parent = viewport
+	viewport.CurrentCamera = camera
+end
+
+local cardsCategory: string? = nil
+local cards: { [string]: TextButton } = {}
+
+local function refreshItems()
 	local state = ClientState.get()
 	local cash = state and state.personalCash or 0
-	for index, item in Catalog.byCategory(category) do
-		local card = Theme.button(
-			itemsFrame,
-			item.id,
-			if selected == item.id then Theme.colors.panelLight else Theme.colors.panel
-		)
-		card.LayoutOrder = index
-		card.Size = UDim2.fromOffset(124, 64)
-		card.TextWrapped = true
-		card.TextSize = 13
-		card.Text = `{t("item." .. item.id)}\n{money(item.price)}`
-		card.TextColor3 = if cash >= item.price then Theme.colors.text else Theme.colors.negative
-		if selected == item.id then
-			Theme.stroke(card, Theme.colors.gold, 2)
+	if cardsCategory ~= category then
+		-- Monta os cartões só quando a aba muda (miniaturas 3D custam caro).
+		for _, child in itemsFrame:GetChildren() do
+			if child:IsA("GuiButton") then
+				child:Destroy()
+			end
 		end
-		card.Activated:Connect(function()
-			selected = item.id
-			tool = "place"
-			rotation = 0
-			makeGhost()
-			BuildController.refresh()
-		end)
+		table.clear(cards)
+		cardsCategory = category
+		for index, item in Catalog.byCategory(category) do
+			local card = Theme.button(itemsFrame, item.id, Theme.colors.panel)
+			card.LayoutOrder = index
+			card.Size = UDim2.fromOffset(112, 112)
+			card.Text = ""
+			thumbnail(card, item)
+			local name = Theme.label(card, "Name", 12, Theme.fonts.bold)
+			name.Position = UDim2.fromOffset(4, 68)
+			name.Size = UDim2.new(1, -8, 0, 26)
+			name.TextXAlignment = Enum.TextXAlignment.Center
+			name.TextScaled = true
+			name.Text = t("item." .. item.id)
+			local price = Theme.label(card, "Price", 13, Theme.fonts.title, Theme.colors.gold)
+			price.Position = UDim2.fromOffset(4, 94)
+			price.Size = UDim2.new(1, -8, 0, 16)
+			price.TextXAlignment = Enum.TextXAlignment.Center
+			price.Text = money(item.price)
+			local stroke = Instance.new("UIStroke")
+			stroke.Color = Theme.colors.gold
+			stroke.Thickness = 2
+			stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			stroke.Parent = card
+			card.Activated:Connect(function()
+				selected = item.id
+				tool = "place"
+				rotation = 0
+				makeGhost()
+				BuildController.refresh()
+			end)
+			cards[item.id] = card
+		end
+	end
+	for id, card in cards do
+		local item = Catalog.get(id)
+		local on = selected == id
+		card.BackgroundColor3 = if on then Theme.colors.panelLight else Theme.colors.panel
+		local stroke = card:FindFirstChildOfClass("UIStroke")
+		if stroke then
+			stroke.Transparency = if on then 0 else 1
+		end
+		local price = card:FindFirstChild("Price") :: TextLabel?
+		if price and item then
+			price.TextColor3 = if cash >= item.price
+				then Theme.colors.gold
+				else Theme.colors.negative
+		end
+		local name = card:FindFirstChild("Name") :: TextLabel?
+		if name then
+			name.Text = t("item." .. id)
+		end
 	end
 end
 
@@ -329,6 +399,15 @@ local function refreshTools()
 			stroke.Thickness = if strokeOn then 3 else 1
 		end
 	end
+	if defaultButton then
+		defaultButton.Text = t("build.default")
+		defaultButton.BackgroundColor3 = if styleColor == nil
+			then Theme.colors.gold
+			else Theme.colors.panelLight
+		defaultButton.TextColor3 = if styleColor == nil
+			then Theme.colors.background
+			else Theme.colors.text
+	end
 	local matName = styleMaterial and Build.MATERIALS[styleMaterial]
 	materialButton.Text =
 		`{t("build.material")}: {if matName then t("material." .. matName) else t("build.default")}`
@@ -350,7 +429,7 @@ function BuildController.refresh()
 	toolButtons.place.Text = t("build.place")
 	toolButtons.sell.Text = t("build.sell")
 	toolButtons.paint.Text = t("build.paint")
-	toolButtons.rotate.Text = `{t("build.rotate")} ⟳`
+	toolButtons.rotate.Text = `{t("build.rotate")} (R)`
 	toolButtons.exit.Text = t("build.exit")
 	for _, cat in Catalog.CATEGORIES do
 		tabButtons[cat].Text = t("build.cat." .. cat)
@@ -492,7 +571,8 @@ local function buildGui(parent: Instance)
 	default.Size = UDim2.fromOffset(64, 28)
 	default.TextSize = 12
 	default.LayoutOrder = 0
-	default.Text = "✕"
+	default.Text = ""
+	defaultButton = default
 	default.Activated:Connect(function()
 		styleColor = nil
 		makeGhost()
@@ -530,7 +610,7 @@ local function buildGui(parent: Instance)
 	itemsFrame = Instance.new("ScrollingFrame")
 	itemsFrame.Name = "Items"
 	itemsFrame.LayoutOrder = 3
-	itemsFrame.Size = UDim2.new(1, 0, 0, 76)
+	itemsFrame.Size = UDim2.new(1, 0, 0, 124)
 	itemsFrame.BackgroundTransparency = 1
 	itemsFrame.ScrollBarThickness = 6
 	itemsFrame.ScrollingDirection = Enum.ScrollingDirection.X

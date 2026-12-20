@@ -32,18 +32,57 @@ local pinchStart = 110
 local MIN_DIST, MAX_DIST = 25, 420
 local PAN_SPEED = 1.1 -- studs por segundo por stud de distância
 
+-- Controles do personagem (PlayerModule). Nunca espera: se ainda não
+-- existir, o personagem é travado só pela velocidade (ver freeze).
 local function getControls(): any
 	if controls then
 		return controls
 	end
-	local ok, module = pcall(function()
-		local scripts = player:WaitForChild("PlayerScripts")
-		return require(scripts:WaitForChild("PlayerModule") :: ModuleScript) :: any
-	end)
-	if ok and module then
-		controls = module:GetControls()
+	local scripts = player:FindFirstChildOfClass("PlayerScripts")
+	local moduleScript = scripts and scripts:FindFirstChild("PlayerModule")
+	if moduleScript and moduleScript:IsA("ModuleScript") then
+		local ok, module = pcall(require, moduleScript)
+		if ok and type(module) == "table" and type((module :: any).GetControls) == "function" then
+			controls = (module :: any):GetControls()
+		end
 	end
 	return controls
+end
+
+-- Trava/destrava o personagem enquanto a câmera livre está ativa.
+local saved: { walk: number, jump: number, jumpHeight: number }? = nil
+local function freeze(on: boolean)
+	local c = getControls()
+	if c then
+		pcall(function()
+			if on then
+				c:Disable()
+			else
+				c:Enable()
+			end
+		end)
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return
+	end
+	if on then
+		saved = saved
+			or {
+				walk = humanoid.WalkSpeed,
+				jump = humanoid.JumpPower,
+				jumpHeight = humanoid.JumpHeight,
+			}
+		humanoid.WalkSpeed = 0
+		humanoid.JumpPower = 0
+		humanoid.JumpHeight = 0
+	elseif saved then
+		humanoid.WalkSpeed = saved.walk
+		humanoid.JumpPower = saved.jump
+		humanoid.JumpHeight = saved.jumpHeight
+		saved = nil
+	end
 end
 
 local function clampFocus()
@@ -112,10 +151,7 @@ function BuildCamera.enter(
 	active = true
 	local camera = Workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
-	local c = getControls()
-	if c then
-		c:Disable()
-	end
+	freeze(true)
 
 	table.insert(connections, RunService.RenderStepped:Connect(update))
 	table.insert(
@@ -123,7 +159,11 @@ function BuildCamera.enter(
 		UserInputService.InputBegan:Connect(function(input, processed)
 			if input.UserInputType == Enum.UserInputType.MouseButton2 then
 				rotating = true
-			elseif input.UserInputType == Enum.UserInputType.Keyboard and not processed then
+			elseif
+				input.UserInputType == Enum.UserInputType.Keyboard
+				and not processed
+				and not UserInputService:GetFocusedTextBox()
+			then
 				keys[input.KeyCode] = true
 			end
 		end)
@@ -199,10 +239,7 @@ function BuildCamera.exit()
 	table.clear(connections)
 	table.clear(keys)
 	rotating = false
-	local c = getControls()
-	if c then
-		c:Enable()
-	end
+	-- Câmera volta a seguir o personagem antes de qualquer outra coisa.
 	local camera = Workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Custom
 	local character = player.Character
@@ -210,6 +247,7 @@ function BuildCamera.exit()
 	if humanoid then
 		camera.CameraSubject = humanoid
 	end
+	freeze(false)
 end
 
 function BuildCamera.isActive(): boolean

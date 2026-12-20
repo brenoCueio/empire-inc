@@ -149,22 +149,25 @@ function CityBuilder.build(
 	)
 		local board = part(p, name, size, cframe, rgb or PALETTE.navy)
 		board.CastShadow = false
-		local gui = rbx.Instance.new("SurfaceGui")
-		gui.Name = "Gui"
-		gui.Face = rbx.Enum.NormalId.Front
-		gui.SizingMode = rbx.Enum.SurfaceGuiSizingMode.PixelsPerStud
-		gui.PixelsPerStud = 24
-		gui.Parent = board
-		local label = rbx.Instance.new("TextLabel")
-		label.Name = "Text"
-		label.Size = rbx.UDim2.fromScale(0.92, 0.84)
-		label.Position = rbx.UDim2.fromScale(0.04, 0.08)
-		label.BackgroundTransparency = 1
-		label.TextScaled = true
-		label.Font = rbx.Enum.Font.GothamBlack
-		label.TextColor3 = color(PALETTE.gold)
-		label.Text = ""
-		label.Parent = gui
+		-- Duas faces: a placa é legível pela frente e por trás.
+		for _, face in { rbx.Enum.NormalId.Front, rbx.Enum.NormalId.Back } do
+			local gui = rbx.Instance.new("SurfaceGui")
+			gui.Name = if face == rbx.Enum.NormalId.Front then "Gui" else "GuiBack"
+			gui.Face = face
+			gui.SizingMode = rbx.Enum.SurfaceGuiSizingMode.PixelsPerStud
+			gui.PixelsPerStud = 24
+			gui.Parent = board
+			local label = rbx.Instance.new("TextLabel")
+			label.Name = "Text"
+			label.Size = rbx.UDim2.fromScale(0.92, 0.84)
+			label.Position = rbx.UDim2.fromScale(0.04, 0.08)
+			label.BackgroundTransparency = 1
+			label.TextScaled = true
+			label.Font = rbx.Enum.Font.GothamBlack
+			label.TextColor3 = color(PALETTE.gold)
+			label.Text = ""
+			label.Parent = gui
+		end
 		board:SetAttribute("TextKey", key)
 		if arg then
 			board:SetAttribute("TextArg", arg)
@@ -225,14 +228,25 @@ function CityBuilder.build(
 
 	-- ------------------------------------------------------------- chão
 	local ground = folder("Ground", root)
-	part(
-		ground,
-		"Grass",
-		v3(City.MAP_SIZE, 2, City.MAP_SIZE),
-		at(0, G - 1, 0),
-		PALETTE.grass,
-		Mat.Grass
-	)
+	-- Uma peça tem no máximo 2048 studs por eixo: o chão vai em ladrilhos.
+	local groundTiles = math.ceil(City.MAP_SIZE / City.MAX_PART_SIZE)
+	local groundTile = City.MAP_SIZE / groundTiles
+	for ix = 0, groundTiles - 1 do
+		for iz = 0, groundTiles - 1 do
+			part(
+				ground,
+				"Grass",
+				v3(groundTile, 2, groundTile),
+				at(
+					-City.MAP_SIZE / 2 + groundTile * (ix + 0.5),
+					G - 1,
+					-City.MAP_SIZE / 2 + groundTile * (iz + 0.5)
+				),
+				PALETTE.grass,
+				Mat.Grass
+			)
+		end
+	end
 
 	-- ------------------------------------------------------------- ruas
 	local roads = folder("Roads", root)
@@ -754,29 +768,31 @@ function CityBuilder.build(
 			rbx.CFrame.lookAt(pos, pos + v3(t.faceX, 0, t.faceZ)),
 			PALETTE.navy
 		)
-		local gui = rbx.Instance.new("SurfaceGui")
-		gui.Name = "Gui"
-		gui.Face = rbx.Enum.NormalId.Front
-		gui.SizingMode = rbx.Enum.SurfaceGuiSizingMode.PixelsPerStud
-		gui.PixelsPerStud = 30
-		gui.Parent = board
-		for _, row in
-			{
-				{ "Title", 0.05, 0.36, rbx.Enum.Font.GothamBlack, PALETTE.gold },
-				{ "Subtitle", 0.43, 0.26, rbx.Enum.Font.GothamMedium, { 255, 255, 255 } },
-				{ "Footer", 0.72, 0.22, rbx.Enum.Font.Gotham, { 190, 200, 220 } },
-			}
-		do
-			local label = rbx.Instance.new("TextLabel")
-			label.Name = row[1]
-			label.Position = rbx.UDim2.fromScale(0.05, row[2])
-			label.Size = rbx.UDim2.fromScale(0.9, row[3])
-			label.BackgroundTransparency = 1
-			label.TextScaled = true
-			label.Font = row[4]
-			label.TextColor3 = color(row[5])
-			label.Text = ""
-			label.Parent = gui
+		for _, face in { rbx.Enum.NormalId.Front, rbx.Enum.NormalId.Back } do
+			local gui = rbx.Instance.new("SurfaceGui")
+			gui.Name = if face == rbx.Enum.NormalId.Front then "Gui" else "GuiBack"
+			gui.Face = face
+			gui.SizingMode = rbx.Enum.SurfaceGuiSizingMode.PixelsPerStud
+			gui.PixelsPerStud = 30
+			gui.Parent = board
+			for _, row in
+				{
+					{ "Title", 0.05, 0.36, rbx.Enum.Font.GothamBlack, PALETTE.gold },
+					{ "Subtitle", 0.43, 0.26, rbx.Enum.Font.GothamMedium, { 255, 255, 255 } },
+					{ "Footer", 0.72, 0.22, rbx.Enum.Font.Gotham, { 190, 200, 220 } },
+				}
+			do
+				local label = rbx.Instance.new("TextLabel")
+				label.Name = row[1]
+				label.Position = rbx.UDim2.fromScale(0.05, row[2])
+				label.Size = rbx.UDim2.fromScale(0.9, row[3])
+				label.BackgroundTransparency = 1
+				label.TextScaled = true
+				label.Font = row[4]
+				label.TextColor3 = color(row[5])
+				label.Text = ""
+				label.Parent = gui
+			end
 		end
 
 		territories[t.id] = model

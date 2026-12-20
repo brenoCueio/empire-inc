@@ -93,6 +93,7 @@ end
 
 local function buildGui(parent: Instance)
 	gui = Instance.new("ScreenGui")
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Name = "EmpireExpand"
 	gui.ResetOnSpawn = false
 	gui.Enabled = false
