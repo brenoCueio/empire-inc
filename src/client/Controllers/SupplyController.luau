@@ -5,7 +5,7 @@
 	Mostra as mercadorias (caixas, unidades, custo com entrega), o caixa da
 	loja com aporte e retirada, a ocupação do depósito, os pedidos a caminho
 	(com contagem regressiva) e o que já está guardado. Só envia INTENÇÕES:
-	SupplyBuy(produto, caixas) e BusinessTransfer(direção, valor). Preço,
+	SupplyBuy(produto, caixas). Saldo único do jogador. Preço,
 	espaço e saldo são conferidos no servidor.
 
 	Modo picape (V0.3b): mesmas mercadorias pelo preço de tabela; os botões
@@ -28,7 +28,6 @@ local HudController = require(script.Parent.HudController)
 
 local SupplyController = {}
 
-local FUND_STEPS = { 1_000, 10_000 }
 local BUY_STEPS = { 1, 5 }
 
 local gui: ScreenGui
@@ -38,8 +37,6 @@ local subtitleLabel: TextLabel
 local cashLabel: TextLabel
 local storageLabel: TextLabel
 local warningLabel: TextLabel
-local fundButtons: { TextButton } = {}
-local withdrawButton: TextButton
 local modeButton: TextButton
 local cargoLabel: TextLabel
 local callButton: TextButton
@@ -144,12 +141,7 @@ local function render()
 	end
 	callButton.Text = t("supply.callPickup")
 	unloadButton.Text = t("supply.unload")
-	local business = state and state.businesses[Products.BUSINESS_ID]
-	cashLabel.Text = t("supply.businessCash", { amount = money(business and business.cash or 0) })
-	for n, b in fundButtons do
-		b.Text = t("supply.fund", { amount = money(FUND_STEPS[n]) })
-	end
-	withdrawButton.Text = t("supply.withdraw")
+	cashLabel.Text = t("supply.businessCash", { amount = money(state and state.personalCash or 0) })
 	closeButton.Text = t("supply.close")
 	pendingTitle.Text = t("supply.pending")
 	stockTitle.Text = t("supply.stock")
@@ -341,33 +333,6 @@ local function build()
 	cashLabel = Theme.label(side, "Cash", 17, Theme.fonts.bold, Theme.colors.positive)
 	cashLabel.LayoutOrder = 1
 	cashLabel.Size = UDim2.new(1, 0, 0, 22)
-
-	local funds = Instance.new("Frame")
-	funds.Name = "Funds"
-	funds.LayoutOrder = 2
-	funds.BackgroundTransparency = 1
-	funds.Size = UDim2.new(1, 0, 0, 36)
-	funds.Parent = side
-	local fl = Instance.new("UIListLayout")
-	fl.FillDirection = Enum.FillDirection.Horizontal
-	fl.Padding = UDim.new(0, 6)
-	fl.Parent = funds
-	for _, amount in FUND_STEPS do
-		local b = Theme.button(funds, `Fund{amount}`, Theme.colors.actionDark)
-		b.Size = UDim2.new(0.5, -3, 1, 0)
-		b.TextSize = 13
-		b.Activated:Connect(function()
-			Net.fire("BusinessTransfer", "fund", amount)
-		end)
-		table.insert(fundButtons, b)
-	end
-	withdrawButton = Theme.button(side, "Withdraw", Theme.colors.panelLight)
-	withdrawButton.LayoutOrder = 3
-	withdrawButton.Size = UDim2.new(1, 0, 0, 32)
-	withdrawButton.TextSize = 13
-	withdrawButton.Activated:Connect(function()
-		Net.fire("BusinessTransfer", "withdraw")
-	end)
 
 	cargoLabel = Theme.label(side, "Cargo", 15, Theme.fonts.bold, Theme.colors.gold)
 	cargoLabel.LayoutOrder = 4

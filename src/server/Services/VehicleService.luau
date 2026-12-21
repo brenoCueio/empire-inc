@@ -38,7 +38,7 @@ local StateService = require(script.Parent.StateService)
 
 local VehicleService = {}
 
-local ACCOUNT = `business:{Products.BUSINESS_ID}`
+local ACCOUNT = "personal"
 local PICKUP = Vehicles.PICKUP
 local CRATE = 1.8
 local MAX_FORCE = 200_000
@@ -355,7 +355,7 @@ local function nearDock(player: Player, ride: Ride, profile: any): boolean
 		return false
 	end
 	for _, entry in profile.estate.layout do
-		if entry.i == Products.DOCK_ITEM then
+		if Products.DOCK_ITEMS[entry.i] then
 			local cf = BuildService.itemCFrame(territory, entry)
 			if cf and flat(cf.Position, ride.chassis.CFrame.Position) <= Vehicles.UNLOAD_RADIUS then
 				return true
@@ -377,14 +377,13 @@ local function loadCargo(player: Player, productId: string, boxes: number)
 		return
 	end
 	local shop = profile.shop
-	local business = profile.businesses[Products.BUSINESS_ID]
 	local ok, err, cost = StockLogic.validateLoad(
 		shop,
 		profile.estate.layout,
 		productId,
 		boxes,
 		profile.progression.level,
-		business and business.cash or 0,
+		profile.personal.cash,
 		PICKUP.capacity,
 		Products
 	)
@@ -396,6 +395,7 @@ local function loadCargo(player: Player, productId: string, boxes: number)
 	local paid = EconomyService.transact(player, {
 		id = `cargo_{player.UserId}_{shop.cargoSeq + 1}`,
 		from = ACCOUNT,
+		business = Products.BUSINESS_ID,
 		amount = cost :: number,
 		reason = "supply.pickup",
 		category = "expense",

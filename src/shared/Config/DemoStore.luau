@@ -56,17 +56,14 @@ function DemoStore.entries(): { Entry }
 	for z = Z0, Z1 do
 		add("wall", X0, z, 0, 3)
 	end
-	-- Lateral direita (tijolo) com porta dupla para a doca.
+	-- Lateral direita (tijolo) com a porta de doca de aço (3 células).
 	for z = Z0, Z1 do
 		if z == 18 then
-			add("wall_door_double", X1, 18, 0, 1)
-		elseif z ~= 19 then
+			add("dock_door", X1, 18, 0, 1)
+		elseif z < 18 or z > 20 then
 			add("wall_brick", X1, z, 0, 1)
 		end
 	end
-
-	-- Doca de carga do lado de fora, virada para a pista lateral (x 54..59).
-	add("loading_dock", 54, 18, 0, 1)
 
 	-- Caixas perto da entrada.
 	add("checkout", 43, 9, 0, 0)

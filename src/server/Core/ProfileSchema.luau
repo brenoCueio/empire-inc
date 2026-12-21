@@ -18,7 +18,7 @@
 
 local ProfileSchema = {}
 
-ProfileSchema.CURRENT_VERSION = 9
+ProfileSchema.CURRENT_VERSION = 10
 ProfileSchema.MAX_BALANCE = 1_000_000_000_000 -- $1 trilhão
 ProfileSchema.STARTING_CASH = 5000
 ProfileSchema.AUDIT_LOG_LIMIT = 50
@@ -89,6 +89,10 @@ export type Profile = {
 		-- v9 (V0.3b): caixas na caçamba da picape e contador de compras no centro.
 		cargo: { [string]: number },
 		cargoSeq: number,
+		-- v10: caixas na área de recebimento, caixa na mão e funcionários.
+		dock: { [string]: number },
+		hand: { p: string, u: number }?,
+		staff: { [string]: number },
 	},
 	-- Missões de introdução (v8): índice da próxima. Ver MissionLogic.
 	missions: { index: number },
@@ -147,6 +151,9 @@ function ProfileSchema.defaultShop(): any
 		level = 1,
 		cargo = {},
 		cargoSeq = 0,
+		dock = {},
+		hand = nil,
+		staff = { cashier = 0, stocker = 0, restocker = 0 },
 	}
 end
 
@@ -301,6 +308,19 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 	[8] = function(p)
 		p.shop.cargo = {}
 		p.shop.cargoSeq = 0
+		return p
+	end,
+	-- v9 -> v10: saldo único (o caixa das empresas volta para o jogador; os
+	-- relatórios de faturamento/despesas continuam), caixas físicas e equipe.
+	[9] = function(p)
+		for _, b in p.businesses do
+			if type(b.cash) == "number" and b.cash > 0 then
+				p.personal.cash += b.cash
+				b.cash = 0
+			end
+		end
+		p.shop.dock = {}
+		p.shop.staff = { cashier = 0, stocker = 0, restocker = 0 }
 		return p
 	end,
 }
@@ -468,6 +488,29 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 		if type(k) ~= "string" or type(v) ~= "number" or v < 1 or math.floor(v) ~= v then
 			return false, "shop.cargo entry"
 		end
+	end
+	if type(shop.dock) ~= "table" or type(shop.staff) ~= "table" then
+		return false, "shop.dock"
+	end
+	for k, v in shop.dock do
+		if type(k) ~= "string" or type(v) ~= "number" or v < 1 or math.floor(v) ~= v then
+			return false, "shop.dock entry"
+		end
+	end
+	for k, v in shop.staff do
+		if type(k) ~= "string" or type(v) ~= "number" or v < 0 or math.floor(v) ~= v then
+			return false, "shop.staff entry"
+		end
+	end
+	if
+		shop.hand ~= nil
+		and (
+			type(shop.hand) ~= "table"
+			or type(shop.hand.p) ~= "string"
+			or type(shop.hand.u) ~= "number"
+		)
+	then
+		return false, "shop.hand"
 	end
 	if type(shop.prices) ~= "table" then
 		return false, "shop.prices"

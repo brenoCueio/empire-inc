@@ -37,13 +37,19 @@ return table.freeze({
 	-- cliente -> servidor: comandos de teste (só admins, nunca em produção)
 	DevCommand = "toServer" :: Direction,
 	SupplyBuy = "toServer" :: Direction,
-	BusinessTransfer = "toServer" :: Direction,
-	StockShelf = "toServer" :: Direction,
-	RestockAll = "toServer" :: Direction,
+	-- caixas físicas: pegar (doca|depósito, produto, pid?), guardar (pid),
+	-- repor expositor (pid), largar; contratar/demitir (função, +1|-1)
+	TakeBox = "toServer" :: Direction,
+	StoreBox = "toServer" :: Direction,
+	FillShelf = "toServer" :: Direction,
+	DropBox = "toServer" :: Direction,
+	HireStaff = "toServer" :: Direction,
 	ShopOpen = "toServer" :: Direction,
 	SetPrice = "toServer" :: Direction,
 	-- V0.3b picape: chamar, comprar carga no centro (produto, caixas), descarregar
 	CallVehicle = "toServer" :: Direction,
+	-- cliente -> servidor: resgatar código (texto digitado; validado só no servidor)
+	RedeemCode = "toServer" :: Direction,
 	LoadCargo = "toServer" :: Direction,
 	UnloadCargo = "toServer" :: Direction,
 })

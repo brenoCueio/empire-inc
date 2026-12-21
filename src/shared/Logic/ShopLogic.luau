@@ -162,7 +162,8 @@ function ShopLogic.stockShelf(
 	pid: string,
 	productId: string,
 	products: any,
-	config: any
+	config: any,
+	maxBoxes: number?
 ): (boolean, StockError?, number)
 	local entry = layout[pid]
 	local display = type(entry) == "table" and config.DISPLAYS[entry.i]
@@ -186,7 +187,7 @@ function ShopLogic.stockShelf(
 	end
 	local current = if shelf and shelf.p == productId then shelf.u else 0
 	local free = display.units - current
-	local boxes = math.min(boxesInStock, free // product.unitsPerBox)
+	local boxes = math.min(boxesInStock, free // product.unitsPerBox, maxBoxes or math.huge)
 	if boxes <= 0 then
 		return false, "full", 0
 	end
@@ -197,6 +198,96 @@ function ShopLogic.stockShelf(
 	end
 	shop.shelves[pid] = { p = productId, u = current + units }
 	return true, nil, units
+end
+
+-- Repõe com a caixa da mão (shop.hand): mesmo produto ou expositor vazio.
+-- Devolve unidades postas; a caixa vazia some, sobras ficam na mão.
+function ShopLogic.fillFromHand(
+	shop: any,
+	layout: { [string]: any },
+	pid: string,
+	products: any,
+	config: any
+): (boolean, StockError?, number)
+	local hand = shop.hand
+	if not hand then
+		return false, "no_stock", 0
+	end
+	local entry = layout[pid]
+	local display = type(entry) == "table" and config.DISPLAYS[entry.i]
+	if not display then
+		return false, "not_display", 0
+	end
+	local product = products.get(hand.p)
+	if not product then
+		return false, "unknown_product", 0
+	end
+	if not ShopLogic.accepts(display.kind, product, config) then
+		return false, "wrong_display", 0
+	end
+	local shelf = shop.shelves[pid]
+	if shelf and shelf.u > 0 and shelf.p ~= hand.p then
+		return false, "other_product", 0
+	end
+	local current = if shelf and shelf.p == hand.p then shelf.u else 0
+	local units = math.min(hand.u, display.units - current)
+	if units <= 0 then
+		return false, "full", 0
+	end
+	shop.shelves[pid] = { p = hand.p, u = current + units }
+	hand.u -= units
+	if hand.u <= 0 then
+		shop.hand = nil
+	end
+	return true, nil, units
+end
+
+-- Funcionário repositor: leva UMA caixa do depósito ao expositor que mais
+-- precisa (cabe a caixa inteira). Devolve pid e produto, ou nil.
+function ShopLogic.restockOne(
+	shop: any,
+	layout: { [string]: any },
+	products: any,
+	config: any
+): (string?, string?)
+	local bestPid, bestProduct, bestFill = nil, nil, math.huge
+	for _, d in ShopLogic.displays(layout, config) do
+		local shelf = shop.shelves[d.pid]
+		local productId: string? = if shelf and shelf.p ~= "" then shelf.p else nil
+		if shelf and shelf.u == 0 then
+			productId = if (shop.stock[shelf.p] or 0) > 0 then shelf.p else nil
+		end
+		if not productId then
+			local most = 0
+			local ids = {}
+			for id in shop.stock do
+				table.insert(ids, id)
+			end
+			table.sort(ids)
+			for _, id in ids do
+				local p = products.get(id)
+				if p and (shop.stock[id] or 0) > most and ShopLogic.accepts(d.kind, p, config) then
+					productId, most = id, shop.stock[id]
+				end
+			end
+		end
+		local product = productId and products.get(productId)
+		if product and (shop.stock[productId] or 0) > 0 then
+			local current = if shelf and shelf.p == productId then shelf.u else 0
+			local fill = current / d.units
+			if d.units - current >= product.unitsPerBox and fill < bestFill then
+				bestPid, bestProduct, bestFill = d.pid, productId, fill
+			end
+		end
+	end
+	if not bestPid or not bestProduct then
+		return nil, nil
+	end
+	local ok = ShopLogic.stockShelf(shop, layout, bestPid, bestProduct, products, config, 1)
+	if not ok then
+		return nil, nil
+	end
+	return bestPid, bestProduct
 end
 
 -- Repõe tudo: cada expositor completa o próprio produto; vazio recebe o
@@ -498,7 +589,8 @@ function ShopLogic.step(
 	dt: number,
 	rng: () -> number,
 	products: any,
-	config: any
+	config: any,
+	staffedLanes: number?
 ): { Event }
 	local events: { Event } = {}
 
@@ -525,7 +617,9 @@ function ShopLogic.step(
 		sim.acc = 0
 	end
 
+	-- Fila: cabe gente em todos os caixas; atendimento só nos que têm alguém.
 	local lanes = ShopLogic.checkouts(layout, config)
+	local serving = if staffedLanes then math.min(lanes, staffedLanes) else lanes
 
 	for _, c in table.clone(sim.customers) do
 		c.t -= dt
@@ -595,8 +689,8 @@ function ShopLogic.step(
 		end
 	end
 
-	-- Caixas livres chamam o próximo da fila.
-	for lane = 1, lanes do
+	-- Caixas livres (com alguém atendendo) chamam o próximo da fila.
+	for lane = 1, serving do
 		if sim.lanes[lane] == nil and #sim.queue > 0 then
 			local id = table.remove(sim.queue, 1) :: number
 			for _, c in sim.customers do

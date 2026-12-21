@@ -244,6 +244,43 @@ function ItemModel.build(
 		part("Right", side, h, T, L / 2 - side / 2, h / 2, edgeZ, c)
 		part("Top", opening, h - dh, T, 0, dh + (h - dh) / 2, edgeZ, c)
 		part("Frame", opening, 0.3, T + 0.2, 0, dh + 0.15, edgeZ, dark)
+	elseif shape == "dockDoor" then
+		-- Porta de enrolar de aço: vão largo, enrolada no alto (passagem livre),
+		-- batentes amarelo/preto e lâmina de aço com ripas.
+		local opening = L - 2.4
+		local side = (L - opening) / 2
+		local dh = 10
+		part("Left", side, h, T, -L / 2 + side / 2, h / 2, edgeZ, c)
+		part("Right", side, h, T, L / 2 - side / 2, h / 2, edgeZ, c)
+		part("Top", opening, h - dh, T, 0, dh + (h - dh) / 2, edgeZ, c)
+		part("Roll", opening, 1.4, 1.4, 0, dh - 0.8, edgeZ + T, { 96, 102, 112 }, "Metal")
+		for n = 0, 2 do
+			part(
+				`Slat{n}`,
+				opening,
+				0.35,
+				0.2,
+				0,
+				dh - 1.7 - n * 0.4,
+				edgeZ + T * 0.6,
+				{ 160, 168, 178 },
+				"Metal"
+			)
+		end
+		for _, sx in { -1, 1 } do
+			part(
+				`Guard{sx}`,
+				0.5,
+				dh,
+				T + 0.3,
+				sx * (opening / 2 + 0.25),
+				dh / 2,
+				edgeZ,
+				{ 245, 196, 40 },
+				"SmoothPlastic"
+			)
+		end
+		part("Sill", opening, 0.12, 2, 0, 0.06, edgeZ + 1, { 245, 196, 40 }, "SmoothPlastic")
 	elseif shape == "counter" then
 		part("Body", W - 0.2, h - 0.3, D * 0.8, 0, (h - 0.3) / 2, 0, c)
 		part("Top", W, 0.3, D, 0, h - 0.15, 0, { 214, 168, 52 }, "SmoothPlastic")

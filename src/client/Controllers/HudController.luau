@@ -60,7 +60,7 @@ local storeToggle: (() -> ())? = nil
 
 local FINANCE_KEYS = { "personal", "businessCash", "revenue", "expenses", "profit" }
 local MONEY_PARAMS = { price = true, amount = true }
-local BUTTONS = { "home", "build", "expand", "store", "map", "finance" }
+local BUTTONS = { "home", "build", "expand", "store", "map", "finance", "codes" }
 
 local function t(key: string, params: { [string]: any }?): string
 	return Strings.get(key, ClientState.locale(), params)
@@ -97,6 +97,11 @@ function HudController.setStoreToggle(callback: () -> ())
 	storeToggle = callback
 end
 
+local codesToggle: (() -> ())? = nil
+function HudController.setCodesToggle(callback: () -> ())
+	codesToggle = callback
+end
+
 -- Abre o centro de distribuição (atalho do painel da loja).
 function HudController.openSupply()
 	if supplyToggle then
@@ -120,6 +125,10 @@ local function onButton(name: string)
 		if storeToggle then
 			storeToggle()
 		end
+	elseif name == "codes" then
+		if codesToggle then
+			codesToggle()
+		end
 	elseif name == "finance" then
 		financePanel.Visible = not financePanel.Visible
 		local b = buttons.finance
@@ -136,6 +145,7 @@ local ICONS: { [string]: string } = {
 	store = "🏪",
 	map = "🗺️",
 	finance = "📊",
+	codes = "🎟️",
 }
 
 local function pill(parent: Instance, name: string, icon: string, color: Color3): TextLabel

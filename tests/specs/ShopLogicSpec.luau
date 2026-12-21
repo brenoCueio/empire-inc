@@ -57,6 +57,53 @@ local function unitsOnShelves(shop): number
 end
 
 return function(t)
+	t.describe("ShopLogic caixas na mão e funcionários", function()
+		t.it("repõe com a caixa da mão; sobra fica na mão", function()
+			local shop = newShop()
+			shop.hand = { p = "pasta", u = 20 }
+			shop.shelves.s1 = { p = "pasta", u = 40 } -- prateleira de 48
+			local ok, _, units = ShopLogic.fillFromHand(shop, store(), "s1", Products, Store)
+			t.truthy(ok)
+			t.eq(units, 8)
+			t.eq(shop.hand.u, 12)
+			t.eq(select(2, ShopLogic.fillFromHand(shop, store(), "s1", Products, Store)), "full")
+			t.eq(
+				select(2, ShopLogic.fillFromHand(shop, store(), "f1", Products, Store)),
+				"wrong_display"
+			)
+			ShopLogic.fillFromHand(shop, store(), "s2", Products, Store)
+			t.eq(shop.hand, nil)
+			t.eq(shop.shelves.s2.u, 12)
+		end)
+
+		t.it("repositor leva uma caixa ao expositor mais vazio", function()
+			local shop = newShop()
+			shop.stock = { pasta = 3 }
+			local pid, productId = ShopLogic.restockOne(shop, store(), Products, Store)
+			t.truthy(pid ~= nil)
+			t.eq(productId, "pasta")
+			t.eq(shop.stock.pasta, 2)
+			t.eq(unitsOnShelves(shop), 20)
+		end)
+
+		t.it("sem ninguém no caixa a fila não anda", function()
+			local shop = newShop()
+			shop.open = true
+			shop.shelves.s1 = { p = "pasta", u = 48 }
+			local sim = ShopLogic.newSim()
+			local rng = rngFrom(3)
+			local sales = 0
+			for _ = 1, 240 do
+				for _, e in ShopLogic.step(sim, shop, store(), 0.5, rng, Products, Store, 0) do
+					if e.kind == "sale" then
+						sales += 1
+					end
+				end
+			end
+			t.eq(sales, 0)
+		end)
+	end)
+
 	t.describe("ShopLogic (prateleiras, loja e clientes)", function()
 		t.it("expositores e caixas existem no catálogo de construção", function()
 			for id in Store.DISPLAYS do
