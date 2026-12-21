@@ -2,7 +2,27 @@
 
 Atualizado em 2026-12-21.
 
-## Agora: V0.2 aprovada no Studio, publicando em TESTE privado
+## Agora: loja funcionando (V0.3a + V0.3c/d/e), aguardando QA no Studio
+
+- Ciclo completo jogável: comprar no 🚚 fornecedor → entrega na doca →
+  depósito → repor expositores → abrir a loja → clientes NPC entram, compram,
+  fazem fila no caixa e pagam → faturamento, despesas, lucro, nota e nível.
+  Preço por produto. Perfil v7. Testes: 139 de unidade + 96 de integração.
+- Custos de funcionamento por minuto e hortifrúti que estraga: feitos.
+- Ainda não feito da V0.3: picape e carga física (V0.3b), missões,
+  simulador econômico no CI e multiplicadores (V0.3e).
+
+## Antes: V0.3a pronta no código
+
+- V0.2 publicada em **Empire Inc. [TESTE]** (privada, place 79122430274799).
+- V0.3a (mercadorias e centro de distribuição): botão 🚚 Fornecedor, 12
+  mercadorias em caixas, caixa da loja separado (aporte/retirada), entrega do
+  fornecedor em 5 min até a doca, depósito físico com capacidade, caixas
+  visíveis nos porta-paletes, perfil v5. Testes: 123 de unidade + 88 de
+  integração. **Falta o QA no Studio** antes de ir para a branch `test`.
+- Próximo: V0.3b (picape, carga e descarga na doca), docs/V0.3_PLAN.md.
+
+## Antes: V0.2 aprovada no Studio e publicada em TESTE privado
 
 **Assumindo o projeto? Leia [docs/HANDOFF.md](docs/HANDOFF.md).**
 

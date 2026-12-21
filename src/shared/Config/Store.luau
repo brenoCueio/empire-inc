@@ -1,0 +1,77 @@
+--!strict
+--[[
+	Store: números da operação da loja (V0.3). Ver docs/V0.3_PLAN.md e GDD,
+	"Minimercado" e "NPCs: clientes". Todos os ajustes de balanceamento ficam aqui.
+]]
+
+local Store = {}
+
+-- Expositores: tipo e unidades que cabem. "shelf" aceita produtos de prateleira;
+-- "fridge" aceita refrigerados e congelados (o freezer próprio vem depois).
+Store.DISPLAYS = table.freeze({
+	shelf = { kind = "shelf", units = 48 },
+	shelf_wide = { kind = "shelf", units = 96 },
+	display_table = { kind = "shelf", units = 40 },
+	fridge = { kind = "fridge", units = 60 },
+})
+Store.ACCEPTS = table.freeze({
+	shelf = { shelf = true },
+	fridge = { fridge = true, freezer = true },
+})
+
+-- Itens que contam como caixa (pista de atendimento) e como porta de entrada.
+Store.CHECKOUTS = table.freeze({ checkout = true, counter = true })
+Store.DOORS = table.freeze({ wall_door = true, wall_door_double = true })
+
+-- Clientes por minuto: base + por produto diferente exposto, vezes a nota.
+Store.BASE_ARRIVALS_PER_MIN = 3
+Store.ARRIVALS_PER_PRODUCT = 0.6
+Store.MAX_ARRIVALS_PER_MIN = 12
+Store.MAX_CUSTOMERS = 12 -- ao mesmo tempo dentro de uma loja
+Store.QUEUE_PER_CHECKOUT = 5 -- fila máxima por caixa
+Store.QUEUE_PATIENCE = 60 -- segundos na fila até desistir
+
+-- Tempos (segundos) de cada etapa do cliente.
+Store.WALK_IN = 8
+Store.SHOP_PER_WANT = 3
+Store.PAY_BASE = 3
+Store.PAY_PER_UNIT = 0.4
+Store.WALK_OUT = 6
+
+-- Quanto cada cliente leva de um produto desejado.
+Store.MIN_UNITS = 1
+Store.MAX_UNITS = 3
+Store.MAX_WANTS = 3
+Store.IMPULSE_CHANCE = 0.5 -- sem achar o que queria, leva outra coisa exposta
+
+-- Nota: média móvel das últimas RATING_WINDOW avaliações (1 a 5 estrelas).
+Store.RATING_WINDOW = 50
+Store.SLOW_QUEUE_SECONDS = 25 -- espera acima disso tira 1 estrela
+
+-- Custos de funcionamento (ralo contínuo, GDD "Torneiras e ralos"): cobrados
+-- do caixa da loja a cada minuto com a loja ABERTA. Sem caixa, a loja fecha.
+Store.OPEN_COST_BASE_PER_MIN = 4 -- IPTU e energia
+Store.OPEN_COST_PER_DISPLAY_PER_MIN = 1 -- manutenção por expositor
+
+-- Hortifrúti: perde 10% das unidades expostas a cada perishMinutes.
+Store.PERISH_FRACTION = 0.1
+
+-- XP da loja por venda e por nível (GDD: 100 * n^1,6).
+Store.XP_PER_SALE = 5
+Store.XP_PER_UNIT = 1
+Store.MAX_LEVEL = 50
+Store.ARRIVALS_PER_LEVEL = 0.05 -- +5% de clientes por nível acima do 1
+
+-- Preço por produto: ajuste em % sobre o preço de referência (GDD, Minimercado).
+Store.PRICE_MIN_PCT = -20
+Store.PRICE_MAX_PCT = 40
+Store.PRICE_STEP_PCT = 5
+-- Acima do preço de referência, cada 1% tira 1,4% da chance de compra (até 30%).
+Store.PRICE_SENSITIVITY = 1.4
+Store.MIN_BUY_CHANCE = 0.3
+-- Desconto traz mais gente: cada 1% de desconto médio = +1% de chegadas.
+Store.DISCOUNT_ARRIVAL_BONUS = 1
+-- Preço acima disso (%) tira 1 estrela.
+Store.EXPENSIVE_PCT = 25
+
+return table.freeze(Store)

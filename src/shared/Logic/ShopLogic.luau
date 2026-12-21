@@ -1,0 +1,663 @@
+--!strict
+--[[
+	ShopLogic: prateleiras, abertura da loja e simulação dos clientes (V0.3).
+
+	Módulo PURO: recebe Config.Products (products) e Config.Store (config) por
+	parâmetro e um gerador aleatório rng() -> [0, 1). Testado com Lune.
+
+	Salvo no perfil (profile.shop):
+	  shelves = { [pid] = { p = productId, u = unidades } }
+	  open    = boolean
+	  rating  = { avg, n }   média móvel das avaliações
+	  stats   = { sales, units, customers, lost }
+	  prices  = { [productId] = ajuste em % } (sem entrada = preço de referência)
+	  xp, level                nível da loja
+
+	Só em memória (por servidor): a simulação dos clientes (sim). O perfil só
+	muda quando um cliente PAGA: aí as unidades saem da prateleira e o valor
+	entra no caixa. Enquanto isso elas ficam apenas reservadas na simulação
+	(sim.reserved), então servidor caindo ou dono saindo nunca some com nada.
+
+	Ciclo do cliente: walkIn -> shopping -> queue -> paying -> walkOut.
+]]
+
+local ShopLogic = {}
+
+export type BasketLine = { p: string, u: number, price: number, shelf: string }
+export type Customer = {
+	id: number,
+	state: "walkIn" | "shopping" | "queue" | "paying" | "walkOut",
+	t: number,
+	wants: { string },
+	basket: { BasketLine },
+	missing: number,
+	waited: number,
+	expensive: number,
+	stars: number?,
+	lane: number?,
+}
+export type Sim = {
+	customers: { Customer },
+	queue: { number },
+	lanes: { [number]: number },
+	reserved: { [string]: number },
+	seq: number,
+	acc: number,
+}
+export type Event = {
+	kind: "arrive" | "shop" | "queue" | "pay" | "sale" | "abandon" | "leave",
+	id: number,
+	amount: number?,
+	units: number?,
+	stars: number?,
+	shelves: { string }?,
+}
+
+-- ----------------------------------------------------------------- planta
+
+local function sortedPids(layout: { [string]: any }): { string }
+	local pids = {}
+	for pid in layout do
+		table.insert(pids, pid)
+	end
+	table.sort(pids)
+	return pids
+end
+
+-- Expositores da planta: lista ordenada de { pid, kind, units }.
+function ShopLogic.displays(
+	layout: { [string]: any },
+	config: any
+): { { pid: string, kind: string, units: number } }
+	local out = {}
+	for _, pid in sortedPids(layout) do
+		local entry = layout[pid]
+		local d = type(entry) == "table" and config.DISPLAYS[entry.i]
+		if d then
+			table.insert(out, { pid = pid, kind = d.kind, units = d.units })
+		end
+	end
+	return out
+end
+
+function ShopLogic.checkouts(layout: { [string]: any }, config: any): number
+	local n = 0
+	for _, entry in layout do
+		if type(entry) == "table" and config.CHECKOUTS[entry.i] then
+			n += 1
+		end
+	end
+	return n
+end
+
+function ShopLogic.hasDoor(layout: { [string]: any }, config: any): boolean
+	for _, entry in layout do
+		if type(entry) == "table" and config.DOORS[entry.i] then
+			return true
+		end
+	end
+	return false
+end
+
+function ShopLogic.accepts(kind: string, product: any, config: any): boolean
+	local accepts = config.ACCEPTS[kind]
+	return accepts ~= nil and accepts[product.display] == true
+end
+
+-- Remove dados de prateleiras que não existem mais na planta (vendidas/movidas
+-- continuam: o pid é o mesmo). Unidades de prateleira vendida voltam ao estoque
+-- em caixas inteiras; sobra de caixa aberta se perde (como na vida real).
+function ShopLogic.reconcile(shop: any, layout: { [string]: any }, products: any, config: any)
+	for pid, s in shop.shelves do
+		local entry = layout[pid]
+		if type(entry) ~= "table" or not config.DISPLAYS[entry.i] then
+			local product = products.get(s.p)
+			if product and s.u > 0 then
+				local boxes = s.u // product.unitsPerBox
+				if boxes > 0 then
+					shop.stock[s.p] = (shop.stock[s.p] or 0) + boxes
+				end
+			end
+			shop.shelves[pid] = nil
+		end
+	end
+end
+
+export type Requirements = { door: boolean, checkout: boolean, stocked: boolean }
+
+function ShopLogic.requirements(
+	shop: any,
+	layout: { [string]: any },
+	config: any
+): (boolean, Requirements)
+	local stocked = false
+	for pid, s in shop.shelves do
+		if s.u > 0 and layout[pid] ~= nil then
+			stocked = true
+			break
+		end
+	end
+	local req = {
+		door = ShopLogic.hasDoor(layout, config),
+		checkout = ShopLogic.checkouts(layout, config) > 0,
+		stocked = stocked,
+	}
+	return req.door and req.checkout and req.stocked, req
+end
+
+-- ----------------------------------------------------------------- reposição
+
+export type StockError =
+	"not_display"
+	| "wrong_display"
+	| "other_product"
+	| "no_stock"
+	| "full"
+	| "unknown_product"
+
+-- Leva caixas inteiras do depósito para um expositor. Devolve unidades postas.
+function ShopLogic.stockShelf(
+	shop: any,
+	layout: { [string]: any },
+	pid: string,
+	productId: string,
+	products: any,
+	config: any
+): (boolean, StockError?, number)
+	local entry = layout[pid]
+	local display = type(entry) == "table" and config.DISPLAYS[entry.i]
+	if not display then
+		return false, "not_display", 0
+	end
+	local product = products.get(productId)
+	if not product then
+		return false, "unknown_product", 0
+	end
+	if not ShopLogic.accepts(display.kind, product, config) then
+		return false, "wrong_display", 0
+	end
+	local shelf = shop.shelves[pid]
+	if shelf and shelf.u > 0 and shelf.p ~= productId then
+		return false, "other_product", 0
+	end
+	local boxesInStock = shop.stock[productId] or 0
+	if boxesInStock <= 0 then
+		return false, "no_stock", 0
+	end
+	local current = if shelf and shelf.p == productId then shelf.u else 0
+	local free = display.units - current
+	local boxes = math.min(boxesInStock, free // product.unitsPerBox)
+	if boxes <= 0 then
+		return false, "full", 0
+	end
+	local units = boxes * product.unitsPerBox
+	shop.stock[productId] = boxesInStock - boxes
+	if shop.stock[productId] == 0 then
+		shop.stock[productId] = nil
+	end
+	shop.shelves[pid] = { p = productId, u = current + units }
+	return true, nil, units
+end
+
+-- Repõe tudo: cada expositor completa o próprio produto; vazio recebe o
+-- produto compatível com mais caixas no depósito. Devolve unidades postas.
+function ShopLogic.restockAll(
+	shop: any,
+	layout: { [string]: any },
+	products: any,
+	config: any
+): number
+	local total = 0
+	for _, d in ShopLogic.displays(layout, config) do
+		local shelf = shop.shelves[d.pid]
+		local productId: string? = if shelf and shelf.u > 0 then shelf.p else nil
+		if not productId then
+			local best, bestBoxes = nil, 0
+			local ids = {}
+			for id in shop.stock do
+				table.insert(ids, id)
+			end
+			table.sort(ids)
+			for _, id in ids do
+				local product = products.get(id)
+				local boxes = shop.stock[id] or 0
+				if product and boxes > bestBoxes and ShopLogic.accepts(d.kind, product, config) then
+					best, bestBoxes = id, boxes
+				end
+			end
+			productId = best
+		end
+		if productId then
+			local ok, _, units =
+				ShopLogic.stockShelf(shop, layout, d.pid, productId, products, config)
+			if ok then
+				total += units
+			end
+		end
+	end
+	return total
+end
+
+-- ----------------------------------------------------------------- preço e nível
+
+function ShopLogic.pricePct(shop: any, productId: string): number
+	local pct = shop.prices and shop.prices[productId]
+	return if type(pct) == "number" then pct else 0
+end
+
+-- Preço de venda de uma unidade (inteiro, nunca abaixo de $1).
+function ShopLogic.unitPrice(shop: any, product: any): number
+	local pct = ShopLogic.pricePct(shop, product.id)
+	return math.max(1, (product.refPrice * (100 + pct) + 50) // 100)
+end
+
+function ShopLogic.validPrice(pct: any, config: any): boolean
+	return type(pct) == "number"
+		and pct == pct
+		and pct >= config.PRICE_MIN_PCT
+		and pct <= config.PRICE_MAX_PCT
+		and pct % config.PRICE_STEP_PCT == 0
+end
+
+function ShopLogic.setPrice(
+	shop: any,
+	productId: string,
+	pct: number,
+	products: any,
+	config: any
+): boolean
+	if not products.get(productId) or not ShopLogic.validPrice(pct, config) then
+		return false
+	end
+	shop.prices[productId] = if pct == 0 then nil else pct
+	return true
+end
+
+-- Chance de o cliente levar um produto pelo preço praticado.
+function ShopLogic.buyChance(pct: number, config: any): number
+	if pct <= 0 then
+		return 1
+	end
+	return math.max(config.MIN_BUY_CHANCE, 1 - pct * config.PRICE_SENSITIVITY / 100)
+end
+
+-- XP necessário para sair do nível n (GDD: 100 * n^1,6).
+function ShopLogic.xpForLevel(n: number): number
+	return math.floor(100 * n ^ 1.6)
+end
+
+-- Soma XP e sobe de nível. Devolve quantos níveis subiu.
+function ShopLogic.addXp(shop: any, amount: number, config: any): number
+	shop.xp += amount
+	local ups = 0
+	while shop.level < config.MAX_LEVEL and shop.xp >= ShopLogic.xpForLevel(shop.level) do
+		shop.xp -= ShopLogic.xpForLevel(shop.level)
+		shop.level += 1
+		ups += 1
+	end
+	return ups
+end
+
+-- Desconto médio dos produtos expostos (0 se não houver desconto).
+local function averageDiscount(shop: any): number
+	local total, n = 0, 0
+	local seen = {}
+	for _, s in shop.shelves do
+		if s.u > 0 and not seen[s.p] then
+			seen[s.p] = true
+			total += ShopLogic.pricePct(shop, s.p)
+			n += 1
+		end
+	end
+	if n == 0 then
+		return 0
+	end
+	return math.max(0, -total / n)
+end
+
+-- ----------------------------------------------------------------- custos e validade
+
+-- Custo por minuto com a loja aberta.
+function ShopLogic.openCostPerMinute(layout: { [string]: any }, config: any): number
+	return config.OPEN_COST_BASE_PER_MIN
+		+ #ShopLogic.displays(layout, config) * config.OPEN_COST_PER_DISPLAY_PER_MIN
+end
+
+-- Hortifrúti exposto estraga aos poucos. Devolve { { p, lost } }.
+-- s.t marca o início da contagem (definido na primeira verificação).
+function ShopLogic.spoil(
+	shop: any,
+	now: number,
+	products: any,
+	config: any
+): { { p: string, lost: number } }
+	local out = {}
+	for _, s in shop.shelves do
+		local product = products.get(s.p)
+		local minutes = product and product.perishMinutes
+		if minutes and s.u > 0 then
+			if type(s.t) ~= "number" then
+				s.t = now
+			elseif now - s.t >= minutes * 60 then
+				local lost = math.max(1, math.ceil(s.u * config.PERISH_FRACTION))
+				s.u -= lost
+				s.t = now
+				table.insert(out, { p = s.p, lost = lost })
+			end
+		elseif s.t ~= nil and s.u == 0 then
+			s.t = nil
+		end
+	end
+	return out
+end
+
+-- ----------------------------------------------------------------- clientes
+
+function ShopLogic.newSim(): Sim
+	return { customers = {}, queue = {}, lanes = {}, reserved = {}, seq = 0, acc = 0 }
+end
+
+-- Produtos diferentes expostos agora (com unidades).
+function ShopLogic.variety(shop: any): number
+	local seen, n = {}, 0
+	for _, s in shop.shelves do
+		if s.u > 0 and not seen[s.p] then
+			seen[s.p] = true
+			n += 1
+		end
+	end
+	return n
+end
+
+function ShopLogic.arrivalsPerMinute(shop: any, config: any): number
+	local base = config.BASE_ARRIVALS_PER_MIN
+		+ config.ARRIVALS_PER_PRODUCT * ShopLogic.variety(shop)
+	local r = shop.rating
+	local factor = if r.n > 0 then 0.6 + 0.12 * r.avg else 1
+	local level = (shop.level or 1) - 1
+	local bonus = 1
+		+ level * config.ARRIVALS_PER_LEVEL
+		+ averageDiscount(shop) * config.DISCOUNT_ARRIVAL_BONUS / 100
+	return math.min(config.MAX_ARRIVALS_PER_MIN, base * factor * bonus)
+end
+
+function ShopLogic.addRating(shop: any, stars: number, config: any)
+	local r = shop.rating
+	r.n = math.min(r.n + 1, config.RATING_WINDOW)
+	r.avg += (stars - r.avg) / r.n
+end
+
+local function pickWants(products: any, rng: () -> number, config: any): { string }
+	local list = products.LIST
+	local n = 1 + math.floor(rng() * config.MAX_WANTS)
+	local wants = {}
+	for _ = 1, n do
+		table.insert(wants, list[1 + math.floor(rng() * #list)].id)
+	end
+	return wants
+end
+
+local function available(sim: Sim, shop: any, pid: string): number
+	local s = shop.shelves[pid]
+	return if s then s.u - (sim.reserved[pid] or 0) else 0
+end
+
+local function findShelf(sim: Sim, shop: any, layout: { [string]: any }, productId: string): string?
+	local best: string? = nil
+	for pid, s in shop.shelves do
+		if s.p == productId and layout[pid] ~= nil and available(sim, shop, pid) > 0 then
+			if best == nil or pid < best then
+				best = pid
+			end
+		end
+	end
+	return best
+end
+
+local function take(
+	sim: Sim,
+	shop: any,
+	c: Customer,
+	pid: string,
+	products: any,
+	rng: () -> number,
+	config: any
+)
+	local s = shop.shelves[pid]
+	local want = config.MIN_UNITS + math.floor(rng() * (config.MAX_UNITS - config.MIN_UNITS + 1))
+	local u = math.min(want, available(sim, shop, pid))
+	sim.reserved[pid] = (sim.reserved[pid] or 0) + u
+	local product = products.get(s.p)
+	table.insert(c.basket, { p = s.p, u = u, price = product.refPrice, shelf = pid })
+end
+
+local function release(sim: Sim, c: Customer)
+	for _, line in c.basket do
+		local r = (sim.reserved[line.shelf] or 0) - line.u
+		sim.reserved[line.shelf] = if r > 0 then r else nil
+	end
+end
+
+-- Desistência: a reserva acaba e as unidades continuam na prateleira.
+local function putBack(sim: Sim, c: Customer)
+	release(sim, c)
+	c.basket = {}
+end
+
+-- Pagamento: só agora as unidades saem da prateleira (do perfil). Se a
+-- prateleira sumiu ou mudou no meio, cobra só o que de fato existia.
+local function checkout(sim: Sim, shop: any, c: Customer): (number, number)
+	release(sim, c)
+	local units, amount = 0, 0
+	for _, line in c.basket do
+		local s = shop.shelves[line.shelf]
+		if s and s.p == line.p then
+			local u = math.min(line.u, s.u)
+			s.u -= u
+			units += u
+			amount += u * line.price
+		end
+	end
+	c.basket = {}
+	return units, amount
+end
+
+local function basketUnits(c: Customer): (number, number)
+	local units, amount = 0, 0
+	for _, line in c.basket do
+		units += line.u
+		amount += line.u * line.price
+	end
+	return units, amount
+end
+
+local function starsFor(c: Customer, config: any): number
+	local stars = 5 - math.min(c.missing, 2)
+	if c.expensive > 0 then
+		stars -= 1
+	end
+	if c.waited > config.SLOW_QUEUE_SECONDS then
+		stars -= 1
+	end
+	return math.max(1, stars)
+end
+
+local function removeFromQueue(sim: Sim, id: number)
+	local i = table.find(sim.queue, id)
+	if i then
+		table.remove(sim.queue, i)
+	end
+end
+
+-- Avança a simulação dt segundos. Devolve eventos para o servidor aplicar
+-- (venda -> livro-caixa; abandono/venda -> nota). Não mexe em dinheiro.
+function ShopLogic.step(
+	sim: Sim,
+	shop: any,
+	layout: { [string]: any },
+	dt: number,
+	rng: () -> number,
+	products: any,
+	config: any
+): { Event }
+	local events: { Event } = {}
+
+	-- Chegadas (só com a loja aberta e dentro do limite).
+	if shop.open then
+		sim.acc += ShopLogic.arrivalsPerMinute(shop, config) / 60 * dt
+		while sim.acc >= 1 and #sim.customers < config.MAX_CUSTOMERS do
+			sim.acc -= 1
+			sim.seq += 1
+			table.insert(sim.customers, {
+				id = sim.seq,
+				state = "walkIn",
+				t = config.WALK_IN,
+				wants = pickWants(products, rng, config),
+				basket = {},
+				missing = 0,
+				waited = 0,
+				expensive = 0,
+			})
+			table.insert(events, { kind = "arrive", id = sim.seq })
+		end
+		sim.acc = math.min(sim.acc, 1)
+	else
+		sim.acc = 0
+	end
+
+	local lanes = ShopLogic.checkouts(layout, config)
+
+	for _, c in table.clone(sim.customers) do
+		c.t -= dt
+		if c.state == "queue" then
+			c.waited += dt
+			if c.waited > config.QUEUE_PATIENCE then
+				removeFromQueue(sim, c.id)
+				putBack(sim, c)
+				c.state, c.t, c.stars = "walkOut", config.WALK_OUT, 1
+				table.insert(events, { kind = "abandon", id = c.id, stars = 1 })
+			end
+		elseif c.t <= 0 then
+			if c.state == "walkIn" then
+				local visited = {}
+				for _, productId in c.wants do
+					local pid = findShelf(sim, shop, layout, productId)
+					if pid then
+						take(sim, shop, c, pid, products, rng, config)
+						table.insert(visited, pid)
+					else
+						c.missing += 1
+					end
+				end
+				if #c.basket == 0 and rng() < config.IMPULSE_CHANCE then
+					for _, pid in sortedPids(shop.shelves) do
+						if layout[pid] ~= nil and available(sim, shop, pid) > 0 then
+							take(sim, shop, c, pid, products, rng, config)
+							table.insert(visited, pid)
+							break
+						end
+					end
+				end
+				c.state, c.t = "shopping", config.SHOP_PER_WANT * math.max(1, #visited)
+				table.insert(events, { kind = "shop", id = c.id, shelves = visited })
+			elseif c.state == "shopping" then
+				if #c.basket == 0 then
+					c.stars = math.max(1, 3 - c.missing)
+					c.state, c.t = "walkOut", config.WALK_OUT
+					table.insert(events, { kind = "abandon", id = c.id, stars = c.stars })
+				elseif lanes == 0 or #sim.queue >= lanes * config.QUEUE_PER_CHECKOUT then
+					putBack(sim, c)
+					c.state, c.t, c.stars = "walkOut", config.WALK_OUT, 1
+					table.insert(events, { kind = "abandon", id = c.id, stars = 1 })
+				else
+					c.state = "queue"
+					table.insert(sim.queue, c.id)
+					table.insert(events, { kind = "queue", id = c.id })
+				end
+			elseif c.state == "paying" then
+				local units, amount = checkout(sim, shop, c)
+				c.stars = starsFor(c, config)
+				if c.lane then
+					sim.lanes[c.lane] = nil
+				end
+				c.state, c.t = "walkOut", config.WALK_OUT
+				table.insert(
+					events,
+					{ kind = "sale", id = c.id, amount = amount, units = units, stars = c.stars }
+				)
+			elseif c.state == "walkOut" then
+				local i = table.find(sim.customers, c)
+				if i then
+					table.remove(sim.customers, i)
+				end
+				table.insert(events, { kind = "leave", id = c.id })
+			end
+		end
+	end
+
+	-- Caixas livres chamam o próximo da fila.
+	for lane = 1, lanes do
+		if sim.lanes[lane] == nil and #sim.queue > 0 then
+			local id = table.remove(sim.queue, 1) :: number
+			for _, c in sim.customers do
+				if c.id == id then
+					local units = basketUnits(c)
+					c.state, c.lane = "paying", lane
+					c.t = config.PAY_BASE + config.PAY_PER_UNIT * units
+					sim.lanes[lane] = id
+					table.insert(events, { kind = "pay", id = id })
+					break
+				end
+			end
+		end
+	end
+	-- Caixa vendido no meio do atendimento: libera a pista.
+	for lane in sim.lanes do
+		if lane > lanes then
+			sim.lanes[lane] = nil
+		end
+	end
+	return events
+end
+
+-- O dono saiu: a simulação é descartada. Nada a devolver, porque o perfil
+-- só muda no pagamento.
+function ShopLogic.closeAll(sim: Sim)
+	sim.customers, sim.queue, sim.lanes, sim.reserved = {}, {}, {}, {}
+end
+
+-- Unidades livres de uma prateleira (para a interface e os testes).
+function ShopLogic.available(sim: Sim, shop: any, pid: string): number
+	return available(sim, shop, pid)
+end
+
+function ShopLogic.isValid(shop: any): boolean
+	if type(shop.shelves) ~= "table" or type(shop.open) ~= "boolean" then
+		return false
+	end
+	for pid, s in shop.shelves do
+		if type(pid) ~= "string" or type(s) ~= "table" or type(s.p) ~= "string" then
+			return false
+		end
+		if type(s.u) ~= "number" or s.u < 0 or math.floor(s.u) ~= s.u then
+			return false
+		end
+	end
+	local r, st = shop.rating, shop.stats
+	if type(r) ~= "table" or type(r.avg) ~= "number" or type(r.n) ~= "number" then
+		return false
+	end
+	if type(st) ~= "table" then
+		return false
+	end
+	for _, k in { "sales", "units", "customers", "lost" } do
+		if type(st[k]) ~= "number" or st[k] < 0 then
+			return false
+		end
+	end
+	return type(shop.prices) == "table"
+		and type(shop.xp) == "number"
+		and type(shop.level) == "number"
+end
+
+return ShopLogic

@@ -571,6 +571,12 @@ function MapController.start()
 		end
 	end)
 	HudController.setMapToggle(MapController.toggle)
+	-- Painel da loja/fornecedor aberto: o minimapa sai da frente.
+	HudController.onFocus(function(on)
+		if not fullPanel.Visible then
+			miniHolder.Visible = Mode.get() == "play" and not on
+		end
+	end)
 	status = ReplicatedStorage:WaitForChild("CityStatus", 30)
 	if status then
 		status.AttributeChanged:Connect(refreshLabels)

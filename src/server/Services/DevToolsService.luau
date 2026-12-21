@@ -20,6 +20,7 @@ local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local EstateService = require(script.Parent.EstateService)
 local SecurityService = require(script.Parent.SecurityService)
+local ShopService = require(script.Parent.ShopService)
 
 local DevToolsService = {}
 
@@ -29,6 +30,8 @@ local COMMANDS = {
 	printProfile = true,
 	unlockPremium = true,
 	buildDemo = true,
+	rushDeliveries = true,
+	stockDemo = true,
 }
 
 local function isAllowed(player: Player): boolean
@@ -75,6 +78,10 @@ function DevToolsService.start()
 			-- Supermercado de demonstração (Config/DemoStore) para validar escala.
 			EstateService.devGrant(player, DemoStore.PARCELS, DemoStore.FLOORS)
 			BuildService.devBuild(player, DemoStore.entries())
+		elseif command == "stockDemo" then
+			ShopService.devStock(player)
+		elseif command == "rushDeliveries" then
+			ShopService.devRush(player)
 		elseif command == "saveNow" then
 			print(`[DevTools] saveNow {player.UserId}: {DataService.saveNow(player.UserId)}`)
 		elseif command == "printProfile" then

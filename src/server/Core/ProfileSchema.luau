@@ -18,7 +18,7 @@
 
 local ProfileSchema = {}
 
-ProfileSchema.CURRENT_VERSION = 4
+ProfileSchema.CURRENT_VERSION = 7
 ProfileSchema.MAX_BALANCE = 1_000_000_000_000 -- $1 trilhão
 ProfileSchema.STARTING_CASH = 5000
 ProfileSchema.AUDIT_LOG_LIMIT = 50
@@ -72,6 +72,21 @@ export type Profile = {
 	},
 	-- Tutorial introdutório: id do passo atual (ver Shared.Config.Tutorial).
 	tutorial: { step: string },
+	-- Loja (V0.3): depósito e lotes a caminho. Ver Shared.Logic.StockLogic.
+	shop: {
+		stock: { [string]: number },
+		deliveries: { [string]: { p: string, b: number, due: number, cost: number } },
+		lotSeq: number,
+		-- V0.3 (v6): expositores, loja aberta, nota e estatísticas. Ver ShopLogic.
+		shelves: { [string]: { p: string, u: number } },
+		open: boolean,
+		rating: { avg: number, n: number },
+		stats: { sales: number, units: number, customers: number, lost: number },
+		-- v7: preço por produto (ajuste em %) e nível da loja.
+		prices: { [string]: number },
+		xp: number,
+		level: number,
+	},
 	receipts: {
 		-- Compras já entregues no perfil mas ainda não confirmadas no livro
 		-- permanente de compras (PurchaseLedger). Ver ReceiptProcessor.
@@ -98,6 +113,36 @@ function ProfileSchema.defaultEstate(): any
 	}
 end
 
+-- Empresa da V0.3: o minimercado, com caixa próprio (igual a Config.Products).
+ProfileSchema.STARTER_BUSINESS_ID = "minimarket"
+
+function ProfileSchema.defaultBusiness(): BusinessAccount
+	return {
+		cash = 0,
+		revenue = 0,
+		expenses = 0,
+		kind = "Minimarket",
+		deedId = nil,
+		ownerUserId = 0,
+		partners = {},
+	}
+end
+
+function ProfileSchema.defaultShop(): any
+	return {
+		stock = {},
+		deliveries = {},
+		lotSeq = 0,
+		shelves = {},
+		open = false,
+		rating = { avg = 0, n = 0 },
+		stats = { sales = 0, units = 0, customers = 0, lost = 0 },
+		prices = {},
+		xp = 0,
+		level = 1,
+	}
+end
+
 function ProfileSchema.default(now: number): Profile
 	return {
 		schemaVersion = ProfileSchema.CURRENT_VERSION,
@@ -108,12 +153,13 @@ function ProfileSchema.default(now: number): Profile
 			lifetimeEarned = 0,
 			lifetimeSpent = 0,
 		},
-		businesses = {},
+		businesses = { [ProfileSchema.STARTER_BUSINESS_ID] = ProfileSchema.defaultBusiness() },
 		estate = ProfileSchema.defaultEstate(),
 		progression = { xp = 0, level = 1 },
 		settings = {},
 		ledger = { recentTxIds = {}, log = {} },
 		tutorial = { step = "claimLot" },
+		shop = ProfileSchema.defaultShop(),
 		receipts = { pending = {} },
 	}
 end
@@ -208,6 +254,36 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 		end
 		return p
 	end,
+	-- v4 -> v5 (V0.3a): loja com depósito e lotes; caixa do minimercado. Só
+	-- acrescenta campos: nada some.
+	[4] = function(p)
+		if type(p.businesses) ~= "table" then
+			p.businesses = {}
+		end
+		if type(p.businesses[ProfileSchema.STARTER_BUSINESS_ID]) ~= "table" then
+			p.businesses[ProfileSchema.STARTER_BUSINESS_ID] = ProfileSchema.defaultBusiness()
+		end
+		if type(p.shop) ~= "table" then
+			p.shop = { stock = {}, deliveries = {}, lotSeq = 0 }
+		end
+		return p
+	end,
+	-- v5 -> v6 (V0.3): prateleiras, loja aberta, nota e estatísticas.
+	[5] = function(p)
+		local shop = p.shop
+		shop.shelves = if type(shop.shelves) == "table" then shop.shelves else {}
+		shop.open = false
+		shop.rating = { avg = 0, n = 0 }
+		shop.stats = { sales = 0, units = 0, customers = 0, lost = 0 }
+		return p
+	end,
+	-- v6 -> v7 (V0.3): preços por produto e nível da loja.
+	[6] = function(p)
+		p.shop.prices = {}
+		p.shop.xp = 0
+		p.shop.level = 1
+		return p
+	end,
 }
 
 -- Permite que os testes troquem as migrações; devolve as anteriores para restaurar.
@@ -296,6 +372,87 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	end
 	if type(p.receipts) ~= "table" or type(p.receipts.pending) ~= "table" then
 		return false, "receipts missing"
+	end
+	local shop = p.shop
+	if type(shop) ~= "table" or type(shop.stock) ~= "table" or type(shop.deliveries) ~= "table" then
+		return false, "shop missing"
+	end
+	if
+		type(shop.lotSeq) ~= "number"
+		or shop.lotSeq < 0
+		or math.floor(shop.lotSeq) ~= shop.lotSeq
+	then
+		return false, "shop.lotSeq"
+	end
+	for k, v in shop.stock do
+		if type(k) ~= "string" or type(v) ~= "number" or v < 0 or math.floor(v) ~= v then
+			return false, "shop.stock"
+		end
+	end
+	for k, d in shop.deliveries do
+		if
+			type(k) ~= "string"
+			or type(d) ~= "table"
+			or type(d.p) ~= "string"
+			or type(d.b) ~= "number"
+			or d.b < 1
+			or type(d.due) ~= "number"
+			or type(d.cost) ~= "number"
+		then
+			return false, "shop.deliveries"
+		end
+	end
+	if type(shop.shelves) ~= "table" or type(shop.open) ~= "boolean" then
+		return false, "shop.shelves"
+	end
+	for k, v in shop.shelves do
+		if
+			type(k) ~= "string"
+			or type(v) ~= "table"
+			or type(v.p) ~= "string"
+			or type(v.u) ~= "number"
+			or v.u < 0
+			or math.floor(v.u) ~= v.u
+			or (v.t ~= nil and type(v.t) ~= "number")
+		then
+			return false, "shop.shelves entry"
+		end
+	end
+	if
+		type(shop.rating) ~= "table"
+		or type(shop.rating.avg) ~= "number"
+		or type(shop.rating.n) ~= "number"
+	then
+		return false, "shop.rating"
+	end
+	if type(shop.stats) ~= "table" then
+		return false, "shop.stats"
+	end
+	for _, field in { "sales", "units", "customers", "lost" } do
+		local v = shop.stats[field]
+		if type(v) ~= "number" or v < 0 or math.floor(v) ~= v then
+			return false, `shop.stats.{field}`
+		end
+	end
+	if type(shop.prices) ~= "table" then
+		return false, "shop.prices"
+	end
+	for k, v in shop.prices do
+		if
+			type(k) ~= "string"
+			or type(v) ~= "number"
+			or v < -100
+			or v > 100
+			or math.floor(v) ~= v
+		then
+			return false, "shop.prices entry"
+		end
+	end
+	for _, field in { "xp", "level" } do
+		local v = shop[field]
+		if type(v) ~= "number" or v < 0 or math.floor(v) ~= v then
+			return false, `shop.{field}`
+		end
 	end
 	if type(p.progression) ~= "table" or type(p.progression.level) ~= "number" then
 		return false, "progression missing"

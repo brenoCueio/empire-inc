@@ -36,4 +36,10 @@ return table.freeze({
 	TutorialAck = "toServer" :: Direction,
 	-- cliente -> servidor: comandos de teste (só admins, nunca em produção)
 	DevCommand = "toServer" :: Direction,
+	SupplyBuy = "toServer" :: Direction,
+	BusinessTransfer = "toServer" :: Direction,
+	StockShelf = "toServer" :: Direction,
+	RestockAll = "toServer" :: Direction,
+	ShopOpen = "toServer" :: Direction,
+	SetPrice = "toServer" :: Direction,
 })

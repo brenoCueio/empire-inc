@@ -6,6 +6,40 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ## [Não lançado]
 
+### Corrigido — QA da loja (5f68593) (2026-12-21)
+
+- Custo por minuto parava de ser cobrado: o laço da loja passou a usar o tempo real decorrido (no Studio uma volta podia levar bem mais de 1 s), então custos e clientes seguem o relógio; aviso se uma volta demorar mais de 0,5 s; erro numa loja não derruba o laço.
+- Avisos (pedido recusado, sem caixa, depósito cheio) ficavam escondidos atrás do painel aberto: agora ficam numa camada acima de tudo.
+- Celular: painéis da loja e do fornecedor com letra maior (escala mínima 0,8) e tamanho ajustado à tela; o minimapa some enquanto um painel está aberto.
+
+### Adicionado — Preços, nível da loja e demo abastecida (2026-12-21)
+
+- **Preço por produto** (aba Preços em 🏪): −20% a +40% em passos de 5%. Preço alto reduz a chance de compra e a nota; desconto traz mais clientes.
+- **Nível da loja** com XP por venda (100·n^1,6 por nível); cada nível dá +5% de clientes; aviso ao subir.
+- **Perfil v7** (preços, XP e nível).
+- **Custos de funcionamento:** com a loja aberta, a cada minuto saem do caixa da loja $4 + $1 por expositor (IPTU, energia, manutenção); sem caixa, a loja fecha com aviso. Mostrado no painel.
+- **Hortifrúti estraga:** banana, maçã e tomate expostos perdem 10% a cada 10 minutos.
+- Botão de teste "Montar e abastecer supermercado demo": monta a loja e faz pedidos reais de 6 produtos, entrega e repõe, para jogar na hora.
+
+### Adicionado — Loja funcionando: prateleiras, clientes, vendas e lucro (2026-12-21)
+
+- **🏪 Minha loja** (novo botão do menu; o fornecedor 🚚 virou atalho dentro dele): abrir/fechar, o que falta para abrir (porta, caixa, produto exposto), nota ★, clientes agora e fila, chegadas por minuto, vendas, unidades, desistências, faturamento, despesas, lucro e caixa da loja; lista dos expositores com produto e unidades.
+- **Expositores:** prateleira (48 un.), prateleira larga (96), mesa expositora (40) e geladeira (60, bebidas e congelados). Repor pelo toque (prompt "Repor" em cada expositor, com etiqueta de produto e unidades) ou "Repor tudo"; caixas inteiras saem do depósito.
+- **Clientes (NPCs):** chegam conforme a variedade exposta e a nota, entram pela porta, pegam produtos, fazem fila no caixa (5 por caixa), pagam e avaliam (1 a 5 estrelas). Sem o que queriam, fila longa ou sem caixa: desistem e dão nota baixa. Até 12 clientes por loja. Bonecos R15 andam com pathfinding; a regra roda no servidor sem depender deles.
+- **Venda real:** cada pagamento vira faturamento no caixa da loja (livro-caixa); as unidades só saem da prateleira no pagamento, então servidor caindo ou dono saindo nunca some com mercadoria. Lucro = faturamento − despesas.
+- **Perfil v6** (prateleiras, loja aberta, nota, estatísticas). Expositor vendido devolve as caixas inteiras ao depósito.
+- Testes: `ShopLogicSpec` (11) e 7 verificações novas na integração (repor, abrir, 400 s de clientes, unidades vendidas = unidades que saíram, faturamento = unidades × preço, nota).
+
+### Adicionado — V0.3a: mercadorias e centro de distribuição (2026-12-21)
+
+- **12 mercadorias** em 4 categorias (`Config/Products.luau`), vendidas em caixas com unidades fixas e preço tabelado (margem ~30% no preço de referência).
+- **Pedido ao centro de distribuição** pelo botão 🚚 Fornecedor: entrega do fornecedor (+15%) chega à doca em 5 minutos. Exige doca de carga e porta-paletes/paletes com espaço; lotes a caminho reservam espaço; no máximo 8 lotes.
+- **Caixa da loja separado da carteira** (`business:minimarket`): aporte (+$1.000 / +$10.000) e retirada no painel; pedidos são despesa da loja.
+- **Estoque físico:** a mercadoria só entra no depósito quando o lote chega (uma vez só, `StockLogic.deliverDue`), inclusive se chegou enquanto o jogador estava fora; as caixas aparecem nos porta-paletes e paletes.
+- **Perfil v5** (migração só acrescenta `shop` e o caixa do minimercado). Botão de teste "Entregar pedidos agora".
+- Rótulo "Ambiente" com fundo escuro, legível sobre qualquer cenário.
+- Testes: `StockLogicSpec` (13), migração v4 → v5, e 11 verificações novas na integração do servidor (pedido sem caixa, valores forjados, depósito cheio, entrega única, visual, aporte e retirada).
+
 ### V0.2 fechada e TESTE privado (2026-12-21)
 
 - **Correções do QA r2 (176f4e2):** a trava de sessão não expulsa mais o jogador ao parar e dar Play de novo no Studio; botões de teste recolhidos num botão 🧪 ao lado do saldo (não cobrem mais "Meu território"); ferramentas do Construir presas no alto e em 2 colunas no celular (acima do catálogo e longe do botão do Roblox); botão Sair fixo no painel do Expandir; guarda-corpo em todas as bordas abertas do mezanino do supermercado demo (212 itens); janelas com pilares maciços nas pontas (sem fresta no canto); nomes na borda do mapa em duas linhas sem corte; avisos longos ficam mais tempo na tela.
