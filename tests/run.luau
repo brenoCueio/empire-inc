@@ -18,6 +18,7 @@ local SPECS = {
 	"./specs/DemoStoreSpec",
 	"./specs/StockLogicSpec",
 	"./specs/ShopLogicSpec",
+	"./specs/MissionSpec",
 	"./specs/AssetsSpec",
 	"./specs/PerformanceSpec",
 	"./specs/DeploySpec",

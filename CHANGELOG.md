@@ -6,6 +6,11 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ## [Não lançado]
 
+### Adicionado — Missões de introdução (2026-12-21)
+
+- 9 missões em sequência, do primeiro pedido até nota ★4,5 (recompensas de $250 a $5.000 na carteira), mostradas embaixo no centro da tela com progresso. Pagas com id estável por missão (nunca duas vezes). Perfil v8.
+- iPhone: painéis da loja e do fornecedor respeitam a barra do Roblox (título não fica mais atrás dela).
+
 ### Corrigido — QA da loja (5f68593) (2026-12-21)
 
 - Custo por minuto parava de ser cobrado: o laço da loja passou a usar o tempo real decorrido (no Studio uma volta podia levar bem mais de 1 s), então custos e clientes seguem o relógio; aviso se uma volta demorar mais de 0,5 s; erro numa loja não derruba o laço.

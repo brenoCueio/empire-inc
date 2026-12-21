@@ -34,6 +34,7 @@ local menuRail: Frame
 local cashLabel: TextLabel
 local diamondLabel: TextLabel
 local envLabel: TextLabel
+local missionLabel: TextLabel
 local buttons: { [string]: TextButton } = {}
 local devCash: TextButton
 local devPremium: TextButton
@@ -195,6 +196,20 @@ local function buildCard()
 	envPad.PaddingLeft = UDim.new(0, 8)
 	envPad.PaddingRight = UDim.new(0, 8)
 	envPad.Parent = envLabel
+
+	-- Missão atual: embaixo, no centro (livre do joystick e do botão de pular).
+	missionLabel = Theme.label(gui, "Mission", 15, Theme.fonts.bold, Theme.colors.text)
+	missionLabel.AnchorPoint = Vector2.new(0.5, 1)
+	missionLabel.Position = UDim2.new(0.5, 0, 1, -10)
+	missionLabel.Size = UDim2.fromOffset(380, 0)
+	missionLabel.AutomaticSize = Enum.AutomaticSize.Y
+	missionLabel.TextXAlignment = Enum.TextXAlignment.Center
+	Theme.stroke(missionLabel)
+	missionLabel.BackgroundColor3 = Theme.colors.background
+	missionLabel.BackgroundTransparency = 0.1
+	missionLabel.Visible = false
+	Theme.corner(missionLabel, 8)
+	Theme.padding(missionLabel, 6)
 
 	-- Menu principal: trilho de ícones à esquerda, no meio da tela
 	local rail = Instance.new("Frame")
@@ -488,6 +503,18 @@ local function render(state: Types.ClientState)
 	diamondLabel.Text = Format.integer(state.diamonds, locale)
 	envLabel.Text = t("hud.environment", { env = string.upper(state.environment) })
 	envLabel.Visible = state.environment ~= "prod"
+	local m = state.mission
+	if m then
+		missionLabel.Text = t("hud.mission", {
+			icon = m.icon,
+			name = t(`mission.{m.id}`),
+			progress = Format.integer(m.progress, locale),
+			target = Format.integer(m.target, locale),
+			reward = Format.money(m.reward, locale),
+			index = m.index,
+			total = m.total,
+		})
+	end
 	for _, name in BUTTONS do
 		local caption = buttons[name]:FindFirstChild("Caption") :: TextLabel?
 		if caption then
@@ -540,6 +567,11 @@ function renderMode(mode: Mode.Name)
 	-- Construir tem barra própria (saldo, andar, sair): o HUD sai da frente.
 	-- Expandir mantém só o saldo, para ver quanto dá para gastar.
 	menuRail.Visible = mode == "play" and not focused
+	local current = ClientState.get()
+	missionLabel.Visible = mode == "play"
+		and not focused
+		and current ~= nil
+		and current.mission ~= nil
 	card.Visible = mode ~= "build" and not focused
 	if mode ~= "play" then
 		financePanel.Visible = false

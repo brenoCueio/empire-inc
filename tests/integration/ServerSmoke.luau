@@ -23,6 +23,7 @@ local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 local task = require("@lune/task")
+local MissionList = require("../../src/shared/Config/Missions").LIST
 
 local PLACE_FILE = "build/EmpireInc.rbxl"
 
@@ -453,7 +454,7 @@ waitFor(function()
 end, 5, "perfil e território de Ana")
 local profile = DataService.getProfile(p1)
 local estate = profile and profile.estate
-check(profile and profile.schemaVersion == 7, "perfil novo na versão 7")
+check(profile and profile.schemaVersion == 8, "perfil novo na versão 8")
 check(profile and profile.tutorial.step == "welcome", "tutorial começa em welcome")
 local tid = EstateService.territoryId(p1)
 check(tid == "T1", "Ana ficou com o território T1")
@@ -828,6 +829,23 @@ A:fire(p2, "ShopOpen", false)
 waitFor(function()
 	return bobShop.open == false
 end, 3, "loja fecha")
+
+print("Missões de introdução")
+-- O laço de 2 s também confere missões: conta só o que esta chamada pagar.
+local cashBeforeMissions = bobProfile.personal.cash
+local indexBefore = bobProfile.missions.index
+A:service("MissionService").check(p2)
+check(
+	bobProfile.missions.index >= 5,
+	`missões concluídas até a primeira venda (índice {bobProfile.missions.index})`
+)
+local rewards = 0
+for n = indexBefore, bobProfile.missions.index - 1 do
+	rewards += MissionList[n].reward
+end
+check(bobProfile.personal.cash == cashBeforeMissions + rewards, "recompensas pagas na carteira")
+A:service("MissionService").check(p2)
+check(bobProfile.personal.cash == cashBeforeMissions + rewards, "recompensa não paga duas vezes")
 
 print("Ana sai: salvamento e liberação do território")
 local finalCash = profile.personal.cash

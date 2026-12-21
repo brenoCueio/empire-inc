@@ -18,7 +18,7 @@
 
 local ProfileSchema = {}
 
-ProfileSchema.CURRENT_VERSION = 7
+ProfileSchema.CURRENT_VERSION = 8
 ProfileSchema.MAX_BALANCE = 1_000_000_000_000 -- $1 trilhão
 ProfileSchema.STARTING_CASH = 5000
 ProfileSchema.AUDIT_LOG_LIMIT = 50
@@ -87,6 +87,8 @@ export type Profile = {
 		xp: number,
 		level: number,
 	},
+	-- Missões de introdução (v8): índice da próxima. Ver MissionLogic.
+	missions: { index: number },
 	receipts: {
 		-- Compras já entregues no perfil mas ainda não confirmadas no livro
 		-- permanente de compras (PurchaseLedger). Ver ReceiptProcessor.
@@ -160,6 +162,7 @@ function ProfileSchema.default(now: number): Profile
 		ledger = { recentTxIds = {}, log = {} },
 		tutorial = { step = "claimLot" },
 		shop = ProfileSchema.defaultShop(),
+		missions = { index = 1 },
 		receipts = { pending = {} },
 	}
 end
@@ -282,6 +285,11 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 		p.shop.prices = {}
 		p.shop.xp = 0
 		p.shop.level = 1
+		return p
+	end,
+	-- v7 -> v8 (V0.3): missões de introdução.
+	[7] = function(p)
+		p.missions = { index = 1 }
 		return p
 	end,
 }
@@ -433,6 +441,14 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 		if type(v) ~= "number" or v < 0 or math.floor(v) ~= v then
 			return false, `shop.stats.{field}`
 		end
+	end
+	if
+		type(p.missions) ~= "table"
+		or type(p.missions.index) ~= "number"
+		or p.missions.index < 1
+		or math.floor(p.missions.index) ~= p.missions.index
+	then
+		return false, "missions"
 	end
 	if type(shop.prices) ~= "table" then
 		return false, "shop.prices"

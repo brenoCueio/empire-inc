@@ -43,6 +43,16 @@ export type ClientState = {
 		pending: { { lot: string, p: string, b: number, eta: number } },
 		level: number,
 	}?,
+	-- Missão de introdução atual (nil quando todas acabaram).
+	mission: {
+		id: string,
+		icon: string,
+		progress: number,
+		target: number,
+		reward: number,
+		index: number,
+		total: number,
+	}?,
 	-- Operação da loja (V0.3): aberta, requisitos, nota, clientes, expositores.
 	store: {
 		open: boolean,

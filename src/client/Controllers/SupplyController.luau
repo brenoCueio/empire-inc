@@ -176,6 +176,8 @@ local function build()
 	gui.ResetOnSpawn = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.DisplayOrder = 8
+	-- Respeita a barra do Roblox e o entalhe do iPhone (o título ficava atrás).
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	local scale = Instance.new("UIScale")
 	scale.Parent = gui
 
@@ -194,7 +196,10 @@ local function build()
 	-- Celular: letra nunca abaixo de 0,8 da escala; o painel encolhe para caber
 	-- na tela (as listas rolam) em vez de a letra ficar minúscula.
 	local function rescale()
-		local size = workspace.CurrentCamera.ViewportSize
+		-- Área útil da tela (sem a barra do Roblox), quando já conhecida.
+		local size = if gui.AbsoluteSize.Y > 0
+			then gui.AbsoluteSize
+			else workspace.CurrentCamera.ViewportSize
 		local touch = game:GetService("UserInputService").TouchEnabled
 		local k = math.clamp(math.min(size.X / 1000, size.Y / 640), if touch then 0.8 else 0.6, 1.1)
 		scale.Scale = k
@@ -203,6 +208,7 @@ local function build()
 	end
 	rescale()
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(rescale)
 
 	titleLabel = Theme.label(panel, "Title", 22, Theme.fonts.title, Theme.colors.gold)
 	titleLabel.Size = UDim2.new(1, -130, 0, 28)
