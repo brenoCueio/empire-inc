@@ -20,7 +20,7 @@ local Environment = {}
 export type Name = "dev" | "test" | "prod"
 
 Environment.PLACE_IDS = table.freeze({
-	test = 0, -- PlaceId da experiência "Empire Inc. [TESTE]"
+	test = 79122430274799, -- PlaceId da experiência "Empire Inc. [TESTE]"
 	prod = 0, -- PlaceId da experiência pública "Empire Inc."
 })
 
