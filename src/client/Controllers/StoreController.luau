@@ -350,12 +350,6 @@ local function buildGui(parent: Instance)
 	gui.DisplayOrder = 8
 	local scale = Instance.new("UIScale")
 	scale.Parent = gui
-	local function rescale()
-		local size = workspace.CurrentCamera.ViewportSize
-		scale.Scale = math.clamp(math.min(size.X / 900, size.Y / 640), 0.6, 1.1)
-	end
-	rescale()
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
 
 	panel = Instance.new("Frame")
 	panel.Name = "Panel"
@@ -368,6 +362,19 @@ local function buildGui(parent: Instance)
 	Theme.stroke(panel)
 	Theme.padding(panel, 14)
 	panel.Parent = gui
+
+	-- Celular: letra nunca abaixo de 0,8 da escala; o painel encolhe para caber
+	-- na tela (as listas rolam) em vez de a letra ficar minúscula.
+	local function rescale()
+		local size = workspace.CurrentCamera.ViewportSize
+		local touch = game:GetService("UserInputService").TouchEnabled
+		local k = math.clamp(math.min(size.X / 900, size.Y / 640), if touch then 0.8 else 0.6, 1.1)
+		scale.Scale = k
+		panel.Size =
+			UDim2.fromOffset(math.min(780, size.X / k - 16), math.min(560, size.Y / k - 16))
+	end
+	rescale()
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
 
 	title = Theme.label(panel, "Title", 22, Theme.fonts.title, Theme.colors.gold)
 	title.Size = UDim2.new(0.5, 0, 0, 28)

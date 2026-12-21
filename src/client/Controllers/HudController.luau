@@ -380,13 +380,25 @@ local function buildFinancePanel()
 end
 
 local function buildToasts()
+	-- Avisos ficam numa tela própria, acima de qualquer painel (fornecedor,
+	-- loja, mapa): antes eles ficavam escondidos atrás do painel aberto.
+	local toastGui = Instance.new("ScreenGui")
+	toastGui.Name = "EmpireToasts"
+	toastGui.ResetOnSpawn = false
+	toastGui.DisplayOrder = 50
+	toastGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	toastGui.Parent = player:WaitForChild("PlayerGui")
+	local toastScale = gui:FindFirstChildOfClass("UIScale")
+	if toastScale then
+		toastScale:Clone().Parent = toastGui
+	end
 	toastHolder = Instance.new("Frame")
 	toastHolder.Name = "Toasts"
 	toastHolder.AnchorPoint = Vector2.new(0.5, 0)
 	toastHolder.Position = UDim2.new(0.5, 0, 0, 120)
 	toastHolder.Size = UDim2.new(0.9, 0, 0, 200)
 	toastHolder.BackgroundTransparency = 1
-	toastHolder.Parent = gui
+	toastHolder.Parent = toastGui
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(480, 200)
 	limit.Parent = toastHolder
@@ -545,9 +557,19 @@ function renderMode(mode: Mode.Name)
 end
 
 -- Painel grande aberto (ex.: mapa): o HUD e a lista de jogadores saem da frente.
+local focusListeners: { (boolean) -> () } = {}
+
+-- Outros controllers (ex.: minimapa) saem da frente quando um painel abre.
+function HudController.onFocus(listener: (boolean) -> ())
+	table.insert(focusListeners, listener)
+end
+
 function HudController.setFocus(on: boolean)
 	focused = on
 	renderMode(Mode.get())
+	for _, listener in focusListeners do
+		task.spawn(listener, on)
+	end
 end
 
 function HudController.init()

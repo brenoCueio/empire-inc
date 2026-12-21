@@ -671,28 +671,44 @@ function ShopService.start()
 		refreshVisual(player)
 	end)
 
+	-- Laço da loja. O tempo de simulação é o tempo REAL decorrido (o Studio e
+	-- servidores lentos podem demorar mais de 1 s por volta); assim custos por
+	-- minuto e chegada de clientes não ficam para trás.
 	task.spawn(function()
 		local sinceVisual = 0
+		local last = os.clock()
+		local slowWarned = false
 		while true do
 			task.wait(1)
-			sinceVisual += 1
+			local now = os.clock()
+			local dt = math.clamp(now - last, 0, 5)
+			last = now
+			sinceVisual += dt
+			local visual = sinceVisual >= VISUAL_INTERVAL
+			if visual then
+				sinceVisual = 0
+			end
 			for _, player in Players:GetPlayers() do
-				ShopService.deliver(player)
-				local ok, err = pcall(simulate, player, 1)
-				if not ok then
-					warn(`[ShopService] simulação de {player.UserId}: {err}`)
-				end
-				if sinceVisual >= VISUAL_INTERVAL then
-					refreshVisual(player)
-					local rt = runtimes[player]
-					local profile = DataService.getProfile(player)
-					if rt and profile then
-						CustomerVisuals.setPoints(rt.visuals, computePoints(player, profile))
+				local ok, err = pcall(function()
+					ShopService.deliver(player)
+					simulate(player, dt)
+					if visual then
+						refreshVisual(player)
+						local rt = runtimes[player]
+						local profile = DataService.getProfile(player)
+						if rt and profile then
+							CustomerVisuals.setPoints(rt.visuals, computePoints(player, profile))
+						end
 					end
+				end)
+				if not ok then
+					warn(`[ShopService] loja de {player.UserId}: {err}`)
 				end
 			end
-			if sinceVisual >= VISUAL_INTERVAL then
-				sinceVisual = 0
+			local spent = os.clock() - now
+			if spent > 0.5 and not slowWarned then
+				slowWarned = true
+				warn(`[ShopService] volta da loja demorou {math.floor(spent * 1000)} ms`)
 			end
 		end
 	end)

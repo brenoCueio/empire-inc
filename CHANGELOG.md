@@ -6,6 +6,12 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ## [Não lançado]
 
+### Corrigido — QA da loja (5f68593) (2026-12-21)
+
+- Custo por minuto parava de ser cobrado: o laço da loja passou a usar o tempo real decorrido (no Studio uma volta podia levar bem mais de 1 s), então custos e clientes seguem o relógio; aviso se uma volta demorar mais de 0,5 s; erro numa loja não derruba o laço.
+- Avisos (pedido recusado, sem caixa, depósito cheio) ficavam escondidos atrás do painel aberto: agora ficam numa camada acima de tudo.
+- Celular: painéis da loja e do fornecedor com letra maior (escala mínima 0,8) e tamanho ajustado à tela; o minimapa some enquanto um painel está aberto.
+
 ### Adicionado — Preços, nível da loja e demo abastecida (2026-12-21)
 
 - **Preço por produto** (aba Preços em 🏪): −20% a +40% em passos de 5%. Preço alto reduz a chance de compra e a nota; desconto traz mais clientes.
