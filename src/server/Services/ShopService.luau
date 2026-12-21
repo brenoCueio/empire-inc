@@ -29,6 +29,8 @@ local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local Store = require(ReplicatedStorage.Shared.Config.Store)
+local Parking = require(ReplicatedStorage.Shared.Logic.Parking)
+local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
 local ShopLogic = require(ReplicatedStorage.Shared.Logic.ShopLogic)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
@@ -875,6 +877,25 @@ local function simulate(player: Player, dt: number)
 	for _, e in events do
 		if e.kind == "arrive" then
 			shop.stats.customers += 1
+			local territory = territoryEntry(player)
+			local spot = Parking.find(layout, Catalog, BuildLogic, Estate.gridCells(), rt.visuals.busy)
+			if spot and territory then
+				local route = {}
+				local function waypoint(x, z)
+					local wx, wz = City.localToWorld(territory, x, z)
+					table.insert(route, Vector3.new(wx, City.GROUND_Y + (if z >= 0 then 1.22 else 0.25), wz))
+				end
+				waypoint(City.TERRITORY / 2, -math.min(65, territory.driveLength + 16))
+				for _, p in spot.route do
+					waypoint((p.x + 0.5) * Estate.CELL, (p.z + 0.5) * Estate.CELL)
+				end
+				local delayTime = CustomerVisuals.arrival(rt.visuals, e.id, spot.pid, route)
+				for _, visitor in rt.sim.customers do
+					if visitor.id == e.id then
+						visitor.t += delayTime
+					end
+				end
+			end
 			CustomerVisuals.spawn(rt.visuals, e.id)
 		elseif e.kind == "shop" then
 			CustomerVisuals.shop(rt.visuals, e.id, e.shelves or {})
@@ -901,6 +922,11 @@ local function simulate(player: Player, dt: number)
 				})
 				if sold then
 					shop.stats.sales += 1
+					local points = rt.visuals.points
+					notify(player, "fx.sale", {
+						amount = amount,
+						point = points and points.lanes[e.lane or 1],
+					})
 					shop.stats.units += e.units or 0
 					local ups = ShopLogic.addXp(
 						shop,
@@ -920,6 +946,11 @@ local function simulate(player: Player, dt: number)
 			ShopLogic.addRating(shop, e.stars or 1, Store)
 			CustomerVisuals.leave(rt.visuals, e.id)
 			changed = true
+		elseif e.kind == "leave" and rt.visuals.cars[e.id] then
+			task.delay(25, function()
+				CustomerVisuals.remove(rt.visuals, e.id)
+				CustomerVisuals.releaseCar(rt.visuals, e.id)
+			end)
 		elseif e.kind == "leave" then
 			CustomerVisuals.remove(rt.visuals, e.id)
 		end

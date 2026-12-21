@@ -15,6 +15,32 @@ local Players = game:GetService("Players")
 
 local CustomerVisuals = {}
 
+local function animate(humanoid: Humanoid)
+	local animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+	animator.Parent = humanoid
+	local function track(id: number, priority: Enum.AnimationPriority)
+		local clip = Instance.new("Animation")
+		clip.AnimationId = `rbxassetid://{id}`
+		local motion = animator:LoadAnimation(clip)
+		motion.Looped = true
+		motion.Priority = priority
+		return motion
+	end
+	local idle = track(507766666, Enum.AnimationPriority.Idle)
+	local stride = track(507777826, Enum.AnimationPriority.Movement)
+	idle:Play(0.2)
+	humanoid.Running:Connect(function(speed)
+		if speed > 0.6 then
+			if not stride.IsPlaying then
+				stride:Play(0.16)
+			end
+			stride:AdjustSpeed(math.clamp(speed / 12, 0.55, 1.7))
+		elseif stride.IsPlaying then
+			stride:Stop(0.18)
+		end
+	end)
+end
+
 export type Points = {
 	street: Vector3,
 	outside: Vector3,
@@ -36,6 +62,8 @@ export type Context = {
 	folder: Folder,
 	npcs: { [any]: Npc },
 	points: Points?,
+	cars: { [number]: any },
+	busy: { [string]: boolean },
 }
 
 local PathfindingService: PathfindingService? = nil
@@ -92,7 +120,7 @@ function CustomerVisuals.new(parent: Instance): Context
 	local folder = Instance.new("Folder")
 	folder.Name = "Customers"
 	folder.Parent = parent
-	return { folder = folder, npcs = {}, points = nil }
+	return { folder = folder, npcs = {}, points = nil, cars = {}, busy = {} }
 end
 
 function CustomerVisuals.setPoints(ctx: Context, points: Points?)
@@ -183,12 +211,91 @@ local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?)
 	end)
 end
 
+-- A viagem visual não cria vendas. Uma reserva dura até o carro sair da vaga.
+local function release(ctx: Context, id: number)
+	local trip = ctx.cars[id]
+	if trip then
+		ctx.busy[trip.pid] = nil
+		ctx.cars[id] = nil
+		trip.model:Destroy()
+	end
+end
+
+CustomerVisuals.releaseCar = release
+
+local function drive(trip, back: boolean)
+	local route = trip.route
+	local first = if back then #route else 1
+	local step = if back then -1 else 1
+	local pose = trip.pose
+	for i = first + step, (if back then 1 else #route), step do
+		local a, b = route[i - step], route[i]
+		local target = CFrame.lookAt(b, b + (b - a) * step)
+		local duration = (b - a).Magnitude / 16
+		local start = os.clock()
+		repeat
+			if not trip.model.Parent then
+				return
+			end
+			local alpha = math.min(1, (os.clock() - start) / duration)
+			trip.model:PivotTo(pose:Lerp(target, alpha) * trip.offset)
+			task.wait(1 / 30)
+		until alpha >= 1
+		pose = target
+	end
+	trip.pose = pose
+end
+
+function CustomerVisuals.arrival(ctx: Context, id: number, pid: string, route: { Vector3 }): number
+	if not supported or not ctx.points or ctx.busy[pid] then
+		return 0
+	end
+	local assets = require(game:GetService("ReplicatedStorage").Shared.Build.AssetLibrary)
+	local pose = CFrame.lookAt(route[1], route[2])
+	local car = Instance.new("Model")
+	car.Name = `CustomerCar{id}`
+	local key = if id % 2 == 0 then "vehicles.carB" else "vehicles.carC"
+	if not assets.place(key, pose, 4, car, 12) then
+		car:Destroy()
+		return 0
+	end
+	for _, p in car:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.CanCollide = false
+			p.CanTouch = false
+			p.CanQuery = false
+		end
+	end
+	local trip = {
+		model = car,
+		pid = pid,
+		route = route,
+		pose = pose,
+		offset = pose:ToObjectSpace(car:GetPivot()),
+	}
+	ctx.cars[id] = trip
+	ctx.busy[pid] = true
+	car.Parent = ctx.folder
+	local seconds = 0
+	for i = 2, #route do
+		seconds += (route[i] - route[i - 1]).Magnitude / 16 + 0.06
+	end
+	return seconds
+end
+
 function CustomerVisuals.spawn(ctx: Context, id: number)
 	local points = ctx.points
 	if not supported or not points then
 		return
 	end
 	task.spawn(function()
+		local trip = ctx.cars[id]
+		if trip then
+			drive(trip, false)
+			if ctx.cars[id] ~= trip then
+				return
+			end
+		end
 		local rng = Random.new(id * 7919)
 		local ok, model = pcall(function()
 			local desc = Instance.new("HumanoidDescription")
@@ -202,7 +309,8 @@ function CustomerVisuals.spawn(ctx: Context, id: number)
 				Enum.HumanoidRigType.R15
 			)
 		end)
-		if not ok or not model or not ctx.folder.Parent then
+		if not ok or not model or not ctx.folder.Parent or ctx.cars[id] ~= trip then
+			release(ctx, id)
 			return
 		end
 		local npcModel = model :: Model
@@ -210,11 +318,15 @@ function CustomerVisuals.spawn(ctx: Context, id: number)
 		local humanoid = npcModel:FindFirstChildOfClass("Humanoid") :: Humanoid
 		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 		humanoid.WalkSpeed = rng:NextNumber(9, 12)
-		npcModel:PivotTo(
-			CFrame.new(points.street + Vector3.new(rng:NextNumber(-3, 3), 3, rng:NextNumber(-3, 3)))
-		)
+		local start = points.street + Vector3.new(rng:NextNumber(-3, 3), 0, rng:NextNumber(-3, 3))
+		if trip then
+			start = trip.pose.Position - trip.pose.LookVector * 6 + trip.pose.RightVector * 4
+			trip.exit = start
+		end
+		npcModel:PivotTo(CFrame.new(start + Vector3.new(0, 3, 0)))
 		prepareNpc(npcModel)
 		npcModel.Parent = ctx.folder
+		pcall(animate, humanoid)
 		local root = npcModel.PrimaryPart
 		if root then
 			pcall(function()
@@ -275,8 +387,14 @@ function CustomerVisuals.leave(ctx: Context, id: number)
 	if not npc or not points then
 		return
 	end
-	walk(npc, { points.inside, points.outside, points.street }, function()
+	local trip = ctx.cars[id]
+	local goal = if trip then trip.exit else points.street
+	walk(npc, { points.inside, points.outside, goal }, function()
 		CustomerVisuals.remove(ctx, id)
+		if trip and ctx.cars[id] == trip then
+			drive(trip, true)
+			release(ctx, id)
+		end
 	end)
 end
 
@@ -330,6 +448,7 @@ function CustomerVisuals.spawnWorker(
 	npcModel:PivotTo(CFrame.new(at + Vector3.new(0, 3, 0)))
 	prepareNpc(npcModel)
 	npcModel.Parent = ctx.folder
+	pcall(animate, humanoid)
 	local root = npcModel.PrimaryPart
 	if root then
 		pcall(function()
@@ -404,6 +523,9 @@ function CustomerVisuals.carry(ctx: Context, key: any, on: boolean)
 end
 
 function CustomerVisuals.destroy(ctx: Context)
+	for id in ctx.cars do
+		release(ctx, id)
+	end
 	for id in ctx.npcs do
 		CustomerVisuals.remove(ctx, id)
 	end
