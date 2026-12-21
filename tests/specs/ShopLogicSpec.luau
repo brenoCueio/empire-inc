@@ -13,6 +13,9 @@ local function newShop(): any
 		open = false,
 		rating = { avg = 0, n = 0 },
 		stats = { sales = 0, units = 0, customers = 0, lost = 0 },
+		prices = {},
+		xp = 0,
+		level = 1,
 	}
 end
 
@@ -187,6 +190,59 @@ return function(t)
 			ShopLogic.reconcile(shop, store(), Products, Store)
 			t.eq(shop.shelves.gone, nil)
 			t.eq(shop.stock.pasta, 2) -- 45 un. = 2 caixas de 20 (5 avulsas se perdem)
+		end)
+
+		t.it("preço: limites, arredondamento e chance de compra", function()
+			local shop = newShop()
+			local soda = Products.get("soda_can")
+			t.eq(ShopLogic.unitPrice(shop, soda), 6)
+			t.truthy(ShopLogic.setPrice(shop, "soda_can", 40, Products, Store))
+			t.eq(ShopLogic.unitPrice(shop, soda), 8) -- 6 * 1,4 = 8,4
+			t.falsy(ShopLogic.setPrice(shop, "soda_can", 45, Products, Store))
+			t.falsy(ShopLogic.setPrice(shop, "soda_can", 3, Products, Store))
+			t.falsy(ShopLogic.setPrice(shop, "soda_can", -25, Products, Store))
+			t.truthy(ShopLogic.setPrice(shop, "soda_can", 0, Products, Store))
+			t.eq(shop.prices.soda_can, nil)
+			t.eq(ShopLogic.buyChance(-10, Store), 1)
+			t.truthy(ShopLogic.buyChance(40, Store) < ShopLogic.buyChance(10, Store))
+			t.eq(ShopLogic.buyChance(100, Store), Store.MIN_BUY_CHANCE)
+		end)
+
+		t.it("preço alto vende menos unidades; desconto traz mais clientes", function()
+			local function simulate(pct)
+				local shop = newShop()
+				local layout = store()
+				shop.stock = { pasta = 10, cookies = 10, soda_can = 10 }
+				ShopLogic.restockAll(shop, layout, Products, Store)
+				for _, id in { "pasta", "cookies", "soda_can" } do
+					ShopLogic.setPrice(shop, id, pct, Products, Store)
+				end
+				shop.open = true
+				local sim = ShopLogic.newSim()
+				local units = 0
+				for _, e in run(sim, shop, layout, 400, rngFrom(99)) do
+					if e.kind == "sale" then
+						units += e.units :: number
+					end
+				end
+				return units, ShopLogic.arrivalsPerMinute(shop, Store)
+			end
+			local cheapUnits, cheapRate = simulate(-20)
+			local dearUnits, dearRate = simulate(40)
+			t.truthy(cheapUnits > dearUnits, `{cheapUnits} > {dearUnits}`)
+			t.truthy(cheapRate > dearRate)
+		end)
+
+		t.it("nível da loja: XP 100·n^1,6 e mais clientes por nível", function()
+			local shop = newShop()
+			t.eq(ShopLogic.xpForLevel(1), 100)
+			t.eq(ShopLogic.addXp(shop, 99, Store), 0)
+			t.eq(ShopLogic.addXp(shop, 1, Store), 1)
+			t.eq(shop.level, 2)
+			t.eq(shop.xp, 0)
+			local before = ShopLogic.arrivalsPerMinute(shop, Store)
+			shop.level = 5
+			t.truthy(ShopLogic.arrivalsPerMinute(shop, Store) > before)
 		end)
 
 		t.it("nota: média móvel e chegada maior com nota alta", function()

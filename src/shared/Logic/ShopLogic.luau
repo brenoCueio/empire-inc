@@ -10,6 +10,8 @@
 	  open    = boolean
 	  rating  = { avg, n }   média móvel das avaliações
 	  stats   = { sales, units, customers, lost }
+	  prices  = { [productId] = ajuste em % } (sem entrada = preço de referência)
+	  xp, level                nível da loja
 
 	Só em memória (por servidor): a simulação dos clientes (sim). O perfil só
 	muda quando um cliente PAGA: aí as unidades saem da prateleira e o valor
@@ -30,6 +32,7 @@ export type Customer = {
 	basket: { BasketLine },
 	missing: number,
 	waited: number,
+	expensive: number,
 	stars: number?,
 	lane: number?,
 }
@@ -235,6 +238,83 @@ function ShopLogic.restockAll(
 	return total
 end
 
+-- ----------------------------------------------------------------- preço e nível
+
+function ShopLogic.pricePct(shop: any, productId: string): number
+	local pct = shop.prices and shop.prices[productId]
+	return if type(pct) == "number" then pct else 0
+end
+
+-- Preço de venda de uma unidade (inteiro, nunca abaixo de $1).
+function ShopLogic.unitPrice(shop: any, product: any): number
+	local pct = ShopLogic.pricePct(shop, product.id)
+	return math.max(1, (product.refPrice * (100 + pct) + 50) // 100)
+end
+
+function ShopLogic.validPrice(pct: any, config: any): boolean
+	return type(pct) == "number"
+		and pct == pct
+		and pct >= config.PRICE_MIN_PCT
+		and pct <= config.PRICE_MAX_PCT
+		and pct % config.PRICE_STEP_PCT == 0
+end
+
+function ShopLogic.setPrice(
+	shop: any,
+	productId: string,
+	pct: number,
+	products: any,
+	config: any
+): boolean
+	if not products.get(productId) or not ShopLogic.validPrice(pct, config) then
+		return false
+	end
+	shop.prices[productId] = if pct == 0 then nil else pct
+	return true
+end
+
+-- Chance de o cliente levar um produto pelo preço praticado.
+function ShopLogic.buyChance(pct: number, config: any): number
+	if pct <= 0 then
+		return 1
+	end
+	return math.max(config.MIN_BUY_CHANCE, 1 - pct * config.PRICE_SENSITIVITY / 100)
+end
+
+-- XP necessário para sair do nível n (GDD: 100 * n^1,6).
+function ShopLogic.xpForLevel(n: number): number
+	return math.floor(100 * n ^ 1.6)
+end
+
+-- Soma XP e sobe de nível. Devolve quantos níveis subiu.
+function ShopLogic.addXp(shop: any, amount: number, config: any): number
+	shop.xp += amount
+	local ups = 0
+	while shop.level < config.MAX_LEVEL and shop.xp >= ShopLogic.xpForLevel(shop.level) do
+		shop.xp -= ShopLogic.xpForLevel(shop.level)
+		shop.level += 1
+		ups += 1
+	end
+	return ups
+end
+
+-- Desconto médio dos produtos expostos (0 se não houver desconto).
+local function averageDiscount(shop: any): number
+	local total, n = 0, 0
+	local seen = {}
+	for _, s in shop.shelves do
+		if s.u > 0 and not seen[s.p] then
+			seen[s.p] = true
+			total += ShopLogic.pricePct(shop, s.p)
+			n += 1
+		end
+	end
+	if n == 0 then
+		return 0
+	end
+	return math.max(0, -total / n)
+end
+
 -- ----------------------------------------------------------------- clientes
 
 function ShopLogic.newSim(): Sim
@@ -258,7 +338,11 @@ function ShopLogic.arrivalsPerMinute(shop: any, config: any): number
 		+ config.ARRIVALS_PER_PRODUCT * ShopLogic.variety(shop)
 	local r = shop.rating
 	local factor = if r.n > 0 then 0.6 + 0.12 * r.avg else 1
-	return math.min(config.MAX_ARRIVALS_PER_MIN, base * factor)
+	local level = (shop.level or 1) - 1
+	local bonus = 1
+		+ level * config.ARRIVALS_PER_LEVEL
+		+ averageDiscount(shop) * config.DISCOUNT_ARRIVAL_BONUS / 100
+	return math.min(config.MAX_ARRIVALS_PER_MIN, base * factor * bonus)
 end
 
 function ShopLogic.addRating(shop: any, stars: number, config: any)
@@ -353,6 +437,9 @@ end
 
 local function starsFor(c: Customer, config: any): number
 	local stars = 5 - math.min(c.missing, 2)
+	if c.expensive > 0 then
+		stars -= 1
+	end
 	if c.waited > config.SLOW_QUEUE_SECONDS then
 		stars -= 1
 	end
@@ -393,6 +480,7 @@ function ShopLogic.step(
 				basket = {},
 				missing = 0,
 				waited = 0,
+				expensive = 0,
 			})
 			table.insert(events, { kind = "arrive", id = sim.seq })
 		end
@@ -531,7 +619,9 @@ function ShopLogic.isValid(shop: any): boolean
 			return false
 		end
 	end
-	return true
+	return type(shop.prices) == "table"
+		and type(shop.xp) == "number"
+		and type(shop.level) == "number"
 end
 
 return ShopLogic

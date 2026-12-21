@@ -2,7 +2,16 @@
 
 Atualizado em 2026-12-21.
 
-## Agora: V0.3a pronta no código, aguardando QA no Studio
+## Agora: loja funcionando (V0.3a + V0.3c/d/e), aguardando QA no Studio
+
+- Ciclo completo jogável: comprar no 🚚 fornecedor → entrega na doca →
+  depósito → repor expositores → abrir a loja → clientes NPC entram, compram,
+  fazem fila no caixa e pagam → faturamento, despesas, lucro, nota e nível.
+  Preço por produto. Perfil v7. Testes: 137 de unidade + 95 de integração.
+- Ainda não feito da V0.3: picape e carga física (V0.3b), hortifrúti
+  estragando, simulador econômico no CI e multiplicadores (V0.3e).
+
+## Antes: V0.3a pronta no código
 
 - V0.2 publicada em **Empire Inc. [TESTE]** (privada, place 79122430274799).
 - V0.3a (mercadorias e centro de distribuição): botão 🚚 Fornecedor, 12

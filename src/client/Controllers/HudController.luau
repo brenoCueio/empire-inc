@@ -287,6 +287,10 @@ local function buildCard()
 	devDemo.Visible = false
 	devDemo.Activated:Connect(function()
 		Net.fire("DevCommand", "buildDemo")
+		-- Abastece a loja demo (aporte de teste, pedidos e reposição).
+		task.delay(1, function()
+			Net.fire("DevCommand", "stockDemo")
+		end)
 	end)
 
 	devRush = Theme.button(dev, "DevRush", Theme.colors.actionDark)

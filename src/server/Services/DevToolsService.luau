@@ -31,6 +31,7 @@ local COMMANDS = {
 	unlockPremium = true,
 	buildDemo = true,
 	rushDeliveries = true,
+	stockDemo = true,
 }
 
 local function isAllowed(player: Player): boolean
@@ -77,6 +78,8 @@ function DevToolsService.start()
 			-- Supermercado de demonstração (Config/DemoStore) para validar escala.
 			EstateService.devGrant(player, DemoStore.PARCELS, DemoStore.FLOORS)
 			BuildService.devBuild(player, DemoStore.entries())
+		elseif command == "stockDemo" then
+			ShopService.devStock(player)
 		elseif command == "rushDeliveries" then
 			ShopService.devRush(player)
 		elseif command == "saveNow" then

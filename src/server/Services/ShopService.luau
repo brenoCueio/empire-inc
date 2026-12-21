@@ -365,6 +365,16 @@ local function setOpen(player: Player, open: boolean)
 	StateService.markDirty(player)
 end
 
+local function setPrice(player: Player, productId: string, pct: number)
+	local profile = DataService.getProfile(player)
+	if not profile then
+		return
+	end
+	if ShopLogic.setPrice(profile.shop, productId, pct, Products, Store) then
+		StateService.markDirty(player)
+	end
+end
+
 local function simulate(player: Player, dt: number)
 	local profile = DataService.getProfile(player)
 	if not profile or not EstateService.territoryId(player) then
@@ -416,6 +426,14 @@ local function simulate(player: Player, dt: number)
 				if sold then
 					shop.stats.sales += 1
 					shop.stats.units += e.units or 0
+					local ups = ShopLogic.addXp(
+						shop,
+						Store.XP_PER_SALE + (e.units or 0) * Store.XP_PER_UNIT,
+						Store
+					)
+					if ups > 0 then
+						notify(player, "notify.shop.levelUp", { level = shop.level })
+					end
 				end
 			end
 			ShopLogic.addRating(shop, e.stars or 5, Store)
@@ -451,6 +469,28 @@ function ShopService.deliver(player: Player): number
 		refreshVisual(player)
 	end
 	return #delivered
+end
+
+-- Ferramenta de teste: abastece a loja demo para jogar na hora. Usa o mesmo
+-- caminho do jogo (aporte de teste no caixa da loja, pedidos validados,
+-- entrega e reposição); só pula a espera dos 5 minutos.
+function ShopService.devStock(player: Player)
+	local profile = DataService.getProfile(player)
+	if not profile then
+		return
+	end
+	EconomyService.transact(player, {
+		to = ACCOUNT,
+		amount = 5_000,
+		reason = "devtools.stock",
+		category = "admin",
+	})
+	for _, id in { "soda_can", "water_bottle", "juice_box", "pasta", "cookies", "rice_bag" } do
+		order(player, id, 4)
+	end
+	StockLogic.rushAll(profile.shop, os.time())
+	ShopService.deliver(player)
+	restockAll(player)
 end
 
 -- Testes de integração: avança a simulação da loja sem esperar o relógio.
@@ -498,8 +538,17 @@ function ShopService.init()
 				u = if s then s.u else 0,
 			})
 		end
+		local prices = {}
+		for _, p in Products.LIST do
+			prices[p.id] =
+				{ pct = ShopLogic.pricePct(shop, p.id), price = ShopLogic.unitPrice(shop, p) }
+		end
 		state.store = {
 			open = shop.open,
+			level = shop.level,
+			xp = shop.xp,
+			xpNext = ShopLogic.xpForLevel(shop.level),
+			prices = prices,
 			ready = ready,
 			req = req,
 			rating = shop.rating.avg,
@@ -557,6 +606,16 @@ function ShopService.start()
 				and Validate.identifier(productId, 32)
 		end,
 	}, stockShelf)
+
+	SecurityService.listen("SetPrice", {
+		capacity = 12,
+		perSecond = 6,
+		validate = function(productId: any, pct: any, ...)
+			return select("#", ...) == 0
+				and Validate.identifier(productId, 32)
+				and ShopLogic.validPrice(pct, Store)
+		end,
+	}, setPrice)
 
 	SecurityService.listen("RestockAll", {
 		capacity = 3,

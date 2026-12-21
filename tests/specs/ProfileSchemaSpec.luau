@@ -151,6 +151,8 @@ return function(t)
 			t.eq(migrated.shop.lotSeq, 2)
 			t.eq(migrated.shop.open, false)
 			t.eq(migrated.shop.stats.sales, 0)
+			t.eq(migrated.shop.level, 1)
+			t.eq(next(migrated.shop.prices), nil)
 			t.truthy(ProfileSchema.validate(migrated))
 		end)
 

@@ -41,4 +41,5 @@ return table.freeze({
 	StockShelf = "toServer" :: Direction,
 	RestockAll = "toServer" :: Direction,
 	ShopOpen = "toServer" :: Direction,
+	SetPrice = "toServer" :: Direction,
 })

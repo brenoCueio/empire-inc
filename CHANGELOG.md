@@ -6,6 +6,13 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ## [Não lançado]
 
+### Adicionado — Preços, nível da loja e demo abastecida (2026-12-21)
+
+- **Preço por produto** (aba Preços em 🏪): −20% a +40% em passos de 5%. Preço alto reduz a chance de compra e a nota; desconto traz mais clientes.
+- **Nível da loja** com XP por venda (100·n^1,6 por nível); cada nível dá +5% de clientes; aviso ao subir.
+- **Perfil v7** (preços, XP e nível).
+- Botão de teste "Montar e abastecer supermercado demo": monta a loja e faz pedidos reais de 6 produtos, entrega e repõe, para jogar na hora.
+
 ### Adicionado — Loja funcionando: prateleiras, clientes, vendas e lucro (2026-12-21)
 
 - **🏪 Minha loja** (novo botão do menu; o fornecedor 🚚 virou atalho dentro dele): abrir/fechar, o que falta para abrir (porta, caixa, produto exposto), nota ★, clientes agora e fila, chegadas por minuto, vendas, unidades, desistências, faturamento, despesas, lucro e caixa da loja; lista dos expositores com produto e unidades.

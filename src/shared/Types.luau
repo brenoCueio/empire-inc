@@ -46,6 +46,10 @@ export type ClientState = {
 	-- Operação da loja (V0.3): aberta, requisitos, nota, clientes, expositores.
 	store: {
 		open: boolean,
+		level: number,
+		xp: number,
+		xpNext: number,
+		prices: { [string]: { pct: number, price: number } },
 		ready: boolean,
 		req: { door: boolean, checkout: boolean, stocked: boolean },
 		rating: number,

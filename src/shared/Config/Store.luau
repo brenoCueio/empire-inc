@@ -50,5 +50,20 @@ Store.SLOW_QUEUE_SECONDS = 25 -- espera acima disso tira 1 estrela
 
 -- XP da loja por venda e por nível (GDD: 100 * n^1,6).
 Store.XP_PER_SALE = 5
+Store.XP_PER_UNIT = 1
+Store.MAX_LEVEL = 50
+Store.ARRIVALS_PER_LEVEL = 0.05 -- +5% de clientes por nível acima do 1
+
+-- Preço por produto: ajuste em % sobre o preço de referência (GDD, Minimercado).
+Store.PRICE_MIN_PCT = -20
+Store.PRICE_MAX_PCT = 40
+Store.PRICE_STEP_PCT = 5
+-- Acima do preço de referência, cada 1% tira 1,4% da chance de compra (até 30%).
+Store.PRICE_SENSITIVITY = 1.4
+Store.MIN_BUY_CHANCE = 0.3
+-- Desconto traz mais gente: cada 1% de desconto médio = +1% de chegadas.
+Store.DISCOUNT_ARRIVAL_BONUS = 1
+-- Preço acima disso (%) tira 1 estrela.
+Store.EXPENSIVE_PCT = 25
 
 return table.freeze(Store)

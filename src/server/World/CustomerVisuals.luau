@@ -144,7 +144,6 @@ function CustomerVisuals.spawn(ctx: Context, id: number)
 			local pants = pick(CLOTHES, rng)
 			desc.LeftLegColor, desc.RightLegColor = pants, pants
 			desc.TorsoColor = pick(CLOTHES, rng)
-			desc.WalkSpeed = rng:NextNumber(9, 12)
 			return (Players :: any):CreateHumanoidModelFromDescription(
 				desc,
 				Enum.HumanoidRigType.R15

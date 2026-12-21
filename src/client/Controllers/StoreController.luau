@@ -38,8 +38,11 @@ local moneyLabel: TextLabel
 local restockButton: TextButton
 local supplyButton: TextButton
 local closeButton: TextButton
-local shelfTitle: TextLabel
+local shelfTab: TextButton
+local priceTab: TextButton
 local shelfList: ScrollingFrame
+local priceList: ScrollingFrame
+local showPrices = false
 
 local picker: Frame
 local pickerTitle: TextLabel
@@ -149,7 +152,7 @@ local function decorate(model: Instance)
 	tag.Parent = model
 	local function refresh()
 		local productId = model:GetAttribute("Product")
-		local units = model:GetAttribute("Units") or 0
+		local units: number = (model:GetAttribute("Units") :: number?) or 0
 		if type(productId) == "string" and productId ~= "" then
 			label.Text = `{productLabel(productId)} · {units}`
 			label.TextColor3 = if units > 0 then Theme.colors.text else Theme.colors.negative
@@ -213,11 +216,21 @@ local function render()
 	restockButton.Text = t("store.restockAll")
 	supplyButton.Text = t("store.buyGoods")
 	closeButton.Text = t("common.close")
-	shelfTitle.Text = t("store.displays")
+	shelfTab.Text = t("store.displays")
+	priceTab.Text = t("store.prices")
+	shelfTab.BackgroundColor3 = if showPrices then Theme.colors.panelLight else Theme.colors.gold
+	priceTab.BackgroundColor3 = if showPrices then Theme.colors.gold else Theme.colors.panelLight
+	shelfList.Visible = not showPrices
+	priceList.Visible = showPrices
 	if not state or not store then
 		return
 	end
-	status.Text = t(if store.open then "store.isOpen" else "store.isClosed")
+	status.Text =
+		`{t(if store.open then "store.isOpen" else "store.isClosed")}   ·   {t("store.level", {
+			level = store.level,
+			xp = store.xp,
+			next = store.xpNext,
+		})}`
 	status.TextColor3 = if store.open then Theme.colors.positive else Theme.colors.negative
 	openButton.Text = t(if store.open then "store.close" else "store.open")
 	openButton.BackgroundColor3 = if store.open
@@ -252,6 +265,53 @@ local function render()
 	for _, c in shelfList:GetChildren() do
 		if c:IsA("GuiObject") then
 			c:Destroy()
+		end
+	end
+	-- Preços por produto.
+	for _, c in priceList:GetChildren() do
+		if c:IsA("GuiObject") then
+			c:Destroy()
+		end
+	end
+	for n, p in Products.LIST do
+		local info = store.prices[p.id]
+		if info then
+			local row = Instance.new("Frame")
+			row.Name = p.id
+			row.LayoutOrder = n
+			row.BackgroundColor3 = Theme.colors.panel
+			row.Size = UDim2.new(1, -6, 0, 40)
+			Theme.corner(row, 8)
+			row.Parent = priceList
+			local label = Theme.label(row, "Text", 14, Theme.fonts.body)
+			label.Position = UDim2.fromOffset(10, 0)
+			label.Size = UDim2.new(1, -200, 1, 0)
+			label.TextWrapped = false
+			label.TextTruncate = Enum.TextTruncate.AtEnd
+			local sign = if info.pct > 0 then "+" else ""
+			label.Text = `{productLabel(p.id)}: {money(info.price)} ({sign}{info.pct}%)`
+			label.TextColor3 = if info.pct > Store.EXPENSIVE_PCT
+				then Theme.colors.negative
+				elseif info.pct < 0 then Theme.colors.positive
+				else Theme.colors.text
+			for k, delta in { -Store.PRICE_STEP_PCT, Store.PRICE_STEP_PCT } do
+				local step =
+					Theme.button(row, if delta < 0 then "Down" else "Up", Theme.colors.panelLight)
+				step.AnchorPoint = Vector2.new(1, 0.5)
+				step.Position = UDim2.new(1, if k == 1 then -96 else -4, 0.5, 0)
+				step.Size = UDim2.fromOffset(88, 32)
+				step.TextSize = 16
+				step.Text = if delta < 0 then "−5%" else "+5%"
+				local target = info.pct + delta
+				local allowed = target >= Store.PRICE_MIN_PCT and target <= Store.PRICE_MAX_PCT
+				step.AutoButtonColor = allowed
+				step.TextTransparency = if allowed then 0 else 0.6
+				step.Activated:Connect(function()
+					if allowed then
+						Net.fire("SetPrice", p.id, target)
+					end
+				end)
+			end
 		end
 	end
 	for n, s in store.shelves do
@@ -363,9 +423,22 @@ local function buildGui(parent: Instance)
 		HudController.openSupply()
 	end)
 
-	shelfTitle = Theme.label(panel, "ShelfTitle", 16, Theme.fonts.bold, Theme.colors.gold)
-	shelfTitle.Position = UDim2.fromOffset(0, 232)
-	shelfTitle.Size = UDim2.new(1, 0, 0, 22)
+	shelfTab = Theme.button(panel, "ShelfTab", Theme.colors.gold)
+	shelfTab.Position = UDim2.fromOffset(0, 230)
+	shelfTab.Size = UDim2.fromOffset(170, 26)
+	shelfTab.TextSize = 14
+	shelfTab.Activated:Connect(function()
+		showPrices = false
+		render()
+	end)
+	priceTab = Theme.button(panel, "PriceTab", Theme.colors.panelLight)
+	priceTab.Position = UDim2.fromOffset(176, 230)
+	priceTab.Size = UDim2.fromOffset(170, 26)
+	priceTab.TextSize = 14
+	priceTab.Activated:Connect(function()
+		showPrices = true
+		render()
+	end)
 
 	shelfList = Instance.new("ScrollingFrame")
 	shelfList.Name = "Shelves"
@@ -381,6 +454,11 @@ local function buildGui(parent: Instance)
 	sl.SortOrder = Enum.SortOrder.LayoutOrder
 	sl.Padding = UDim.new(0, 4)
 	sl.Parent = shelfList
+
+	priceList = shelfList:Clone()
+	priceList.Name = "Prices"
+	priceList.Visible = false
+	priceList.Parent = panel
 
 	-- Escolha de produto para um expositor.
 	picker = Instance.new("Frame")

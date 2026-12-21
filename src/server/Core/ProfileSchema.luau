@@ -18,7 +18,7 @@
 
 local ProfileSchema = {}
 
-ProfileSchema.CURRENT_VERSION = 6
+ProfileSchema.CURRENT_VERSION = 7
 ProfileSchema.MAX_BALANCE = 1_000_000_000_000 -- $1 trilhão
 ProfileSchema.STARTING_CASH = 5000
 ProfileSchema.AUDIT_LOG_LIMIT = 50
@@ -82,6 +82,10 @@ export type Profile = {
 		open: boolean,
 		rating: { avg: number, n: number },
 		stats: { sales: number, units: number, customers: number, lost: number },
+		-- v7: preço por produto (ajuste em %) e nível da loja.
+		prices: { [string]: number },
+		xp: number,
+		level: number,
 	},
 	receipts: {
 		-- Compras já entregues no perfil mas ainda não confirmadas no livro
@@ -133,6 +137,9 @@ function ProfileSchema.defaultShop(): any
 		open = false,
 		rating = { avg = 0, n = 0 },
 		stats = { sales = 0, units = 0, customers = 0, lost = 0 },
+		prices = {},
+		xp = 0,
+		level = 1,
 	}
 end
 
@@ -268,6 +275,13 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 		shop.open = false
 		shop.rating = { avg = 0, n = 0 }
 		shop.stats = { sales = 0, units = 0, customers = 0, lost = 0 }
+		return p
+	end,
+	-- v6 -> v7 (V0.3): preços por produto e nível da loja.
+	[6] = function(p)
+		p.shop.prices = {}
+		p.shop.xp = 0
+		p.shop.level = 1
 		return p
 	end,
 }
@@ -417,6 +431,26 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 		local v = shop.stats[field]
 		if type(v) ~= "number" or v < 0 or math.floor(v) ~= v then
 			return false, `shop.stats.{field}`
+		end
+	end
+	if type(shop.prices) ~= "table" then
+		return false, "shop.prices"
+	end
+	for k, v in shop.prices do
+		if
+			type(k) ~= "string"
+			or type(v) ~= "number"
+			or v < -100
+			or v > 100
+			or math.floor(v) ~= v
+		then
+			return false, "shop.prices entry"
+		end
+	end
+	for _, field in { "xp", "level" } do
+		local v = shop[field]
+		if type(v) ~= "number" or v < 0 or math.floor(v) ~= v then
+			return false, `shop.{field}`
 		end
 	end
 	if type(p.progression) ~= "table" or type(p.progression.level) ~= "number" then
