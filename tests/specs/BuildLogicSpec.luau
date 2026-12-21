@@ -32,6 +32,64 @@ local function newEstate()
 end
 
 return function(t)
+	t.describe("BuildLogic troca de parede por janela/porta", function()
+		t.it("5 segmentos: janela dupla em 2-3, porta em 4, demais intactos", function()
+			local e = newEstate()
+			local ctx = ctxFor(e)
+			for k = 0, 4 do
+				BuildLogic.place(e, "wall", C + k, C, 0, 0, 0, 3, nil)
+			end
+			t.eq(
+				select(
+					2,
+					BuildLogic.validatePlace(
+						e.layout,
+						ctx,
+						"wall_window_double",
+						C + 1,
+						C,
+						0,
+						0,
+						1e9
+					)
+				),
+				"blocked"
+			)
+			local ok, err, pids, cost =
+				BuildLogic.replacePlan(e.layout, ctx, "wall_window_double", C + 1, C, 0, 0, 1e9)
+			t.truthy(ok, tostring(err))
+			t.eq(#(pids :: any), 2)
+			t.eq(cost, 200 - 2 * 60)
+			for _, pid in pids :: any do
+				e.layout[pid] = nil
+			end
+			BuildLogic.place(e, "wall_window_double", C + 1, C, 0, 0, 0, 3, nil)
+			local ok2, _, pids2, cost2 =
+				BuildLogic.replacePlan(e.layout, ctx, "wall_door", C + 3, C, 0, 0, 1e9)
+			t.truthy(ok2)
+			t.eq(#(pids2 :: any), 1)
+			t.eq(cost2, math.max(0, Catalog.get("wall_door").price - 60))
+			-- Janela dupla deslocada cortaria a outra janela pela metade: recusa.
+			t.falsy(
+				BuildLogic.replacePlan(e.layout, ctx, "wall_window_double", C + 2, C, 0, 0, 1e9)
+			)
+			-- Trocar parede pela mesma parede: recusa (não vira "mover de graça").
+			t.falsy(BuildLogic.replacePlan(e.layout, ctx, "wall", C + 3, C, 0, 0, 1e9))
+			-- Sem saldo para a diferença: recusa.
+			t.eq(
+				select(2, BuildLogic.replacePlan(e.layout, ctx, "wall_glass", C + 4, C, 0, 0, 0)),
+				if Catalog.get("wall_glass").price > 60 then "insufficient_funds" else nil
+			)
+		end)
+
+		t.it("objeto (não parede) no caminho não é substituído", function()
+			local e = newEstate()
+			local ctx = ctxFor(e)
+			t.falsy(BuildLogic.replacePlan(e.layout, ctx, "wall_window", C, C, 0, 0, 1e9))
+			t.falsy(BuildLogic.replacePlan(e.layout, ctx, "shelf", C, C, 0, 0, 1e9))
+		end)
+	end)
+
 	t.describe("BuildLogic (construção na grade)", function()
 		t.it("coloca um item na parcela central", function()
 			local e = newEstate()

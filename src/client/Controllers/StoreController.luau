@@ -129,7 +129,14 @@ local function onStorage(pid: string)
 	local state = ClientState.get()
 	local shop = state and state.shop
 	if shop then
-		openPicker("store.pickStorage", shop.stock, nil, function(productId)
+		-- Caixa aberta (sobra) conta como uma caixa para escolher.
+		local counts = table.clone(shop.stock)
+		for id, units in (shop :: any).partial or {} do
+			if units > 0 then
+				counts[id] = (counts[id] or 0) + 1
+			end
+		end
+		openPicker("store.pickStorage", counts, nil, function(productId)
 			Net.fire("TakeBox", "storage", productId, pid)
 		end)
 	end

@@ -912,7 +912,22 @@ local function simulate(player: Player, dt: number)
 					lane = l
 				end
 			end
-			CustomerVisuals.pay(rt.visuals, e.id, lane)
+			-- O dinheiro só entra quando o cliente chega ao balcão.
+			local visitor = nil
+			for _, c in rt.sim.customers do
+				if c.id == e.id then
+					visitor = c
+				end
+			end
+			local function release()
+				if visitor then
+					visitor.hold = nil
+				end
+			end
+			if CustomerVisuals.pay(rt.visuals, e.id, lane, release) and visitor then
+				visitor.hold = true
+				task.delay(20, release)
+			end
 		elseif e.kind == "sale" then
 			local amount = e.amount or 0
 			if amount > 0 then
@@ -1096,6 +1111,7 @@ function ShopService.init()
 		state.shop = {
 			stock = table.clone(shop.stock),
 			dock = table.clone(shop.dock),
+			partial = table.clone(shop.partial or {}),
 			hand = if shop.hand then table.clone(shop.hand) else nil,
 			stored = StockLogic.stored(shop),
 			pendingBoxes = pendingBoxes + StockLogic.cargoBoxes(shop.cargo),

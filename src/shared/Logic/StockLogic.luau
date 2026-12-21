@@ -388,6 +388,13 @@ function StockLogic.take(
 	if not product then
 		return false, "unknown_product"
 	end
+	-- Do depósito, a caixa aberta (sobra) sai antes das fechadas.
+	local partial = shop.partial or {}
+	if from ~= "dock" and (partial[productId] or 0) > 0 then
+		shop.hand = { p = productId, u = partial[productId] }
+		partial[productId] = nil
+		return true, nil
+	end
 	local bucket = if from == "dock" then shop.dock else shop.stock
 	if (bucket[productId] or 0) <= 0 then
 		return false, "no_stock"
@@ -412,8 +419,21 @@ function StockLogic.store(
 		return false, "empty_hands"
 	end
 	local product = products.get(hand.p)
-	if not product or hand.u ~= product.unitsPerBox then
-		return false, "opened_box"
+	if not product then
+		return false, "unknown_product"
+	end
+	-- Caixa aberta: as sobras juntam com a caixa aberta do mesmo produto; ao
+	-- completar uma caixa ela vira caixa fechada.
+	if hand.u < product.unitsPerBox then
+		shop.partial = shop.partial or {}
+		local total = (shop.partial[hand.p] or 0) + hand.u
+		if total >= product.unitsPerBox then
+			shop.stock[hand.p] = (shop.stock[hand.p] or 0) + 1
+			total -= product.unitsPerBox
+		end
+		shop.partial[hand.p] = if total > 0 then total else nil
+		shop.hand = nil
+		return true, nil
 	end
 	local capacity = StockLogic.capacity(layout, config)
 	if StockLogic.stored(shop) + 1 > capacity then
@@ -424,7 +444,8 @@ function StockLogic.store(
 	return true, nil
 end
 
--- Larga a caixa: fechada volta para a doca; aberta (sobras) é descartada.
+-- Larga a caixa: fechada volta para a doca; aberta vai para as sobras do
+-- depósito (nada se perde nem duplica).
 function StockLogic.drop(shop: any, products: any)
 	local hand = shop.hand
 	if not hand then
@@ -433,6 +454,16 @@ function StockLogic.drop(shop: any, products: any)
 	local product = products.get(hand.p)
 	if product and hand.u == product.unitsPerBox then
 		shop.dock[hand.p] = (shop.dock[hand.p] or 0) + 1
+	elseif product then
+		shop.partial = shop.partial or {}
+		shop.partial[hand.p] = (shop.partial[hand.p] or 0) + hand.u
+		while shop.partial[hand.p] >= product.unitsPerBox do
+			shop.partial[hand.p] -= product.unitsPerBox
+			shop.stock[hand.p] = (shop.stock[hand.p] or 0) + 1
+		end
+		if shop.partial[hand.p] <= 0 then
+			shop.partial[hand.p] = nil
+		end
 	end
 	shop.hand = nil
 end

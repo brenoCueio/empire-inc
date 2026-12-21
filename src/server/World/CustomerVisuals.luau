@@ -374,12 +374,15 @@ function CustomerVisuals.queue(ctx: Context, id: number, position: number)
 	walk(npc, { lane + dir * (2.6 * behind) })
 end
 
-function CustomerVisuals.pay(ctx: Context, id: number, lane: number)
+-- Leva o cliente ao balcão; onArrive quando chega (ou desiste de um caminho
+-- bloqueado). Devolve false se não há boneco (o pagamento não espera).
+function CustomerVisuals.pay(ctx: Context, id: number, lane: number, onArrive: (() -> ())?): boolean
 	local npc, points = ctx.npcs[id], ctx.points
 	if not npc or not points or #points.lanes == 0 then
-		return
+		return false
 	end
-	walk(npc, { points.lanes[1 + (lane - 1) % #points.lanes] })
+	walk(npc, { points.lanes[1 + (lane - 1) % #points.lanes] }, onArrive)
+	return true
 end
 
 function CustomerVisuals.leave(ctx: Context, id: number)

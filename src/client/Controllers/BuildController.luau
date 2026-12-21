@@ -49,6 +49,7 @@ local BuildController = {}
 local RBX =
 	{ Instance = Instance, Vector3 = Vector3, CFrame = CFrame, Color3 = Color3, Enum = Enum }
 local GREEN = Color3.fromRGB(76, 220, 120)
+local AMBER = Color3.fromRGB(245, 180, 40)
 local RED = Color3.fromRGB(240, 80, 80)
 local GOLD = Theme.colors.gold
 local BLUE = Color3.fromRGB(90, 170, 255)
@@ -141,6 +142,7 @@ local ghostValid = false
 type Zone = { part: BasePart, offset: CFrame, size: Vector3, color: Color3 }
 local zones: { Zone } = {}
 local zoneHint: TextLabel? = nil
+local replaceText: string? = nil -- aviso âmbar de troca de parede
 local lastSignature = ""
 local hoverHighlight: Highlight? = nil
 local hovered: Model? = nil
@@ -313,6 +315,7 @@ local function clearZones()
 		z.part:Destroy()
 	end
 	table.clear(zones)
+	replaceText = nil
 	if zoneHint then
 		zoneHint.Visible = false
 	end
@@ -390,8 +393,17 @@ local function updateZones(cf: CFrame): boolean
 		blocked = blocked or hit
 	end
 	if zoneHint then
-		zoneHint.Visible = blocked
-		zoneHint.Text = t("build.accessBlocked")
+		if blocked then
+			zoneHint.Visible = true
+			zoneHint.TextColor3 = RED
+			zoneHint.Text = t("build.accessBlocked")
+		elseif replaceText then
+			zoneHint.Visible = true
+			zoneHint.TextColor3 = AMBER
+			zoneHint.Text = replaceText
+		else
+			zoneHint.Visible = false
+		end
 	end
 	return blocked
 end
@@ -496,6 +508,8 @@ local function updateGhost()
 	lastSignature = signature
 	local ctx = Territory.ctx()
 	local ok = false
+	local replacing = false
+	replaceText = nil
 	if ctx and state then
 		if carrying then
 			ok = BuildLogic.validateMove(
@@ -508,7 +522,8 @@ local function updateGhost()
 				rotation
 			)
 		else
-			ok = BuildLogic.validatePlace(
+			local err
+			ok, err = BuildLogic.validatePlace(
 				Territory.layout(),
 				ctx,
 				item.id,
@@ -518,11 +533,30 @@ local function updateGhost()
 				rotation,
 				state.personalCash
 			)
+			if not ok and err == "blocked" and item.layer == "edge" then
+				local okReplace, _, pids, cost = BuildLogic.replacePlan(
+					Territory.layout(),
+					ctx,
+					item.id,
+					x,
+					z,
+					floor,
+					rotation,
+					state.personalCash
+				)
+				if okReplace and pids then
+					ok, replacing = true, true
+					replaceText =
+						t("build.replaceHint", { count = #pids, price = money(cost or 0) })
+				end
+			end
 		end
 	end
 	ghostValid = ok
 	if ghostHighlight then
-		local color = if ok then (if carrying then BLUE else GREEN) else RED
+		local color = if ok
+			then (if carrying then BLUE elseif replacing then AMBER else GREEN)
+			else RED
 		ghostHighlight.FillColor = color
 		ghostHighlight.OutlineColor = color
 	end

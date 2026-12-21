@@ -2,6 +2,16 @@
 
 Atualizado em 2026-12-21.
 
+## PAUSA 2026-12-21 (créditos): onde parou — retomar sexta
+
+Bloco 1 do prompt mestre, no `main` (ainda NÃO mesclado na `test`, nada publicado):
+- Pagamento só quando o cliente chega ao balcão (`hold` no ShopLogic; libera ao chegar ou após 20 s).
+- Caixa aberta: sobra de unidades vai para `shop.partial` (depósito), repositor usa a caixa aberta primeiro.
+- Troca de parede por janela/porta direto na parede (BuildLogic.replacePlan), cobra só a diferença; mesma peça recusa. Novo item `wall_window_double`.
+- Verificado: 161 testes de unidade, fumaça 119 ok, selene/stylua/rojo ok. **Não visto no Studio nem no app.**
+
+Próximo: 1º conjunto de acabamentos (materiais/cores), QA no Studio pela thread do PC (partida de 10–15 min reproduzindo a construção do Breno), merge main→test e publicar na TESTE privada.
+
 ## Acesso e efeitos no TESTE
 
 Validar no app: em Pisos, montar Rua 3×3 desde o centro da frente. Encostar a faixa azul da vaga na pista. Abrir a empresa abastecida e acompanhar chegada, caminhada, pagamento, som e saída. Testar também vaga ocupada e pista interrompida. Conferir seis itens em Decoração. Verificar orientação dos carros, áudio, cortes nas curvas e FPS no celular. O embarque é uma transição junto ao carro, sem animação de porta. A simulação continua por tempo.
