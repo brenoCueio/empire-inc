@@ -6,6 +6,15 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ## [Não lançado]
 
+### Adicionado — Loja funcionando: prateleiras, clientes, vendas e lucro (2026-12-21)
+
+- **🏪 Minha loja** (novo botão do menu; o fornecedor 🚚 virou atalho dentro dele): abrir/fechar, o que falta para abrir (porta, caixa, produto exposto), nota ★, clientes agora e fila, chegadas por minuto, vendas, unidades, desistências, faturamento, despesas, lucro e caixa da loja; lista dos expositores com produto e unidades.
+- **Expositores:** prateleira (48 un.), prateleira larga (96), mesa expositora (40) e geladeira (60, bebidas e congelados). Repor pelo toque (prompt "Repor" em cada expositor, com etiqueta de produto e unidades) ou "Repor tudo"; caixas inteiras saem do depósito.
+- **Clientes (NPCs):** chegam conforme a variedade exposta e a nota, entram pela porta, pegam produtos, fazem fila no caixa (5 por caixa), pagam e avaliam (1 a 5 estrelas). Sem o que queriam, fila longa ou sem caixa: desistem e dão nota baixa. Até 12 clientes por loja. Bonecos R15 andam com pathfinding; a regra roda no servidor sem depender deles.
+- **Venda real:** cada pagamento vira faturamento no caixa da loja (livro-caixa); as unidades só saem da prateleira no pagamento, então servidor caindo ou dono saindo nunca some com mercadoria. Lucro = faturamento − despesas.
+- **Perfil v6** (prateleiras, loja aberta, nota, estatísticas). Expositor vendido devolve as caixas inteiras ao depósito.
+- Testes: `ShopLogicSpec` (11) e 7 verificações novas na integração (repor, abrir, 400 s de clientes, unidades vendidas = unidades que saíram, faturamento = unidades × preço, nota).
+
 ### Adicionado — V0.3a: mercadorias e centro de distribuição (2026-12-21)
 
 - **12 mercadorias** em 4 categorias (`Config/Products.luau`), vendidas em caixas com unidades fixas e preço tabelado (margem ~30% no preço de referência).

@@ -133,11 +133,24 @@ return function(t)
 			p.estate.layout = { p1 = { i = "wall", x = 40, z = 0, f = 0, r = 0, t = 1 } }
 			local migrated, err = ProfileSchema.migrate(p)
 			t.eq(err, nil)
-			t.eq(migrated.schemaVersion, 5)
+			t.eq(migrated.schemaVersion, ProfileSchema.CURRENT_VERSION)
 			t.eq(migrated.personal.cash, 4242)
 			t.truthy(migrated.estate.layout.p1)
 			t.eq(migrated.businesses.minimarket.cash, 0)
 			t.eq(migrated.shop.lotSeq, 0)
+			t.truthy(ProfileSchema.validate(migrated))
+		end)
+
+		t.it("v5 -> v6: estoque e lotes ficam; loja ganha prateleiras fechada", function()
+			local p = ProfileSchema.default(1)
+			p.schemaVersion = 5
+			p.shop = { stock = { soda_can = 3 }, deliveries = {}, lotSeq = 2 }
+			local migrated, err = ProfileSchema.migrate(p)
+			t.eq(err, nil)
+			t.eq(migrated.shop.stock.soda_can, 3)
+			t.eq(migrated.shop.lotSeq, 2)
+			t.eq(migrated.shop.open, false)
+			t.eq(migrated.shop.stats.sales, 0)
 			t.truthy(ProfileSchema.validate(migrated))
 		end)
 

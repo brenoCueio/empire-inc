@@ -55,10 +55,11 @@ local toastHolder: Frame
 -- Outros controllers registram a ação do botão "Mapa" aqui.
 local mapToggle: (() -> ())? = nil
 local supplyToggle: (() -> ())? = nil
+local storeToggle: (() -> ())? = nil
 
 local FINANCE_KEYS = { "personal", "businessCash", "revenue", "expenses", "profit" }
 local MONEY_PARAMS = { price = true, amount = true }
-local BUTTONS = { "home", "build", "expand", "supply", "map", "finance" }
+local BUTTONS = { "home", "build", "expand", "store", "map", "finance" }
 
 local function t(key: string, params: { [string]: any }?): string
 	return Strings.get(key, ClientState.locale(), params)
@@ -91,6 +92,17 @@ function HudController.setSupplyToggle(callback: () -> ())
 	supplyToggle = callback
 end
 
+function HudController.setStoreToggle(callback: () -> ())
+	storeToggle = callback
+end
+
+-- Abre o centro de distribuição (atalho do painel da loja).
+function HudController.openSupply()
+	if supplyToggle then
+		supplyToggle()
+	end
+end
+
 local function onButton(name: string)
 	if name == "home" then
 		Mode.set("play")
@@ -103,9 +115,9 @@ local function onButton(name: string)
 		if mapToggle then
 			mapToggle()
 		end
-	elseif name == "supply" then
-		if supplyToggle then
-			supplyToggle()
+	elseif name == "store" then
+		if storeToggle then
+			storeToggle()
 		end
 	elseif name == "finance" then
 		financePanel.Visible = not financePanel.Visible
@@ -120,7 +132,7 @@ local ICONS: { [string]: string } = {
 	home = "🏠",
 	build = "🔨",
 	expand = "📐",
-	supply = "🚚",
+	store = "🏪",
 	map = "🗺️",
 	finance = "📊",
 }

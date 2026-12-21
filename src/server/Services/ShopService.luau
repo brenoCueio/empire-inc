@@ -11,13 +11,27 @@
 	- BusinessTransfer("fund" | "withdraw", amount): aporte e retirada entre a
 	  carteira pessoal e o caixa da loja.
 	- Visual: as caixas aparecem nos porta-paletes e paletes conforme o estoque.
+
+	Loja (V0.3c/d):
+	- StockShelf(pid, produto) e RestockAll(): caixas do depósito para os
+	  expositores (ShopLogic.stockShelf / restockAll).
+	- ShopOpen(aberta): abre se houver porta, caixa e produto exposto.
+	- A cada segundo a simulação (ShopLogic.step) gera clientes; cada venda vira
+	  "revenue" no caixa da loja pelo EconomyService. Os bonecos que andam pela
+	  loja são só visuais (World/CustomerVisuals).
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
+local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
+local Store = require(ReplicatedStorage.Shared.Config.Store)
+local ShopLogic = require(ReplicatedStorage.Shared.Logic.ShopLogic)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
+local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
+local BuildService = require(script.Parent.BuildService)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -30,6 +44,13 @@ local ShopService = {}
 
 local ACCOUNT = `business:{Products.BUSINESS_ID}`
 local VISUAL_INTERVAL = 2
+
+type Runtime = {
+	sim: ShopLogic.Sim,
+	visuals: CustomerVisuals.Context,
+	rng: () -> number,
+}
+local runtimes: { [Player]: Runtime } = {}
 
 local function notify(player: Player, key: string, params: { [string]: any }?)
 	NetService.get("Notify"):FireClient(player, key, params)
@@ -65,6 +86,22 @@ local function refreshVisual(player: Player)
 	table.sort(storages, function(a, b)
 		return a.pid < b.pid
 	end)
+	-- Expositores: produto e unidades (o cliente mostra uma etiqueta).
+	for _, child in items:GetChildren() do
+		local itemId = child:GetAttribute("ItemId")
+		if type(itemId) == "string" and Store.DISPLAYS[itemId] then
+			local shelf = profile.shop.shelves[child.Name]
+			local productId = if shelf and shelf.u > 0 then shelf.p else ""
+			local units = if shelf then shelf.u else 0
+			if child:GetAttribute("Product") ~= productId then
+				child:SetAttribute("Product", productId)
+			end
+			if child:GetAttribute("Units") ~= units then
+				child:SetAttribute("Units", units)
+			end
+			child:SetAttribute("Display", true)
+		end
+	end
 	local allocation = StockLogic.allocate(storages, StockLogic.stored(profile.shop))
 	for _, s in storages do
 		local storage = models[s.pid]
@@ -165,6 +202,240 @@ local function transfer(player: Player, direction: string, amount: number?)
 	end
 end
 
+-- ----------------------------------------------------------------- loja
+
+local function territoryEntry(player: Player): any?
+	return EstateService.territoryOf(player)
+end
+
+-- Pontos por onde os clientes andam (porta, prateleiras, caixas).
+local function computePoints(player: Player, profile: any): CustomerVisuals.Points?
+	local territory = territoryEntry(player)
+	if not territory then
+		return nil
+	end
+	local layout = layoutOf(profile)
+	local function cframe(pid: string): (CFrame?, number)
+		local entry = layout[pid]
+		local item = entry and Catalog.get(entry.i)
+		local cf = entry and BuildService.itemCFrame(territory, entry)
+		return cf, if item then item.d * Estate.CELL else Estate.CELL
+	end
+	local shelves: { [string]: Vector3 } = {}
+	local sum, count = Vector3.zero, 0
+	for _, d in ShopLogic.displays(layout, Store) do
+		local cf, depth = cframe(d.pid)
+		if cf then
+			local p = (cf * CFrame.new(0, 0, depth / 2 + 2)).Position
+			shelves[d.pid] = p
+			sum += p
+			count += 1
+		end
+	end
+	local lanes = {}
+	local pids = {}
+	for pid, entry in layout do
+		if type(entry) == "table" and Store.CHECKOUTS[entry.i] then
+			table.insert(pids, pid)
+		end
+	end
+	table.sort(pids)
+	for _, pid in pids do
+		local cf, depth = cframe(pid)
+		if cf then
+			table.insert(lanes, (cf * CFrame.new(0, 0, depth / 2 + 2)).Position)
+		end
+	end
+	local doors = {}
+	for pid, entry in layout do
+		if type(entry) == "table" and Store.DOORS[entry.i] and (entry.f or 0) == 0 then
+			table.insert(doors, pid)
+		end
+	end
+	table.sort(doors)
+	if #doors == 0 or count == 0 then
+		return nil
+	end
+	local center = sum / count
+	local cf, depth = cframe(doors[1])
+	if not cf then
+		return nil
+	end
+	local a = (cf * CFrame.new(0, 0, -depth / 2 + 3)).Position
+	local b = (cf * CFrame.new(0, 0, -depth / 2 - 3)).Position
+	local inside, outside = a, b
+	if (b - center).Magnitude < (a - center).Magnitude then
+		inside, outside = b, a
+	end
+	local out = outside - inside
+	local street = outside + (if out.Magnitude > 0 then out.Unit else Vector3.zero) * 10
+	return { street = street, outside = outside, inside = inside, shelves = shelves, lanes = lanes }
+end
+
+-- Gerador aleatório da simulação (Random do Roblox; math.random no Lune).
+local function newRng(): () -> number
+	local ok, r = pcall(function()
+		return Random.new()
+	end)
+	if ok and r then
+		return function()
+			return r:NextNumber()
+		end
+	end
+	return math.random
+end
+
+local function runtimeOf(player: Player): Runtime?
+	local rt = runtimes[player]
+	if rt then
+		return rt
+	end
+	local _, model = EstateService.territoryOf(player)
+	if not model then
+		return nil
+	end
+	rt = {
+		sim = ShopLogic.newSim(),
+		visuals = CustomerVisuals.new(model),
+		rng = newRng(),
+	}
+	runtimes[player] = rt
+	return rt
+end
+
+local function dropRuntime(player: Player)
+	local rt = runtimes[player]
+	if rt then
+		runtimes[player] = nil
+		ShopLogic.closeAll(rt.sim)
+		CustomerVisuals.destroy(rt.visuals)
+	end
+end
+
+local function stockShelf(player: Player, pid: string, productId: string)
+	local profile = DataService.getProfile(player)
+	if not profile then
+		return
+	end
+	local ok, err, units =
+		ShopLogic.stockShelf(profile.shop, layoutOf(profile), pid, productId, Products, Store)
+	if ok then
+		notify(player, "notify.shop.stocked", { units = units, name = productName(productId) })
+	else
+		notify(player, `notify.shop.{err}`, { name = productName(productId) })
+	end
+	refreshVisual(player)
+	StateService.markDirty(player)
+end
+
+local function restockAll(player: Player)
+	local profile = DataService.getProfile(player)
+	if not profile then
+		return
+	end
+	local units = ShopLogic.restockAll(profile.shop, layoutOf(profile), Products, Store)
+	notify(
+		player,
+		if units > 0 then "notify.shop.restocked" else "notify.shop.nothingToRestock",
+		{ units = units }
+	)
+	refreshVisual(player)
+	StateService.markDirty(player)
+end
+
+local function setOpen(player: Player, open: boolean)
+	local profile = DataService.getProfile(player)
+	if not profile then
+		return
+	end
+	local shop = profile.shop
+	if open then
+		local ok, req = ShopLogic.requirements(shop, layoutOf(profile), Store)
+		if not ok then
+			local missing = if not req.door
+				then "door"
+				elseif not req.checkout then "checkout"
+				else "stocked"
+			notify(player, `notify.shop.need.{missing}`)
+			return
+		end
+	end
+	shop.open = open
+	notify(player, if open then "notify.shop.opened" else "notify.shop.closed")
+	StateService.markDirty(player)
+end
+
+local function simulate(player: Player, dt: number)
+	local profile = DataService.getProfile(player)
+	if not profile or not EstateService.territoryId(player) then
+		return
+	end
+	local shop = profile.shop
+	local layout = layoutOf(profile)
+	ShopLogic.reconcile(shop, layout, Products, Store)
+	if shop.open and not ShopLogic.requirements(shop, layout, Store) then
+		shop.open = false
+		notify(player, "notify.shop.autoClosed")
+		StateService.markDirty(player)
+	end
+	local rt = runtimeOf(player)
+	if not rt then
+		return
+	end
+	if not shop.open and #rt.sim.customers == 0 then
+		return
+	end
+	local events = ShopLogic.step(rt.sim, shop, layout, dt, rt.rng, Products, Store)
+	local changed = false
+	for _, e in events do
+		if e.kind == "arrive" then
+			shop.stats.customers += 1
+			CustomerVisuals.spawn(rt.visuals, e.id)
+		elseif e.kind == "shop" then
+			CustomerVisuals.shop(rt.visuals, e.id, e.shelves or {})
+		elseif e.kind == "queue" then
+			CustomerVisuals.queue(rt.visuals, e.id, #rt.sim.queue)
+		elseif e.kind == "pay" then
+			local lane = 1
+			for l, id in rt.sim.lanes do
+				if id == e.id then
+					lane = l
+				end
+			end
+			CustomerVisuals.pay(rt.visuals, e.id, lane)
+		elseif e.kind == "sale" then
+			local amount = e.amount or 0
+			if amount > 0 then
+				local sold = EconomyService.transact(player, {
+					id = `sale_{player.UserId}_{shop.stats.sales + 1}`,
+					to = ACCOUNT,
+					amount = amount,
+					reason = "shop.sale",
+					category = "revenue",
+				})
+				if sold then
+					shop.stats.sales += 1
+					shop.stats.units += e.units or 0
+				end
+			end
+			ShopLogic.addRating(shop, e.stars or 5, Store)
+			CustomerVisuals.leave(rt.visuals, e.id)
+			changed = true
+		elseif e.kind == "abandon" then
+			shop.stats.lost += 1
+			ShopLogic.addRating(shop, e.stars or 1, Store)
+			CustomerVisuals.leave(rt.visuals, e.id)
+			changed = true
+		elseif e.kind == "leave" then
+			CustomerVisuals.remove(rt.visuals, e.id)
+		end
+	end
+	if changed then
+		StateService.markDirty(player)
+		refreshVisual(player)
+	end
+end
+
 -- Entrega os lotes vencidos de um jogador. Devolve quantos chegaram.
 function ShopService.deliver(player: Player): number
 	local profile = DataService.getProfile(player)
@@ -180,6 +451,11 @@ function ShopService.deliver(player: Player): number
 		refreshVisual(player)
 	end
 	return #delivered
+end
+
+-- Testes de integração: avança a simulação da loja sem esperar o relógio.
+function ShopService._simulate(player: Player, dt: number)
+	simulate(player, dt)
 end
 
 -- Ferramenta de teste (DevToolsService): todos os pedidos chegam agora.
@@ -208,6 +484,33 @@ function ShopService.init()
 		table.sort(pending, function(a, b)
 			return a.eta < b.eta
 		end)
+		local layout = layoutOf(profile)
+		local ready, req = ShopLogic.requirements(shop, layout, Store)
+		local rt = runtimes[player]
+		local shelves = {}
+		for _, d in ShopLogic.displays(layout, Store) do
+			local s = shop.shelves[d.pid]
+			table.insert(shelves, {
+				pid = d.pid,
+				kind = d.kind,
+				capacity = d.units,
+				p = if s and s.u > 0 then s.p else nil,
+				u = if s then s.u else 0,
+			})
+		end
+		state.store = {
+			open = shop.open,
+			ready = ready,
+			req = req,
+			rating = shop.rating.avg,
+			ratings = shop.rating.n,
+			stats = table.clone(shop.stats),
+			customers = if rt then #rt.sim.customers else 0,
+			queue = if rt then #rt.sim.queue else 0,
+			arrivals = ShopLogic.arrivalsPerMinute(shop, Store),
+			checkouts = ShopLogic.checkouts(layout, Store),
+			shelves = shelves,
+		}
 		state.shop = {
 			stock = table.clone(shop.stock),
 			stored = StockLogic.stored(shop),
@@ -245,6 +548,37 @@ function ShopService.start()
 		end,
 	}, transfer)
 
+	SecurityService.listen("StockShelf", {
+		capacity = 10,
+		perSecond = 4,
+		validate = function(pid: any, productId: any, ...)
+			return select("#", ...) == 0
+				and Validate.identifier(pid, 32)
+				and Validate.identifier(productId, 32)
+		end,
+	}, stockShelf)
+
+	SecurityService.listen("RestockAll", {
+		capacity = 3,
+		perSecond = 1,
+		validate = function(...)
+			return select("#", ...) == 0
+		end,
+	}, restockAll)
+
+	SecurityService.listen("ShopOpen", {
+		capacity = 4,
+		perSecond = 1,
+		validate = function(open: any, ...)
+			return select("#", ...) == 0 and Validate.boolean(open)
+		end,
+	}, setOpen)
+
+	EstateService.onReleased(function(player: Player)
+		dropRuntime(player)
+	end)
+	Players.PlayerRemoving:Connect(dropRuntime)
+
 	-- Ao entrar, entregas que venceram enquanto o jogador estava fora chegam.
 	EstateService.onMaterialized(function(player: Player)
 		ShopService.deliver(player)
@@ -258,8 +592,17 @@ function ShopService.start()
 			sinceVisual += 1
 			for _, player in Players:GetPlayers() do
 				ShopService.deliver(player)
+				local ok, err = pcall(simulate, player, 1)
+				if not ok then
+					warn(`[ShopService] simulação de {player.UserId}: {err}`)
+				end
 				if sinceVisual >= VISUAL_INTERVAL then
 					refreshVisual(player)
+					local rt = runtimes[player]
+					local profile = DataService.getProfile(player)
+					if rt and profile then
+						CustomerVisuals.setPoints(rt.visuals, computePoints(player, profile))
+					end
 				end
 			end
 			if sinceVisual >= VISUAL_INTERVAL then

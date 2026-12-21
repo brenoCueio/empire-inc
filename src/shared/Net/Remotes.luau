@@ -38,4 +38,7 @@ return table.freeze({
 	DevCommand = "toServer" :: Direction,
 	SupplyBuy = "toServer" :: Direction,
 	BusinessTransfer = "toServer" :: Direction,
+	StockShelf = "toServer" :: Direction,
+	RestockAll = "toServer" :: Direction,
+	ShopOpen = "toServer" :: Direction,
 })

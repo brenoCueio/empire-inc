@@ -453,7 +453,7 @@ waitFor(function()
 end, 5, "perfil e território de Ana")
 local profile = DataService.getProfile(p1)
 local estate = profile and profile.estate
-check(profile and profile.schemaVersion == 5, "perfil novo na versão 5")
+check(profile and profile.schemaVersion == 6, "perfil novo na versão 6")
 check(profile and profile.tutorial.step == "welcome", "tutorial começa em welcome")
 local tid = EstateService.territoryId(p1)
 check(tid == "T1", "Ana ficou com o território T1")
@@ -770,6 +770,54 @@ waitFor(function()
 	return bobBiz.cash == 0
 end, 3, "retirada devolve o caixa")
 check(bobProfile.personal.cash == personalAfterFund + 1000 - 288, "retirada volta para a carteira")
+
+print("Loja: repor, abrir, clientes e vendas (V0.3)")
+local ShopService = A:service("ShopService")
+A:fire(p2, "ShopOpen", true)
+waitFor(function()
+	return lastNotify(A, p2)[1] == "notify.shop.need.stocked"
+end, 3, "não abre sem produto exposto")
+check(bobShop.open == false, "loja continua fechada")
+A:fire(p2, "RestockAll")
+waitFor(function()
+	return lastNotify(A, p2)[1] == "notify.shop.restocked"
+end, 3, "repor tudo")
+local onShelves = 0
+for _, sh in bobShop.shelves do
+	onShelves += sh.u
+end
+check(onShelves == 60 and bobShop.stock.soda_can == nil, "5 caixas viram 60 unidades na geladeira")
+A:fire(p2, "StockShelf", "p1", "nao_existe")
+A:fire(p2, "StockShelf", { 1 }, "soda_can")
+task.wait(0.2)
+A:fire(p2, "ShopOpen", true)
+waitFor(function()
+	return bobShop.open == true
+end, 3, "loja abre")
+local revenueBefore = bobBiz.revenue
+for _ = 1, 400 do
+	ShopService._simulate(p2, 1)
+end
+local left = 0
+for _, sh in bobShop.shelves do
+	left += sh.u
+end
+check(bobShop.stats.sales > 0, `clientes compraram ({bobShop.stats.sales} vendas)`)
+check(onShelves - left == bobShop.stats.units, "unidades que saíram = unidades vendidas")
+check(bobBiz.revenue - revenueBefore == bobShop.stats.units * 6, "faturamento = unidades × preço")
+check(bobBiz.cash == bobBiz.revenue - revenueBefore, "venda entra no caixa da loja")
+check(
+	bobShop.rating.n > 0 and bobShop.rating.avg >= 1 and bobShop.rating.avg <= 5,
+	"clientes avaliam a loja"
+)
+waitFor(function()
+	local st = lastState(A, p2)
+	return st ~= nil and st.store ~= nil and st.store.open == true
+end, 3, "estado da loja no cliente")
+A:fire(p2, "ShopOpen", false)
+waitFor(function()
+	return bobShop.open == false
+end, 3, "loja fecha")
 
 print("Ana sai: salvamento e liberação do território")
 local finalCash = profile.personal.cash

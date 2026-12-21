@@ -1,0 +1,54 @@
+--!strict
+--[[
+	Store: números da operação da loja (V0.3). Ver docs/V0.3_PLAN.md e GDD,
+	"Minimercado" e "NPCs: clientes". Todos os ajustes de balanceamento ficam aqui.
+]]
+
+local Store = {}
+
+-- Expositores: tipo e unidades que cabem. "shelf" aceita produtos de prateleira;
+-- "fridge" aceita refrigerados e congelados (o freezer próprio vem depois).
+Store.DISPLAYS = table.freeze({
+	shelf = { kind = "shelf", units = 48 },
+	shelf_wide = { kind = "shelf", units = 96 },
+	display_table = { kind = "shelf", units = 40 },
+	fridge = { kind = "fridge", units = 60 },
+})
+Store.ACCEPTS = table.freeze({
+	shelf = { shelf = true },
+	fridge = { fridge = true, freezer = true },
+})
+
+-- Itens que contam como caixa (pista de atendimento) e como porta de entrada.
+Store.CHECKOUTS = table.freeze({ checkout = true, counter = true })
+Store.DOORS = table.freeze({ wall_door = true, wall_door_double = true })
+
+-- Clientes por minuto: base + por produto diferente exposto, vezes a nota.
+Store.BASE_ARRIVALS_PER_MIN = 3
+Store.ARRIVALS_PER_PRODUCT = 0.6
+Store.MAX_ARRIVALS_PER_MIN = 12
+Store.MAX_CUSTOMERS = 12 -- ao mesmo tempo dentro de uma loja
+Store.QUEUE_PER_CHECKOUT = 5 -- fila máxima por caixa
+Store.QUEUE_PATIENCE = 60 -- segundos na fila até desistir
+
+-- Tempos (segundos) de cada etapa do cliente.
+Store.WALK_IN = 8
+Store.SHOP_PER_WANT = 3
+Store.PAY_BASE = 3
+Store.PAY_PER_UNIT = 0.4
+Store.WALK_OUT = 6
+
+-- Quanto cada cliente leva de um produto desejado.
+Store.MIN_UNITS = 1
+Store.MAX_UNITS = 3
+Store.MAX_WANTS = 3
+Store.IMPULSE_CHANCE = 0.5 -- sem achar o que queria, leva outra coisa exposta
+
+-- Nota: média móvel das últimas RATING_WINDOW avaliações (1 a 5 estrelas).
+Store.RATING_WINDOW = 50
+Store.SLOW_QUEUE_SECONDS = 25 -- espera acima disso tira 1 estrela
+
+-- XP da loja por venda e por nível (GDD: 100 * n^1,6).
+Store.XP_PER_SALE = 5
+
+return table.freeze(Store)

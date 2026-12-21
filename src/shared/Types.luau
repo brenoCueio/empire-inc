@@ -43,6 +43,20 @@ export type ClientState = {
 		pending: { { lot: string, p: string, b: number, eta: number } },
 		level: number,
 	}?,
+	-- Operação da loja (V0.3): aberta, requisitos, nota, clientes, expositores.
+	store: {
+		open: boolean,
+		ready: boolean,
+		req: { door: boolean, checkout: boolean, stocked: boolean },
+		rating: number,
+		ratings: number,
+		stats: { sales: number, units: number, customers: number, lost: number },
+		customers: number,
+		queue: number,
+		arrivals: number,
+		checkouts: number,
+		shelves: { { pid: string, kind: string, capacity: number, p: string?, u: number } },
+	}?,
 }
 
 return nil
