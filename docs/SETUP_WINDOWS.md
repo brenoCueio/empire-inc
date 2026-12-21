@@ -58,31 +58,47 @@ O jogo público nunca é usado para desenvolver. Crie uma experiência separada:
 
 A experiência pública só é criada e publicada pelo dono.
 
-### 4.1 Experiência de TESTE (para jogar com amigos pelo app do Roblox)
+### 4.1 Experiência de TESTE (jogar pelo app do Roblox, inclusive no celular)
 
-Faça uma vez, quando a V0.1 passar no roteiro da seção 6:
+A TESTE é uma experiência **separada e privada**: dados próprios (`test_`),
+botão 🧪 de testes ligado, nunca vista pelo público. Só recebe versões aprovadas
+no QA do Studio, a partir da branch `test`.
 
-1. Repita os passos 1 e 2 acima com o nome `Empire Inc. [TESTE]`, também **privada**.
-2. No [Creator Hub](https://create.roblox.com/dashboard/creations), abra a
-   experiência e copie o **Universe ID** (na página da experiência) e o
-   **Place ID** (em **Places**).
-3. Coloque os dois números em `deploy/places.json` (campo `test`) **e** em
-   `src/shared/Config/Environment.luau` (`PLACE_IDS.test`). Um teste automático
-   confere que os dois arquivos batem e que TESTE nunca é igual à produção.
-4. Crie uma chave em **Creator Hub > Open Cloud > API Keys**:
-   - permissão **universe-places / universe:publish**, adicionando **só** a
-     experiência `Empire Inc. [TESTE]`;
-   - nunca inclua a experiência pública na chave.
-5. Guarde a chave **fora do repositório**, de um destes jeitos:
-   - arquivo `%USERPROFILE%\.empire-inc\test-api-key.txt` (para publicar do seu PC);
-   - secret `ROBLOX_TEST_API_KEY` no GitHub (**Settings > Secrets and variables >
-     Actions**), para o GitHub publicar sozinho a cada versão aprovada no CI.
-6. Publicar: `scripts\publish-test.ps1`. Ele roda todas as verificações antes e
-   recusa publicar se o alvo não estiver configurado ou se for igual à produção.
-7. Acesso dos amigos: a experiência continua privada. O Roblox muda essas opções
-   com frequência; hoje há duas saídas, que vamos confirmar juntos quando chegar a
-   hora: adicionar os amigos como colaboradores, ou usar o recurso de testes
-   fechados (betas) da experiência no Creator Hub.
+**Primeira publicação (pelo Studio, sem chave de API):**
+
+1. `git fetch` e `git checkout test` (ou a versão aprovada indicada no STATUS).
+2. `rojo build default.project.json -o build/EmpireInc.rbxl` e abra
+   `build/EmpireInc.rbxl` no Studio (**não** é o lugar DEV).
+3. **Arquivo > Publicar no Roblox como… > Criar nova experiência**, nome
+   `Empire Inc. [TESTE]`, dispositivos: Computador, Celular e Tablet.
+4. Em **Configurações do jogo**:
+   - **Permissões:** Privada.
+   - **Lugares > configurar:** Tamanho do servidor = 10.
+   - **Segurança:** não precisa ligar "Acesso de API no Studio".
+5. Copie o **Universe ID** e o **Place ID** (Creator Hub > experiência).
+   Coloque nos dois lugares: `deploy/places.json` (campo `test`) e
+   `src/shared/Config/Environment.luau` (`PLACE_IDS.test`). Rode
+   `scripts\check.ps1`, faça commit na `test` e no `main`.
+6. Gere o arquivo de novo (passo 2) e **Arquivo > Publicar no Roblox** por cima
+   da mesma experiência. Agora o HUD mostra "Ambiente: TESTE".
+
+**Jogar no celular:** entre no app do Roblox com a mesma conta. Abra o link da
+experiência (`https://www.roblox.com/games/<PlaceId>`) no celular, ou procure em
+**Criações**/favoritos. Experiências privadas abrem para o dono e para quem for
+adicionado como colaborador ou testador.
+
+**Próximas publicações:** repita os passos 1, 2 e 6, ou use
+`scripts\publish-test.ps1` (precisa da chave abaixo). O GitHub também publica
+sozinho quando a branch `test` recebe um push com o CI verde, se o secret existir.
+
+**Chave de API (opcional, para publicar por script):**
+- Creator Hub > Open Cloud > API Keys: permissão **universe-places /
+  universe:publish** só para `Empire Inc. [TESTE]`; nunca inclua a pública.
+- Guarde fora do repositório: `%USERPROFILE%\.empire-inc\test-api-key.txt` ou
+  o secret `ROBLOX_TEST_API_KEY` no GitHub.
+
+**Amigos:** a experiência continua privada. Adicione-os como colaboradores (ou
+pelo recurso de testes da experiência no Creator Hub), nunca deixando pública.
 
 ## 5. Sincronizar o código com o Studio
 

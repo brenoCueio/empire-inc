@@ -1,6 +1,7 @@
 # AGENTS.md — instruções para agentes de IA (Claude, Codex e outros)
 
-Este arquivo vale para qualquer agente que trabalhe neste repositório. Leia
+Este arquivo vale para qualquer agente que trabalhe neste repositório.
+**Assumindo o projeto agora? Comece por [docs/HANDOFF.md](docs/HANDOFF.md).** Leia
 também o [GDD.md](GDD.md) (design oficial), o [ROADMAP.md](ROADMAP.md) (etapas e
 portões) e o [STATUS.md](STATUS.md) (onde o projeto está agora).
 

@@ -6,6 +6,12 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ## [Não lançado]
 
+### V0.2 fechada e TESTE privado (2026-12-21)
+
+- **Correções do QA r2 (176f4e2):** a trava de sessão não expulsa mais o jogador ao parar e dar Play de novo no Studio; botões de teste recolhidos num botão 🧪 ao lado do saldo (não cobrem mais "Meu território"); ferramentas do Construir presas no alto e em 2 colunas no celular (acima do catálogo e longe do botão do Roblox); botão Sair fixo no painel do Expandir; guarda-corpo em todas as bordas abertas do mezanino do supermercado demo (212 itens); janelas com pilares maciços nas pontas (sem fresta no canto); nomes na borda do mapa em duas linhas sem corte; avisos longos ficam mais tempo na tela.
+- **Publicação em TESTE:** o workflow automático agora publica só a partir da branch `test` (versões aprovadas), nunca do `main`.
+- **Continuidade:** `docs/HANDOFF.md` (como assumir o projeto), `docs/KNOWN_ISSUES.md` e `docs/V0.3_PLAN.md` (primeira operação comercial).
+
 ### Mudado — Revisão arquitetônica: frente para a rua, escala, paredes, logística (2026-12-20)
 
 - **Território com frente para a rua:** coordenadas locais por território (`City.localToWorld`/`worldToLocal`/`yaw`); a parcela inicial é a do meio da frente, ligada à rua; 11 parcelas por $ crescem para os lados e fundos; 13 premium nas laterais (Expansão I) e no fundo (Expansão II), nunca na frente do meio.

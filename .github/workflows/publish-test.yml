@@ -1,7 +1,9 @@
 name: Publicar no TESTE
 
-# Publica automaticamente na experiência PRIVADA de teste depois que o CI passa
-# na branch main. Nunca publica na produção (não existe workflow para isso).
+# Publica na experiência PRIVADA de teste depois que o CI passa na branch
+# `test`. A branch `test` só recebe versões aprovadas no QA do Studio (o dono
+# joga nela por dias; trabalho em andamento fica no main e não vai para lá).
+# Nunca publica na produção (não existe workflow para isso).
 # Precisa do segredo ROBLOX_TEST_API_KEY no repositório e de test.placeId em
 # deploy/places.json; sem isso, o job termina sem publicar nada.
 
@@ -9,7 +11,7 @@ on:
   workflow_run:
     workflows: [CI]
     types: [completed]
-    branches: [main]
+    branches: [test]
   workflow_dispatch:
 
 permissions:

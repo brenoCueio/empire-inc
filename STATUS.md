@@ -1,37 +1,37 @@
 # Status do projeto
 
-Atualizado em 2026-12-20.
+Atualizado em 2026-12-21.
 
-## Agora: V0.2 REPROVADA no Studio, em revisão profunda
+## Agora: V0.2 aprovada no Studio, publicando em TESTE privado
 
-O dono testou a V0.2 no Studio e reprovou (câmera presa, construção sem
-funcionar, mapa vazio, itens sem miniatura, menus confusos, ranking errado).
-Novas funcionalidades estão **congeladas** até a V0.2 ficar bonita, estável e
-jogável. Checkpoint do estado anterior: branch `checkpoint/v0.2` (bb40a49).
-Plano: R0 hotfix → R1 construção e interface no padrão de Build a Bank e
-Retail Tycoon 2 → R2 catálogo real (Creator Store, auditado) → R3 cidade →
-R4 QA manual no Studio com prints. Nada é "pronto" sem teste manual no Studio.
+**Assumindo o projeto? Leia [docs/HANDOFF.md](docs/HANDOFF.md).**
 
-R0 (hotfix) feito: câmera não trava mais (`WaitForChild("PlayerModule")`
-infinito), personagem congela no modo de edição e a câmera volta ao sair,
-mapa completo aparecia vazio (ZIndexBehavior), símbolos que viravam
-quadrados, miniaturas 3D nos itens, ranking da lista de jogadores com "$",
-chão dividido em ladrilhos (peça > 2048 studs era cortada), placas com texto
-dos dois lados.
+- QA manual do commit 176f4e2 no Studio: 12 OK e 2 OK com ressalva, nenhum
+  erro de script (docs/qa/r2-176f4e2). As ressalvas e os problemas novos foram
+  corrigidos no commit 359fe98 (trava de sessão no Studio, botões de teste,
+  ferramentas no celular, Sair do Expandir, guarda-corpo do mezanino, cantos de
+  janela, nomes do mapa). Eles entram no roteiro de confirmação em TESTE.
+- Checkpoint estável: branch `checkpoint/v0.2-final`. A branch `test` é o que
+  está (ou vai estar) publicado em **Empire Inc. [TESTE]**.
+- Publicação em TESTE: docs/SETUP_WINDOWS.md, seção 4.1 (feita pelo Studio no
+  PC do dono; não depende de chave de API).
+- Próximo trabalho: **V0.3, primeira operação comercial**
+  ([docs/V0.3_PLAN.md](docs/V0.3_PLAN.md)), em etapas V0.3a a V0.3e.
+- Problemas abertos: [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
+- Testes automáticos: 110 de unidade + 77 verificações de integração (2
+  servidores simulados), todos passando.
 
-R1 (em andamento, código pronto, **aguardando teste no Studio**): modo
-Construir refeito (ferramentas Mover/Duplicar, grade, andares de cima
-transparentes, painel com miniaturas e detalhes), HUD com menu de ícones e
-escala por tela, catálogo de 30 itens com descrições e modelos da Creator
-Store, iluminação Future. Tipos do cliente conferidos com `luau-lsp analyze`
-(só avisos conhecidos do verificador, nenhum erro de API).
+### O que dá para fazer na V0.2
 
-Revisão arquitetônica (commit desta data): frente para a rua, perfil v4 com
-devolução do $ gasto, padrão dimensional, paredes nas bordas, escadas novas,
-itens de logística, supermercado demo e correções do QA do PC (docs/qa/r1-3cb98e9).
-**Aguardando novo QA no Studio.**
+Andar por Empire City (ruas, bairros, praça, prefeitura, banco, centro de
+distribuição, dia e noite), ir ao próprio território pela placa ou pelo mapa,
+construir em até 10 andares (pisos, paredes nas bordas, portas, janelas,
+escadas com corrimão, elevador, móveis, loja, logística, decoração, cores e
+materiais; mover, duplicar, girar, vender, arrastar), expandir o território por
+parcelas ($ e premium simulado pelo 🧪), ver finanças, e montar o supermercado de
+demonstração pelo 🧪. Tudo salva e volta em outro servidor.
 
-## Antes: V0.2 entregue (reprovada)
+## Histórico: V0.2 entregue (primeira versão, reprovada)
 
 | Item | Estado |
 | --- | --- |
@@ -72,4 +72,5 @@ itens de logística, supermercado demo e correções do QA do PC (docs/qa/r1-3cb
 
 ## Próximo passo
 
-Revisão da V0.2 (R1–R4). A V0.3 (Minimercado) só começa depois que o dono aprovar a V0.2 no Studio.
+Dono joga a V0.2 em TESTE e anota melhorias. Em paralelo: V0.3a
+(mercadorias e centro de distribuição), conforme docs/V0.3_PLAN.md.
