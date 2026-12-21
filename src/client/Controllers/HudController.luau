@@ -60,7 +60,7 @@ local storeToggle: (() -> ())? = nil
 
 local FINANCE_KEYS = { "personal", "businessCash", "revenue", "expenses", "profit" }
 local MONEY_PARAMS = { price = true, amount = true }
-local BUTTONS = { "home", "build", "expand", "store", "map", "finance", "codes" }
+local BUTTONS = { "home", "build", "expand", "store", "supply", "map", "finance", "codes" }
 
 local function t(key: string, params: { [string]: any }?): string
 	return Strings.get(key, ClientState.locale(), params)
@@ -125,6 +125,8 @@ local function onButton(name: string)
 		if storeToggle then
 			storeToggle()
 		end
+	elseif name == "supply" then
+		HudController.openSupply()
 	elseif name == "codes" then
 		if codesToggle then
 			codesToggle()
@@ -143,6 +145,7 @@ local ICONS: { [string]: string } = {
 	build = "🔨",
 	expand = "📐",
 	store = "🏪",
+	supply = "📦",
 	map = "🗺️",
 	finance = "📊",
 	codes = "🎟️",
@@ -226,7 +229,7 @@ local function buildCard()
 	rail.Name = "Menu"
 	rail.AnchorPoint = Vector2.new(0, 0.5)
 	rail.Position = UDim2.new(0, 12, 0.5, 0)
-	rail.Size = UDim2.fromOffset(84, #BUTTONS * 66 + 10)
+	rail.Size = UDim2.fromOffset(84, #BUTTONS * 62 + 10)
 	rail.BackgroundColor3 = Theme.colors.background
 	rail.BackgroundTransparency = 0.08
 	Theme.corner(rail, 16)
@@ -241,7 +244,7 @@ local function buildCard()
 	for index, name in BUTTONS do
 		local b = Theme.button(rail, name, Theme.colors.panelLight)
 		b.LayoutOrder = index
-		b.Size = UDim2.fromOffset(74, 60)
+		b.Size = UDim2.fromOffset(74, 56)
 		b.Text = ""
 		local icon = Theme.label(b, "Icon", 26, Theme.fonts.bold)
 		icon.Text = ICONS[name]

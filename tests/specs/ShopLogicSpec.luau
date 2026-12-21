@@ -239,45 +239,44 @@ return function(t)
 			t.eq(shop.stock.pasta, 2) -- 45 un. = 2 caixas de 20 (5 avulsas se perdem)
 		end)
 
-		t.it("preço: limites, arredondamento e chance de compra", function()
+		t.it("preço tabelado: ignora ajustes legados e recusa toda alteração", function()
 			local shop = newShop()
 			local soda = Products.get("soda_can")
-			t.eq(ShopLogic.unitPrice(shop, soda), 6)
-			t.truthy(ShopLogic.setPrice(shop, "soda_can", 40, Products, Store))
-			t.eq(ShopLogic.unitPrice(shop, soda), 8) -- 6 * 1,4 = 8,4
-			t.falsy(ShopLogic.setPrice(shop, "soda_can", 45, Products, Store))
-			t.falsy(ShopLogic.setPrice(shop, "soda_can", 3, Products, Store))
-			t.falsy(ShopLogic.setPrice(shop, "soda_can", -25, Products, Store))
-			t.truthy(ShopLogic.setPrice(shop, "soda_can", 0, Products, Store))
-			t.eq(shop.prices.soda_can, nil)
-			t.eq(ShopLogic.buyChance(-10, Store), 1)
-			t.truthy(ShopLogic.buyChance(40, Store) < ShopLogic.buyChance(10, Store))
-			t.eq(ShopLogic.buyChance(100, Store), Store.MIN_BUY_CHANCE)
+			shop.prices.soda_can = 40
+			t.eq(ShopLogic.unitPrice(shop, soda), soda.refPrice)
+			t.eq(ShopLogic.pricePct(shop, "soda_can"), 0)
+			t.falsy(ShopLogic.setPrice(shop, "soda_can", 40, Products, Store))
+			t.falsy(ShopLogic.setPrice(shop, "soda_can", -20, Products, Store))
+			t.falsy(ShopLogic.setPrice(shop, "soda_can", 0, Products, Store))
+			t.eq(shop.prices.soda_can, 40)
 		end)
 
-		t.it("preço alto vende menos unidades; desconto traz mais clientes", function()
+		t.it("valores antigos não influenciam demanda nem receita", function()
 			local function simulate(pct)
 				local shop = newShop()
 				local layout = store()
 				shop.stock = { pasta = 10, cookies = 10, soda_can = 10 }
 				ShopLogic.restockAll(shop, layout, Products, Store)
 				for _, id in { "pasta", "cookies", "soda_can" } do
-					ShopLogic.setPrice(shop, id, pct, Products, Store)
+					shop.prices[id] = pct
 				end
 				shop.open = true
 				local sim = ShopLogic.newSim()
 				local units = 0
+				local revenue = 0
 				for _, e in run(sim, shop, layout, 400, rngFrom(99)) do
 					if e.kind == "sale" then
 						units += e.units :: number
+						revenue += e.amount :: number
 					end
 				end
-				return units, ShopLogic.arrivalsPerMinute(shop, Store)
+				return units, ShopLogic.arrivalsPerMinute(shop, Store), revenue
 			end
-			local cheapUnits, cheapRate = simulate(-20)
-			local dearUnits, dearRate = simulate(40)
-			t.truthy(cheapUnits > dearUnits, `{cheapUnits} > {dearUnits}`)
-			t.truthy(cheapRate > dearRate)
+			local cheapUnits, cheapRate, cheapRevenue = simulate(-20)
+			local dearUnits, dearRate, dearRevenue = simulate(40)
+			t.eq(cheapUnits, dearUnits)
+			t.eq(cheapRate, dearRate)
+			t.eq(cheapRevenue, dearRevenue)
 		end)
 
 		t.it("nível da loja: XP 100·n^1,6 e mais clientes por nível", function()

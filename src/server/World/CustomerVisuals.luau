@@ -28,6 +28,8 @@ type Npc = {
 	model: Model,
 	humanoid: Humanoid,
 	token: number,
+	walking: boolean,
+	lastWalk: number,
 }
 
 export type Context = {
@@ -62,6 +64,30 @@ local supported = (Players :: any).CreateHumanoidModelFromDescription ~= nil
 	and PathfindingService ~= nil
 	and (Enum :: any).HumanoidRigType ~= nil
 
+-- NPCs não empilham nem bloqueiam a passagem uns dos outros. Ainda colidem
+-- com o chão e as paredes. O servidor controla a física.
+local NPC_GROUP = "EmpireNPC"
+local groupReady = false
+local function prepareNpc(model: Model)
+	if not groupReady then
+		local ok = pcall(function()
+			local physics = game:GetService("PhysicsService")
+			if not physics:IsCollisionGroupRegistered(NPC_GROUP) then
+				physics:RegisterCollisionGroup(NPC_GROUP)
+			end
+			physics:CollisionGroupSetCollidable(NPC_GROUP, NPC_GROUP, false)
+		end)
+		groupReady = ok
+	end
+	if groupReady then
+		for _, part in model:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.CollisionGroup = NPC_GROUP
+			end
+		end
+	end
+end
+
 function CustomerVisuals.new(parent: Instance): Context
 	local folder = Instance.new("Folder")
 	folder.Name = "Customers"
@@ -79,6 +105,8 @@ end
 
 local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?)
 	npc.token += 1
+	npc.walking = true
+	npc.lastWalk = os.clock()
 	local token = npc.token
 	task.spawn(function()
 		for _, target in targets do
@@ -87,6 +115,9 @@ local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?)
 			end
 			local root = npc.model.PrimaryPart
 			if not root then
+				if npc.token == token then
+					npc.walking = false
+				end
 				return
 			end
 			local waypoints: { Vector3 } = { target }
@@ -113,20 +144,41 @@ local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?)
 				if npc.token ~= token or not npc.model.Parent then
 					return
 				end
-				npc.humanoid:MoveTo(point)
+				local finished = false
 				local reached = false
-				local conn = npc.humanoid.MoveToFinished:Connect(function()
-					reached = true
+				local conn = npc.humanoid.MoveToFinished:Connect(function(ok)
+					finished = true
+					reached = ok
 				end)
+				npc.humanoid:MoveTo(point)
 				local started = os.clock()
-				while not reached and os.clock() - started < 4 and npc.token == token do
+				while not finished and os.clock() - started < 6 and npc.token == token do
 					task.wait(0.1)
 				end
 				conn:Disconnect()
+				if npc.token ~= token then
+					return
+				end
+				if not reached and (root.Position - point).Magnitude > 5 then
+					npc.walking = false
+					-- Não deixa o funcionário andando eternamente para um ponto bloqueado.
+					local box = npc.model:FindFirstChild("CarriedBox")
+					if box then
+						box:Destroy()
+						npc.model:SetAttribute("Carrying", false)
+					end
+					if not string.match(npc.model.Name, "^staff_") and onDone then
+						onDone()
+					end
+					return
+				end
 			end
 		end
-		if onDone and npc.token == token then
-			onDone()
+		if npc.token == token then
+			npc.walking = false
+			if onDone then
+				onDone()
+			end
 		end
 	end)
 end
@@ -161,6 +213,7 @@ function CustomerVisuals.spawn(ctx: Context, id: number)
 		npcModel:PivotTo(
 			CFrame.new(points.street + Vector3.new(rng:NextNumber(-3, 3), 3, rng:NextNumber(-3, 3)))
 		)
+		prepareNpc(npcModel)
 		npcModel.Parent = ctx.folder
 		local root = npcModel.PrimaryPart
 		if root then
@@ -168,7 +221,13 @@ function CustomerVisuals.spawn(ctx: Context, id: number)
 				root:SetNetworkOwner(nil)
 			end)
 		end
-		local npc = { model = npcModel, humanoid = humanoid, token = 0 }
+		local npc = {
+			model = npcModel,
+			humanoid = humanoid,
+			token = 0,
+			walking = false,
+			lastWalk = -math.huge,
+		}
 		ctx.npcs[id] = npc
 		walk(npc, { points.outside, points.inside })
 	end)
@@ -269,6 +328,7 @@ function CustomerVisuals.spawnWorker(
 	humanoid.NameDisplayDistance = 40
 	humanoid.WalkSpeed = 12
 	npcModel:PivotTo(CFrame.new(at + Vector3.new(0, 3, 0)))
+	prepareNpc(npcModel)
 	npcModel.Parent = ctx.folder
 	local root = npcModel.PrimaryPart
 	if root then
@@ -276,11 +336,35 @@ function CustomerVisuals.spawnWorker(
 			root:SetNetworkOwner(nil)
 		end)
 	end
-	ctx.npcs[key] = { model = npcModel, humanoid = humanoid, token = 0 }
+	ctx.npcs[key] = {
+		model = npcModel,
+		humanoid = humanoid,
+		token = 0,
+		walking = false,
+		lastWalk = -math.huge,
+	}
 end
 
 function CustomerVisuals.has(ctx: Context, key: any): boolean
 	return ctx.npcs[key] ~= nil
+end
+
+function CustomerVisuals.isWalking(ctx: Context, key: any): boolean
+	local npc = ctx.npcs[key]
+	return npc ~= nil and npc.walking
+end
+
+-- Reposiciona um funcionário ocioso se o equipamento mudou, com pausa entre tentativas.
+function CustomerVisuals.ensureAt(ctx: Context, key: any, position: Vector3)
+	local npc = ctx.npcs[key]
+	local root = npc and npc.model.PrimaryPart
+	if not npc or not root or npc.walking or os.clock() - npc.lastWalk < 6 then
+		return
+	end
+	local delta = root.Position - position
+	if Vector2.new(delta.X, delta.Z).Magnitude > 3 or math.abs(delta.Y) > 6 then
+		walk(npc, { position })
+	end
 end
 
 function CustomerVisuals.walkTo(ctx: Context, key: any, targets: { Vector3 }, onDone: (() -> ())?)

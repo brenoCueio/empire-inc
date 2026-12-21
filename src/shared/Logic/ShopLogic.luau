@@ -331,15 +331,14 @@ end
 
 -- ----------------------------------------------------------------- preço e nível
 
-function ShopLogic.pricePct(shop: any, productId: string): number
-	local pct = shop.prices and shop.prices[productId]
-	return if type(pct) == "number" then pct else 0
+-- A tabela legada no perfil permanece por compatibilidade; nunca altera vendas.
+function ShopLogic.pricePct(_shop: any, _productId: string): number
+	return 0
 end
 
 -- Preço de venda de uma unidade (inteiro, nunca abaixo de $1).
-function ShopLogic.unitPrice(shop: any, product: any): number
-	local pct = ShopLogic.pricePct(shop, product.id)
-	return math.max(1, (product.refPrice * (100 + pct) + 50) // 100)
+function ShopLogic.unitPrice(_shop: any, product: any): number
+	return product.refPrice
 end
 
 function ShopLogic.validPrice(pct: any, config: any): boolean
@@ -350,18 +349,15 @@ function ShopLogic.validPrice(pct: any, config: any): boolean
 		and pct % config.PRICE_STEP_PCT == 0
 end
 
+-- Clientes antigos ou alterados não conseguem mudar a tabela do servidor.
 function ShopLogic.setPrice(
-	shop: any,
-	productId: string,
-	pct: number,
-	products: any,
-	config: any
+	_shop: any,
+	_productId: string,
+	_pct: number,
+	_products: any,
+	_config: any
 ): boolean
-	if not products.get(productId) or not ShopLogic.validPrice(pct, config) then
-		return false
-	end
-	shop.prices[productId] = if pct == 0 then nil else pct
-	return true
+	return false
 end
 
 -- Chance de o cliente levar um produto pelo preço praticado.
@@ -519,7 +515,10 @@ local function take(
 	local u = math.min(want, available(sim, shop, pid))
 	sim.reserved[pid] = (sim.reserved[pid] or 0) + u
 	local product = products.get(s.p)
-	table.insert(c.basket, { p = s.p, u = u, price = product.refPrice, shelf = pid })
+	table.insert(
+		c.basket,
+		{ p = s.p, u = u, price = ShopLogic.unitPrice(shop, product), shelf = pid }
+	)
 end
 
 local function release(sim: Sim, c: Customer)

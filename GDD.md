@@ -6,14 +6,14 @@
 
 ## Visão geral
 
-Empire Inc. é um simulador empresarial multiplayer em que cada jogador começa com um lote vazio e $ 5.000 e constrói, peça por peça, um império de empresas numa cidade compartilhada. A diferença para um Tycoon comum: o jogador **projeta** o negócio (layout, fluxo de clientes, preço, estoque, equipe), e o resultado financeiro nasce dessas decisões, não de apertar botões em sequência.
+Empire Inc. é um simulador empresarial multiplayer em que cada jogador começa com um lote vazio e $ 5.000 e constrói, peça por peça, um império de empresas numa cidade compartilhada. A diferença para um Tycoon comum: o jogador **projeta** o negócio (layout, fluxo de clientes, estoque, equipe), e o resultado financeiro nasce dessas decisões, não de apertar botões em sequência.
 
 **Frase de venda:** “Construa do jeito que quiser. Lucre do jeito que souber.”
 
 ### Pilares de design
 
 1. **Liberdade com significado.** A construção é livre, mas cada móvel e cada parede afetam o desempenho (capacidade, satisfação, fluxo). Beleza e eficiência são recompensadas.
-2. **Decisões, não cliques.** O dinheiro vem de NPCs que entram, escolhem, pagam e avaliam. O jogador ajusta preço, estoque e equipe e vê o efeito em minutos.
+2. **Decisões, não cliques.** O dinheiro vem de NPCs que entram, escolhem, pagam e avaliam. O jogador ajusta estoque e equipe e vê o efeito em minutos.
 3. **Crescimento visível.** O patrimônio aparece na cidade: mais lotes, prédios mais altos, fachadas melhores. Outros jogadores veem o seu império.
 4. **Cidade viva e compartilhada.** Todos os jogadores do servidor dividem o mesmo mapa, os mesmos NPCs e (no futuro) o mesmo mercado.
 5. **Justo e seguro.** Toda conta é feita no servidor. Compras dão vantagem econômica real e aceleram a progressão, sempre com tetos, transparência e sem mexer na divisão de clientes entre concorrentes.
@@ -43,8 +43,8 @@ Estas decisões valem para todas as etapas. Nenhuma delas precisa estar pronta n
 | Compromisso | O que significa | Onde está no documento |
 | --- | --- | --- |
 | Logística física | Buscar mercadoria em fornecedores com veículos, carregar, transportar e descarregar; depois delegar a motoristas, estoquistas, compradores e gerentes | Logística física |
-| Concorrência real | Clientes NPC escolhem entre empresas concorrentes por preço, estoque, qualidade, localização, reputação e atendimento; iniciantes protegidos | NPCs: concorrência entre empresas |
-| Finanças separadas | Patrimônio pessoal, caixa de cada empresa, faturamento, despesas e lucro nunca se misturam | Economia: contas |
+| Concorrência real | Clientes NPC escolhem entre empresas concorrentes por estoque, qualidade, localização, reputação e atendimento; iniciantes protegidos | NPCs: concorrência entre empresas |
+| Finanças separadas | Saldo único; faturamento, despesas e lucro registrados por empresa | Economia: contas |
 | Sociedades | Sócios com permissões, administração compartilhada, divisão de lucros e transações seguras entre empresas | Arquitetura: sociedades |
 | Expansão | Bancos, shoppings, imobiliárias, transportadoras, fábricas, hotéis, holdings e filiais | Futuro |
 | Monetização comercial | Monetização comercial forte, com multiplicadores limitados por teto e sempre visíveis | Monetização |
@@ -58,7 +58,7 @@ O jogo roda em três loops encaixados: o de minutos (atender e lucrar), o de ses
 
 | Loop | Duração | O jogador faz | Recompensa |
 | --- | --- | --- | --- |
-| Micro | 1–5 min | Repõe estoque, ajusta preço, coleta caixa, resolve gargalos (fila, prateleira vazia) | $ e XP imediatos |
+| Micro | 1–5 min | Repõe estoque, atende clientes, resolve gargalos (fila, prateleira vazia) | $ e XP imediatos |
 | Médio | 20–40 min | Compra móveis e melhorias, contrata, abre andar novo, reorganiza layout | Renda/min maior, nova empresa desbloqueada |
 | Macro | Dias e semanas | Compra mais lotes, sobe de nível, coleciona temas, entra no ranking | Patrimônio, prestígio, cosméticos |
 
@@ -76,7 +76,7 @@ O jogo roda em três loops encaixados: o de minutos (atender e lucrar), o de ses
 
 - **Terrenos:** comprar, possuir até N lotes, cada lote abriga uma empresa.
 - **Construção modular em grade:** pisos, paredes, portas, janelas, móveis funcionais e decorativos, andares.
-- **Operação:** estoque, preço, funcionários, horário (aberto/fechado).
+- **Operação:** estoque, tabela de preços do servidor, funcionários, horário (aberto/fechado).
 - **Clientes NPC:** chegam por demanda, seguem o layout, compram, avaliam (estrelas).
 - **Finanças:** receita, custo de mercadoria, salários, aluguel/IPTU do lote, lucro, histórico.
 - **Progressão:** XP do jogador, nível de cada empresa, desbloqueios de itens e lotes.
@@ -177,7 +177,7 @@ As três empresas têm ritmos opostos de propósito: o minimercado vende muito c
 - Produtos em 4 categorias: bebidas, mercearia, hortifruti, congelados (congelados exigem freezer).
 - Estoque comprado do **Atacadista** (preço de custo fixo por item), entregue em 30 s no depósito.
 - Hortifruti estraga: perde 10% do estoque a cada 10 min sem venda.
-- Preço ajustável de −20% a +40% sobre o preço de referência: preço alto reduz conversão e a nota.
+- Preços de compra e venda tabelados pelo servidor, em `Config/Products.luau`. O painel mostra a tabela somente para consulta; nenhuma empresa altera preços. Ajustes antigos são ignorados.
 - Repositor (funcionário) move estoque do depósito para a prateleira; caixa atende a fila.
 
 ### Restaurante
@@ -270,7 +270,7 @@ Os NPCs são o motor da economia, mas também o maior risco de desempenho. Regra
 ### Clientes
 
 - **Geração:** a cidade gera consumidores, não cada empresa. Cada bairro produz NPCs por minuto conforme população e hora do dia; cada NPC nasce com uma necessidade (compras, refeição, carro), um orçamento e um perfil, e só então escolhe onde comprar (ver Concorrência entre empresas).
-- **Atratividade** (0,5 a 2,0) = fachada + nota média + preço relativo + decoração.
+- **Atratividade** (0,5 a 2,0) = fachada + nota média + disponibilidade de estoque + decoração.
 - **Máquina de estados:** Caminhando → Entrando → Procurando → (Fila/Esperando) → Pagando → Avaliando → Saindo. Paciência máxima em cada estado; se acabar, sai sem comprar e deixa nota baixa.
 - **Avaliação:** 1 a 5 estrelas pela espera, preço, disponibilidade, conforto e limpeza. Média móvel das últimas 50 avaliações.
 - **Perfis:** econômico, comum, exigente e rico. Mudam orçamento, sensibilidade a preço e paciência.
@@ -291,7 +291,7 @@ P(i) = \frac{e^{U_i / T}}{e^{U_0 / T} + \sum_j e^{U_j / T}}
 
 | Fator | Como é medido |
 | --- | --- |
-| Preço | Preço praticado comparado ao de referência; pesa mais para o perfil econômico |
+| Preço | Preço tabelado, igual para todas as empresas; sem vantagem por alteração de preço |
 | Estoque | Se o item desejado está disponível agora; sem estoque, a empresa sai da disputa |
 | Qualidade | Nível dos produtos, equipamentos e decoração |
 | Localização | Distância do ponto onde o NPC nasceu; bairro com tráfego maior ajuda |
@@ -335,17 +335,16 @@ A economia mira um ritmo de “uma conquista grande por sessão” nas primeiras
 
 Formato do dinheiro: só o símbolo "$". Em português: $500,00 e $1.986.324,00; em inglês: $500.00 e $1,986,324.00 (`Format.money`).
 
-### Contas: patrimônio pessoal e caixa das empresas
+### Contas: saldo único e relatórios empresariais
 
-O dinheiro do jogador e o dinheiro de cada empresa ficam em contas separadas desde a Etapa 0. O livro-caixa do servidor registra cada movimento com origem, destino, valor, motivo e categoria.
+O jogador usa um saldo único para compras, vendas, salários e construções. O livro-caixa do servidor registra cada movimento com origem, destino, valor, motivo e categoria, preservando relatórios por empresa. Não existem aportes nem retiradas entre carteiras.
 
 | Conta | Recebe | Paga |
 | --- | --- | --- |
-| Patrimônio pessoal | Retiradas de lucro, missões, recompensas, venda de imóveis | Lotes (imóveis), aportes nas empresas, cosméticos |
-| Caixa da empresa | Vendas (faturamento), aportes do dono | Mercadoria, salários, IPTU, melhorias, itens de construção (despesas) |
+| Saldo do jogador | Vendas, missões, recompensas, venda de imóveis | Lotes, cosméticos, mercadoria, salários, IPTU, melhorias, construção |
+| Relatório por empresa | Vendas (faturamento) | Mercadoria, salários, manutenção (despesas) |
 
 - **Faturamento** e **despesas** são acumulados por empresa; o **lucro** é sempre calculado (faturamento − despesas), nunca salvo, para não divergir.
-- **Retirada de lucro** move dinheiro do caixa da empresa para o patrimônio pessoal; **aporte** faz o contrário.
 - **Patrimônio total** (para ranking) = pessoal + caixas das empresas + valor dos imóveis e veículos.
 - O mesmo modelo recebe no futuro contas bancárias, empréstimos, holdings (empresa dona de empresas) e contas de sociedade.
 
@@ -581,7 +580,7 @@ A interface é desenhada primeiro para celular (tela de 6", toque) e depois expa
 
 - **Feedback imediato:** cada venda solta um “+$ 35” flutuante; level up com efeito e som.
 - **O problema aparece onde ele está:** prateleira vazia ganha ícone vermelho em 3D; fila longa mostra um relógio sobre o caixa.
-- **No máximo 2 toques** para as ações frequentes (repor estoque, coletar caixa, ajustar preço).
+- **No máximo 2 toques** para as ações frequentes (repor estoque, contratar funcionários, localizar fornecedor).
 - **Idioma:** PT-BR por padrão, inglês na v1 via `LocalizationService` para alcançar o público global.
 - **Desempenho no celular:** modo “leve” que reduz sombras, partículas e NPCs visíveis.
 - **Acessibilidade:** texto mínimo de 14 px equivalentes, contraste alto, cores com ícone (não só cor) para estados.
@@ -662,7 +661,7 @@ export type BusinessDefinition = {
 Nada disso entra na v1, mas os dados e serviços já seguem este modelo para não exigir reconstrução.
 
 - **Empresa é uma entidade própria:** tem id único, dono, sócios e caixa. Na v1 vive dentro do perfil do dono; quando sociedades chegarem, empresas com sócios migram para uma store própria (`Businesses`) com trava de sessão própria, sem mudar o formato.
-- **Papéis e permissões:** Dono, Sócio-gestor, Sócio-investidor e Gerente, cada um com uma lista de permissões (construir, mudar preços, contratar, sacar do caixa, convidar sócios, vender a empresa). Toda ação confere a permissão no servidor.
+- **Papéis e permissões:** Dono, Sócio-gestor, Sócio-investidor e Gerente, cada um com uma lista de permissões (construir, contratar, administrar estoque, convidar sócios, vender a empresa). Toda ação confere a permissão no servidor.
 - **Participação** em pontos-base (10.000 = 100%), usada na divisão de lucros.
 - **Transações entre jogadores ou empresas** passam por um `TransactionService` com garantia: os valores ficam reservados (escrow), a transação tem id único e estado salvo (criada → reservada → concluída ou estornada) e pode ser retomada depois de qualquer queda.
 - **Divisão de lucros** periódica, calculada do lucro da empresa e paga por participação com transações idempotentes (id = empresa + período + sócio).
@@ -877,7 +876,7 @@ Registrado em 2026-12-20. Implementação gradual; a ordem está no ROADMAP.md.
 - **Tabelas de preço configuráveis.** Cada item tem preço de compra, venda, revenda, manutenção e, quando houver, custo de produção. Ficam em configuração, não espalhadas pelo código.
 - **Fornecedores NPC.** Vendem mercadorias com preço e prazo. Comprar estoque é a principal despesa das lojas.
 - **Estoque.** O depósito tem limite. Cada mercadoria ocupa um tamanho por unidade e chega por uma doca de abastecimento.
-- **Demanda dos NPCs.** Depende do produto, da qualidade, do atendimento e do preço. As notas da loja (decoração, limpeza, filas, acessibilidade) entram na fórmula de escolha entre concorrentes.
+- **Demanda dos NPCs.** Depende do produto, da qualidade, da disponibilidade e do atendimento. As notas da loja (decoração, limpeza, filas, acessibilidade) entram na fórmula de escolha entre concorrentes.
 - **Custos reais.** Salários, manutenção, energia e capacidade de produção.
 - **Contra a inflação:**
   - sumidouros de dinheiro: manutenção, licenças e impostos;
@@ -945,3 +944,11 @@ Depois da v1, o jogo cresce por atualizações curtas e previsíveis: uma atuali
 - Telemetria com `AnalyticsService` (funil do tutorial, economia, monetização) revisada toda semana.
 - Ajustes de balanceamento por configuração remota (`ConfigService` ou valores publicados), sem precisar republicar o jogo.
 - Lugar de teste separado (place de staging) com stores `_DEV` para validar cada atualização antes do público.
+
+## Revisão de experiência — feedback do TESTE (2026-12-21)
+
+- Navegação: atalhos explícitos para fornecedor e funcionários, destino do pátio de carga, tutorial orientado por ações físicas.
+- Exposição de mercadoria (próxima revisão): catálogo de expositores com capacidade por produto, slots de variedades e categoria aceita; prateleiras simples mono-SKU e expositores maiores multi-SKU. Cada reposição e venda atualiza as unidades e os modelos visíveis, sem criar estoque pelo cliente.
+- Visual dos personagens (próxima revisão): uniformes identificáveis por profissão, clientes com roupas/skins variadas, animações de caminhada, corrida, carregar caixas e atendimento. Priorizar assets auditados e licenciados; nada de copiar modelos de jogos de referência.
+- Visual geral (próxima revisão): ícones próprios consistentes, texturas/material, escala dos itens, miniaturas e prédios detalhados; medir FPS em PC e celular. Priorizar um ciclo empresarial jogável antes de ampliar conteúdo.
+- Logística: caixa parcialmente consumida deve poder retornar ao depósito como lote parcial, preservando unidades; ajustar capacidade e persistência antes de implementar. Clientes devem chegar a pé primeiro; chegada em veículos por estacionamento é evolução futura, não funcionalidade já disponível.
