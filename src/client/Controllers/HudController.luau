@@ -510,7 +510,34 @@ local function renderRecent(state: Types.ClientState)
 	end
 end
 
+local previousCash: number? = nil
+local cashEffect: TextLabel? = nil
+
 local function render(state: Types.ClientState)
+	local delta = state.personalCash - (previousCash or state.personalCash)
+	previousCash = state.personalCash
+	if delta ~= 0 then
+		if cashEffect then
+			cashEffect:Destroy()
+		end
+		local tint = if delta > 0 then Theme.colors.positive else Theme.colors.negative
+		local label = Theme.label(gui, "CashChange", 23, Theme.fonts.bold, tint)
+		cashEffect = label
+		label.Text = (if delta > 0 then "+" else "−")
+			.. Format.money(math.abs(delta), state.locale)
+		label.TextStrokeTransparency = 0.3
+		label.Size = UDim2.fromOffset(260, 36)
+		label.AnchorPoint = Vector2.new(0.5, 0.5)
+		label.Position = UDim2.fromScale(0.5, 0.36)
+		label.ZIndex = 30
+		local tween = TweenService:Create(label, TweenInfo.new(1.35), {
+			Position = UDim2.fromScale(0.5, 0.22),
+			TextTransparency = 1,
+			TextStrokeTransparency = 1,
+		})
+		tween:Play()
+		game:GetService("Debris"):AddItem(label, 1.5)
+	end
 	local locale = state.locale
 	cashLabel.Text = Format.money(state.personalCash, locale)
 	diamondLabel.Text = Format.integer(state.diamonds, locale)
@@ -640,12 +667,59 @@ function HudController.init()
 	gui.Parent = player:WaitForChild("PlayerGui")
 end
 
+local lastChime = -math.huge
+local function saleFx(params: any)
+	local debris = game:GetService("Debris")
+	if os.clock() - lastChime > 0.35 then
+		lastChime = os.clock()
+		local sound = Instance.new("Sound")
+		sound.SoundId = "rbxassetid://1319346243"
+		sound.Volume = 0.35
+		sound.Parent = game:GetService("SoundService")
+		sound:Play()
+		debris:AddItem(sound, 4)
+		task.delay(0.4, function()
+			if sound.Parent and not sound.IsLoaded then
+				sound.SoundId = "rbxasset://sounds/switch.wav"
+				sound.PlaybackSpeed = 1.6
+				sound:Play()
+			end
+		end)
+	end
+	if typeof(params.point) ~= "Vector3" then
+		return
+	end
+	local anchor = Instance.new("Part")
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanTouch = false
+	anchor.CanQuery = false
+	anchor.Transparency = 1
+	anchor.Position = params.point + Vector3.new(0, 5, 0)
+	anchor.Parent = workspace
+	local sign = Instance.new("BillboardGui")
+	sign.Size = UDim2.fromOffset(175, 42)
+	sign.MaxDistance = 65
+	sign.Adornee = anchor
+	sign.Parent = anchor
+	local amount = Theme.label(sign, "Sale", 22, Theme.fonts.bold, Theme.colors.positive)
+	amount.Size = UDim2.fromScale(1, 1)
+	amount.TextStrokeTransparency = 0.25
+	amount.Text = "+" .. Format.money(params.amount, ClientState.locale())
+	local info = TweenInfo.new(1.45, Enum.EasingStyle.Quad)
+	TweenService:Create(sign, info, { StudsOffsetWorldSpace = Vector3.new(0, 4, 0) }):Play()
+	TweenService:Create(amount, info, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	debris:AddItem(anchor, 1.6)
+end
+
 function HudController.start()
 	Net.remote("StateSync").OnClientEvent:Connect(function(state: Types.ClientState)
 		ClientState.set(state)
 	end)
 	Net.remote("Notify").OnClientEvent:Connect(function(key: string, params: { [string]: any }?)
-		if type(key) == "string" then
+		if key == "fx.sale" and params then
+			saleFx(params)
+		elseif type(key) == "string" then
 			HudController.toast(t(key, formatParams(params)))
 		end
 	end)

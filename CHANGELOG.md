@@ -6,6 +6,8 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ## [Não lançado]
 
+- TESTE: acesso por asfalto, vagas de clientes, carros da biblioteca, caminhada R15, saldo e venda animados, som de caixa, etiquetas e seis decorações.
+
 ### Corrigido — QA do TESTE: navegação, funcionários e preço de servidor (2026-12-21)
 
 - Fornecedor no HUD e destino do pátio de carga ao chamar a picape ou marcar o fornecedor.

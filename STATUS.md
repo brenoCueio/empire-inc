@@ -2,6 +2,10 @@
 
 Atualizado em 2026-12-21.
 
+## Acesso e efeitos no TESTE
+
+Validar no app: em Pisos, montar Rua 3×3 desde o centro da frente. Encostar a faixa azul da vaga na pista. Abrir a empresa abastecida e acompanhar chegada, caminhada, pagamento, som e saída. Testar também vaga ocupada e pista interrompida. Conferir seis itens em Decoração. Verificar orientação dos carros, áudio, cortes nas curvas e FPS no celular. O embarque é uma transição junto ao carro, sem animação de porta. A simulação continua por tempo.
+
 ## Revisão de jogabilidade após o primeiro TESTE via GitHub
 
 - Publicação automática confirmada no ambiente privado TESTE do commit `cbecfd8` (GitHub Actions, execução 50856921671). Produção intocada.
