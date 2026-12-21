@@ -201,8 +201,9 @@ local function decorate(model: Instance)
 	local tag = Instance.new("BillboardGui")
 	tag.Name = "ShelfTag"
 	tag.Size = UDim2.fromOffset(150, 30)
-	tag.StudsOffsetWorldSpace = Vector3.new(0, 4, 0)
-	tag.MaxDistance = 45
+	local height = model:GetExtentsSize().Y
+	tag.StudsOffsetWorldSpace = Vector3.new(0, height + 0.85, 0)
+	tag.MaxDistance = 24
 	tag.AlwaysOnTop = false
 	tag.Adornee = anchor
 	local label = Instance.new("TextLabel")

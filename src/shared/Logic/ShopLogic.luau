@@ -45,6 +45,7 @@ export type Sim = {
 	acc: number,
 }
 export type Event = {
+	lane: number?,
 	kind: "arrive" | "shop" | "queue" | "pay" | "sale" | "abandon" | "leave",
 	id: number,
 	amount: number?,
@@ -674,10 +675,14 @@ function ShopLogic.step(
 					sim.lanes[c.lane] = nil
 				end
 				c.state, c.t = "walkOut", config.WALK_OUT
-				table.insert(
-					events,
-					{ kind = "sale", id = c.id, amount = amount, units = units, stars = c.stars }
-				)
+				table.insert(events, {
+					kind = "sale",
+					id = c.id,
+					lane = c.lane,
+					amount = amount,
+					units = units,
+					stars = c.stars,
+				})
 			elseif c.state == "walkOut" then
 				local i = table.find(sim.customers, c)
 				if i then

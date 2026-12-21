@@ -952,3 +952,10 @@ Depois da v1, o jogo cresce por atualizações curtas e previsíveis: uma atuali
 - Visual dos personagens (próxima revisão): uniformes identificáveis por profissão, clientes com roupas/skins variadas, animações de caminhada, corrida, carregar caixas e atendimento. Priorizar assets auditados e licenciados; nada de copiar modelos de jogos de referência.
 - Visual geral (próxima revisão): ícones próprios consistentes, texturas/material, escala dos itens, miniaturas e prédios detalhados; medir FPS em PC e celular. Priorizar um ciclo empresarial jogável antes de ampliar conteúdo.
 - Logística: caixa parcialmente consumida deve poder retornar ao depósito como lote parcial, preservando unidades; ajustar capacidade e persistência antes de implementar. Clientes devem chegar a pé primeiro; chegada em veículos por estacionamento é evolução futura, não funcionalidade já disponível.
+
+
+## Chegadas e apresentação da empresa
+
+Vagas no centro da frente ou ligadas por pista de três células até o acesso central recebem visitas de carro. Sem acesso livre o visitante vem a pé. A reserva dura até a saída. Veículos são visuais, sem benefício de renda. Efeito sonoro e valor no balcão dependem da confirmação da venda. Variação do saldo no HUD inclui despesas.
+
+Recursos de apresentação: carros B/C, duas árvores, rocha, arbusto, banco e poste da biblioteca auditada. Caminhada e repouso R15 padrão (507777826 e 507766666). Áudio por referência da Creator Store https://create.roblox.com/store/asset/1319346243/MoneyCoinsDrop-In-Cash-Register com alternativa local switch.wav. Validar áudio e permissões no TESTE antes de produção.

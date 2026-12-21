@@ -431,6 +431,17 @@ function ItemModel.build(
 				"SmoothPlastic"
 			)
 		end
+		part(
+			"Entry",
+			W - 1,
+			0.05,
+			0.45,
+			0,
+			h + 0.03,
+			-D / 2 + 0.4,
+			{ 60, 190, 255 },
+			"SmoothPlastic"
+		)
 		part("Stop", W - 1.6, 0.5, 0.6, 0, h + 0.25, D / 2 - 1, { 255, 196, 61 }, "Concrete")
 	elseif shape == "rack" then
 		-- Porta-paletes: colunas, longarinas e paletes com caixas.
