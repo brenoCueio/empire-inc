@@ -1,5 +1,5 @@
 {
 	"_comment": "IDs das experiências. Preencha 'test' depois de criar 'Empire Inc. [TESTE]'. Mantenha igual a src/shared/Config/Environment.luau (um teste automático confere). 'prod' nunca é publicado por script.",
-	"test": { "universeId": 0, "placeId": 0 },
+	"test": { "universeId": 10792064248, "placeId": 79122430274799 },
 	"prod": { "universeId": 0, "placeId": 0 }
 }
