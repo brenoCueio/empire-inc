@@ -2,6 +2,13 @@
 
 Atualizado em 2026-12-21.
 
+## Revisão de jogabilidade após o primeiro TESTE via GitHub
+
+- Publicação automática confirmada no ambiente privado TESTE do commit `cbecfd8` (GitHub Actions, execução 50856921671). Produção intocada.
+- Feedback do dono: funcionários empilhados/parados, fornecedor difícil de achar, preços de venda devem ser tabelados. Revisão em código: nascimento separado na calçada, grupo de colisão NPC, reposicionamento e viagens sem sobreposição, preços somente leitura com autoridade no servidor, atalho de fornecedor e marcador de carga.
+- **QA manual pendente:** contratar os três tipos, observar acesso a caixa/depósito/doca, repor e vender, testar chegada ao fornecedor e descarregar. O comportamento visual do NPC não é coberto pelo Lune. A transferência de estoque ainda é simulada no servidor antes da animação.
+- Próximos ajustes solicitados: modelos de prateleiras de capacidade e variedade configuráveis (multi-SKU), produtos visíveis que entram e saem, uniformes por função, skins variadas, animações e revisão completa de interface, texturas e cidade. Também tratar caixas abertas (guardar unidades remanescentes sem descartá-las; requer modelo de estoque parcial e migração), clientes chegando e circulação/estacionamento de veículos (não implementado para clientes). Não expandir sistemas antes de validar este ciclo.
+
 ## Agora: picape (V0.3b) e missões feitas, aguardando QA no Studio
 
 - V0.3 (loja) publicada na TESTE privada e aprovada (docs/qa/test-v0.3).

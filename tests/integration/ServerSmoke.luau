@@ -831,6 +831,16 @@ waitFor(function()
 end, 3, "12 latas expostas na geladeira")
 check(bobShop.hand == nil, "caixa vazia some")
 
+print("Preço tabelado: cliente não altera a tabela")
+bobShop.prices.soda_can = 40 -- perfil antigo
+A:fire(p2, "SetPrice", "soda_can", -20)
+task.wait(0.3)
+check(bobShop.prices.soda_can == 40, "pedido de alteração de preço recusado")
+waitFor(function()
+	local st = lastState(A, p2)
+	return st ~= nil and st.store ~= nil and st.store.prices.soda_can.price == 6
+end, 3, "preço tabelado no cliente apesar do ajuste legado")
+
 print("Funcionários: estoquista e repositor")
 A:fire(p2, "HireStaff", "stocker", 1)
 A:fire(p2, "HireStaff", "restocker", 1)

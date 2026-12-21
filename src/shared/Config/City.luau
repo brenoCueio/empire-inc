@@ -380,4 +380,11 @@ function City.entrance(t: Territory): (number, number)
 	return t.x + t.faceX * d, t.z + t.faceZ * d
 end
 
+-- Pontos separados na calçada para os funcionários de cada função.
+function City.staffSpawn(t: Territory, roleIndex: number, index: number): (number, number)
+	local x, z = City.entrance(t)
+	local offset = (roleIndex - 2) * 19 + (index - 1) * 4
+	return x - t.faceZ * offset, z + t.faceX * offset
+end
+
 return City
