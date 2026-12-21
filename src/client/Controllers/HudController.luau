@@ -523,7 +523,8 @@ local function render(state: Types.ClientState)
 		local tint = if delta > 0 then Theme.colors.positive else Theme.colors.negative
 		local label = Theme.label(gui, "CashChange", 23, Theme.fonts.bold, tint)
 		cashEffect = label
-		label.Text = (if delta > 0 then "+" else "−") .. Format.money(math.abs(delta), state.locale)
+		label.Text = (if delta > 0 then "+" else "−")
+			.. Format.money(math.abs(delta), state.locale)
 		label.TextStrokeTransparency = 0.3
 		label.Size = UDim2.fromOffset(260, 36)
 		label.AnchorPoint = Vector2.new(0.5, 0.5)

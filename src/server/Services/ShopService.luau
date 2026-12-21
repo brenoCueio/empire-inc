@@ -878,12 +878,16 @@ local function simulate(player: Player, dt: number)
 		if e.kind == "arrive" then
 			shop.stats.customers += 1
 			local territory = territoryEntry(player)
-			local spot = Parking.find(layout, Catalog, BuildLogic, Estate.gridCells(), rt.visuals.busy)
+			local spot =
+				Parking.find(layout, Catalog, BuildLogic, Estate.gridCells(), rt.visuals.busy)
 			if spot and territory then
 				local route = {}
 				local function waypoint(x, z)
 					local wx, wz = City.localToWorld(territory, x, z)
-					table.insert(route, Vector3.new(wx, City.GROUND_Y + (if z >= 0 then 1.22 else 0.25), wz))
+					table.insert(
+						route,
+						Vector3.new(wx, City.GROUND_Y + (if z >= 0 then 1.22 else 0.25), wz)
+					)
 				end
 				waypoint(City.TERRITORY / 2, -math.min(65, territory.driveLength + 16))
 				for _, p in spot.route do
