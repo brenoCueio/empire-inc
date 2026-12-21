@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local BuildCamera = require(script.Parent.Parent.UI.BuildCamera)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
 local CharacterController = {}
@@ -22,7 +23,8 @@ local touchRunning = false
 local function apply()
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.SeatPart then
+	-- Modo construção trava o personagem (BuildCamera): não mexer.
+	if not humanoid or humanoid.SeatPart or BuildCamera.isActive() then
 		return
 	end
 	local carrying = character and character:GetAttribute("Carrying") == true
