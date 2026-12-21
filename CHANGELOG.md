@@ -6,6 +6,13 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ## [Não lançado]
 
+### Corrigido — QA do TESTE: navegação, funcionários e preço de servidor (2026-12-21)
+
+- Fornecedor no HUD e destino do pátio de carga ao chamar a picape ou marcar o fornecedor.
+- Tabela de preços somente para consulta; o servidor ignora ajustes legados e rejeita alterações do cliente.
+- Funcionários nascem separados na calçada, sem colisão entre NPCs, caminham até áreas de uso e não reiniciam uma viagem enquanto outra está em andamento. QA visual no Roblox pendente.
+- Planejada a revisão de expositores multi-SKU, mercadorias visíveis, uniformes, animações e identidade visual.
+
 ### Adicionado — Picape e carga física (V0.3b) (2026-12-21)
 
 - **Picape** (12 caixas): botão "🛻 Chamar picape" no painel do fornecedor; ela aparece na rua em frente ao terreno. Só o dono dirige (teclado, controle ou analógico do celular); outros jogadores são tirados do banco.

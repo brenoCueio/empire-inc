@@ -289,7 +289,9 @@ local function render()
 	closeButton.Text = t("common.close")
 	shelfTab.Text = t("store.displays")
 	priceTab.Text = t("store.prices")
-	shelfTab.BackgroundColor3 = if showPrices then Theme.colors.panelLight else Theme.colors.gold
+	shelfTab.BackgroundColor3 = if showPrices or showStaff
+		then Theme.colors.panelLight
+		else Theme.colors.gold
 	priceTab.BackgroundColor3 = if showPrices then Theme.colors.gold else Theme.colors.panelLight
 	shelfList.Visible = not showPrices and not showStaff
 	priceList.Visible = showPrices and not showStaff
@@ -413,33 +415,15 @@ local function render()
 			row.Parent = priceList
 			local label = Theme.label(row, "Text", 14, Theme.fonts.body)
 			label.Position = UDim2.fromOffset(10, 0)
-			label.Size = UDim2.new(1, -200, 1, 0)
+			label.Size = UDim2.new(0.65, -10, 1, 0)
 			label.TextWrapped = false
 			label.TextTruncate = Enum.TextTruncate.AtEnd
-			local sign = if info.pct > 0 then "+" else ""
-			label.Text = `{productLabel(p.id)}: {money(info.price)} ({sign}{info.pct}%)`
-			label.TextColor3 = if info.pct > Store.EXPENSIVE_PCT
-				then Theme.colors.negative
-				elseif info.pct < 0 then Theme.colors.positive
-				else Theme.colors.text
-			for k, delta in { -Store.PRICE_STEP_PCT, Store.PRICE_STEP_PCT } do
-				local step =
-					Theme.button(row, if delta < 0 then "Down" else "Up", Theme.colors.panelLight)
-				step.AnchorPoint = Vector2.new(1, 0.5)
-				step.Position = UDim2.new(1, if k == 1 then -96 else -4, 0.5, 0)
-				step.Size = UDim2.fromOffset(88, 32)
-				step.TextSize = 16
-				step.Text = if delta < 0 then "−5%" else "+5%"
-				local target = info.pct + delta
-				local allowed = target >= Store.PRICE_MIN_PCT and target <= Store.PRICE_MAX_PCT
-				step.AutoButtonColor = allowed
-				step.TextTransparency = if allowed then 0 else 0.6
-				step.Activated:Connect(function()
-					if allowed then
-						Net.fire("SetPrice", p.id, target)
-					end
-				end)
-			end
+			label.Text = productLabel(p.id)
+			local value = Theme.label(row, "Price", 15, Theme.fonts.bold, Theme.colors.positive)
+			value.Position = UDim2.fromScale(0.65, 0)
+			value.Size = UDim2.new(0.35, -10, 1, 0)
+			value.TextXAlignment = Enum.TextXAlignment.Right
+			value.Text = money(info.price)
 		end
 	end
 	for n, s in store.shelves do
@@ -549,6 +533,7 @@ local function buildGui(parent: Instance)
 	restockButton.Size = UDim2.new(0.5, -4, 0, Theme.TOUCH_MIN)
 	restockButton.Activated:Connect(function()
 		showStaff = not showStaff
+		showPrices = false
 		render()
 	end)
 	supplyButton = Theme.button(panel, "Supply", Theme.colors.actionDark)

@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 
 local Products = require(ReplicatedStorage.Shared.Config.Products)
+local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
@@ -25,6 +26,7 @@ local Mode = require(script.Parent.Parent.Mode)
 local Net = require(script.Parent.Parent.Net)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local HudController = require(script.Parent.HudController)
+local MapController = require(script.Parent.MapController)
 
 local SupplyController = {}
 
@@ -40,6 +42,7 @@ local warningLabel: TextLabel
 local modeButton: TextButton
 local cargoLabel: TextLabel
 local callButton: TextButton
+local navigateButton: TextButton
 local unloadButton: TextButton
 local pickupMode = false
 local closeButton: TextButton
@@ -118,6 +121,13 @@ local function renderLists()
 	end
 end
 
+local function navigateToSupplier()
+	local loading = Vehicles.LOADING
+	MapController.setDestination(t("place.distribution"), Vector3.new(loading.x, 0, loading.z))
+	panel.Visible = false
+	HudController.setFocus(false)
+end
+
 local function render()
 	if not panel then
 		return
@@ -140,6 +150,7 @@ local function render()
 		unloadButton.Visible = vehicle.nearDock and vehicle.boxes > 0
 	end
 	callButton.Text = t("supply.callPickup")
+	navigateButton.Text = t("supply.navigate")
 	unloadButton.Text = t("supply.unload")
 	cashLabel.Text = t("supply.businessCash", { amount = money(state and state.personalCash or 0) })
 	closeButton.Text = t("supply.close")
@@ -344,9 +355,14 @@ local function build()
 	callButton.Activated:Connect(function()
 		Net.fire("CallVehicle")
 		pickupMode = true
-		panel.Visible = false
-		HudController.setFocus(false)
+		navigateToSupplier()
 	end)
+	navigateButton = Theme.button(side, "NavigateSupplier", Theme.colors.panelLight)
+	navigateButton.LayoutOrder = 3
+	navigateButton.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
+	navigateButton.TextSize = 14
+	navigateButton.TextWrapped = true
+	navigateButton.Activated:Connect(navigateToSupplier)
 	unloadButton = Theme.button(side, "Unload", Theme.colors.action)
 	unloadButton.LayoutOrder = 6
 	unloadButton.Size = UDim2.new(1, 0, 0, 36)

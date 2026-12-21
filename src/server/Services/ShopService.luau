@@ -25,6 +25,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
+local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local Store = require(ReplicatedStorage.Shared.Config.Store)
@@ -231,13 +232,25 @@ local function computePoints(player: Player, profile: any): CustomerVisuals.Poin
 		end
 	end
 	table.sort(doors)
-	if #doors == 0 or count == 0 then
-		return nil
+	-- Funcionários precisam de pontos de trabalho mesmo antes de abrir a empresa.
+	local ex, ez = City.entrance(territory)
+	local front = Vector3.new(territory.faceX, 0, territory.faceZ)
+	local street = Vector3.new(ex, City.GROUND_Y, ez)
+	local center = if count > 0 then sum / count else street - front * 12
+	local cf: CFrame? = nil
+	local depth = 0
+	if #doors > 0 then
+		cf, depth = cframe(doors[1])
 	end
-	local center = sum / count
-	local cf, depth = cframe(doors[1])
 	if not cf then
-		return nil
+		return {
+			street = street,
+			outside = street,
+			inside = street - front * 8,
+			shelves = shelves,
+			lanes = lanes,
+			cashiers = cashiers,
+		}
 	end
 	local a = (cf * CFrame.new(0, 0, -depth / 2 + 3)).Position
 	local b = (cf * CFrame.new(0, 0, -depth / 2 - 3)).Position
@@ -246,7 +259,7 @@ local function computePoints(player: Player, profile: any): CustomerVisuals.Poin
 		inside, outside = b, a
 	end
 	local out = outside - inside
-	local street = outside + (if out.Magnitude > 0 then out.Unit else Vector3.zero) * 10
+	street = outside + (if out.Magnitude > 0 then out.Unit else Vector3.zero) * 10
 	return {
 		street = street,
 		outside = outside,
@@ -639,17 +652,36 @@ end
 local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 	local shop = profile.shop
 	local layout = layoutOf(profile)
+	local territory = territoryEntry(player)
+	if not territory then
+		return
+	end
 	local receiving = receivingPoints(player, profile)
 	local points = rt.visuals.points
+	local side = Vector3.new(-territory.faceZ, 0, territory.faceX)
 	local storagePos: Vector3? = nil
+	local storageIds = {}
 	for pid, entry in layout do
 		if type(entry) == "table" and Products.STORAGE[entry.i] then
-			storagePos = itemPosition(player, profile, pid)
+			table.insert(storageIds, pid)
+		end
+	end
+	table.sort(storageIds)
+	for _, pid in storageIds do
+		local entry = layout[pid]
+		local item = Catalog.get(entry.i)
+		local cf = BuildService.itemCFrame(territory, entry)
+		if item and cf then
+			storagePos = (cf * CFrame.new(0, 0, item.d * Estate.CELL / 2 + 3)).Position
 			break
 		end
 	end
+	-- O ponto de recebimento pode estar dentro da pilha de caixas. A equipe
+	-- usa a área de circulação ao lado, não o centro da doca.
+	local dockAccess = if receiving[1] then receiving[1] + side * 7 else nil
 	local changed = false
-	for role, spec in Store.STAFF do
+	for roleIndex, role in Store.STAFF_ROLES do
+		local spec = Store.STAFF[role]
 		local count = if rt.unpaid then 0 else shop.staff[role] or 0
 		for i = 1, spec.max do
 			local key = `staff_{role}_{i}`
@@ -659,26 +691,28 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 				end
 				rt.timers[key] = nil
 			else
+				-- Nasce na calçada, em posição distinta para cada função e índice.
+				local wx, wz = City.staffSpawn(territory, roleIndex, i)
+				local waiting = Vector3.new(wx, City.GROUND_Y, wz)
 				local home = if role == "cashier"
-						and points
-						and points.cashiers[i]
-					then points.cashiers[i]
-					else receiving[1] or storagePos or (points and points.inside)
-				if home and not CustomerVisuals.has(rt.visuals, key) then
-					CustomerVisuals.spawnWorker(rt.visuals, key, role, staffLabel(role, i), home)
-					if role == "cashier" then
-						CustomerVisuals.walkTo(rt.visuals, key, { home })
-					end
+					then points and points.cashiers[i]
+					elseif role == "stocker" then dockAccess
+					else storagePos
+				if not CustomerVisuals.has(rt.visuals, key) then
+					CustomerVisuals.spawnWorker(rt.visuals, key, role, staffLabel(role, i), waiting)
 				end
-				if spec.seconds then
+				if not spec.seconds then
+					CustomerVisuals.ensureAt(rt.visuals, key, home or waiting)
+				end
+				if spec.seconds and not CustomerVisuals.isWalking(rt.visuals, key) then
 					rt.timers[key] = (rt.timers[key] or 0) + dt
 					if rt.timers[key] >= spec.seconds then
 						rt.timers[key] = 0
 						if role == "stocker" then
 							local moved = StockLogic.stockerMove(shop, layout, Products)
-							if moved and receiving[1] and storagePos then
+							if moved and dockAccess and storagePos then
 								changed = true
-								local from, to = receiving[1], storagePos :: Vector3
+								local from, to = dockAccess, storagePos :: Vector3
 								CustomerVisuals.walkTo(rt.visuals, key, { from }, function()
 									CustomerVisuals.carry(rt.visuals, key, true)
 									CustomerVisuals.walkTo(rt.visuals, key, { to }, function()
@@ -687,6 +721,8 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 								end)
 							elseif moved then
 								changed = true
+							else
+								CustomerVisuals.ensureAt(rt.visuals, key, home or waiting)
 							end
 						elseif role == "restocker" then
 							local pid = ShopLogic.restockOne(shop, layout, Products, Store)
@@ -712,6 +748,8 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 										end
 									)
 								end
+							else
+								CustomerVisuals.ensureAt(rt.visuals, key, home or waiting)
 							end
 						end
 					end

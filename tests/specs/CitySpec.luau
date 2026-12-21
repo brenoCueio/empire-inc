@@ -173,6 +173,23 @@ return function(t)
 				t.truthy(math.abs(-math.cos(yaw) - terr.faceZ) < 1e-6, terr.id)
 			end
 		end)
+		t.it("funcionários nascem separados e no lado de entrada", function()
+			for _, terr in City.territories() do
+				local spots = {}
+				for role = 1, 3 do
+					for index = 1, 4 do
+						local x, z = City.staffSpawn(terr, role, index)
+						local _, localZ = City.worldToLocal(terr, x, z)
+						t.truthy(localZ < 0, "nasce na calçada da frente")
+						for _, other in spots do
+							local distance = math.sqrt((x - other.x) ^ 2 + (z - other.z) ^ 2)
+							t.truthy(distance >= 4, "pontos não se sobrepõem")
+						end
+						table.insert(spots, { x = x, z = z })
+					end
+				end
+			end
+		end)
 	end)
 
 	t.describe("CityBuilder (monta a cidade de verdade com a API do Roblox no Lune)", function()
