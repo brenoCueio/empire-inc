@@ -23,6 +23,7 @@ local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 local task = require("@lune/task")
+local MissionList = require("../../src/shared/Config/Missions").LIST
 
 local PLACE_FILE = "build/EmpireInc.rbxl"
 
@@ -453,7 +454,7 @@ waitFor(function()
 end, 5, "perfil e território de Ana")
 local profile = DataService.getProfile(p1)
 local estate = profile and profile.estate
-check(profile and profile.schemaVersion == 7, "perfil novo na versão 7")
+check(profile and profile.schemaVersion == 10, "perfil novo na versão 10")
 check(profile and profile.tutorial.step == "welcome", "tutorial começa em welcome")
 local tid = EstateService.territoryId(p1)
 check(tid == "T1", "Ana ficou com o território T1")
@@ -714,26 +715,40 @@ print("Centro de distribuição (V0.3a)")
 local bobProfile = DataService.getProfile(p2)
 local bobShop = bobProfile.shop
 local bobBiz = bobProfile.businesses.minimarket
-check(bobBiz ~= nil and bobBiz.cash == 0, "caixa da loja começa vazio")
-A:fire(p2, "SupplyBuy", "soda_can", 1)
+local Products = require("../../src/shared/Config/Products")
+local Build = A:service("BuildService")
+local ShopService = A:service("ShopService")
+local bobTerritory = A:service("EstateService").territoryOf(p2)
+local function posOf(pid)
+	return Build.itemCFrame(bobTerritory, bobProfile.estate.layout[pid]).Position
+end
+local function pidOf(itemId)
+	local ids = {}
+	for pid, e in bobProfile.estate.layout do
+		if e.i == itemId then
+			table.insert(ids, pid)
+		end
+	end
+	table.sort(ids)
+	return ids[1]
+end
+local function standAt(position)
+	p2.Character.root.CFrame = roblox.CFrame.new(position + roblox.Vector3.new(0, 3, 3))
+end
+check(bobBiz ~= nil and bobBiz.cash == 0, "empresa sem caixa separado (saldo único)")
+A:fire(p2, "DevCommand", "addCash", 5000)
 waitFor(function()
-	return lastNotify(A, p2)[1] == "notify.supply.no_funds"
-end, 3, "pedido sem caixa recusado")
-check(next(bobShop.deliveries) == nil, "sem caixa: nenhum lote criado")
-A:fire(p2, "BusinessTransfer", "fund", 1000)
-waitFor(function()
-	return bobBiz.cash == 1000
-end, 3, "aporte de 1000")
-local personalAfterFund = bobProfile.personal.cash
+	return bobProfile.personal.cash >= 5000
+end, 3, "saldo de teste")
+local cashBeforeOrder = bobProfile.personal.cash
 A:fire(p2, "SupplyBuy", "soda_can", 5)
 waitFor(function()
 	return lastNotify(A, p2)[1] == "notify.supply.ordered"
 end, 3, "pedido aceito")
 check(
-	bobBiz.cash == 1000 - 288 and bobBiz.expenses == 288,
-	"cobrou 5 caixas + 15% do caixa da loja"
+	bobProfile.personal.cash == cashBeforeOrder - 288 and bobBiz.expenses == 288,
+	"cobrou 5 caixas + 15% do saldo único; despesa no relatório da empresa"
 )
-check(bobProfile.personal.cash == personalAfterFund, "carteira pessoal intacta")
 check((bobShop.stock.soda_can or 0) == 0, "mercadoria não aparece no estoque na compra")
 A:fire(p2, "SupplyBuy", "soda_can", 1000)
 A:fire(p2, "SupplyBuy", "soda_can", 2.5)
@@ -750,56 +765,116 @@ waitFor(function()
 end, 3, "depósito cheio recusa")
 A:fire(p2, "DevCommand", "rushDeliveries")
 waitFor(function()
-	return (bobShop.stock.soda_can or 0) == 5
-end, 3, "lote chega à doca")
-check(next(bobShop.deliveries) == nil, "lote sai da lista ao chegar")
+	return (bobShop.dock.soda_can or 0) == 5
+end, 3, "lote chega à área de recebimento da doca")
+check(
+	next(bobShop.deliveries) == nil and (bobShop.stock.soda_can or 0) == 0,
+	"ainda não está no depósito"
+)
 task.wait(1.2)
-check(bobShop.stock.soda_can == 5, "lote entregue uma vez só")
+check(bobShop.dock.soda_can == 5, "lote entregue uma vez só")
+local receiving = ShopService._receiving(p2)
+check(#receiving == 1, "porta de doca com área de recebimento")
+local pile = 0
+for _, c in WorldService.getTerritory("T2"):FindFirstChild("Receiving"):GetChildren() do
+	if c.Name == "Box" then
+		pile += 1
+	end
+end
+check(pile == 5, "caixas empilhadas na área de recebimento")
+
+print("Caixas físicas: doca -> depósito -> expositor")
+standAt(roblox.Vector3.new(0, 0, 0))
+A:fire(p2, "TakeBox", "dock", "soda_can")
+waitFor(function()
+	return lastNotify(A, p2)[1] == "notify.carry.far"
+end, 3, "longe da doca não pega")
+standAt(receiving[1])
+A:fire(p2, "TakeBox", "dock", "soda_can")
+waitFor(function()
+	return bobShop.hand ~= nil
+end, 3, "pegou caixa na doca")
+check(bobShop.dock.soda_can == 4 and bobShop.hand.p == "soda_can", "caixa saiu da doca para a mão")
+A:fire(p2, "TakeBox", "dock", "soda_can")
+waitFor(function()
+	return lastNotify(A, p2)[1] == "notify.carry.hands_full"
+end, 3, "uma caixa por vez")
+local rack = pidOf("pallet_rack")
+A:fire(p2, "StoreBox", rack)
+waitFor(function()
+	return lastNotify(A, p2)[1] == "notify.carry.far"
+end, 3, "guardar longe do depósito é recusado")
+standAt(posOf(rack))
+A:fire(p2, "StoreBox", rack)
+waitFor(function()
+	return (bobShop.stock.soda_can or 0) == 1
+end, 3, "caixa guardada no depósito")
+check(bobShop.hand == nil, "mãos livres")
 local boxesShown = 0
 for _, child in t2Items:GetChildren() do
 	boxesShown += child:GetAttribute("Boxes") or 0
 end
-check(boxesShown == 5, "caixas aparecem nos porta-paletes")
-local bobState = lastState(A, p2)
-check(
-	bobState and bobState.shop and bobState.shop.capacity == 36 and bobState.shop.hasDock,
-	"estado da loja no cliente"
-)
-A:fire(p2, "BusinessTransfer", "withdraw")
+check(boxesShown == 1, "caixa aparece no porta-paletes")
+A:fire(p2, "TakeBox", "storage", "soda_can", rack)
 waitFor(function()
-	return bobBiz.cash == 0
-end, 3, "retirada devolve o caixa")
-check(bobProfile.personal.cash == personalAfterFund + 1000 - 288, "retirada volta para a carteira")
+	return bobShop.hand ~= nil
+end, 3, "pegou caixa do depósito")
+local fridge = pidOf("fridge")
+A:fire(p2, "FillShelf", fridge)
+waitFor(function()
+	return lastNotify(A, p2)[1] == "notify.carry.far"
+end, 3, "repor longe é recusado")
+standAt(posOf(fridge))
+A:fire(p2, "FillShelf", fridge)
+waitFor(function()
+	return bobShop.shelves[fridge] ~= nil and bobShop.shelves[fridge].u == 12
+end, 3, "12 latas expostas na geladeira")
+check(bobShop.hand == nil, "caixa vazia some")
 
-print("Loja: repor, abrir, clientes e vendas (V0.3)")
-local ShopService = A:service("ShopService")
-A:fire(p2, "ShopOpen", true)
+print("Funcionários: estoquista e repositor")
+A:fire(p2, "HireStaff", "stocker", 1)
+A:fire(p2, "HireStaff", "restocker", 1)
+A:fire(p2, "HireStaff", "hacker", 1)
+A:fire(p2, "HireStaff", "stocker", 5)
 waitFor(function()
-	return lastNotify(A, p2)[1] == "notify.shop.need.stocked"
-end, 3, "não abre sem produto exposto")
-check(bobShop.open == false, "loja continua fechada")
-A:fire(p2, "RestockAll")
-waitFor(function()
-	return lastNotify(A, p2)[1] == "notify.shop.restocked"
-end, 3, "repor tudo")
+	return bobShop.staff.stocker == 1 and bobShop.staff.restocker == 1
+end, 3, "contratou estoquista e repositor")
+check(next(bobShop.staff, nil) ~= nil and bobShop.staff.hacker == nil, "função forjada recusada")
+for _ = 1, 80 do
+	ShopService._simulate(p2, 1)
+end
+check((bobShop.dock.soda_can or 0) == 0, "estoquista levou as caixas da doca ao depósito")
 local onShelves = 0
 for _, sh in bobShop.shelves do
 	onShelves += sh.u
 end
-check(onShelves == 60 and bobShop.stock.soda_can == nil, "5 caixas viram 60 unidades na geladeira")
-A:fire(p2, "StockShelf", "p1", "nao_existe")
-A:fire(p2, "StockShelf", { 1 }, "soda_can")
-task.wait(0.2)
-A:fire(p2, "BusinessTransfer", "fund", 1000)
-waitFor(function()
-	return bobBiz.cash == 1000
-end, 3, "aporte para os custos da loja")
+check(
+	onShelves == 60 and (bobShop.stock.soda_can or 0) == 0,
+	"repositor encheu as geladeiras (60 latas)"
+)
+check(bobBiz.expenses > 288, "salários cobrados como despesa da empresa")
+
+print("Empresa: abrir, caixa, clientes e vendas (V0.3)")
 A:fire(p2, "ShopOpen", true)
 waitFor(function()
 	return bobShop.open == true
-end, 3, "loja abre")
+end, 3, "empresa abre")
+standAt(roblox.Vector3.new(0, 0, 0))
+for _ = 1, 120 do
+	ShopService._simulate(p2, 1)
+end
+check(bobShop.stats.sales == 0, "sem caixa (nem dono no balcão) ninguém paga")
+A:fire(p2, "HireStaff", "cashier", 1)
+waitFor(function()
+	return bobShop.staff.cashier == 1
+end, 3, "contratou caixa")
 local revenueBefore = bobBiz.revenue
 local expensesBefore = bobBiz.expenses
+local cashBeforeSales = bobProfile.personal.cash
+local shelvesBefore = 0
+for _, sh in bobShop.shelves do
+	shelvesBefore += sh.u
+end
 for _ = 1, 400 do
 	ShopService._simulate(p2, 1)
 end
@@ -808,26 +883,121 @@ for _, sh in bobShop.shelves do
 	left += sh.u
 end
 check(bobShop.stats.sales > 0, `clientes compraram ({bobShop.stats.sales} vendas)`)
-check(onShelves - left == bobShop.stats.units, "unidades que saíram = unidades vendidas")
+check(shelvesBefore - left == bobShop.stats.units, "unidades que saíram = unidades vendidas")
 check(bobBiz.revenue - revenueBefore == bobShop.stats.units * 6, "faturamento = unidades × preço")
-local upkeep = bobBiz.expenses - expensesBefore
-check(upkeep > 0, "custos de funcionamento cobrados com a loja aberta")
+local spent = bobBiz.expenses - expensesBefore
+check(spent > 0, "custos e salários cobrados")
 check(
-	bobBiz.cash == 1000 + bobBiz.revenue - revenueBefore - upkeep,
-	"vendas entram e custos saem do caixa da loja"
+	bobProfile.personal.cash == cashBeforeSales + bobBiz.revenue - revenueBefore - spent,
+	"vendas entram e custos saem do saldo único"
 )
 check(
 	bobShop.rating.n > 0 and bobShop.rating.avg >= 1 and bobShop.rating.avg <= 5,
-	"clientes avaliam a loja"
+	"clientes avaliam a empresa"
 )
 waitFor(function()
 	local st = lastState(A, p2)
-	return st ~= nil and st.store ~= nil and st.store.open == true
-end, 3, "estado da loja no cliente")
+	return st ~= nil and st.store ~= nil and st.store.open == true and st.store.staff.cashier == 1
+end, 3, "estado da empresa no cliente")
 A:fire(p2, "ShopOpen", false)
 waitFor(function()
 	return bobShop.open == false
-end, 3, "loja fecha")
+end, 3, "empresa fecha")
+task.wait(1.5) -- limite de taxa do HireStaff
+A:fire(p2, "HireStaff", "stocker", -1)
+A:fire(p2, "HireStaff", "restocker", -1)
+waitFor(function()
+	return bobShop.staff.stocker == 0 and bobShop.staff.restocker == 0
+end, 3, "dispensou estoquista e repositor")
+
+print("Missões de introdução")
+-- O laço de 2 s também confere missões: conta só o que esta chamada pagar.
+local cashBeforeMissions = bobProfile.personal.cash
+local indexBefore = bobProfile.missions.index
+A:service("MissionService").check(p2)
+check(
+	bobProfile.missions.index >= 5,
+	`missões concluídas até a primeira venda (índice {bobProfile.missions.index})`
+)
+local rewards = 0
+for n = indexBefore, bobProfile.missions.index - 1 do
+	rewards += MissionList[n].reward
+end
+check(bobProfile.personal.cash == cashBeforeMissions + rewards, "recompensas pagas na carteira")
+A:service("MissionService").check(p2)
+check(bobProfile.personal.cash == cashBeforeMissions + rewards, "recompensa não paga duas vezes")
+
+print("Picape (V0.3b)")
+local Vehicle = A:service("VehicleService")
+A:fire(p2, "LoadCargo", "soda_can", 2)
+waitFor(function()
+	return lastNotify(A, p2)[1] == "notify.vehicle.none"
+end, 3, "sem picape: carga recusada")
+A:fire(p2, "CallVehicle")
+waitFor(function()
+	return Vehicle._ride(p2) ~= nil
+end, 3, "picape chamada")
+check(A.workspace.Vehicles:FindFirstChild("LoadingBay") ~= nil, "pátio de carga no centro")
+waitFor(function()
+	local st = lastState(A, p2)
+	return st and st.vehicle and st.vehicle.spawned == true
+end, 3, "estado da picape no cliente")
+A:fire(p2, "LoadCargo", "soda_can", 2)
+waitFor(function()
+	return lastNotify(A, p2)[1] == "notify.vehicle.notAtDC"
+end, 3, "longe do centro: carga recusada")
+-- Leva picape e jogador ao pátio do centro de distribuição.
+local Vehicles = require("../../src/shared/Config/Vehicles")
+local bay = roblox.Vector3.new(Vehicles.LOADING.x, 2, Vehicles.LOADING.z)
+Vehicle._place(p2, bay)
+p2.Character.root.CFrame = roblox.CFrame.new(bay + roblox.Vector3.new(6, 1, 0))
+local cashBeforeLoad = bobProfile.personal.cash
+local stockBeforeLoad = bobShop.dock.soda_can or 0
+A:fire(p2, "LoadCargo", "soda_can", 2)
+waitFor(function()
+	return lastNotify(A, p2)[1] == "notify.vehicle.loaded"
+end, 3, "carga comprada no centro")
+check(bobShop.cargo.soda_can == 2 and bobShop.cargoSeq == 1, "2 caixas na caçamba")
+check(
+	bobProfile.personal.cash == cashBeforeLoad - Products.get("soda_can").boxCost * 2,
+	"cobrou o preço de tabela (sem +15%)"
+)
+check(
+	(bobShop.dock.soda_can or 0) == stockBeforeLoad,
+	"carga não entra na doca antes de descarregar"
+)
+check(Vehicle._ride(p2).Crate1.Transparency == 0, "caixa aparece na caçamba")
+A:fire(p2, "LoadCargo", "soda_can", 50)
+A:fire(p2, "LoadCargo", "soda_can", 1.5)
+task.wait(0.3)
+check(bobShop.cargo.soda_can == 2, "quantidades forjadas não carregam")
+A:fire(p2, "UnloadCargo")
+waitFor(function()
+	return lastNotify(A, p2)[1] == "notify.vehicle.notAtDock"
+end, 3, "longe da doca: descarga recusada")
+local dockCf
+for _, entry in bobProfile.estate.layout do
+	if Products.DOCK_ITEMS[entry.i] then
+		dockCf = Build.itemCFrame(bobTerritory, entry)
+	end
+end
+check(dockCf ~= nil, "loja demo tem doca")
+Vehicle._place(p2, dockCf.Position + roblox.Vector3.new(0, 2, 10))
+p2.Character.root.CFrame = roblox.CFrame.new(dockCf.Position + roblox.Vector3.new(4, 3, 10))
+A:fire(p2, "UnloadCargo")
+waitFor(function()
+	return lastNotify(A, p2)[1] == "notify.vehicle.unloaded"
+end, 3, "descarga na doca")
+check(
+	(bobShop.dock.soda_can or 0) == stockBeforeLoad + 2,
+	"caixas vão para a área de recebimento"
+)
+check(next(bobShop.cargo) == nil, "caçamba vazia")
+A:fire(p2, "UnloadCargo")
+waitFor(function()
+	return lastNotify(A, p2)[1] == "notify.vehicle.empty"
+end, 3, "descarregar de novo não duplica")
+check((bobShop.dock.soda_can or 0) == stockBeforeLoad + 2, "doca não duplicou")
 
 print("Ana sai: salvamento e liberação do território")
 local finalCash = profile.personal.cash

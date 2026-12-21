@@ -21,6 +21,7 @@ export type Points = {
 	inside: Vector3,
 	shelves: { [string]: Vector3 },
 	lanes: { Vector3 },
+	cashiers: { Vector3 },
 }
 
 type Npc = {
@@ -31,7 +32,7 @@ type Npc = {
 
 export type Context = {
 	folder: Folder,
-	npcs: { [number]: Npc },
+	npcs: { [any]: Npc },
 	points: Points?,
 }
 
@@ -220,12 +221,101 @@ function CustomerVisuals.leave(ctx: Context, id: number)
 	end)
 end
 
-function CustomerVisuals.remove(ctx: Context, id: number)
+function CustomerVisuals.remove(ctx: Context, id: any)
 	local npc = ctx.npcs[id]
 	if npc then
 		ctx.npcs[id] = nil
 		npc.token += 1
 		npc.model:Destroy()
+	end
+end
+
+-- ------------------------------------------------------------ funcionários
+
+local UNIFORM = {
+	cashier = Color3.fromRGB(210, 60, 60),
+	stocker = Color3.fromRGB(240, 150, 40),
+	restocker = Color3.fromRGB(46, 140, 90),
+}
+
+-- Funcionário: uniforme da função, nome em cima e anda pela empresa.
+function CustomerVisuals.spawnWorker(
+	ctx: Context,
+	key: string,
+	role: string,
+	label: string,
+	at: Vector3
+)
+	if not supported or ctx.npcs[key] then
+		return
+	end
+	local ok, model = pcall(function()
+		local desc = Instance.new("HumanoidDescription")
+		local skin = SKIN[1 + (#key * 7) % #SKIN]
+		desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = skin, skin, skin
+		desc.TorsoColor = UNIFORM[role] or CLOTHES[1]
+		desc.LeftLegColor, desc.RightLegColor =
+			Color3.fromRGB(40, 44, 56), Color3.fromRGB(40, 44, 56)
+		return (Players :: any):CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+	end)
+	if not ok or not model or not ctx.folder.Parent then
+		return
+	end
+	local npcModel = model :: Model
+	npcModel.Name = key
+	local humanoid = npcModel:FindFirstChildOfClass("Humanoid") :: Humanoid
+	humanoid.DisplayName = label
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
+	humanoid.NameDisplayDistance = 40
+	humanoid.WalkSpeed = 12
+	npcModel:PivotTo(CFrame.new(at + Vector3.new(0, 3, 0)))
+	npcModel.Parent = ctx.folder
+	local root = npcModel.PrimaryPart
+	if root then
+		pcall(function()
+			root:SetNetworkOwner(nil)
+		end)
+	end
+	ctx.npcs[key] = { model = npcModel, humanoid = humanoid, token = 0 }
+end
+
+function CustomerVisuals.has(ctx: Context, key: any): boolean
+	return ctx.npcs[key] ~= nil
+end
+
+function CustomerVisuals.walkTo(ctx: Context, key: any, targets: { Vector3 }, onDone: (() -> ())?)
+	local npc = ctx.npcs[key]
+	if npc then
+		walk(npc, targets, onDone)
+	end
+end
+
+-- Caixa nas mãos (peça presa na frente do peito) e braços à frente.
+function CustomerVisuals.carry(ctx: Context, key: any, on: boolean)
+	local npc = ctx.npcs[key]
+	local root = npc and npc.model.PrimaryPart
+	if not npc or not root then
+		return
+	end
+	local old = npc.model:FindFirstChild("CarriedBox")
+	if old then
+		old:Destroy()
+	end
+	npc.model:SetAttribute("Carrying", on)
+	if on then
+		local box = Instance.new("Part")
+		box.Name = "CarriedBox"
+		box.Size = Vector3.new(2, 1.6, 1.8)
+		box.Color = Color3.fromRGB(196, 150, 96)
+		box.Material = Enum.Material.Cardboard
+		box.CanCollide = false
+		box.Massless = true
+		box.CFrame = root.CFrame * CFrame.new(0, 0.2, -1.5)
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = root
+		w.Part1 = box
+		w.Parent = box
+		box.Parent = npc.model
 	end
 end
 

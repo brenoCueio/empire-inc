@@ -7,7 +7,10 @@
 	  e atalho para o fornecedor. Lista de expositores com o que cada um tem.
 	- Em cada expositor do próprio território: etiqueta com produto e unidades
 	  e um ProximityPrompt "Repor" que abre a escolha de produto.
-	Só envia intenções (ShopOpen, RestockAll, StockShelf); o servidor valida.
+	- Caixas físicas: aviso na área de recebimento (pegar caixa), nos
+	  porta-paletes (guardar / pegar) e nos expositores (repor com a caixa da
+	  mão). Aba de funcionários (contratar / demitir).
+	Só envia intenções; o servidor confere distância, estoque e saldo.
 ]]
 
 local Players = game:GetService("Players")
@@ -43,12 +46,14 @@ local priceTab: TextButton
 local shelfList: ScrollingFrame
 local priceList: ScrollingFrame
 local showPrices = false
+local showStaff = false
+local staffList: ScrollingFrame
+local dropGui: ScreenGui
 
 local picker: Frame
 local pickerTitle: TextLabel
 local pickerList: Frame
 local pickerClose: TextButton
-local pickerPid: string? = nil
 
 local watched: Instance? = nil
 local connections: { RBXScriptConnection } = {}
@@ -71,20 +76,13 @@ end
 
 -- ----------------------------------------------------------------- escolha
 
-local function displayKind(pid: string): string?
-	local entry = Territory.layout()[pid]
-	local d = entry and Store.DISPLAYS[entry.i]
-	return d and d.kind
-end
-
-local function openPicker(pid: string)
-	local state = ClientState.get()
-	local shop = state and state.shop
-	local kind = displayKind(pid)
-	if not shop or not kind then
-		return
-	end
-	pickerPid = pid
+-- Lista de produtos com caixas para escolher; onPick(productId).
+local function openPicker(
+	titleKey: string,
+	counts: { [string]: number },
+	filter: ((any) -> boolean)?,
+	onPick: (string) -> ()
+)
 	for _, c in pickerList:GetChildren() do
 		if c:IsA("GuiObject") then
 			c:Destroy()
@@ -92,8 +90,8 @@ local function openPicker(pid: string)
 	end
 	local n = 0
 	for _, p in Products.LIST do
-		local boxes = shop.stock[p.id] or 0
-		if boxes > 0 and Store.ACCEPTS[kind][p.display] then
+		local boxes = counts[p.id] or 0
+		if boxes > 0 and (not filter or filter(p)) then
 			n += 1
 			local b = Theme.button(pickerList, p.id, Theme.colors.action)
 			b.LayoutOrder = n
@@ -101,10 +99,8 @@ local function openPicker(pid: string)
 			b.TextSize = 15
 			b.Text = t("store.pickLine", { name = productLabel(p.id), boxes = boxes })
 			b.Activated:Connect(function()
-				if pickerPid then
-					Net.fire("StockShelf", pickerPid, p.id)
-				end
 				picker.Visible = false
+				onPick(p.id)
 			end)
 		end
 	end
@@ -112,17 +108,86 @@ local function openPicker(pid: string)
 		local l = Theme.label(pickerList, "None", 14, Theme.fonts.body, Theme.colors.textMuted)
 		l.Size = UDim2.fromScale(1, 0)
 		l.AutomaticSize = Enum.AutomaticSize.Y
-		l.Text = t(if kind == "fridge" then "store.noStockFridge" else "store.noStockShelf")
+		l.Text = t("store.nothingHere")
 	end
-	pickerTitle.Text = t("store.pickTitle")
+	pickerTitle.Text = t(titleKey)
 	pickerClose.Text = t("common.close")
 	picker.Visible = true
+end
+
+local function carrying(): boolean
+	local character = player.Character
+	return character ~= nil and character:GetAttribute("Carrying") == true
+end
+
+-- Aviso nos porta-paletes: com caixa na mão guarda; sem, escolhe o que pegar.
+local function onStorage(pid: string)
+	if carrying() then
+		Net.fire("StoreBox", pid)
+		return
+	end
+	local state = ClientState.get()
+	local shop = state and state.shop
+	if shop then
+		openPicker("store.pickStorage", shop.stock, nil, function(productId)
+			Net.fire("TakeBox", "storage", productId, pid)
+		end)
+	end
+end
+
+-- Aviso da área de recebimento da doca.
+local function onDock()
+	if carrying() then
+		HudController.toast(t("notify.carry.hands_full"))
+		return
+	end
+	local state = ClientState.get()
+	local shop = state and (state.shop :: any)
+	if not shop then
+		return
+	end
+	local only: string? = nil
+	local kinds = 0
+	for id, n in shop.dock do
+		if n > 0 then
+			kinds += 1
+			only = id
+		end
+	end
+	if kinds == 1 and only then
+		Net.fire("TakeBox", "dock", only)
+	else
+		openPicker("store.pickDock", shop.dock, nil, function(productId)
+			Net.fire("TakeBox", "dock", productId)
+		end)
+	end
 end
 
 -- ----------------------------------------------------------------- expositores no mundo
 
 local function decorate(model: Instance)
-	if not model:IsA("Model") or not Store.DISPLAYS[model:GetAttribute("ItemId") :: any] then
+	local itemId = model:GetAttribute("ItemId") :: any
+	if model:IsA("Model") and Products.STORAGE[itemId] then
+		local pid = model:GetAttribute("Pid")
+		local anchor = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
+		if type(pid) == "string" and anchor and not anchor:FindFirstChild("Storage") then
+			local prompt = Instance.new("ProximityPrompt")
+			prompt.Name = "Storage"
+			prompt.ActionText = t("store.storageAction")
+			prompt.ObjectText = t("store.storage")
+			prompt.KeyboardKeyCode = Enum.KeyCode.E
+			prompt.MaxActivationDistance = 10
+			prompt.RequiresLineOfSight = false
+			prompt.Parent = anchor
+			prompt.Triggered:Connect(function()
+				if Mode.get() == "play" then
+					onStorage(pid)
+				end
+			end)
+		end
+		return
+	end
+	if not model:IsA("Model") or not Store.DISPLAYS[itemId] then
 		return
 	end
 	local pid = model:GetAttribute("Pid")
@@ -174,8 +239,13 @@ local function decorate(model: Instance)
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = anchor
 	prompt.Triggered:Connect(function()
-		if Mode.get() == "play" then
-			openPicker(pid)
+		if Mode.get() ~= "play" then
+			return
+		end
+		if carrying() then
+			Net.fire("FillShelf", pid)
+		else
+			HudController.toast(t("notify.carry.needBox"))
 		end
 	end)
 end
@@ -213,15 +283,17 @@ local function render()
 	local state = ClientState.get()
 	local store = state and state.store
 	title.Text = t("store.title")
-	restockButton.Text = t("store.restockAll")
+	restockButton.Text = t("store.staffTab")
+	restockButton.BackgroundColor3 = if showStaff then Theme.colors.gold else Theme.colors.action
 	supplyButton.Text = t("store.buyGoods")
 	closeButton.Text = t("common.close")
 	shelfTab.Text = t("store.displays")
 	priceTab.Text = t("store.prices")
 	shelfTab.BackgroundColor3 = if showPrices then Theme.colors.panelLight else Theme.colors.gold
 	priceTab.BackgroundColor3 = if showPrices then Theme.colors.gold else Theme.colors.panelLight
-	shelfList.Visible = not showPrices
-	priceList.Visible = showPrices
+	shelfList.Visible = not showPrices and not showStaff
+	priceList.Visible = showPrices and not showStaff
+	staffList.Visible = showStaff
 	if not state or not store then
 		return
 	end
@@ -259,10 +331,65 @@ local function render()
 			revenue = money(b.revenue),
 			expenses = money(b.expenses),
 			profit = money(b.revenue - b.expenses),
-			cash = money(b.cash),
+			cash = money(state.personalCash),
 			upkeep = money(store.upkeep),
 		})
 	end
+	-- Funcionários: contratar / demitir, salário e o que cada um faz.
+	for _, c in staffList:GetChildren() do
+		if c:IsA("GuiObject") then
+			c:Destroy()
+		end
+	end
+	local storeAny = store :: any
+	for n, role in Store.STAFF_ROLES do
+		local spec = Store.STAFF[role]
+		local count = storeAny.staff and storeAny.staff[role] or 0
+		local row = Instance.new("Frame")
+		row.Name = role
+		row.LayoutOrder = n
+		row.BackgroundColor3 = Theme.colors.panel
+		row.Size = UDim2.new(1, -6, 0, 58)
+		Theme.corner(row, 8)
+		row.Parent = staffList
+		local label = Theme.label(row, "Text", 14, Theme.fonts.body)
+		label.Position = UDim2.fromOffset(10, 2)
+		label.Size = UDim2.new(1, -200, 1, -4)
+		label.Text =
+			`{spec.icon} {t(`staff.{role}`)}: {count}/{spec.max} · {money(spec.salary)}/min\n{t(
+				`staff.{role}.desc`
+			)}`
+		for k, delta in { -1, 1 } do
+			local hb = Theme.button(
+				row,
+				if delta < 0 then "Fire" else "Hire",
+				if delta < 0 then Theme.colors.panelLight else Theme.colors.action
+			)
+			hb.AnchorPoint = Vector2.new(1, 0.5)
+			hb.Position = UDim2.new(1, if k == 1 then -96 else -4, 0.5, 0)
+			hb.Size = UDim2.fromOffset(88, 40)
+			hb.TextSize = 14
+			hb.Text = t(if delta < 0 then "staff.fire" else "staff.hire")
+			hb.Activated:Connect(function()
+				Net.fire("HireStaff", role, delta)
+			end)
+		end
+	end
+	local staffInfo = Theme.label(
+		staffList,
+		"Info",
+		13,
+		Theme.fonts.body,
+		if storeAny.unpaid then Theme.colors.negative else Theme.colors.textMuted
+	)
+	staffInfo.LayoutOrder = 10
+	staffInfo.Size = UDim2.new(1, -6, 0, 0)
+	staffInfo.AutomaticSize = Enum.AutomaticSize.Y
+	staffInfo.Text = t(
+		if storeAny.unpaid then "staff.unpaid" else "staff.info",
+		{ amount = money(storeAny.salary or 0) }
+	)
+
 	for _, c in shelfList:GetChildren() do
 		if c:IsA("GuiObject") then
 			c:Destroy()
@@ -335,10 +462,7 @@ local function render()
 		button.Position = UDim2.new(1, -4, 0.5, 0)
 		button.Size = UDim2.fromOffset(100, 32)
 		button.TextSize = 13
-		button.Text = t("store.restock")
-		button.Activated:Connect(function()
-			openPicker(s.pid)
-		end)
+		button.Visible = false
 	end
 end
 
@@ -348,6 +472,8 @@ local function buildGui(parent: Instance)
 	gui.ResetOnSpawn = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.DisplayOrder = 8
+	-- Respeita a barra do Roblox e o entalhe do iPhone (o título ficava atrás).
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	local scale = Instance.new("UIScale")
 	scale.Parent = gui
 
@@ -366,7 +492,10 @@ local function buildGui(parent: Instance)
 	-- Celular: letra nunca abaixo de 0,8 da escala; o painel encolhe para caber
 	-- na tela (as listas rolam) em vez de a letra ficar minúscula.
 	local function rescale()
-		local size = workspace.CurrentCamera.ViewportSize
+		-- Área útil da tela (sem a barra do Roblox), quando já conhecida.
+		local size = if gui.AbsoluteSize.Y > 0
+			then gui.AbsoluteSize
+			else workspace.CurrentCamera.ViewportSize
 		local touch = game:GetService("UserInputService").TouchEnabled
 		local k = math.clamp(math.min(size.X / 900, size.Y / 640), if touch then 0.8 else 0.6, 1.1)
 		scale.Scale = k
@@ -375,6 +504,7 @@ local function buildGui(parent: Instance)
 	end
 	rescale()
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(rescale)
 
 	title = Theme.label(panel, "Title", 22, Theme.fonts.title, Theme.colors.gold)
 	title.Size = UDim2.new(0.5, 0, 0, 28)
@@ -418,7 +548,8 @@ local function buildGui(parent: Instance)
 	restockButton.Position = UDim2.fromOffset(0, 180)
 	restockButton.Size = UDim2.new(0.5, -4, 0, Theme.TOUCH_MIN)
 	restockButton.Activated:Connect(function()
-		Net.fire("RestockAll")
+		showStaff = not showStaff
+		render()
 	end)
 	supplyButton = Theme.button(panel, "Supply", Theme.colors.actionDark)
 	supplyButton.AnchorPoint = Vector2.new(1, 0)
@@ -437,6 +568,7 @@ local function buildGui(parent: Instance)
 	shelfTab.TextSize = 14
 	shelfTab.Activated:Connect(function()
 		showPrices = false
+		showStaff = false
 		render()
 	end)
 	priceTab = Theme.button(panel, "PriceTab", Theme.colors.panelLight)
@@ -445,6 +577,7 @@ local function buildGui(parent: Instance)
 	priceTab.TextSize = 14
 	priceTab.Activated:Connect(function()
 		showPrices = true
+		showStaff = false
 		render()
 	end)
 
@@ -467,6 +600,10 @@ local function buildGui(parent: Instance)
 	priceList.Name = "Prices"
 	priceList.Visible = false
 	priceList.Parent = panel
+	staffList = shelfList:Clone()
+	staffList.Name = "Staff"
+	staffList.Visible = false
+	staffList.Parent = panel
 
 	-- Escolha de produto para um expositor.
 	picker = Instance.new("Frame")
@@ -524,8 +661,58 @@ function StoreController.init()
 	buildGui(player:WaitForChild("PlayerGui"))
 end
 
+-- Botão "Largar caixa" enquanto carrega (PC e celular).
+local function buildDrop()
+	dropGui = Instance.new("ScreenGui")
+	dropGui.Name = "EmpireCarry"
+	dropGui.ResetOnSpawn = false
+	dropGui.DisplayOrder = 5
+	local b = Theme.button(dropGui, "Drop", Theme.colors.panelLight)
+	b.AnchorPoint = Vector2.new(0.5, 1)
+	b.Position = UDim2.new(0.5, 0, 1, -64)
+	b.Size = UDim2.fromOffset(260, 44)
+	b.TextSize = 15
+	b.Activated:Connect(function()
+		Net.fire("DropBox")
+	end)
+	dropGui.Enabled = false
+	dropGui.Parent = player:WaitForChild("PlayerGui")
+	task.spawn(function()
+		while true do
+			task.wait(0.3)
+			local character = player.Character
+			local on = carrying()
+			dropGui.Enabled = on
+			if on and character then
+				local productId = character:GetAttribute("CarryProduct")
+				local units = character:GetAttribute("CarryUnits")
+				b.Text = t("store.carrying", {
+					name = productLabel(if type(productId) == "string" then productId else nil),
+					units = units or 0,
+				})
+			end
+		end
+	end)
+end
+
 function StoreController.start()
 	HudController.setStoreToggle(StoreController.toggle)
+	buildDrop()
+	game:GetService("ProximityPromptService").PromptTriggered
+		:Connect(function(prompt: ProximityPrompt)
+			if prompt.Name == "EmpireDock" and prompt:GetAttribute("Owner") == player.UserId then
+				onDock()
+			end
+		end)
+	game:GetService("ProximityPromptService").PromptShown:Connect(function(prompt: ProximityPrompt)
+		if prompt.Name == "EmpireDock" then
+			prompt.ActionText = t("store.takeBox")
+			prompt.ObjectText = t("store.receiving")
+			if prompt:GetAttribute("Owner") ~= player.UserId then
+				prompt.Enabled = false
+			end
+		end
+	end)
 	ClientState.subscribe(function()
 		watch()
 		if panel.Visible then

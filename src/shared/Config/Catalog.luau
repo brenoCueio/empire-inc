@@ -465,6 +465,20 @@ local ITEMS: { Item } = {
 		material = "Concrete",
 	},
 	{
+		-- Porta de garagem industrial de aço (na parede). Por dentro fica a área
+		-- de recebimento onde as caixas chegam empilhadas.
+		id = "dock_door",
+		category = "logistics",
+		layer = "edge",
+		shape = "dockDoor",
+		w = 3,
+		d = 1,
+		h = 12,
+		price = 1_500,
+		color = { 128, 136, 148 },
+		material = "Metal",
+	},
+	{
 		id = "loading_dock",
 		category = "logistics",
 		layer = "object",

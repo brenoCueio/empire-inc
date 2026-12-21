@@ -19,8 +19,11 @@ local BuildService = require(script.Parent.BuildService)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local EstateService = require(script.Parent.EstateService)
+local NetService = require(script.Parent.NetService)
 local SecurityService = require(script.Parent.SecurityService)
 local ShopService = require(script.Parent.ShopService)
+
+local AdminCodes = require(script.Parent.Parent.Config.AdminCodes)
 
 local DevToolsService = {}
 
@@ -47,6 +50,31 @@ function DevToolsService.start()
 	if not Environment.devToolsAllowed(DataService.environment) then
 		return -- produção: nem escuta o remote
 	end
+	-- Códigos de teste (texto conferido só aqui; o cliente só manda o que foi digitado).
+	SecurityService.listen("RedeemCode", {
+		capacity = 3,
+		perSecond = 0.5,
+		validate = function(text: any, ...)
+			return select("#", ...) == 0 and type(text) == "string" and #text <= 40
+		end,
+	}, function(player: Player, text: string)
+		local key = string.upper((string.gsub(text, "%s", "")))
+		local code = AdminCodes[key]
+		if not code or not code.users[player.UserId] then
+			NetService.get("Notify"):FireClient(player, "notify.code.invalid")
+			return
+		end
+		local ok = EconomyService.transact(player, {
+			to = "personal",
+			amount = code.amount,
+			reason = "code.admin",
+			category = "admin",
+		})
+		if ok then
+			NetService.get("Notify"):FireClient(player, "notify.code.ok", { amount = code.amount })
+		end
+	end)
+
 	SecurityService.listen("DevCommand", {
 		capacity = 5,
 		perSecond = 2,

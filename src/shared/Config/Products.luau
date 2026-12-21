@@ -39,8 +39,13 @@ Products.DELIVERY_SECONDS = 300
 Products.MAX_ORDER_BOXES = 48
 Products.MAX_PENDING_LOTS = 8
 
--- Item de construção exigido para receber mercadoria.
-Products.DOCK_ITEM = "loading_dock"
+-- Item de construção exigido para receber mercadoria: porta de garagem
+-- industrial (na parede) com área de recebimento por dentro. A plataforma
+-- antiga ("loading_dock") continua valendo para quem já construiu.
+Products.DOCK_ITEM = "dock_door"
+Products.DOCK_ITEMS = table.freeze({ dock_door = true, loading_dock = true })
+-- Distância máxima (studs) do jogador até o item para pegar/guardar/repor.
+Products.REACH = 12
 -- Capacidade de armazenamento (caixas) de cada item de construção.
 Products.STORAGE = table.freeze({
 	pallet_rack = 24,

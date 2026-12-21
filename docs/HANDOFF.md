@@ -6,14 +6,16 @@ contexto. Depois leia, nesta ordem: [AGENTS.md](../AGENTS.md) (regras),
 (problemas abertos), [V0.3_PLAN.md](V0.3_PLAN.md) (próximo trabalho) e o
 [GDD.md](../GDD.md) só nas seções que a tarefa tocar.
 
-Atualizado em 2026-12-21 (V0.3a).
+Atualizado em 2026-12-21 (V0.3b picape).
 
 ## Estado em uma frase
 
 **Em andamento: V0.3.** Feito e testado automaticamente (aguardando QA no
 Studio): V0.3a (fornecedor, depósito), V0.3c (expositores e reposição), V0.3d
 (clientes NPC, fila, caixa, vendas) e parte da V0.3e (painel, preços, nível).
-Falta: V0.3b (picape), missões, simulador econômico e multiplicadores.
+Também feitos: missões de introdução (perfil v8) e V0.3b picape (perfil v9,
+`VehicleService`/`VehicleController`, carga em `StockLogic` "picape").
+Falta: simulador econômico e multiplicadores.
 
 V0.2 (cidade, território por parcelas, construção, expansão, mapa, HUD,
 persistência) passou no QA manual do Studio (docs/qa/r2-176f4e2: 12 OK e 2 OK

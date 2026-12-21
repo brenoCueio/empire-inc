@@ -2,7 +2,7 @@
 --[[
 	BuildCamera: câmera livre dos modos Construir e Expandir.
 
-	PC:  WASD/setas movem • Q/E giram • roda do mouse dá zoom •
+	PC:  WASD/setas movem • Q/E giram • T/G inclinam • roda do mouse dá zoom •
 	     botão direito arrastando gira e inclina.
 	Celular: arrastar com um dedo move • pinça dá zoom • girar com dois dedos gira.
 	O foco fica preso dentro do território do jogador.
@@ -124,6 +124,13 @@ local function update(dt: number)
 	end
 	if keys[Enum.KeyCode.E] then
 		yaw -= dt * 1.6
+	end
+	-- Inclinação: T sobe a câmera (mais de cima), G abaixa.
+	if keys[Enum.KeyCode.T] then
+		pitch = math.clamp(pitch + dt * 0.9, math.rad(20), math.rad(85))
+	end
+	if keys[Enum.KeyCode.G] then
+		pitch = math.clamp(pitch - dt * 0.9, math.rad(20), math.rad(85))
 	end
 	local camera = Workspace.CurrentCamera
 	local cf = CFrame.new(focus)

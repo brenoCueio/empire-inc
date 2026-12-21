@@ -46,6 +46,9 @@ export type Transaction = {
 	amount: number,
 	reason: string,
 	category: Category,
+	-- Empresa à qual a receita/despesa é atribuída nos relatórios (o dinheiro
+	-- fica no saldo único "personal").
+	business: string?,
 }
 
 export type Error =
@@ -152,10 +155,17 @@ function Ledger.apply(profile: any, tx: Transaction, now: number): (boolean, Err
 	end
 
 	-- Estatísticas separadas (requisito 5: faturamento, despesas, patrimônio).
-	if tx.category == "revenue" and toAccount and toAccount ~= profile.personal then
-		toAccount.revenue = math.min(toAccount.revenue + tx.amount, Ledger.MAX_BALANCE)
-	elseif tx.category == "expense" and fromAccount and fromAccount ~= profile.personal then
-		fromAccount.expenses = math.min(fromAccount.expenses + tx.amount, Ledger.MAX_BALANCE)
+	local report = if type(tx.business) == "string" then profile.businesses[tx.business] else nil
+	if tx.category == "revenue" then
+		local r = report or (if toAccount ~= profile.personal then toAccount else nil)
+		if r then
+			r.revenue = math.min(r.revenue + tx.amount, Ledger.MAX_BALANCE)
+		end
+	elseif tx.category == "expense" then
+		local r = report or (if fromAccount ~= profile.personal then fromAccount else nil)
+		if r then
+			r.expenses = math.min(r.expenses + tx.amount, Ledger.MAX_BALANCE)
+		end
 	end
 	if tx.to == "personal" and tx.from == nil then
 		profile.personal.lifetimeEarned =

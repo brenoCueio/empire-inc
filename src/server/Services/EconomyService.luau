@@ -22,6 +22,7 @@ export type Request = {
 	reason: string,
 	category: Ledger.Category,
 	id: string?, -- opcional: use um id estável quando a operação puder se repetir
+	business: string?, -- empresa para os relatórios (receita/despesa)
 }
 
 function EconomyService.init() end
@@ -38,6 +39,7 @@ function EconomyService.transact(player: Player, request: Request): (boolean, st
 		amount = request.amount,
 		reason = request.reason,
 		category = request.category,
+		business = request.business,
 	}, os.time())
 	if ok then
 		StateService.markDirty(player)

@@ -46,7 +46,7 @@ function StockLogic.capacity(layout: { [string]: any }, config: any): (number, b
 		local id = type(entry) == "table" and entry.i
 		if type(id) == "string" then
 			total += config.STORAGE[id] or 0
-			if id == config.DOCK_ITEM then
+			if config.DOCK_ITEMS[id] then
 				dock = true
 			end
 		end
@@ -113,7 +113,9 @@ function StockLogic.validateOrder(
 	if lots >= config.MAX_PENDING_LOTS then
 		return false, "too_many_lots", nil
 	end
-	if StockLogic.stored(shop) + pendingBoxes + boxes > capacity then
+	-- Caixas na picape, na área de recebimento e na mão também vão para o
+	-- depósito: reservam espaço.
+	if StockLogic.reserved(shop) + pendingBoxes + boxes > capacity then
 		return false, "no_space", nil
 	end
 	local cost = StockLogic.orderCost(product, boxes, config)
@@ -139,7 +141,8 @@ function StockLogic.placeOrder(
 	return lotId
 end
 
--- Entrega os lotes vencidos: tira de deliveries e soma no estoque (uma vez só).
+-- Entrega os lotes vencidos: tira de deliveries e põe na ÁREA DE RECEBIMENTO
+-- da doca (uma vez só). De lá alguém leva caixa por caixa ao depósito.
 function StockLogic.deliverDue(shop: Shop, now: number): { { lot: string, p: string, b: number } }
 	local delivered = {}
 	local ids = {}
@@ -152,7 +155,12 @@ function StockLogic.deliverDue(shop: Shop, now: number): { { lot: string, p: str
 	for _, lotId in ids do
 		local d = shop.deliveries[lotId]
 		shop.deliveries[lotId] = nil
-		shop.stock[d.p] = (shop.stock[d.p] or 0) + d.b
+		local dock = (shop :: any).dock
+		if dock then
+			dock[d.p] = (dock[d.p] or 0) + d.b
+		else
+			shop.stock[d.p] = (shop.stock[d.p] or 0) + d.b
+		end
 		table.insert(delivered, { lot = lotId, p = d.p, b = d.b })
 	end
 	return delivered
@@ -207,6 +215,269 @@ function StockLogic.isValid(shop: any): boolean
 			or d.b < 1
 			or type(d.due) ~= "number"
 			or type(d.cost) ~= "number"
+		then
+			return false
+		end
+	end
+	return true
+end
+
+-- ------------------------------------------------------------ picape (V0.3b)
+--[[
+	Carga da picape. Estado salvo no perfil (profile.shop):
+	  cargo    = { [productId] = caixas na caçamba }
+	  cargoSeq = contador de compras no centro (ids do livro-caixa nunca se repetem)
+
+	- Compra no centro de distribuição pelo preço de tabela (boxCost × caixas).
+	- Só carrega se couber na caçamba E no depósito depois (estoque + lotes a
+	  caminho + carga + novas caixas ≤ capacidade): a descarga sempre cabe, a
+	  menos que o jogador venda prateleiras no meio do caminho.
+	- Descarga: move o que couber da caçamba para o estoque (uma vez só).
+]]
+
+export type LoadError =
+	"unknown_product"
+	| "locked"
+	| "invalid_boxes"
+	| "no_dock"
+	| "no_storage"
+	| "no_space"
+	| "truck_full"
+	| "no_funds"
+
+function StockLogic.cargoBoxes(cargo: { [string]: number }): number
+	local n = 0
+	for _, b in cargo do
+		n += b
+	end
+	return n
+end
+
+function StockLogic.loadCost(product: any, boxes: number): number
+	return product.boxCost * boxes
+end
+
+function StockLogic.validateLoad(
+	shop: any,
+	layout: { [string]: any },
+	productId: any,
+	boxes: any,
+	level: number,
+	cash: number,
+	vehicleCapacity: number,
+	config: any
+): (boolean, LoadError?, number?)
+	local product = type(productId) == "string" and config.get(productId) or nil
+	if not product then
+		return false, "unknown_product", nil
+	end
+	if level < product.unlockLevel then
+		return false, "locked", nil
+	end
+	if
+		type(boxes) ~= "number"
+		or boxes ~= boxes
+		or boxes < 1
+		or boxes > vehicleCapacity
+		or math.floor(boxes) ~= boxes
+	then
+		return false, "invalid_boxes", nil
+	end
+	local inTruck = StockLogic.cargoBoxes(shop.cargo)
+	if inTruck + boxes > vehicleCapacity then
+		return false, "truck_full", nil
+	end
+	local capacity, dock = StockLogic.capacity(layout, config)
+	if not dock then
+		return false, "no_dock", nil
+	end
+	if capacity <= 0 then
+		return false, "no_storage", nil
+	end
+	local pendingBoxes = StockLogic.pending(shop)
+	if StockLogic.reserved(shop) + pendingBoxes + boxes > capacity then
+		return false, "no_space", nil
+	end
+	local cost = StockLogic.loadCost(product, boxes)
+	if cash < cost then
+		return false, "no_funds", cost
+	end
+	return true, nil, cost
+end
+
+-- Chamar só DEPOIS de o pagamento ser aceito.
+function StockLogic.loadCargo(shop: any, productId: string, boxes: number)
+	shop.cargo[productId] = (shop.cargo[productId] or 0) + boxes
+end
+
+-- Descarrega a caçamba na área de recebimento da doca. Devolve { {p, b} }.
+function StockLogic.unloadCargo(
+	shop: any,
+	_layout: { [string]: any },
+	_config: any
+): { { p: string, b: number } }
+	local ids = {}
+	for id in shop.cargo do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	local out = {}
+	for _, id in ids do
+		local n = shop.cargo[id]
+		shop.cargo[id] = nil
+		shop.dock[id] = (shop.dock[id] or 0) + n
+		table.insert(out, { p = id, b = n })
+	end
+	return out
+end
+
+-- Confere o formato salvo.
+function StockLogic.isCargoValid(shop: any): boolean
+	if type(shop.cargo) ~= "table" then
+		return false
+	end
+	if
+		type(shop.cargoSeq) ~= "number"
+		or shop.cargoSeq < 0
+		or math.floor(shop.cargoSeq) ~= shop.cargoSeq
+	then
+		return false
+	end
+	for k, v in shop.cargo do
+		if type(k) ~= "string" or type(v) ~= "number" or v < 1 or math.floor(v) ~= v then
+			return false
+		end
+	end
+	return true
+end
+
+-- ------------------------------------------------------------ caixas físicas
+--[[
+	shop.dock = { [productId] = caixas na área de recebimento }
+	shop.hand = { p = productId, u = unidades } | nil  (caixa nas mãos do jogador)
+	Fluxo: doca → (mão/estoquista) → depósito → (mão/repositor) → expositor.
+]]
+
+function StockLogic.dockBoxes(shop: any): number
+	local n = 0
+	for _, b in shop.dock or {} do
+		n += b
+	end
+	return n
+end
+
+-- Caixas que já vão ocupar o depósito: guardadas, na doca, na picape, na mão.
+function StockLogic.reserved(shop: any): number
+	return StockLogic.stored(shop)
+		+ StockLogic.dockBoxes(shop)
+		+ StockLogic.cargoBoxes(shop.cargo or {})
+		+ (if shop.hand then 1 else 0)
+end
+
+-- Pega uma caixa (da doca ou do depósito) com as mãos vazias.
+function StockLogic.take(
+	shop: any,
+	from: string,
+	productId: string,
+	products: any
+): (boolean, string?)
+	if shop.hand then
+		return false, "hands_full"
+	end
+	local product = products.get(productId)
+	if not product then
+		return false, "unknown_product"
+	end
+	local bucket = if from == "dock" then shop.dock else shop.stock
+	if (bucket[productId] or 0) <= 0 then
+		return false, "no_stock"
+	end
+	bucket[productId] -= 1
+	if bucket[productId] <= 0 then
+		bucket[productId] = nil
+	end
+	shop.hand = { p = productId, u = product.unitsPerBox }
+	return true, nil
+end
+
+-- Guarda a caixa da mão no depósito (só caixa fechada e com espaço).
+function StockLogic.store(
+	shop: any,
+	layout: { [string]: any },
+	products: any,
+	config: any
+): (boolean, string?)
+	local hand = shop.hand
+	if not hand then
+		return false, "empty_hands"
+	end
+	local product = products.get(hand.p)
+	if not product or hand.u ~= product.unitsPerBox then
+		return false, "opened_box"
+	end
+	local capacity = StockLogic.capacity(layout, config)
+	if StockLogic.stored(shop) + 1 > capacity then
+		return false, "no_space"
+	end
+	shop.stock[hand.p] = (shop.stock[hand.p] or 0) + 1
+	shop.hand = nil
+	return true, nil
+end
+
+-- Larga a caixa: fechada volta para a doca; aberta (sobras) é descartada.
+function StockLogic.drop(shop: any, products: any)
+	local hand = shop.hand
+	if not hand then
+		return
+	end
+	local product = products.get(hand.p)
+	if product and hand.u == product.unitsPerBox then
+		shop.dock[hand.p] = (shop.dock[hand.p] or 0) + 1
+	end
+	shop.hand = nil
+end
+
+-- Funcionário estoquista: leva UMA caixa da doca ao depósito. Devolve o produto.
+function StockLogic.stockerMove(shop: any, layout: { [string]: any }, config: any): string?
+	local capacity = StockLogic.capacity(layout, config)
+	if StockLogic.stored(shop) + 1 > capacity then
+		return nil
+	end
+	local ids = {}
+	for id, n in shop.dock do
+		if n > 0 then
+			table.insert(ids, id)
+		end
+	end
+	table.sort(ids)
+	local id = ids[1]
+	if not id then
+		return nil
+	end
+	shop.dock[id] -= 1
+	if shop.dock[id] <= 0 then
+		shop.dock[id] = nil
+	end
+	shop.stock[id] = (shop.stock[id] or 0) + 1
+	return id
+end
+
+function StockLogic.isHandValid(shop: any): boolean
+	if type(shop.dock) ~= "table" then
+		return false
+	end
+	for k, v in shop.dock do
+		if type(k) ~= "string" or type(v) ~= "number" or v < 1 or math.floor(v) ~= v then
+			return false
+		end
+	end
+	local hand = shop.hand
+	if hand ~= nil then
+		if
+			type(hand) ~= "table"
+			or type(hand.p) ~= "string"
+			or type(hand.u) ~= "number"
+			or hand.u < 1
 		then
 			return false
 		end

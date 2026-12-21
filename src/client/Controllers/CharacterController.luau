@@ -1,0 +1,108 @@
+--!strict
+--[[
+	CharacterController: correr com SHIFT (ou botão 🏃 no celular) e pose de
+	carregar caixa (braços à frente) em qualquer personagem com o atributo
+	"Carrying" (o servidor marca quando o jogador pega uma caixa).
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local BuildCamera = require(script.Parent.Parent.UI.BuildCamera)
+local Theme = require(script.Parent.Parent.UI.Theme)
+
+local CharacterController = {}
+
+local WALK, RUN = 16, 26
+local CARRY_WALK, CARRY_RUN = 13, 20
+local player = Players.LocalPlayer
+local running = false
+local touchRunning = false
+
+local function apply()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	-- Modo construção trava o personagem (BuildCamera): não mexer.
+	if not humanoid or humanoid.SeatPart or BuildCamera.isActive() then
+		return
+	end
+	local carrying = character and character:GetAttribute("Carrying") == true
+	local run = running or touchRunning
+	humanoid.WalkSpeed = if carrying
+		then (if run then CARRY_RUN else CARRY_WALK)
+		else (if run then RUN else WALK)
+end
+
+local ARMS = CFrame.Angles(math.rad(75), 0, 0)
+local function pose()
+	for _, p in Players:GetPlayers() do
+		local character = p.Character
+		if character and character:GetAttribute("Carrying") == true then
+			for _, name in { "RightUpperArm", "LeftUpperArm" } do
+				local arm = character:FindFirstChild(name)
+				local joint = arm
+					and arm:FindFirstChild(
+						if name == "RightUpperArm" then "RightShoulder" else "LeftShoulder"
+					) :: Motor6D?
+				if joint then
+					joint.Transform = ARMS
+				end
+			end
+		end
+	end
+end
+
+local function touchButton()
+	if not UserInputService.TouchEnabled then
+		return
+	end
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "EmpireRun"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 4
+	local b = Theme.button(gui, "Run", Theme.colors.panelLight)
+	b.AnchorPoint = Vector2.new(1, 1)
+	b.Position = UDim2.new(1, -110, 1, -150)
+	b.Size = UDim2.fromOffset(64, 64)
+	b.Text = "🏃"
+	b.TextSize = 28
+	Theme.corner(b, 32)
+	b.Activated:Connect(function()
+		touchRunning = not touchRunning
+		b.BackgroundColor3 = if touchRunning then Theme.colors.gold else Theme.colors.panelLight
+		apply()
+	end)
+	gui.Parent = player:WaitForChild("PlayerGui")
+end
+
+function CharacterController.init() end
+
+function CharacterController.start()
+	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		if processed then
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift then
+			running = true
+			apply()
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input: InputObject)
+		if input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift then
+			running = false
+			apply()
+		end
+	end)
+	RunService.Stepped:Connect(pose)
+	-- Pega mudanças do servidor (carregar/soltar caixa, novo personagem).
+	task.spawn(function()
+		while true do
+			task.wait(0.3)
+			apply()
+		end
+	end)
+	touchButton()
+end
+
+return CharacterController

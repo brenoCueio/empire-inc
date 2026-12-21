@@ -74,4 +74,16 @@ Store.DISCOUNT_ARRIVAL_BONUS = 1
 -- Preço acima disso (%) tira 1 estrela.
 Store.EXPENSIVE_PCT = 25
 
+-- Funcionários (NPCs visíveis). Salário por minuto, sai do saldo enquanto o
+-- dono está no jogo. seconds = tempo de uma viagem (uma caixa).
+-- Caixa: cada um atende um caixa. Sem funcionário, o caixa só atende com o
+-- dono parado perto dele (CASHIER_REACH).
+Store.STAFF = table.freeze({
+	cashier = table.freeze({ salary = 6, max = 4, icon = "💵" }),
+	stocker = table.freeze({ salary = 5, max = 3, seconds = 7, icon = "📦" }),
+	restocker = table.freeze({ salary = 5, max = 3, seconds = 9, icon = "🛒" }),
+})
+Store.STAFF_ROLES = table.freeze({ "cashier", "stocker", "restocker" })
+Store.CASHIER_REACH = 10
+
 return table.freeze(Store)

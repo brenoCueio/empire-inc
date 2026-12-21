@@ -132,4 +132,177 @@ return function(t)
 			t.falsy(StockLogic.isValid({ stock = { x = -1 }, deliveries = {}, lotSeq = 0 }))
 		end)
 	end)
+	t.describe("StockLogic picape (V0.3b)", function()
+		local function shopWithCargo(): any
+			local shop: any = StockLogic.newShop()
+			shop.cargo = {}
+			shop.cargoSeq = 0
+			return shop
+		end
+		local soda = Products.get("soda_can") :: any
+		local storage = layout({ Products.DOCK_ITEM, "pallet_rack" }) -- 24 caixas
+
+		t.it("preço de tabela, sem os +15% da entrega", function()
+			local ok, err, cost = StockLogic.validateLoad(
+				shopWithCargo(),
+				storage,
+				"soda_can",
+				3,
+				1,
+				10_000,
+				12,
+				Products
+			)
+			t.truthy(ok, err)
+			t.eq(cost, soda.boxCost * 3)
+			t.truthy((cost :: number) < StockLogic.orderCost(soda, 3, Products))
+		end)
+
+		t.it("recusa caçamba cheia, falta de doca, de espaço e de saldo", function()
+			local shop = shopWithCargo()
+			shop.cargo.soda_can = 10
+			t.eq(
+				select(
+					2,
+					StockLogic.validateLoad(shop, storage, "soda_can", 3, 1, 1e6, 12, Products)
+				),
+				"truck_full"
+			)
+			t.eq(
+				select(
+					2,
+					StockLogic.validateLoad(
+						shopWithCargo(),
+						layout({ "pallet_rack" }),
+						"soda_can",
+						1,
+						1,
+						1e6,
+						12,
+						Products
+					)
+				),
+				"no_dock"
+			)
+			local full = shopWithCargo()
+			full.stock.pasta = 20
+			t.eq(
+				select(
+					2,
+					StockLogic.validateLoad(full, storage, "soda_can", 5, 1, 1e6, 12, Products)
+				),
+				"no_space"
+			)
+			t.eq(
+				select(
+					2,
+					StockLogic.validateLoad(
+						shopWithCargo(),
+						storage,
+						"soda_can",
+						2,
+						1,
+						1,
+						12,
+						Products
+					)
+				),
+				"no_funds"
+			)
+			t.eq(
+				select(
+					2,
+					StockLogic.validateLoad(
+						shopWithCargo(),
+						storage,
+						"soda_can",
+						13,
+						1,
+						1e6,
+						12,
+						Products
+					)
+				),
+				"invalid_boxes"
+			)
+			t.eq(
+				select(
+					2,
+					StockLogic.validateLoad(
+						shopWithCargo(),
+						storage,
+						"nope",
+						1,
+						1,
+						1e6,
+						12,
+						Products
+					)
+				),
+				"unknown_product"
+			)
+		end)
+
+		t.it("carga reserva espaço também para pedidos do fornecedor", function()
+			local shop = shopWithCargo()
+			shop.stock.pasta = 14
+			shop.cargo.soda_can = 8
+			t.eq(
+				select(2, StockLogic.validateOrder(shop, storage, "rice_bag", 3, 1, 1e6, Products)),
+				"no_space"
+			)
+			t.truthy(StockLogic.validateOrder(shop, storage, "rice_bag", 2, 1, 1e6, Products))
+		end)
+
+		t.it("descarga vai para a área de recebimento da doca, uma vez", function()
+			local shop = shopWithCargo()
+			shop.dock = {}
+			StockLogic.loadCargo(shop, "soda_can", 5)
+			StockLogic.loadCargo(shop, "pasta", 4)
+			t.eq(StockLogic.cargoBoxes(shop.cargo), 9)
+			local moved = StockLogic.unloadCargo(shop, storage, Products)
+			t.eq(#moved, 2)
+			t.eq(shop.dock.pasta, 4)
+			t.eq(shop.dock.soda_can, 5)
+			t.eq(StockLogic.cargoBoxes(shop.cargo), 0)
+			t.eq(#StockLogic.unloadCargo(shop, storage, Products), 0)
+		end)
+
+		t.it("caixa física: doca -> mão -> depósito -> mão -> expositor", function()
+			local shop = shopWithCargo()
+			shop.dock = { soda_can = 2 }
+			t.truthy(StockLogic.take(shop, "dock", "soda_can", Products))
+			t.eq(shop.dock.soda_can, 1)
+			t.eq(select(2, StockLogic.take(shop, "dock", "soda_can", Products)), "hands_full")
+			t.eq(StockLogic.reserved(shop), 2)
+			t.truthy(StockLogic.store(shop, storage, Products, Products))
+			t.eq(shop.stock.soda_can, 1)
+			t.eq(shop.hand, nil)
+			t.eq(select(2, StockLogic.store(shop, storage, Products, Products)), "empty_hands")
+			t.truthy(StockLogic.take(shop, "storage", "soda_can", Products))
+			t.eq(shop.stock.soda_can, nil)
+			t.eq(shop.hand.u, soda.unitsPerBox)
+			t.eq(select(2, StockLogic.take(shop, "storage", "pasta", Products)), "hands_full")
+			StockLogic.drop(shop, Products)
+			t.eq(shop.dock.soda_can, 2)
+			t.truthy(StockLogic.isHandValid(shop))
+		end)
+
+		t.it("estoquista leva uma caixa por vez e respeita o espaço", function()
+			local shop = shopWithCargo()
+			shop.dock = { pasta = 1, soda_can = 1 }
+			t.eq(StockLogic.stockerMove(shop, storage, Products), "pasta")
+			t.eq(StockLogic.stockerMove(shop, storage, Products), "soda_can")
+			t.eq(StockLogic.stockerMove(shop, storage, Products), nil)
+			shop.dock = { pasta = 1 }
+			shop.stock.rice_bag = 22
+			t.eq(StockLogic.stockerMove(shop, storage, Products), nil) -- 24 cheio
+		end)
+
+		t.it("formato da carga validado", function()
+			local shop = shopWithCargo()
+			shop.cargo.x = 0
+			t.falsy(StockLogic.isCargoValid(shop))
+		end)
+	end)
 end

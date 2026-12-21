@@ -30,6 +30,8 @@ local Build = require(ReplicatedStorage.Shared.Config.Build)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
+local Products = require(ReplicatedStorage.Shared.Config.Products)
+local Store = require(ReplicatedStorage.Shared.Config.Store)
 local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local AssetLibrary = require(ReplicatedStorage.Shared.Build.AssetLibrary)
@@ -135,6 +137,10 @@ local ghost: Model? = nil
 local ghostHighlight: Highlight? = nil
 local ghostCell: { x: number, z: number }? = nil
 local ghostValid = false
+-- Áreas de uso dos equipamentos (onde o cliente/funcionário fica), com seta.
+type Zone = { part: BasePart, offset: CFrame, size: Vector3, color: Color3 }
+local zones: { Zone } = {}
+local zoneHint: TextLabel? = nil
 local lastSignature = ""
 local hoverHighlight: Highlight? = nil
 local hovered: Model? = nil
@@ -302,7 +308,94 @@ end
 
 -- ------------------------------------------------------------------ fantasma
 
+local function clearZones()
+	for _, z in zones do
+		z.part:Destroy()
+	end
+	table.clear(zones)
+	if zoneHint then
+		zoneHint.Visible = false
+	end
+end
+
+-- Faixas de acesso: frente (+Z) de expositor, porta-paletes e caixa; atrás
+-- do caixa fica o atendente; a porta de doca recebe caixas por dentro.
+local function accessSpecs(
+	item: any
+): { { z: number, depth: number, color: Color3, arrow: string } }
+	local D = item.d * Estate.CELL
+	if Store.DISPLAYS[item.id] or Products.STORAGE[item.id] then
+		return { { z = D / 2 + 2, depth = 4, color = GREEN, arrow = "▲" } }
+	elseif Store.CHECKOUTS[item.id] then
+		return {
+			{ z = D / 2 + 2.5, depth = 5, color = GREEN, arrow = "▲" },
+			{ z = -D / 2 - 1.5, depth = 3, color = BLUE, arrow = "▼" },
+		}
+	elseif Products.DOCK_ITEMS[item.id] then
+		return { { z = 4, depth = 8, color = Color3.fromRGB(245, 196, 40), arrow = "▲" } }
+	end
+	return {}
+end
+
+local function makeZones(item: any)
+	clearZones()
+	local W = item.w * Estate.CELL
+	for _, spec in accessSpecs(item) do
+		local part = Instance.new("Part")
+		part.Name = "AccessZone"
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = false
+		part.Material = Enum.Material.Neon
+		part.Transparency = 0.6
+		part.Size = Vector3.new(W, 0.15, spec.depth)
+		part.Color = spec.color
+		local surface = Instance.new("SurfaceGui")
+		surface.Face = Enum.NormalId.Top
+		surface.CanvasSize = Vector2.new(200, 100)
+		local arrow = Instance.new("TextLabel")
+		arrow.BackgroundTransparency = 1
+		arrow.Size = UDim2.fromScale(1, 1)
+		arrow.Text = spec.arrow
+		arrow.TextScaled = true
+		arrow.TextColor3 = Color3.new(1, 1, 1)
+		arrow.Parent = surface
+		surface.Parent = part
+		part.Parent = Workspace.CurrentCamera
+		table.insert(zones, {
+			part = part,
+			offset = CFrame.new(0, 0.2, spec.z),
+			size = Vector3.new(W - 0.6, 3, spec.depth - 0.6),
+			color = spec.color,
+		})
+	end
+end
+
+-- Move as faixas com o fantasma; vermelho se algo ocupa a área.
+local function updateZones(cf: CFrame): boolean
+	local items = Territory.items()
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = if items then { items } else {}
+	local blocked = false
+	for _, z in zones do
+		local at = cf * z.offset
+		z.part.CFrame = at
+		local hit = #Workspace:GetPartBoundsInBox(at * CFrame.new(0, 2, 0), z.size, params) > 0
+		z.part.Color = if hit then RED else z.color
+		blocked = blocked or hit
+	end
+	if zoneHint then
+		zoneHint.Visible = blocked
+		zoneHint.Text = t("build.accessBlocked")
+	end
+	return blocked
+end
+
 local function clearGhost()
+	clearZones()
 	if ghost then
 		ghost:Destroy()
 	end
@@ -349,6 +442,7 @@ local function makeGhost()
 	highlight.Parent = model
 	model.Parent = Workspace.CurrentCamera
 	ghost, ghostHighlight = model, highlight
+	makeZones(item)
 end
 
 local function screenRay(position: Vector2): Ray
@@ -387,6 +481,7 @@ local function updateGhost()
 	local cf = Territory.itemCFrame(item, x, z, floor, rotation)
 	if cf then
 		ghost:PivotTo(cf)
+		updateZones(cf)
 	end
 	local state = ClientState.get()
 	-- Revalida só quando algo mudou: o layout pode ter 1.500 itens.
@@ -1189,6 +1284,18 @@ local function buildGui(parent: Instance)
 	placeButton.TextSize = 20
 	placeButton.Visible = false
 	placeButton.Activated:Connect(placeNow)
+
+	-- Aviso de área de acesso bloqueada (faixa vermelha no chão).
+	local hint = Theme.label(gui, "AccessHint", 16, Theme.fonts.bold, Theme.colors.negative)
+	hint.AnchorPoint = Vector2.new(0.5, 1)
+	hint.Position = UDim2.new(0.5, 0, 1, -(PANEL_H + 80))
+	hint.Size = UDim2.fromOffset(460, 30)
+	hint.BackgroundColor3 = Theme.colors.background
+	hint.BackgroundTransparency = 0.2
+	hint.TextXAlignment = Enum.TextXAlignment.Center
+	hint.Visible = false
+	Theme.corner(hint, 8)
+	zoneHint = hint
 
 	rescale()
 	Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)

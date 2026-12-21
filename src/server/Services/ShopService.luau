@@ -42,11 +42,16 @@ local StateService = require(script.Parent.StateService)
 
 local ShopService = {}
 
-local ACCOUNT = `business:{Products.BUSINESS_ID}`
+-- Saldo único: o dinheiro da loja é o do jogador; relatórios por empresa.
+local ACCOUNT = "personal"
+local BUSINESS = Products.BUSINESS_ID
 local VISUAL_INTERVAL = 2
 
 type Runtime = {
 	costAcc: number,
+	salaryAcc: number,
+	unpaid: boolean,
+	timers: { [string]: number },
 	sim: ShopLogic.Sim,
 	visuals: CustomerVisuals.Context,
 	rng: () -> number,
@@ -65,6 +70,8 @@ end
 local function layoutOf(profile: any): { [string]: any }
 	return profile.estate and profile.estate.layout or {}
 end
+
+local refreshReceiving: (Player, any) -> () -- definida mais abaixo
 
 -- Caixas visíveis nos porta-paletes e paletes, na ordem dos ids.
 local function refreshVisual(player: Player)
@@ -103,6 +110,7 @@ local function refreshVisual(player: Player)
 			child:SetAttribute("Display", true)
 		end
 	end
+	refreshReceiving(player, profile)
 	local allocation = StockLogic.allocate(storages, StockLogic.stored(profile.shop))
 	for _, s in storages do
 		local storage = models[s.pid]
@@ -134,8 +142,7 @@ local function order(player: Player, productId: string, boxes: number)
 		return
 	end
 	local shop = profile.shop
-	local business = profile.businesses[Products.BUSINESS_ID]
-	local cash = business and business.cash or 0
+	local cash = profile.personal.cash
 	local ok, err, cost = StockLogic.validateOrder(
 		shop,
 		layoutOf(profile),
@@ -152,6 +159,7 @@ local function order(player: Player, productId: string, boxes: number)
 	local paid = EconomyService.transact(player, {
 		id = `order_{player.UserId}_{shop.lotSeq + 1}`,
 		from = ACCOUNT,
+		business = BUSINESS,
 		amount = cost :: number,
 		reason = "supply.order",
 		category = "expense",
@@ -168,39 +176,6 @@ local function order(player: Player, productId: string, boxes: number)
 		min = Products.DELIVERY_SECONDS // 60,
 	})
 	StateService.markDirty(player)
-end
-
-local function transfer(player: Player, direction: string, amount: number?)
-	local profile = DataService.getProfile(player)
-	if not profile then
-		return
-	end
-	local business = profile.businesses[Products.BUSINESS_ID]
-	if not business then
-		return
-	end
-	local value = if direction == "withdraw" then business.cash else amount
-	if type(value) ~= "number" or value < 1 then
-		return
-	end
-	local ok = EconomyService.transact(player, {
-		from = if direction == "fund" then "personal" else ACCOUNT,
-		to = if direction == "fund" then ACCOUNT else "personal",
-		amount = value,
-		reason = if direction == "fund" then "business.fund" else "business.withdraw",
-		category = "transfer",
-	})
-	if ok then
-		notify(
-			player,
-			if direction == "fund" then "notify.business.funded" else "notify.business.withdrawn",
-			{
-				amount = value,
-			}
-		)
-	else
-		notify(player, "notify.noFunds")
-	end
 end
 
 -- ----------------------------------------------------------------- loja
@@ -234,6 +209,7 @@ local function computePoints(player: Player, profile: any): CustomerVisuals.Poin
 		end
 	end
 	local lanes = {}
+	local cashiers = {}
 	local pids = {}
 	for pid, entry in layout do
 		if type(entry) == "table" and Store.CHECKOUTS[entry.i] then
@@ -245,6 +221,7 @@ local function computePoints(player: Player, profile: any): CustomerVisuals.Poin
 		local cf, depth = cframe(pid)
 		if cf then
 			table.insert(lanes, (cf * CFrame.new(0, 0, depth / 2 + 2)).Position)
+			table.insert(cashiers, (cf * CFrame.new(0, 0, -depth / 2 - 1.5)).Position)
 		end
 	end
 	local doors = {}
@@ -270,7 +247,14 @@ local function computePoints(player: Player, profile: any): CustomerVisuals.Poin
 	end
 	local out = outside - inside
 	local street = outside + (if out.Magnitude > 0 then out.Unit else Vector3.zero) * 10
-	return { street = street, outside = outside, inside = inside, shelves = shelves, lanes = lanes }
+	return {
+		street = street,
+		outside = outside,
+		inside = inside,
+		shelves = shelves,
+		lanes = lanes,
+		cashiers = cashiers,
+	}
 end
 
 -- Gerador aleatório da simulação (Random do Roblox; math.random no Lune).
@@ -297,6 +281,9 @@ local function runtimeOf(player: Player): Runtime?
 	end
 	rt = {
 		costAcc = 0,
+		salaryAcc = 0,
+		unpaid = false,
+		timers = {},
 		sim = ShopLogic.newSim(),
 		visuals = CustomerVisuals.new(model),
 		rng = newRng(),
@@ -314,22 +301,6 @@ local function dropRuntime(player: Player)
 	end
 end
 
-local function stockShelf(player: Player, pid: string, productId: string)
-	local profile = DataService.getProfile(player)
-	if not profile then
-		return
-	end
-	local ok, err, units =
-		ShopLogic.stockShelf(profile.shop, layoutOf(profile), pid, productId, Products, Store)
-	if ok then
-		notify(player, "notify.shop.stocked", { units = units, name = productName(productId) })
-	else
-		notify(player, `notify.shop.{err}`, { name = productName(productId) })
-	end
-	refreshVisual(player)
-	StateService.markDirty(player)
-end
-
 local function restockAll(player: Player)
 	local profile = DataService.getProfile(player)
 	if not profile then
@@ -343,6 +314,435 @@ local function restockAll(player: Player)
 	)
 	refreshVisual(player)
 	StateService.markDirty(player)
+end
+
+-- ----------------------------------------------------------------- caixas físicas
+
+local function rootOf(player: Player): BasePart?
+	local character = player.Character
+	return character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+local function near(player: Player, position: Vector3): boolean
+	local root = rootOf(player)
+	if not root then
+		return false
+	end
+	local d = root.Position - position
+	return Vector3.new(d.X, 0, d.Z).Magnitude <= Products.REACH and math.abs(d.Y) <= 10
+end
+
+local function itemPosition(player: Player, profile: any, pid: string): Vector3?
+	local territory = territoryEntry(player)
+	local entry = layoutOf(profile)[pid]
+	local cf = territory and entry and BuildService.itemCFrame(territory, entry)
+	return cf and cf.Position
+end
+
+-- Área de recebimento de cada doca: por dentro da porta (lado do depósito).
+local function receivingPoints(player: Player, profile: any): { Vector3 }
+	local territory = territoryEntry(player)
+	if not territory then
+		return {}
+	end
+	local layout = layoutOf(profile)
+	local storage: Vector3? = nil
+	for pid, entry in layout do
+		if type(entry) == "table" and Products.STORAGE[entry.i] then
+			storage = itemPosition(player, profile, pid)
+			break
+		end
+	end
+	local centerX, centerZ = territory.x, territory.z
+	local out = {}
+	local pids = {}
+	for pid, entry in layout do
+		if type(entry) == "table" and Products.DOCK_ITEMS[entry.i] then
+			table.insert(pids, pid)
+		end
+	end
+	table.sort(pids)
+	for _, pid in pids do
+		local entry = layout[pid]
+		local cf = BuildService.itemCFrame(territory, entry)
+		if cf then
+			if entry.i == "loading_dock" then
+				table.insert(out, cf.Position)
+			else
+				local wall = (cf * CFrame.new(0, 0, -Estate.CELL / 2)).Position
+				local a = wall + cf.LookVector * 7
+				local b = wall - cf.LookVector * 7
+				local target = storage or Vector3.new(centerX, wall.Y, centerZ)
+				table.insert(out, if (a - target).Magnitude <= (b - target).Magnitude then a else b)
+			end
+		end
+	end
+	return out
+end
+
+local function nearDock(player: Player, profile: any): boolean
+	for _, point in receivingPoints(player, profile) do
+		if near(player, point) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Caixa nas mãos do jogador (visível para todos) e atributos para o cliente.
+local function refreshCarry(player: Player)
+	local profile = DataService.getProfile(player)
+	local character = player.Character
+	if not profile or typeof(character) ~= "Instance" then
+		return
+	end
+	local hand = profile.shop.hand
+	local root = (character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart?
+	local old = (character :: Model):FindFirstChild("CarriedBox")
+	if old then
+		old:Destroy()
+	end
+	character:SetAttribute("Carrying", hand ~= nil)
+	character:SetAttribute("CarryProduct", if hand then hand.p else nil)
+	character:SetAttribute("CarryUnits", if hand then hand.u else nil)
+	if hand and root then
+		local box = Instance.new("Part")
+		box.Name = "CarriedBox"
+		box.Size = Vector3.new(2, 1.6, 1.8)
+		box.Color = Color3.fromRGB(196, 150, 96)
+		box.Material = Enum.Material.Cardboard
+		box.CanCollide = false
+		box.CanQuery = false
+		box.Massless = true
+		box.CFrame = root.CFrame * CFrame.new(0, 0.2, -1.5)
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = root
+		w.Part1 = box
+		w.Parent = box
+		box.Parent = character
+	end
+end
+
+-- Caixas empilhadas na área de recebimento + aviso "Pegar caixa".
+function refreshReceiving(player: Player, profile: any)
+	local _, model = EstateService.territoryOf(player)
+	if not model then
+		return
+	end
+	local folder = model:FindFirstChild("Receiving")
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = "Receiving"
+		folder.Parent = model
+	end
+	local points = receivingPoints(player, profile)
+	local boxes = StockLogic.dockBoxes(profile.shop)
+	local signature = `{#points}:{boxes}`
+	if folder:GetAttribute("Signature") == signature then
+		return
+	end
+	folder:SetAttribute("Signature", signature)
+	folder:ClearAllChildren()
+	for n, point in points do
+		local zone = Instance.new("Part")
+		zone.Name = "Zone"
+		zone.Anchored = true
+		zone.CanCollide = false
+		zone.Size = Vector3.new(10, 0.1, 8)
+		zone.CFrame = CFrame.new(point + Vector3.new(0, 0.6, 0))
+		zone.Color = Color3.fromRGB(245, 196, 40)
+		zone.Material = Enum.Material.SmoothPlastic
+		zone.Transparency = 0.55
+		zone.Parent = folder
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "EmpireDock"
+		prompt:SetAttribute("Owner", player.UserId)
+		prompt.ActionText = "Pegar caixa"
+		prompt.HoldDuration = 0
+		prompt.MaxActivationDistance = 10
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = zone
+		if n == 1 then
+			for i = 1, math.min(boxes, 36) do
+				local k = i - 1
+				local box = Instance.new("Part")
+				box.Name = "Box"
+				box.Anchored = true
+				box.CanCollide = false
+				box.Size = Vector3.new(2, 1.8, 2)
+				box.Color = Color3.fromRGB(196, 150, 96)
+				box.Material = Enum.Material.Cardboard
+				box.CFrame = CFrame.new(
+					point
+						+ Vector3.new(
+							-3 + (k % 4) * 2.1,
+							1.55 + (k // 12) * 1.85,
+							-2 + ((k // 4) % 3) * 2.1
+						)
+				)
+				box.Parent = folder
+			end
+		end
+	end
+end
+
+local function takeBox(player: Player, source: string, productId: string, pid: string?)
+	local profile = DataService.getProfile(player)
+	if not profile then
+		return
+	end
+	if source == "dock" then
+		if not nearDock(player, profile) then
+			notify(player, "notify.carry.far")
+			return
+		end
+	else
+		local entry = pid and layoutOf(profile)[pid]
+		local pos = entry
+			and Products.STORAGE[entry.i]
+			and itemPosition(player, profile, pid :: string)
+		if not pos or not near(player, pos) then
+			notify(player, "notify.carry.far")
+			return
+		end
+	end
+	local ok, err = StockLogic.take(profile.shop, source, productId, Products)
+	if not ok then
+		notify(player, `notify.carry.{err}`)
+		return
+	end
+	notify(player, "notify.carry.took", { name = productName(productId) })
+	refreshCarry(player)
+	refreshVisual(player)
+	StateService.markDirty(player)
+end
+
+local function storeBox(player: Player, pid: string)
+	local profile = DataService.getProfile(player)
+	if not profile then
+		return
+	end
+	local entry = layoutOf(profile)[pid]
+	local pos = entry and Products.STORAGE[entry.i] and itemPosition(player, profile, pid)
+	if not pos or not near(player, pos) then
+		notify(player, "notify.carry.far")
+		return
+	end
+	local ok, err = StockLogic.store(profile.shop, layoutOf(profile), Products, Products)
+	if not ok then
+		notify(player, `notify.carry.{err}`)
+		return
+	end
+	notify(player, "notify.carry.stored")
+	refreshCarry(player)
+	refreshVisual(player)
+	StateService.markDirty(player)
+end
+
+local function fillShelf(player: Player, pid: string)
+	local profile = DataService.getProfile(player)
+	if not profile then
+		return
+	end
+	local entry = layoutOf(profile)[pid]
+	local pos = entry and Store.DISPLAYS[entry.i] and itemPosition(player, profile, pid)
+	if not pos or not near(player, pos) then
+		notify(player, "notify.carry.far")
+		return
+	end
+	local productId = profile.shop.hand and profile.shop.hand.p or ""
+	local ok, err, units =
+		ShopLogic.fillFromHand(profile.shop, layoutOf(profile), pid, Products, Store)
+	if not ok then
+		notify(
+			player,
+			if err == "no_stock" then "notify.carry.empty_hands" else `notify.shop.{err}`,
+			{
+				name = productName(productId),
+			}
+		)
+		return
+	end
+	notify(player, "notify.shop.stocked", { units = units, name = productName(productId) })
+	refreshCarry(player)
+	refreshVisual(player)
+	StateService.markDirty(player)
+end
+
+local function dropBox(player: Player)
+	local profile = DataService.getProfile(player)
+	if not profile or not profile.shop.hand then
+		return
+	end
+	StockLogic.drop(profile.shop, Products)
+	refreshCarry(player)
+	refreshVisual(player)
+	StateService.markDirty(player)
+end
+
+-- ----------------------------------------------------------------- funcionários
+
+local function hire(player: Player, role: string, delta: number)
+	local profile = DataService.getProfile(player)
+	local spec = Store.STAFF[role]
+	if not profile or not spec then
+		return
+	end
+	local staff = profile.shop.staff
+	local n = (staff[role] or 0) + delta
+	if n < 0 then
+		return
+	end
+	if n > spec.max then
+		notify(player, "notify.staff.max", { max = spec.max })
+		return
+	end
+	staff[role] = n
+	notify(player, if delta > 0 then "notify.staff.hired" else "notify.staff.fired", {
+		name = `@staff.{role}`,
+		amount = spec.salary,
+	})
+	StateService.markDirty(player)
+end
+
+local function salaryPerMinute(shop: any): number
+	local total = 0
+	for role, spec in Store.STAFF do
+		total += (shop.staff[role] or 0) * spec.salary
+	end
+	return total
+end
+
+-- Quantos caixas têm alguém atendendo: funcionários + o dono parado perto.
+local function staffedLanes(player: Player, profile: any): number
+	local rt = runtimes[player]
+	local n = if rt and rt.unpaid then 0 else profile.shop.staff.cashier or 0
+	for pid, entry in layoutOf(profile) do
+		if type(entry) == "table" and Store.CHECKOUTS[entry.i] then
+			local pos = itemPosition(player, profile, pid)
+			local root = rootOf(player)
+			if pos and root and (root.Position - pos).Magnitude <= Store.CASHIER_REACH then
+				n += 1
+				break
+			end
+		end
+	end
+	return n
+end
+
+local function staffLabel(role: string, n: number): string
+	local names = { cashier = "Caixa", stocker = "Estoquista", restocker = "Repositor" }
+	return `{names[role] or role} {n}`
+end
+
+-- Faz o trabalho dos funcionários (regra) e mexe os bonecos (visual).
+local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
+	local shop = profile.shop
+	local layout = layoutOf(profile)
+	local receiving = receivingPoints(player, profile)
+	local points = rt.visuals.points
+	local storagePos: Vector3? = nil
+	for pid, entry in layout do
+		if type(entry) == "table" and Products.STORAGE[entry.i] then
+			storagePos = itemPosition(player, profile, pid)
+			break
+		end
+	end
+	local changed = false
+	for role, spec in Store.STAFF do
+		local count = if rt.unpaid then 0 else shop.staff[role] or 0
+		for i = 1, spec.max do
+			local key = `staff_{role}_{i}`
+			if i > count then
+				if CustomerVisuals.has(rt.visuals, key) then
+					CustomerVisuals.remove(rt.visuals, key)
+				end
+				rt.timers[key] = nil
+			else
+				local home = if role == "cashier"
+						and points
+						and points.cashiers[i]
+					then points.cashiers[i]
+					else receiving[1] or storagePos or (points and points.inside)
+				if home and not CustomerVisuals.has(rt.visuals, key) then
+					CustomerVisuals.spawnWorker(rt.visuals, key, role, staffLabel(role, i), home)
+					if role == "cashier" then
+						CustomerVisuals.walkTo(rt.visuals, key, { home })
+					end
+				end
+				if spec.seconds then
+					rt.timers[key] = (rt.timers[key] or 0) + dt
+					if rt.timers[key] >= spec.seconds then
+						rt.timers[key] = 0
+						if role == "stocker" then
+							local moved = StockLogic.stockerMove(shop, layout, Products)
+							if moved and receiving[1] and storagePos then
+								changed = true
+								local from, to = receiving[1], storagePos :: Vector3
+								CustomerVisuals.walkTo(rt.visuals, key, { from }, function()
+									CustomerVisuals.carry(rt.visuals, key, true)
+									CustomerVisuals.walkTo(rt.visuals, key, { to }, function()
+										CustomerVisuals.carry(rt.visuals, key, false)
+									end)
+								end)
+							elseif moved then
+								changed = true
+							end
+						elseif role == "restocker" then
+							local pid = ShopLogic.restockOne(shop, layout, Products, Store)
+							if pid then
+								changed = true
+								local to = points and points.shelves[pid]
+								if storagePos and to then
+									local target = to :: Vector3
+									CustomerVisuals.walkTo(
+										rt.visuals,
+										key,
+										{ storagePos :: Vector3 },
+										function()
+											CustomerVisuals.carry(rt.visuals, key, true)
+											CustomerVisuals.walkTo(
+												rt.visuals,
+												key,
+												{ target },
+												function()
+													CustomerVisuals.carry(rt.visuals, key, false)
+												end
+											)
+										end
+									)
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	if changed then
+		StateService.markDirty(player)
+	end
+	-- Salários: a cada minuto no jogo.
+	local salary = salaryPerMinute(shop)
+	if salary > 0 then
+		rt.salaryAcc += dt
+		if rt.salaryAcc >= 60 then
+			rt.salaryAcc -= 60
+			local paid = EconomyService.transact(player, {
+				from = ACCOUNT,
+				business = BUSINESS,
+				amount = salary,
+				reason = "shop.salaries",
+				category = "expense",
+			})
+			if paid and rt.unpaid then
+				rt.unpaid = false
+			elseif not paid and not rt.unpaid then
+				rt.unpaid = true
+				notify(player, "notify.staff.unpaid", { amount = salary })
+			end
+		end
+	end
 end
 
 local function setOpen(player: Player, open: boolean)
@@ -407,6 +807,7 @@ local function simulate(player: Player, dt: number)
 			local cost = ShopLogic.openCostPerMinute(layout, Store)
 			local paid = EconomyService.transact(player, {
 				from = ACCOUNT,
+				business = BUSINESS,
 				amount = cost,
 				reason = "shop.upkeep",
 				category = "expense",
@@ -418,10 +819,20 @@ local function simulate(player: Player, dt: number)
 			end
 		end
 	end
+	workStaff(player, profile, rt, dt)
 	if not shop.open and #rt.sim.customers == 0 then
 		return
 	end
-	local events = ShopLogic.step(rt.sim, shop, layout, dt, rt.rng, Products, Store)
+	local events = ShopLogic.step(
+		rt.sim,
+		shop,
+		layout,
+		dt,
+		rt.rng,
+		Products,
+		Store,
+		staffedLanes(player, profile)
+	)
 	local changed = false
 	for _, e in events do
 		if e.kind == "arrive" then
@@ -445,6 +856,7 @@ local function simulate(player: Player, dt: number)
 				local sold = EconomyService.transact(player, {
 					id = `sale_{player.UserId}_{shop.stats.sales + 1}`,
 					to = ACCOUNT,
+					business = BUSINESS,
 					amount = amount,
 					reason = "shop.sale",
 					category = "revenue",
@@ -516,7 +928,25 @@ function ShopService.devStock(player: Player)
 	end
 	StockLogic.rushAll(profile.shop, os.time())
 	ShopService.deliver(player)
+	-- Metade vai ao depósito e às prateleiras; o resto fica na doca para
+	-- carregar na mão ou com o estoquista.
+	local layout = layoutOf(profile)
+	for _ = 1, 12 do
+		StockLogic.stockerMove(profile.shop, layout, Products)
+	end
 	restockAll(player)
+	StateService.markDirty(player)
+end
+
+-- Atualiza o visual do depósito e dos expositores (ex.: depois da picape descarregar).
+function ShopService.refresh(player: Player)
+	refreshVisual(player)
+end
+
+-- Testes de integração: pontos da área de recebimento.
+function ShopService._receiving(player: Player): { Vector3 }
+	local profile = DataService.getProfile(player)
+	return if profile then receivingPoints(player, profile) else {}
 end
 
 -- Testes de integração: avança a simulação da loja sem esperar o relógio.
@@ -585,12 +1015,17 @@ function ShopService.init()
 			arrivals = ShopLogic.arrivalsPerMinute(shop, Store),
 			checkouts = ShopLogic.checkouts(layout, Store),
 			upkeep = ShopLogic.openCostPerMinute(layout, Store),
+			salary = salaryPerMinute(shop),
+			staff = table.clone(shop.staff),
+			unpaid = rt ~= nil and rt.unpaid,
 			shelves = shelves,
 		}
 		state.shop = {
 			stock = table.clone(shop.stock),
+			dock = table.clone(shop.dock),
+			hand = if shop.hand then table.clone(shop.hand) else nil,
 			stored = StockLogic.stored(shop),
-			pendingBoxes = pendingBoxes,
+			pendingBoxes = pendingBoxes + StockLogic.cargoBoxes(shop.cargo),
 			capacity = capacity,
 			hasDock = dock,
 			pending = pending,
@@ -610,30 +1045,6 @@ function ShopService.start()
 		end,
 	}, order)
 
-	SecurityService.listen("BusinessTransfer", {
-		capacity = 6,
-		perSecond = 2,
-		validate = function(direction: any, amount: any, ...)
-			if select("#", ...) > 0 then
-				return false
-			end
-			if direction == "withdraw" then
-				return amount == nil
-			end
-			return direction == "fund" and Validate.integer(amount, 1, 1_000_000_000)
-		end,
-	}, transfer)
-
-	SecurityService.listen("StockShelf", {
-		capacity = 10,
-		perSecond = 4,
-		validate = function(pid: any, productId: any, ...)
-			return select("#", ...) == 0
-				and Validate.identifier(pid, 32)
-				and Validate.identifier(productId, 32)
-		end,
-	}, stockShelf)
-
 	SecurityService.listen("SetPrice", {
 		capacity = 12,
 		perSecond = 6,
@@ -644,13 +1055,47 @@ function ShopService.start()
 		end,
 	}, setPrice)
 
-	SecurityService.listen("RestockAll", {
+	SecurityService.listen("TakeBox", {
+		capacity = 6,
+		perSecond = 3,
+		validate = function(source: any, productId: any, pid: any, ...)
+			return select("#", ...) == 0
+				and (source == "dock" or source == "storage")
+				and Validate.identifier(productId, 32)
+				and (pid == nil or Validate.identifier(pid, 32))
+		end,
+	}, takeBox)
+	SecurityService.listen("StoreBox", {
+		capacity = 6,
+		perSecond = 3,
+		validate = function(pid: any, ...)
+			return select("#", ...) == 0 and Validate.identifier(pid, 32)
+		end,
+	}, storeBox)
+	SecurityService.listen("FillShelf", {
+		capacity = 6,
+		perSecond = 3,
+		validate = function(pid: any, ...)
+			return select("#", ...) == 0 and Validate.identifier(pid, 32)
+		end,
+	}, fillShelf)
+	SecurityService.listen("DropBox", {
 		capacity = 3,
 		perSecond = 1,
 		validate = function(...)
 			return select("#", ...) == 0
 		end,
-	}, restockAll)
+	}, dropBox)
+	SecurityService.listen("HireStaff", {
+		capacity = 6,
+		perSecond = 2,
+		validate = function(role: any, delta: any, ...)
+			return select("#", ...) == 0
+				and type(role) == "string"
+				and Store.STAFF[role] ~= nil
+				and (delta == 1 or delta == -1)
+		end,
+	}, hire)
 
 	SecurityService.listen("ShopOpen", {
 		capacity = 4,
@@ -669,6 +1114,13 @@ function ShopService.start()
 	EstateService.onMaterialized(function(player: Player)
 		ShopService.deliver(player)
 		refreshVisual(player)
+		refreshCarry(player)
+		pcall(function()
+			player.CharacterAdded:Connect(function()
+				task.wait(0.5)
+				refreshCarry(player)
+			end)
+		end)
 	end)
 
 	-- Laço da loja. O tempo de simulação é o tempo REAL decorrido (o Studio e
