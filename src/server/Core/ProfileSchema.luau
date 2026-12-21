@@ -18,7 +18,7 @@
 
 local ProfileSchema = {}
 
-ProfileSchema.CURRENT_VERSION = 8
+ProfileSchema.CURRENT_VERSION = 9
 ProfileSchema.MAX_BALANCE = 1_000_000_000_000 -- $1 trilhão
 ProfileSchema.STARTING_CASH = 5000
 ProfileSchema.AUDIT_LOG_LIMIT = 50
@@ -86,6 +86,9 @@ export type Profile = {
 		prices: { [string]: number },
 		xp: number,
 		level: number,
+		-- v9 (V0.3b): caixas na caçamba da picape e contador de compras no centro.
+		cargo: { [string]: number },
+		cargoSeq: number,
 	},
 	-- Missões de introdução (v8): índice da próxima. Ver MissionLogic.
 	missions: { index: number },
@@ -142,6 +145,8 @@ function ProfileSchema.defaultShop(): any
 		prices = {},
 		xp = 0,
 		level = 1,
+		cargo = {},
+		cargoSeq = 0,
 	}
 end
 
@@ -290,6 +295,12 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 	-- v7 -> v8 (V0.3): missões de introdução.
 	[7] = function(p)
 		p.missions = { index = 1 }
+		return p
+	end,
+	-- v8 -> v9 (V0.3b): carga da picape.
+	[8] = function(p)
+		p.shop.cargo = {}
+		p.shop.cargoSeq = 0
 		return p
 	end,
 }
@@ -449,6 +460,14 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 		or math.floor(p.missions.index) ~= p.missions.index
 	then
 		return false, "missions"
+	end
+	if type(shop.cargo) ~= "table" or type(shop.cargoSeq) ~= "number" or shop.cargoSeq < 0 then
+		return false, "shop.cargo"
+	end
+	for k, v in shop.cargo do
+		if type(k) ~= "string" or type(v) ~= "number" or v < 1 or math.floor(v) ~= v then
+			return false, "shop.cargo entry"
+		end
 	end
 	if type(shop.prices) ~= "table" then
 		return false, "shop.prices"

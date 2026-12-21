@@ -113,7 +113,9 @@ function StockLogic.validateOrder(
 	if lots >= config.MAX_PENDING_LOTS then
 		return false, "too_many_lots", nil
 	end
-	if StockLogic.stored(shop) + pendingBoxes + boxes > capacity then
+	-- Caixas na picape também vão para o depósito: reservam espaço.
+	local inTruck = StockLogic.cargoBoxes((shop :: any).cargo or {})
+	if StockLogic.stored(shop) + pendingBoxes + inTruck + boxes > capacity then
 		return false, "no_space", nil
 	end
 	local cost = StockLogic.orderCost(product, boxes, config)
@@ -208,6 +210,147 @@ function StockLogic.isValid(shop: any): boolean
 			or type(d.due) ~= "number"
 			or type(d.cost) ~= "number"
 		then
+			return false
+		end
+	end
+	return true
+end
+
+-- ------------------------------------------------------------ picape (V0.3b)
+--[[
+	Carga da picape. Estado salvo no perfil (profile.shop):
+	  cargo    = { [productId] = caixas na caçamba }
+	  cargoSeq = contador de compras no centro (ids do livro-caixa nunca se repetem)
+
+	- Compra no centro de distribuição pelo preço de tabela (boxCost × caixas).
+	- Só carrega se couber na caçamba E no depósito depois (estoque + lotes a
+	  caminho + carga + novas caixas ≤ capacidade): a descarga sempre cabe, a
+	  menos que o jogador venda prateleiras no meio do caminho.
+	- Descarga: move o que couber da caçamba para o estoque (uma vez só).
+]]
+
+export type LoadError =
+	"unknown_product"
+	| "locked"
+	| "invalid_boxes"
+	| "no_dock"
+	| "no_storage"
+	| "no_space"
+	| "truck_full"
+	| "no_funds"
+
+function StockLogic.cargoBoxes(cargo: { [string]: number }): number
+	local n = 0
+	for _, b in cargo do
+		n += b
+	end
+	return n
+end
+
+function StockLogic.loadCost(product: any, boxes: number): number
+	return product.boxCost * boxes
+end
+
+function StockLogic.validateLoad(
+	shop: any,
+	layout: { [string]: any },
+	productId: any,
+	boxes: any,
+	level: number,
+	cash: number,
+	vehicleCapacity: number,
+	config: any
+): (boolean, LoadError?, number?)
+	local product = type(productId) == "string" and config.get(productId) or nil
+	if not product then
+		return false, "unknown_product", nil
+	end
+	if level < product.unlockLevel then
+		return false, "locked", nil
+	end
+	if
+		type(boxes) ~= "number"
+		or boxes ~= boxes
+		or boxes < 1
+		or boxes > vehicleCapacity
+		or math.floor(boxes) ~= boxes
+	then
+		return false, "invalid_boxes", nil
+	end
+	local inTruck = StockLogic.cargoBoxes(shop.cargo)
+	if inTruck + boxes > vehicleCapacity then
+		return false, "truck_full", nil
+	end
+	local capacity, dock = StockLogic.capacity(layout, config)
+	if not dock then
+		return false, "no_dock", nil
+	end
+	if capacity <= 0 then
+		return false, "no_storage", nil
+	end
+	local pendingBoxes = StockLogic.pending(shop)
+	if StockLogic.stored(shop) + pendingBoxes + inTruck + boxes > capacity then
+		return false, "no_space", nil
+	end
+	local cost = StockLogic.loadCost(product, boxes)
+	if cash < cost then
+		return false, "no_funds", cost
+	end
+	return true, nil, cost
+end
+
+-- Chamar só DEPOIS de o pagamento ser aceito.
+function StockLogic.loadCargo(shop: any, productId: string, boxes: number)
+	shop.cargo[productId] = (shop.cargo[productId] or 0) + boxes
+end
+
+-- Move da caçamba para o estoque o que couber. Devolve { {p, b} } descarregado.
+function StockLogic.unloadCargo(
+	shop: any,
+	layout: { [string]: any },
+	config: any
+): { { p: string, b: number } }
+	local capacity = StockLogic.capacity(layout, config)
+	local pendingBoxes = StockLogic.pending(shop)
+	local free = capacity - StockLogic.stored(shop) - pendingBoxes
+	local ids = {}
+	for id in shop.cargo do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	local out = {}
+	for _, id in ids do
+		if free <= 0 then
+			break
+		end
+		local n = math.min(shop.cargo[id], free)
+		if n > 0 then
+			shop.cargo[id] -= n
+			if shop.cargo[id] <= 0 then
+				shop.cargo[id] = nil
+			end
+			shop.stock[id] = (shop.stock[id] or 0) + n
+			free -= n
+			table.insert(out, { p = id, b = n })
+		end
+	end
+	return out
+end
+
+-- Confere o formato salvo.
+function StockLogic.isCargoValid(shop: any): boolean
+	if type(shop.cargo) ~= "table" then
+		return false
+	end
+	if
+		type(shop.cargoSeq) ~= "number"
+		or shop.cargoSeq < 0
+		or math.floor(shop.cargoSeq) ~= shop.cargoSeq
+	then
+		return false
+	end
+	for k, v in shop.cargo do
+		if type(k) ~= "string" or type(v) ~= "number" or v < 1 or math.floor(v) ~= v then
 			return false
 		end
 	end

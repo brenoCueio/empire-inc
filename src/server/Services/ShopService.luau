@@ -519,6 +519,11 @@ function ShopService.devStock(player: Player)
 	restockAll(player)
 end
 
+-- Atualiza o visual do depósito e dos expositores (ex.: depois da picape descarregar).
+function ShopService.refresh(player: Player)
+	refreshVisual(player)
+end
+
 -- Testes de integração: avança a simulação da loja sem esperar o relógio.
 function ShopService._simulate(player: Player, dt: number)
 	simulate(player, dt)
@@ -590,7 +595,7 @@ function ShopService.init()
 		state.shop = {
 			stock = table.clone(shop.stock),
 			stored = StockLogic.stored(shop),
-			pendingBoxes = pendingBoxes,
+			pendingBoxes = pendingBoxes + StockLogic.cargoBoxes(shop.cargo),
 			capacity = capacity,
 			hasDock = dock,
 			pending = pending,

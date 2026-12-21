@@ -2,7 +2,16 @@
 
 Atualizado em 2026-12-21.
 
-## Agora: loja funcionando (V0.3a + V0.3c/d/e), aguardando QA no Studio
+## Agora: picape (V0.3b) e missões feitas, aguardando QA no Studio
+
+- V0.3 (loja) publicada na TESTE privada e aprovada (docs/qa/test-v0.3).
+- Missões de introdução (perfil v8) e ajuste do título no iPhone: commit 01940ec.
+- Picape e carga física (V0.3b, perfil v9): chamar, dirigir, comprar no pátio
+  do centro pelo preço de tabela, descarregar na doca. Testes: 148 de unidade
+  + 109 de integração. **Falta o QA no Studio** (dirigir só dá para testar lá).
+- Ainda não feito da V0.3: simulador econômico no CI e multiplicadores.
+
+## Antes: loja funcionando (V0.3a + V0.3c/d/e)
 
 - Ciclo completo jogável: comprar no 🚚 fornecedor → entrega na doca →
   depósito → repor expositores → abrir a loja → clientes NPC entram, compram,

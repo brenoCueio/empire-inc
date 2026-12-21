@@ -6,6 +6,14 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ## [Não lançado]
 
+### Adicionado — Picape e carga física (V0.3b) (2026-12-21)
+
+- **Picape** (12 caixas): botão "🛻 Chamar picape" no painel do fornecedor; ela aparece na rua em frente ao terreno. Só o dono dirige (teclado, controle ou analógico do celular); outros jogadores são tirados do banco.
+- **Pátio amarelo do centro de distribuição**: aviso "Comprar carga" abre o painel no modo 🛻 Picape, com **preço de tabela** (sem os +15% da entrega). O servidor confere picape e jogador no pátio, caçamba, espaço no depósito e caixa da loja.
+- **Descarga na doca**: aviso "Descarregar" na caçamba (ou botão no painel) com a picape perto de uma doca da loja; as caixas entram no estoque (o que couber), uma vez só. Caixas visíveis na caçamba.
+- Carga salva no perfil (**perfil v9**, `shop.cargo`): sair do jogo não perde mercadoria paga. Carga na picape reserva espaço no depósito também para pedidos do fornecedor.
+- Painel do fornecedor: alternar Entrega/Picape, linha "Na picape: X/12".
+
 ### Adicionado — Missões de introdução (2026-12-21)
 
 - 9 missões em sequência, do primeiro pedido até nota ★4,5 (recompensas de $250 a $5.000 na carteira), mostradas embaixo no centro da tela com progresso. Pagas com id estável por missão (nunca duas vezes). Perfil v8.

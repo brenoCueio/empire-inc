@@ -43,6 +43,15 @@ export type ClientState = {
 		pending: { { lot: string, p: string, b: number, eta: number } },
 		level: number,
 	}?,
+	-- Picape (V0.3b): chamada, carga na caçamba e se está no pátio/na doca.
+	vehicle: {
+		spawned: boolean,
+		cargo: { [string]: number },
+		boxes: number,
+		capacity: number,
+		nearDC: boolean,
+		nearDock: boolean,
+	}?,
 	-- Missão de introdução atual (nil quando todas acabaram).
 	mission: {
 		id: string,

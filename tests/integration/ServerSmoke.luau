@@ -454,7 +454,7 @@ waitFor(function()
 end, 5, "perfil e território de Ana")
 local profile = DataService.getProfile(p1)
 local estate = profile and profile.estate
-check(profile and profile.schemaVersion == 8, "perfil novo na versão 8")
+check(profile and profile.schemaVersion == 9, "perfil novo na versão 9")
 check(profile and profile.tutorial.step == "welcome", "tutorial começa em welcome")
 local tid = EstateService.territoryId(p1)
 check(tid == "T1", "Ana ficou com o território T1")
@@ -846,6 +846,77 @@ end
 check(bobProfile.personal.cash == cashBeforeMissions + rewards, "recompensas pagas na carteira")
 A:service("MissionService").check(p2)
 check(bobProfile.personal.cash == cashBeforeMissions + rewards, "recompensa não paga duas vezes")
+
+print("Picape (V0.3b)")
+local Vehicle = A:service("VehicleService")
+local Build = A:service("BuildService")
+local bobTerritory = A:service("EstateService").territoryOf(p2)
+A:fire(p2, "LoadCargo", "soda_can", 2)
+waitFor(function()
+	return lastNotify(A, p2)[1] == "notify.vehicle.none"
+end, 3, "sem picape: carga recusada")
+A:fire(p2, "CallVehicle")
+waitFor(function()
+	return Vehicle._ride(p2) ~= nil
+end, 3, "picape chamada")
+check(A.workspace.Vehicles:FindFirstChild("LoadingBay") ~= nil, "pátio de carga no centro")
+waitFor(function()
+	local st = lastState(A, p2)
+	return st and st.vehicle and st.vehicle.spawned == true
+end, 3, "estado da picape no cliente")
+A:fire(p2, "LoadCargo", "soda_can", 2)
+waitFor(function()
+	return lastNotify(A, p2)[1] == "notify.vehicle.notAtDC"
+end, 3, "longe do centro: carga recusada")
+-- Leva picape e jogador ao pátio do centro de distribuição.
+local Vehicles = require("../../src/shared/Config/Vehicles")
+local Products = require("../../src/shared/Config/Products")
+local bay = roblox.Vector3.new(Vehicles.LOADING.x, 2, Vehicles.LOADING.z)
+Vehicle._place(p2, bay)
+p2.Character.root.CFrame = roblox.CFrame.new(bay + roblox.Vector3.new(6, 1, 0))
+A:fire(p2, "BusinessTransfer", "fund", 1000)
+task.wait(0.3)
+local cashBeforeLoad = bobBiz.cash
+local stockBeforeLoad = bobShop.stock.soda_can or 0
+A:fire(p2, "LoadCargo", "soda_can", 2)
+waitFor(function()
+	return lastNotify(A, p2)[1] == "notify.vehicle.loaded"
+end, 3, "carga comprada no centro")
+check(bobShop.cargo.soda_can == 2 and bobShop.cargoSeq == 1, "2 caixas na caçamba")
+check(
+	bobBiz.cash == cashBeforeLoad - Products.get("soda_can").boxCost * 2,
+	"cobrou o preço de tabela (sem +15%)"
+)
+check((bobShop.stock.soda_can or 0) == stockBeforeLoad, "carga não entra no estoque antes da doca")
+check(Vehicle._ride(p2).Crate1.Transparency == 0, "caixa aparece na caçamba")
+A:fire(p2, "LoadCargo", "soda_can", 50)
+A:fire(p2, "LoadCargo", "soda_can", 1.5)
+task.wait(0.3)
+check(bobShop.cargo.soda_can == 2, "quantidades forjadas não carregam")
+A:fire(p2, "UnloadCargo")
+waitFor(function()
+	return lastNotify(A, p2)[1] == "notify.vehicle.notAtDock"
+end, 3, "longe da doca: descarga recusada")
+local dockCf
+for _, entry in bobProfile.estate.layout do
+	if entry.i == Products.DOCK_ITEM then
+		dockCf = Build.itemCFrame(bobTerritory, entry)
+	end
+end
+check(dockCf ~= nil, "loja demo tem doca")
+Vehicle._place(p2, dockCf.Position + roblox.Vector3.new(0, 2, 10))
+p2.Character.root.CFrame = roblox.CFrame.new(dockCf.Position + roblox.Vector3.new(4, 3, 10))
+A:fire(p2, "UnloadCargo")
+waitFor(function()
+	return lastNotify(A, p2)[1] == "notify.vehicle.unloaded"
+end, 3, "descarga na doca")
+check((bobShop.stock.soda_can or 0) == stockBeforeLoad + 2, "caixas entram no estoque")
+check(next(bobShop.cargo) == nil, "caçamba vazia")
+A:fire(p2, "UnloadCargo")
+waitFor(function()
+	return lastNotify(A, p2)[1] == "notify.vehicle.empty"
+end, 3, "descarregar de novo não duplica")
+check((bobShop.stock.soda_can or 0) == stockBeforeLoad + 2, "estoque não duplicou")
 
 print("Ana sai: salvamento e liberação do território")
 local finalCash = profile.personal.cash

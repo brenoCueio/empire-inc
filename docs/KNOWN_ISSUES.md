@@ -17,6 +17,8 @@ remova a linha e registre no CHANGELOG.
 | 8 | Interface do cliente não roda nos testes automáticos; só o QA manual pega erros visuais | Processo | `docs/qa` |
 | 9 | Depois da migração v3 → v4 as construções antigas somem (o $ é devolvido) | Esperado, uma vez | `ProfileSchema` MIGRATIONS[3] |
 | 11 | Clientes NPC: rotas de pathfinding não testadas no Studio; se travarem, a venda acontece igual (a regra não depende do boneco) | Visual | `World/CustomerVisuals` |
+| 13 | Picape: física simples (patins sem atrito + velocidade no plano); não inclina em rampas e pode raspar em meio-fio alto. Sem combustível nem colisão com dano | Esperado na V0.3b | `VehicleService`, `VehicleController` |
+| 14 | Picape some ao sair do jogo (a carga fica salva e volta ao chamar de novo) | Esperado | `VehicleService` |
 | 12 | Caixa é automático; o jogador ainda não atende nem contrata caixa (V0.4) | Esperado | `ShopLogic`, futuro `StaffService` |
 | 13 | Freezer próprio não existe: congelados vão na geladeira | Conteúdo | `Catalog`, `Config/Store` |
 | 10 | Server Size do lugar precisa ser 10 nas configurações da experiência (não é setado por código) | Lotação | Creator Hub / Studio |

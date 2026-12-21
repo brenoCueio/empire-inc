@@ -42,4 +42,8 @@ return table.freeze({
 	RestockAll = "toServer" :: Direction,
 	ShopOpen = "toServer" :: Direction,
 	SetPrice = "toServer" :: Direction,
+	-- V0.3b picape: chamar, comprar carga no centro (produto, caixas), descarregar
+	CallVehicle = "toServer" :: Direction,
+	LoadCargo = "toServer" :: Direction,
+	UnloadCargo = "toServer" :: Direction,
 })

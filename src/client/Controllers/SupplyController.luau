@@ -7,6 +7,10 @@
 	(com contagem regressiva) e o que já está guardado. Só envia INTENÇÕES:
 	SupplyBuy(produto, caixas) e BusinessTransfer(direção, valor). Preço,
 	espaço e saldo são conferidos no servidor.
+
+	Modo picape (V0.3b): mesmas mercadorias pelo preço de tabela; os botões
+	enviam LoadCargo(produto, caixas) e só funcionam com a picape no pátio do
+	centro. Também chama a picape (CallVehicle) e descarrega (UnloadCargo).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -36,6 +40,11 @@ local storageLabel: TextLabel
 local warningLabel: TextLabel
 local fundButtons: { TextButton } = {}
 local withdrawButton: TextButton
+local modeButton: TextButton
+local cargoLabel: TextLabel
+local callButton: TextButton
+local unloadButton: TextButton
+local pickupMode = false
 local closeButton: TextButton
 local cards: { [string]: { name: TextLabel, info: TextLabel, cost: TextLabel, buttons: { TextButton } } } =
 	{}
@@ -118,8 +127,23 @@ local function render()
 	end
 	local state = ClientState.get()
 	local shop = state and (state :: any).shop
+	local vehicle = state and (state :: any).vehicle
 	titleLabel.Text = t("supply.title")
-	subtitleLabel.Text = t("supply.subtitle", { min = Products.DELIVERY_SECONDS // 60 })
+	modeButton.Text = t(if pickupMode then "supply.mode.pickup" else "supply.mode.delivery")
+	modeButton.BackgroundColor3 = if pickupMode then Theme.colors.gold else Theme.colors.panelLight
+	if pickupMode then
+		subtitleLabel.Text = if vehicle and vehicle.nearDC
+			then t("supply.subtitlePickup", { boxes = vehicle.boxes, capacity = vehicle.capacity })
+			else t("supply.pickupFar")
+	else
+		subtitleLabel.Text = t("supply.subtitle", { min = Products.DELIVERY_SECONDS // 60 })
+	end
+	if vehicle then
+		cargoLabel.Text = t("supply.cargo", { boxes = vehicle.boxes, capacity = vehicle.capacity })
+		unloadButton.Visible = vehicle.nearDock and vehicle.boxes > 0
+	end
+	callButton.Text = t("supply.callPickup")
+	unloadButton.Text = t("supply.unload")
 	local business = state and state.businesses[Products.BUSINESS_ID]
 	cashLabel.Text = t("supply.businessCash", { amount = money(business and business.cash or 0) })
 	for n, b in fundButtons do
@@ -147,9 +171,13 @@ local function render()
 		card.name.Text = `{p.icon} {t(`product.{p.id}`)}`
 		card.info.Text =
 			`{t(`product.cat.{p.category}`)} · {t("supply.box", { units = p.unitsPerBox })}`
-		card.cost.Text = t("supply.cost", { amount = money(StockLogic.orderCost(p, 1, Products)) })
+		local unit = if pickupMode
+			then StockLogic.loadCost(p, 1)
+			else StockLogic.orderCost(p, 1, Products)
+		card.cost.Text = t("supply.cost", { amount = money(unit) })
 		for n, b in card.buttons do
-			b.Text = t("supply.buy", { boxes = BUY_STEPS[n] })
+			b.Text = t(if pickupMode then "supply.load" else "supply.buy", { boxes = BUY_STEPS[n] })
+			b.BackgroundColor3 = if pickupMode then Theme.colors.actionDark else Theme.colors.action
 		end
 	end
 	renderLists()
@@ -211,10 +239,11 @@ local function build()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(rescale)
 
 	titleLabel = Theme.label(panel, "Title", 22, Theme.fonts.title, Theme.colors.gold)
-	titleLabel.Size = UDim2.new(1, -130, 0, 28)
+	titleLabel.Size = UDim2.new(1, -390, 0, 28)
 	subtitleLabel = Theme.label(panel, "Subtitle", 13, Theme.fonts.body, Theme.colors.textMuted)
 	subtitleLabel.Position = UDim2.fromOffset(0, 30)
-	subtitleLabel.Size = UDim2.new(1, -130, 0, 34)
+	subtitleLabel.Position = UDim2.fromOffset(0, Theme.TOUCH_MIN + 4)
+	subtitleLabel.Size = UDim2.new(1, 0, 0, 30)
 
 	closeButton = Theme.button(panel, "Close", Theme.colors.panelLight)
 	closeButton.AnchorPoint = Vector2.new(1, 0)
@@ -225,11 +254,22 @@ local function build()
 		HudController.setFocus(false)
 	end)
 
+	-- Entrega do fornecedor x picape (preço de tabela, buscar no centro).
+	modeButton = Theme.button(panel, "Mode", Theme.colors.panelLight)
+	modeButton.AnchorPoint = Vector2.new(1, 0)
+	modeButton.Position = UDim2.new(1, -128, 0, 0)
+	modeButton.Size = UDim2.fromOffset(250, Theme.TOUCH_MIN)
+	modeButton.TextSize = 14
+	modeButton.Activated:Connect(function()
+		pickupMode = not pickupMode
+		render()
+	end)
+
 	-- Coluna da esquerda: mercadorias.
 	local products = Instance.new("ScrollingFrame")
 	products.Name = "Products"
-	products.Position = UDim2.fromOffset(0, 72)
-	products.Size = UDim2.new(0.62, -8, 1, -72)
+	products.Position = UDim2.fromOffset(0, 86)
+	products.Size = UDim2.new(0.62, -8, 1, -86)
 	products.BackgroundTransparency = 1
 	products.BorderSizePixel = 0
 	products.ScrollBarThickness = 5
@@ -268,7 +308,11 @@ local function build()
 			b.Size = UDim2.new(0.5, -4, 0, 36)
 			b.TextSize = 16
 			b.Activated:Connect(function()
-				Net.fire("SupplyBuy", p.id, boxes)
+				if pickupMode then
+					Net.fire("LoadCargo", p.id, boxes)
+				else
+					Net.fire("SupplyBuy", p.id, boxes)
+				end
 			end)
 			table.insert(buttons, b)
 		end
@@ -279,8 +323,8 @@ local function build()
 	local side = Instance.new("ScrollingFrame")
 	side.Name = "Side"
 	side.AnchorPoint = Vector2.new(1, 0)
-	side.Position = UDim2.new(1, 0, 0, 72)
-	side.Size = UDim2.new(0.38, 0, 1, -72)
+	side.Position = UDim2.new(1, 0, 0, 86)
+	side.Size = UDim2.new(0.38, 0, 1, -86)
 	side.BackgroundColor3 = Theme.colors.panel
 	side.BorderSizePixel = 0
 	side.ScrollBarThickness = 4
@@ -325,25 +369,47 @@ local function build()
 		Net.fire("BusinessTransfer", "withdraw")
 	end)
 
+	cargoLabel = Theme.label(side, "Cargo", 15, Theme.fonts.bold, Theme.colors.gold)
+	cargoLabel.LayoutOrder = 4
+	cargoLabel.Size = UDim2.new(1, 0, 0, 20)
+	callButton = Theme.button(side, "CallPickup", Theme.colors.actionDark)
+	callButton.LayoutOrder = 5
+	callButton.Size = UDim2.new(1, 0, 0, 36)
+	callButton.TextSize = 14
+	callButton.Activated:Connect(function()
+		Net.fire("CallVehicle")
+		pickupMode = true
+		panel.Visible = false
+		HudController.setFocus(false)
+	end)
+	unloadButton = Theme.button(side, "Unload", Theme.colors.action)
+	unloadButton.LayoutOrder = 6
+	unloadButton.Size = UDim2.new(1, 0, 0, 36)
+	unloadButton.TextSize = 14
+	unloadButton.Visible = false
+	unloadButton.Activated:Connect(function()
+		Net.fire("UnloadCargo")
+	end)
+
 	storageLabel = Theme.label(side, "Storage", 14, Theme.fonts.bold)
-	storageLabel.LayoutOrder = 4
+	storageLabel.LayoutOrder = 7
 	storageLabel.Size = UDim2.fromScale(1, 0)
 	storageLabel.AutomaticSize = Enum.AutomaticSize.Y
 
 	warningLabel = Theme.label(side, "Warning", 13, Theme.fonts.bold, Theme.colors.negative)
-	warningLabel.LayoutOrder = 5
+	warningLabel.LayoutOrder = 8
 	warningLabel.Size = UDim2.fromScale(1, 0)
 	warningLabel.AutomaticSize = Enum.AutomaticSize.Y
 
 	pendingTitle = Theme.label(side, "PendingTitle", 15, Theme.fonts.bold, Theme.colors.gold)
-	pendingTitle.LayoutOrder = 6
+	pendingTitle.LayoutOrder = 9
 	pendingTitle.Size = UDim2.new(1, 0, 0, 20)
-	pendingList = section(side, "Pending", 7)
+	pendingList = section(side, "Pending", 10)
 
 	stockTitle = Theme.label(side, "StockTitle", 15, Theme.fonts.bold, Theme.colors.gold)
-	stockTitle.LayoutOrder = 8
+	stockTitle.LayoutOrder = 11
 	stockTitle.Size = UDim2.new(1, 0, 0, 20)
-	stockList = section(side, "Stock", 9)
+	stockList = section(side, "Stock", 12)
 
 	-- Celular: painel ocupa quase a tela toda.
 	local limit = Instance.new("UISizeConstraint")
@@ -363,6 +429,19 @@ function SupplyController.toggle()
 		render()
 	end
 	HudController.setFocus(panel.Visible)
+end
+
+-- Aviso do pátio do centro: abre direto no modo picape.
+function SupplyController.openPickup()
+	if not panel then
+		return
+	end
+	pickupMode = true
+	if not panel.Visible then
+		SupplyController.toggle()
+	else
+		render()
+	end
 end
 
 function SupplyController.init()
