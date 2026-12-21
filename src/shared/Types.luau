@@ -33,6 +33,16 @@ export type ClientState = {
 	recent: { { amount: number, reason: string, at: number } },
 	totals: { businessCash: number, revenue: number, expenses: number, profit: number },
 	businesses: { [string]: { cash: number, revenue: number, expenses: number } },
+	-- Loja (V0.3): depósito, capacidade e pedidos a caminho (ShopService).
+	shop: {
+		stock: { [string]: number },
+		stored: number,
+		pendingBoxes: number,
+		capacity: number,
+		hasDock: boolean,
+		pending: { { lot: string, p: string, b: number, eta: number } },
+		level: number,
+	}?,
 }
 
 return nil

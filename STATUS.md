@@ -2,7 +2,17 @@
 
 Atualizado em 2026-12-21.
 
-## Agora: V0.2 aprovada no Studio, publicando em TESTE privado
+## Agora: V0.3a pronta no código, aguardando QA no Studio
+
+- V0.2 publicada em **Empire Inc. [TESTE]** (privada, place 79122430274799).
+- V0.3a (mercadorias e centro de distribuição): botão 🚚 Fornecedor, 12
+  mercadorias em caixas, caixa da loja separado (aporte/retirada), entrega do
+  fornecedor em 5 min até a doca, depósito físico com capacidade, caixas
+  visíveis nos porta-paletes, perfil v5. Testes: 123 de unidade + 88 de
+  integração. **Falta o QA no Studio** antes de ir para a branch `test`.
+- Próximo: V0.3b (picape, carga e descarga na doca), docs/V0.3_PLAN.md.
+
+## Antes: V0.2 aprovada no Studio e publicada em TESTE privado
 
 **Assumindo o projeto? Leia [docs/HANDOFF.md](docs/HANDOFF.md).**
 

@@ -453,7 +453,7 @@ waitFor(function()
 end, 5, "perfil e território de Ana")
 local profile = DataService.getProfile(p1)
 local estate = profile and profile.estate
-check(profile and profile.schemaVersion == 4, "perfil novo na versão 4")
+check(profile and profile.schemaVersion == 5, "perfil novo na versão 5")
 check(profile and profile.tutorial.step == "welcome", "tutorial começa em welcome")
 local tid = EstateService.territoryId(p1)
 check(tid == "T1", "Ana ficou com o território T1")
@@ -709,6 +709,67 @@ check(
 )
 local t2Items = WorldService.getTerritory("T2"):FindFirstChild("Items")
 check(itemCount(t2Items) == demoCount, "todas as peças da demo estão no mundo")
+
+print("Centro de distribuição (V0.3a)")
+local bobProfile = DataService.getProfile(p2)
+local bobShop = bobProfile.shop
+local bobBiz = bobProfile.businesses.minimarket
+check(bobBiz ~= nil and bobBiz.cash == 0, "caixa da loja começa vazio")
+A:fire(p2, "SupplyBuy", "soda_can", 1)
+waitFor(function()
+	return lastNotify(A, p2)[1] == "notify.supply.no_funds"
+end, 3, "pedido sem caixa recusado")
+check(next(bobShop.deliveries) == nil, "sem caixa: nenhum lote criado")
+A:fire(p2, "BusinessTransfer", "fund", 1000)
+waitFor(function()
+	return bobBiz.cash == 1000
+end, 3, "aporte de 1000")
+local personalAfterFund = bobProfile.personal.cash
+A:fire(p2, "SupplyBuy", "soda_can", 5)
+waitFor(function()
+	return lastNotify(A, p2)[1] == "notify.supply.ordered"
+end, 3, "pedido aceito")
+check(
+	bobBiz.cash == 1000 - 288 and bobBiz.expenses == 288,
+	"cobrou 5 caixas + 15% do caixa da loja"
+)
+check(bobProfile.personal.cash == personalAfterFund, "carteira pessoal intacta")
+check((bobShop.stock.soda_can or 0) == 0, "mercadoria não aparece no estoque na compra")
+A:fire(p2, "SupplyBuy", "soda_can", 1000)
+A:fire(p2, "SupplyBuy", "soda_can", 2.5)
+A:fire(p2, "SupplyBuy", { "x" }, 1)
+task.wait(0.2)
+local lots = 0
+for _ in bobShop.deliveries do
+	lots += 1
+end
+check(lots == 1, "quantidades forjadas não criam lotes")
+A:fire(p2, "SupplyBuy", "pasta", 40)
+waitFor(function()
+	return lastNotify(A, p2)[1] == "notify.supply.no_space"
+end, 3, "depósito cheio recusa")
+A:fire(p2, "DevCommand", "rushDeliveries")
+waitFor(function()
+	return (bobShop.stock.soda_can or 0) == 5
+end, 3, "lote chega à doca")
+check(next(bobShop.deliveries) == nil, "lote sai da lista ao chegar")
+task.wait(1.2)
+check(bobShop.stock.soda_can == 5, "lote entregue uma vez só")
+local boxesShown = 0
+for _, child in t2Items:GetChildren() do
+	boxesShown += child:GetAttribute("Boxes") or 0
+end
+check(boxesShown == 5, "caixas aparecem nos porta-paletes")
+local bobState = lastState(A, p2)
+check(
+	bobState and bobState.shop and bobState.shop.capacity == 36 and bobState.shop.hasDock,
+	"estado da loja no cliente"
+)
+A:fire(p2, "BusinessTransfer", "withdraw")
+waitFor(function()
+	return bobBiz.cash == 0
+end, 3, "retirada devolve o caixa")
+check(bobProfile.personal.cash == personalAfterFund + 1000 - 288, "retirada volta para a carteira")
 
 print("Ana sai: salvamento e liberação do território")
 local finalCash = profile.personal.cash

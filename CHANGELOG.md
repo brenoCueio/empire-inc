@@ -6,6 +6,16 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ## [Não lançado]
 
+### Adicionado — V0.3a: mercadorias e centro de distribuição (2026-12-21)
+
+- **12 mercadorias** em 4 categorias (`Config/Products.luau`), vendidas em caixas com unidades fixas e preço tabelado (margem ~30% no preço de referência).
+- **Pedido ao centro de distribuição** pelo botão 🚚 Fornecedor: entrega do fornecedor (+15%) chega à doca em 5 minutos. Exige doca de carga e porta-paletes/paletes com espaço; lotes a caminho reservam espaço; no máximo 8 lotes.
+- **Caixa da loja separado da carteira** (`business:minimarket`): aporte (+$1.000 / +$10.000) e retirada no painel; pedidos são despesa da loja.
+- **Estoque físico:** a mercadoria só entra no depósito quando o lote chega (uma vez só, `StockLogic.deliverDue`), inclusive se chegou enquanto o jogador estava fora; as caixas aparecem nos porta-paletes e paletes.
+- **Perfil v5** (migração só acrescenta `shop` e o caixa do minimercado). Botão de teste "Entregar pedidos agora".
+- Rótulo "Ambiente" com fundo escuro, legível sobre qualquer cenário.
+- Testes: `StockLogicSpec` (13), migração v4 → v5, e 11 verificações novas na integração do servidor (pedido sem caixa, valores forjados, depósito cheio, entrega única, visual, aporte e retirada).
+
 ### V0.2 fechada e TESTE privado (2026-12-21)
 
 - **Correções do QA r2 (176f4e2):** a trava de sessão não expulsa mais o jogador ao parar e dar Play de novo no Studio; botões de teste recolhidos num botão 🧪 ao lado do saldo (não cobrem mais "Meu território"); ferramentas do Construir presas no alto e em 2 colunas no celular (acima do catálogo e longe do botão do Roblox); botão Sair fixo no painel do Expandir; guarda-corpo em todas as bordas abertas do mezanino do supermercado demo (212 itens); janelas com pilares maciços nas pontas (sem fresta no canto); nomes na borda do mapa em duas linhas sem corte; avisos longos ficam mais tempo na tela.

@@ -6,9 +6,12 @@ contexto. Depois leia, nesta ordem: [AGENTS.md](../AGENTS.md) (regras),
 (problemas abertos), [V0.3_PLAN.md](V0.3_PLAN.md) (próximo trabalho) e o
 [GDD.md](../GDD.md) só nas seções que a tarefa tocar.
 
-Atualizado em 2026-12-21.
+Atualizado em 2026-12-21 (V0.3a).
 
 ## Estado em uma frase
+
+**Em andamento: V0.3a** (mercadorias e centro de distribuição) feita e testada
+automaticamente, aguardando QA no Studio; próximo: V0.3b (picape e carga).
 
 V0.2 (cidade, território por parcelas, construção, expansão, mapa, HUD,
 persistência) passou no QA manual do Studio (docs/qa/r2-176f4e2: 12 OK e 2 OK
@@ -53,8 +56,8 @@ branches. Nunca reescreva o histórico dessas branches.
 | luau-lsp (opcional) | compilado | `luau-lsp analyze` para checar APIs do cliente |
 
 - Verificação completa: `bash scripts/check.sh` (Linux) ou `scripts\check.ps1`
-  (Windows). Roda StyLua, Selene, 110 testes de unidade, `rojo build` e a
-  fumaça de integração (2 servidores simulados, 77 verificações).
+  (Windows). Roda StyLua, Selene, 123 testes de unidade, `rojo build` e a
+  fumaça de integração (2 servidores simulados, 88 verificações).
 - Setup no Windows: [SETUP_WINDOWS.md](SETUP_WINDOWS.md).
 - Checagem de tipos do cliente (opcional): `rojo sourcemap default.project.json
   -o sourcemap.json` e `luau-lsp analyze --sourcemap=sourcemap.json
@@ -91,6 +94,7 @@ Publicar em TESTE: [SETUP_WINDOWS.md](SETUP_WINDOWS.md), seção 4.1.
 | Remotes | `Net/Remotes` (catálogo) + `SecurityService.listen` (validação e taxa) |
 | Ferramentas de teste | `Services/DevToolsService` (+$1.000, liberar premium, supermercado demo) |
 | Supermercado demo | `Config/DemoStore` (212 itens, 2 andares) |
+| Loja (V0.3) | `Config/Products` (mercadorias), `Logic/StockLogic` (depósito, pedidos, entrega única), `Services/ShopService`, cliente `Controllers/SupplyController`; perfil `shop` e conta `business:minimarket` |
 
 Frame local do território: a linha `pz = 0` toca a rua. Use
 `City.localToWorld(t, lx, lz)`, `City.worldToLocal` e `City.yaw(t)`; nunca

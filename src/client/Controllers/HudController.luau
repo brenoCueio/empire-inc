@@ -38,6 +38,7 @@ local buttons: { [string]: TextButton } = {}
 local devCash: TextButton
 local devPremium: TextButton
 local devDemo: TextButton
+local devRush: TextButton
 local devToggle: TextButton
 local devOpen = false
 local renderMode: (mode: Mode.Name) -> ()
@@ -53,10 +54,11 @@ local toastHolder: Frame
 
 -- Outros controllers registram a ação do botão "Mapa" aqui.
 local mapToggle: (() -> ())? = nil
+local supplyToggle: (() -> ())? = nil
 
 local FINANCE_KEYS = { "personal", "businessCash", "revenue", "expenses", "profit" }
 local MONEY_PARAMS = { price = true, amount = true }
-local BUTTONS = { "home", "build", "expand", "map", "finance" }
+local BUTTONS = { "home", "build", "expand", "supply", "map", "finance" }
 
 local function t(key: string, params: { [string]: any }?): string
 	return Strings.get(key, ClientState.locale(), params)
@@ -71,6 +73,9 @@ local function formatParams(params: { [string]: any }?): { [string]: any }?
 	for k, v in params do
 		if MONEY_PARAMS[k] and type(v) == "number" then
 			out[k] = Format.money(v, ClientState.locale())
+		elseif type(v) == "string" and string.sub(v, 1, 1) == "@" then
+			-- "@chave": o servidor pede um texto traduzido (ex.: nome de produto).
+			out[k] = t(string.sub(v, 2))
 		else
 			out[k] = v
 		end
@@ -80,6 +85,10 @@ end
 
 function HudController.setMapToggle(callback: () -> ())
 	mapToggle = callback
+end
+
+function HudController.setSupplyToggle(callback: () -> ())
+	supplyToggle = callback
 end
 
 local function onButton(name: string)
@@ -94,6 +103,10 @@ local function onButton(name: string)
 		if mapToggle then
 			mapToggle()
 		end
+	elseif name == "supply" then
+		if supplyToggle then
+			supplyToggle()
+		end
 	elseif name == "finance" then
 		financePanel.Visible = not financePanel.Visible
 		local b = buttons.finance
@@ -107,6 +120,7 @@ local ICONS: { [string]: string } = {
 	home = "🏠",
 	build = "🔨",
 	expand = "📐",
+	supply = "🚚",
 	map = "🗺️",
 	finance = "📊",
 }
@@ -157,14 +171,25 @@ local function buildCard()
 	diamondPill.Size = UDim2.fromOffset(170, 36)
 	envLabel = Theme.label(card, "Environment", 14, Theme.fonts.bold, Theme.colors.gold)
 	envLabel.LayoutOrder = 3
-	envLabel.Size = UDim2.new(1, 0, 0, 18)
+	-- Fundo escuro próprio: o rótulo fica legível sobre céu, placas e chão claro.
+	envLabel.Size = UDim2.fromOffset(0, 22)
+	envLabel.AutomaticSize = Enum.AutomaticSize.X
+	envLabel.BackgroundColor3 = Theme.colors.background
+	envLabel.BackgroundTransparency = 0.1
+	envLabel.TextStrokeTransparency = 0.6
+	envLabel.TextWrapped = false
+	Theme.corner(envLabel, 8)
+	local envPad = Instance.new("UIPadding")
+	envPad.PaddingLeft = UDim.new(0, 8)
+	envPad.PaddingRight = UDim.new(0, 8)
+	envPad.Parent = envLabel
 
 	-- Menu principal: trilho de ícones à esquerda, no meio da tela
 	local rail = Instance.new("Frame")
 	rail.Name = "Menu"
 	rail.AnchorPoint = Vector2.new(0, 0.5)
 	rail.Position = UDim2.new(0, 12, 0.5, 0)
-	rail.Size = UDim2.fromOffset(84, #BUTTONS * 72 + 10)
+	rail.Size = UDim2.fromOffset(84, #BUTTONS * 66 + 10)
 	rail.BackgroundColor3 = Theme.colors.background
 	rail.BackgroundTransparency = 0.08
 	Theme.corner(rail, 16)
@@ -179,12 +204,12 @@ local function buildCard()
 	for index, name in BUTTONS do
 		local b = Theme.button(rail, name, Theme.colors.panelLight)
 		b.LayoutOrder = index
-		b.Size = UDim2.fromOffset(74, 66)
+		b.Size = UDim2.fromOffset(74, 60)
 		b.Text = ""
 		local icon = Theme.label(b, "Icon", 26, Theme.fonts.bold)
 		icon.Text = ICONS[name]
-		icon.Size = UDim2.new(1, 0, 0, 34)
-		icon.Position = UDim2.fromOffset(0, 5)
+		icon.Size = UDim2.new(1, 0, 0, 30)
+		icon.Position = UDim2.fromOffset(0, 4)
 		icon.TextXAlignment = Enum.TextXAlignment.Center
 		local caption = Theme.label(b, "Caption", 12, Theme.fonts.bold)
 		caption.Size = UDim2.new(1, -6, 0, 16)
@@ -250,6 +275,15 @@ local function buildCard()
 	devDemo.Visible = false
 	devDemo.Activated:Connect(function()
 		Net.fire("DevCommand", "buildDemo")
+	end)
+
+	devRush = Theme.button(dev, "DevRush", Theme.colors.actionDark)
+	devRush.LayoutOrder = 4
+	devRush.Size = UDim2.new(1, 0, 0, 32)
+	devRush.TextSize = 13
+	devRush.Visible = false
+	devRush.Activated:Connect(function()
+		Net.fire("DevCommand", "rushDeliveries")
 	end)
 end
 
@@ -439,6 +473,7 @@ local function render(state: Types.ClientState)
 	devCash.Text = t("dev.addCash")
 	devPremium.Text = t("dev.unlockPremium")
 	devDemo.Text = t("dev.buildDemo")
+	devRush.Text = t("dev.rushDeliveries")
 
 	financeTitle.Text = t("finance.title")
 	financeClose.Text = t("common.close")
@@ -486,6 +521,7 @@ function renderMode(mode: Mode.Name)
 	devCash.Visible = devToggle.Visible and devOpen
 	devPremium.Visible = devCash.Visible
 	devDemo.Visible = devCash.Visible
+	devRush.Visible = devCash.Visible
 	for name, b in buttons do
 		local on = (name == "finance" and financePanel.Visible)
 		b.BackgroundColor3 = if on then Theme.colors.gold else Theme.colors.panelLight

@@ -18,7 +18,7 @@
 
 local ProfileSchema = {}
 
-ProfileSchema.CURRENT_VERSION = 4
+ProfileSchema.CURRENT_VERSION = 5
 ProfileSchema.MAX_BALANCE = 1_000_000_000_000 -- $1 trilhão
 ProfileSchema.STARTING_CASH = 5000
 ProfileSchema.AUDIT_LOG_LIMIT = 50
@@ -72,6 +72,12 @@ export type Profile = {
 	},
 	-- Tutorial introdutório: id do passo atual (ver Shared.Config.Tutorial).
 	tutorial: { step: string },
+	-- Loja (V0.3): depósito e lotes a caminho. Ver Shared.Logic.StockLogic.
+	shop: {
+		stock: { [string]: number },
+		deliveries: { [string]: { p: string, b: number, due: number, cost: number } },
+		lotSeq: number,
+	},
 	receipts: {
 		-- Compras já entregues no perfil mas ainda não confirmadas no livro
 		-- permanente de compras (PurchaseLedger). Ver ReceiptProcessor.
@@ -98,6 +104,25 @@ function ProfileSchema.defaultEstate(): any
 	}
 end
 
+-- Empresa da V0.3: o minimercado, com caixa próprio (igual a Config.Products).
+ProfileSchema.STARTER_BUSINESS_ID = "minimarket"
+
+function ProfileSchema.defaultBusiness(): BusinessAccount
+	return {
+		cash = 0,
+		revenue = 0,
+		expenses = 0,
+		kind = "Minimarket",
+		deedId = nil,
+		ownerUserId = 0,
+		partners = {},
+	}
+end
+
+function ProfileSchema.defaultShop(): any
+	return { stock = {}, deliveries = {}, lotSeq = 0 }
+end
+
 function ProfileSchema.default(now: number): Profile
 	return {
 		schemaVersion = ProfileSchema.CURRENT_VERSION,
@@ -108,12 +133,13 @@ function ProfileSchema.default(now: number): Profile
 			lifetimeEarned = 0,
 			lifetimeSpent = 0,
 		},
-		businesses = {},
+		businesses = { [ProfileSchema.STARTER_BUSINESS_ID] = ProfileSchema.defaultBusiness() },
 		estate = ProfileSchema.defaultEstate(),
 		progression = { xp = 0, level = 1 },
 		settings = {},
 		ledger = { recentTxIds = {}, log = {} },
 		tutorial = { step = "claimLot" },
+		shop = ProfileSchema.defaultShop(),
 		receipts = { pending = {} },
 	}
 end
@@ -208,6 +234,20 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 		end
 		return p
 	end,
+	-- v4 -> v5 (V0.3a): loja com depósito e lotes; caixa do minimercado. Só
+	-- acrescenta campos: nada some.
+	[4] = function(p)
+		if type(p.businesses) ~= "table" then
+			p.businesses = {}
+		end
+		if type(p.businesses[ProfileSchema.STARTER_BUSINESS_ID]) ~= "table" then
+			p.businesses[ProfileSchema.STARTER_BUSINESS_ID] = ProfileSchema.defaultBusiness()
+		end
+		if type(p.shop) ~= "table" then
+			p.shop = ProfileSchema.defaultShop()
+		end
+		return p
+	end,
 }
 
 -- Permite que os testes troquem as migrações; devolve as anteriores para restaurar.
@@ -296,6 +336,35 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	end
 	if type(p.receipts) ~= "table" or type(p.receipts.pending) ~= "table" then
 		return false, "receipts missing"
+	end
+	local shop = p.shop
+	if type(shop) ~= "table" or type(shop.stock) ~= "table" or type(shop.deliveries) ~= "table" then
+		return false, "shop missing"
+	end
+	if
+		type(shop.lotSeq) ~= "number"
+		or shop.lotSeq < 0
+		or math.floor(shop.lotSeq) ~= shop.lotSeq
+	then
+		return false, "shop.lotSeq"
+	end
+	for k, v in shop.stock do
+		if type(k) ~= "string" or type(v) ~= "number" or v < 0 or math.floor(v) ~= v then
+			return false, "shop.stock"
+		end
+	end
+	for k, d in shop.deliveries do
+		if
+			type(k) ~= "string"
+			or type(d) ~= "table"
+			or type(d.p) ~= "string"
+			or type(d.b) ~= "number"
+			or d.b < 1
+			or type(d.due) ~= "number"
+			or type(d.cost) ~= "number"
+		then
+			return false, "shop.deliveries"
+		end
 	end
 	if type(p.progression) ~= "table" or type(p.progression.level) ~= "number" then
 		return false, "progression missing"
