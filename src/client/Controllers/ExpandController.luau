@@ -117,7 +117,8 @@ local function buildGui(parent: Instance)
 
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "Scroll"
-	scroll.Size = UDim2.fromScale(1, 1)
+	-- Deixa espaço embaixo para o botão Sair, que fica sempre visível.
+	scroll.Size = UDim2.new(1, 0, 1, -(Theme.TOUCH_MIN + 16))
 	scroll.BackgroundTransparency = 1
 	scroll.BorderSizePixel = 0
 	scroll.ScrollBarThickness = 4
@@ -230,9 +231,10 @@ local function buildGui(parent: Instance)
 		passCards[key] = { frame = frame, name = name, desc = desc, buy = buy }
 	end
 
-	exitButton = Theme.button(scroll, "Exit", Theme.colors.panelLight)
-	exitButton.LayoutOrder = 20
-	exitButton.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
+	exitButton = Theme.button(panel, "Exit", Theme.colors.panelLight)
+	exitButton.AnchorPoint = Vector2.new(0.5, 1)
+	exitButton.Position = UDim2.new(0.5, 0, 1, -8)
+	exitButton.Size = UDim2.new(1, -24, 0, Theme.TOUCH_MIN)
 	exitButton.Activated:Connect(function()
 		Mode.set("play")
 	end)

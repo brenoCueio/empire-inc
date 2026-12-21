@@ -217,10 +217,14 @@ function ItemModel.build(
 		local sill, top = Dims.WINDOW_SILL, Dims.WINDOW_TOP
 		part("Low", L, sill, T, 0, sill / 2, edgeZ, c)
 		part("High", L, h - top, T, 0, top + (h - top) / 2, edgeZ, c)
+		-- Pilares maciços nas pontas: no canto com outra parede não sobra vidro
+		-- (antes aparecia uma fresta clara).
+		part("PostL", T, top - sill, T, -L / 2 + T / 2, sill + (top - sill) / 2, edgeZ, c)
+		part("PostR", T, top - sill, T, L / 2 - T / 2, sill + (top - sill) / 2, edgeZ, c)
 		part("Frame", L, 0.3, T + 0.2, 0, sill + 0.15, edgeZ, dark)
 		part(
 			"Glass",
-			L - 0.2,
+			L - 2 * T,
 			top - sill - 0.3,
 			0.2,
 			0,

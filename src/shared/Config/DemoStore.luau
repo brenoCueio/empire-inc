@@ -104,6 +104,16 @@ function DemoStore.entries(): { Entry }
 	for z = 8, 13 do
 		add("half_wall", 50, z, 1, 1)
 	end
+	-- Bordas que dão para a rua, para a lateral e para o vão ao lado do patamar.
+	for x = 42, 52 do
+		add("half_wall", x, 6, 1, 0)
+	end
+	for z = 6, 13 do
+		add("half_wall", 42, z, 1, 3)
+	end
+	for z = 6, 7 do
+		add("half_wall", 52, z, 1, 1)
+	end
 	-- Escritório no mezanino.
 	add("desk", 43, 7, 1, 0)
 	add("chair", 44, 8, 1, 2)

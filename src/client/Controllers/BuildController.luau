@@ -95,6 +95,7 @@ local CARD_W, CARD_H = 112, 140
 
 local gui: ScreenGui
 local uiScale: UIScale
+local toolRail: Frame
 local panel: Frame
 local tabsFrame: Frame
 local itemsHolder: Frame
@@ -947,14 +948,23 @@ local function buildTopBar()
 end
 
 local function buildToolRail()
+	-- Preso no alto (abaixo da barra do Roblox) e acima do painel do catálogo.
+	-- Em telas baixas (celular) vira duas colunas: ver rescale().
 	local rail = frame(gui, "Tools", Theme.colors.background, 0.08)
-	rail.AnchorPoint = Vector2.new(0, 0.5)
-	rail.Position = UDim2.new(0, 8, 0.42, 0)
+	rail.AnchorPoint = Vector2.new(0, 0)
+	rail.Position = UDim2.fromOffset(8, 64)
 	rail.Size = UDim2.fromOffset(84, #TOOL_INFO * 70 + 10)
 	Theme.corner(rail, 14)
 	Theme.stroke(rail)
 	Theme.padding(rail, 5)
-	list(rail, false, 6)
+	local grid = Instance.new("UIGridLayout")
+	grid.CellSize = UDim2.fromOffset(74, 64)
+	grid.CellPadding = UDim2.fromOffset(6, 6)
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.FillDirection = Enum.FillDirection.Horizontal
+	grid.FillDirectionMaxCells = 1
+	grid.Parent = rail
+	toolRail = rail
 	for index, info in TOOL_INFO do
 		local b = iconButton(rail, info.id, info.icon, 74, 64)
 		b.LayoutOrder = index
@@ -1140,6 +1150,20 @@ local function rescale()
 	local right = if narrow then 0 else DETAIL_W + 8
 	itemsHolder.Size = UDim2.new(1, -(TABS_W + 8 + right), 1, -22)
 	hintLabel.Size = UDim2.new(1, -(TABS_W + 8 + right), 0, 18)
+	-- Ferramentas: uma coluna se couber entre o topo e o painel; senão, duas
+	-- ou três colunas, para nunca ficarem embaixo do catálogo.
+	local free = size.Y / uiScale.Scale - 64 - PANEL_H - 24
+	local n = #TOOL_INFO
+	local cols = 1
+	while cols < 3 and math.ceil(n / cols) * 70 + 10 > free do
+		cols += 1
+	end
+	local rows = math.ceil(n / cols)
+	local grid = toolRail:FindFirstChildOfClass("UIGridLayout")
+	if grid then
+		grid.FillDirectionMaxCells = cols
+	end
+	toolRail.Size = UDim2.fromOffset(cols * 80 + 4, rows * 70 + 10)
 end
 
 local function buildGui(parent: Instance)

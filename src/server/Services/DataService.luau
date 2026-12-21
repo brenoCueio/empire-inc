@@ -144,6 +144,10 @@ function DataService.init()
 		schema = ProfileSchema :: any,
 		jobId = jobId,
 		now = os.time,
+		-- No Studio só existe um servidor usando os dados "dev_". Parar o Play
+		-- às vezes encerra antes de a trava ser solta; sem timeout, o próximo
+		-- Play assume a trava em vez de expulsar o jogador por minutos.
+		lockTimeout = if RunService:IsStudio() then 0 else nil,
 	})
 	print(`[DataService] ambiente: {env}`)
 end

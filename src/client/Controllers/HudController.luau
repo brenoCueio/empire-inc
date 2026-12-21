@@ -38,6 +38,9 @@ local buttons: { [string]: TextButton } = {}
 local devCash: TextButton
 local devPremium: TextButton
 local devDemo: TextButton
+local devToggle: TextButton
+local devOpen = false
+local renderMode: (mode: Mode.Name) -> ()
 local financePanel: Frame
 local financeRows: { [string]: TextLabel } = {}
 local financeNames: { [string]: TextLabel } = {}
@@ -197,11 +200,11 @@ local function buildCard()
 		buttons[name] = b
 	end
 
-	-- Botões de teste (só fora da produção), embaixo do saldo: no celular o
-	-- canto de baixo é do joystick.
+	-- Botões de teste (só fora da produção): um botão 🧪 ao lado do saldo abre
+	-- a lista. Fechada por padrão, para não cobrir o menu nem o saldo no celular.
 	local dev = Instance.new("Frame")
 	dev.Name = "Dev"
-	dev.Position = UDim2.fromOffset(12, 150)
+	dev.Position = UDim2.fromOffset(252, 10)
 	dev.Size = UDim2.fromOffset(200, 0)
 	dev.AutomaticSize = Enum.AutomaticSize.Y
 	dev.BackgroundTransparency = 1
@@ -210,6 +213,17 @@ local function buildCard()
 	devList.SortOrder = Enum.SortOrder.LayoutOrder
 	devList.Padding = UDim.new(0, 4)
 	devList.Parent = dev
+
+	devToggle = Theme.button(dev, "DevToggle", Theme.colors.actionDark)
+	devToggle.LayoutOrder = 0
+	devToggle.Size = UDim2.fromOffset(44, 36)
+	devToggle.TextSize = 18
+	devToggle.Text = "🧪"
+	devToggle.Visible = false
+	devToggle.Activated:Connect(function()
+		devOpen = not devOpen
+		renderMode(Mode.get())
+	end)
 
 	devCash = Theme.button(dev, "DevAddCash", Theme.colors.actionDark)
 	devCash.LayoutOrder = 1
@@ -356,7 +370,8 @@ function HudController.toast(text: string)
 	if #children > 4 then
 		children[1]:Destroy()
 	end
-	task.delay(3.5, function()
+	-- Textos longos ficam mais tempo, para dar tempo de ler.
+	task.delay(3.5 + #text / 25, function()
 		if not toast.Parent then
 			return
 		end
@@ -449,7 +464,7 @@ end
 
 local focused = false
 
-local function renderMode(mode: Mode.Name)
+function renderMode(mode: Mode.Name)
 	-- A lista de jogadores do Roblox some nos modos de edição (não cobre os painéis).
 	pcall(function()
 		game:GetService("StarterGui")
@@ -467,7 +482,8 @@ local function renderMode(mode: Mode.Name)
 		financePanel.Visible = false
 	end
 	local state = ClientState.get()
-	devCash.Visible = mode == "play" and not focused and state ~= nil and state.devTools
+	devToggle.Visible = mode == "play" and not focused and state ~= nil and state.devTools
+	devCash.Visible = devToggle.Visible and devOpen
 	devPremium.Visible = devCash.Visible
 	devDemo.Visible = devCash.Visible
 	for name, b in buttons do

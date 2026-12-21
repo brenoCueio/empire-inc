@@ -199,9 +199,19 @@ local function drawCity(frame: Frame, detailed: boolean): MapView
 		if detailed then
 			local label = Instance.new("TextLabel")
 			label.Name = "Label"
-			label.AnchorPoint = Vector2.new(0.5, 0)
-			label.Position = UDim2.fromScale(0.5, 1)
-			label.Size = UDim2.fromOffset(140, 14)
+			-- Perto da borda do mapa o nome encosta no lado de dentro, quebra em
+			-- duas linhas e não é cortado.
+			local u = (l.x + City.MAP_SIZE / 2) / City.MAP_SIZE
+			local ax = if u < 0.2 then 0 elseif u > 0.8 then 1 else 0.5
+			label.AnchorPoint = Vector2.new(ax, 0)
+			label.Position = UDim2.fromScale(ax, 1)
+			label.Size = UDim2.fromOffset(120, 28)
+			label.TextWrapped = true
+			label.TextXAlignment = if ax == 0
+				then Enum.TextXAlignment.Left
+				elseif ax == 1 then Enum.TextXAlignment.Right
+				else Enum.TextXAlignment.Center
+			label.TextYAlignment = Enum.TextYAlignment.Top
 			label.BackgroundTransparency = 1
 			label.Font = Theme.fonts.bold
 			label.TextSize = 11
