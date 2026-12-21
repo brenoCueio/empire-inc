@@ -515,7 +515,10 @@ local function take(
 	local u = math.min(want, available(sim, shop, pid))
 	sim.reserved[pid] = (sim.reserved[pid] or 0) + u
 	local product = products.get(s.p)
-	table.insert(c.basket, { p = s.p, u = u, price = ShopLogic.unitPrice(shop, product), shelf = pid })
+	table.insert(
+		c.basket,
+		{ p = s.p, u = u, price = ShopLogic.unitPrice(shop, product), shelf = pid }
+	)
 end
 
 local function release(sim: Sim, c: Customer)
