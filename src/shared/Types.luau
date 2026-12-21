@@ -59,6 +59,7 @@ export type ClientState = {
 		queue: number,
 		arrivals: number,
 		checkouts: number,
+		upkeep: number,
 		shelves: { { pid: string, kind: string, capacity: number, p: string?, u: number } },
 	}?,
 }

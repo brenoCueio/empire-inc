@@ -13,8 +13,7 @@ Atualizado em 2026-12-21 (V0.3a).
 **Em andamento: V0.3.** Feito e testado automaticamente (aguardando QA no
 Studio): V0.3a (fornecedor, depósito), V0.3c (expositores e reposição), V0.3d
 (clientes NPC, fila, caixa, vendas) e parte da V0.3e (painel, preços, nível).
-Falta: V0.3b (picape), hortifrúti estragando, IPTU/manutenção, missões,
-simulador econômico e multiplicadores.
+Falta: V0.3b (picape), missões, simulador econômico e multiplicadores.
 
 V0.2 (cidade, território por parcelas, construção, expansão, mapa, HUD,
 persistência) passou no QA manual do Studio (docs/qa/r2-176f4e2: 12 OK e 2 OK
@@ -59,8 +58,8 @@ branches. Nunca reescreva o histórico dessas branches.
 | luau-lsp (opcional) | compilado | `luau-lsp analyze` para checar APIs do cliente |
 
 - Verificação completa: `bash scripts/check.sh` (Linux) ou `scripts\check.ps1`
-  (Windows). Roda StyLua, Selene, 137 testes de unidade, `rojo build` e a
-  fumaça de integração (2 servidores simulados, 95 verificações).
+  (Windows). Roda StyLua, Selene, 139 testes de unidade, `rojo build` e a
+  fumaça de integração (2 servidores simulados, 96 verificações).
 - Setup no Windows: [SETUP_WINDOWS.md](SETUP_WINDOWS.md).
 - Checagem de tipos do cliente (opcional): `rojo sourcemap default.project.json
   -o sourcemap.json` e `luau-lsp analyze --sourcemap=sourcemap.json

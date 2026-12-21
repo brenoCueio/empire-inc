@@ -315,6 +315,42 @@ local function averageDiscount(shop: any): number
 	return math.max(0, -total / n)
 end
 
+-- ----------------------------------------------------------------- custos e validade
+
+-- Custo por minuto com a loja aberta.
+function ShopLogic.openCostPerMinute(layout: { [string]: any }, config: any): number
+	return config.OPEN_COST_BASE_PER_MIN
+		+ #ShopLogic.displays(layout, config) * config.OPEN_COST_PER_DISPLAY_PER_MIN
+end
+
+-- Hortifrúti exposto estraga aos poucos. Devolve { { p, lost } }.
+-- s.t marca o início da contagem (definido na primeira verificação).
+function ShopLogic.spoil(
+	shop: any,
+	now: number,
+	products: any,
+	config: any
+): { { p: string, lost: number } }
+	local out = {}
+	for _, s in shop.shelves do
+		local product = products.get(s.p)
+		local minutes = product and product.perishMinutes
+		if minutes and s.u > 0 then
+			if type(s.t) ~= "number" then
+				s.t = now
+			elseif now - s.t >= minutes * 60 then
+				local lost = math.max(1, math.ceil(s.u * config.PERISH_FRACTION))
+				s.u -= lost
+				s.t = now
+				table.insert(out, { p = s.p, lost = lost })
+			end
+		elseif s.t ~= nil and s.u == 0 then
+			s.t = nil
+		end
+	end
+	return out
+end
+
 -- ----------------------------------------------------------------- clientes
 
 function ShopLogic.newSim(): Sim

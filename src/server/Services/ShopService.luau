@@ -46,6 +46,7 @@ local ACCOUNT = `business:{Products.BUSINESS_ID}`
 local VISUAL_INTERVAL = 2
 
 type Runtime = {
+	costAcc: number,
 	sim: ShopLogic.Sim,
 	visuals: CustomerVisuals.Context,
 	rng: () -> number,
@@ -295,6 +296,7 @@ local function runtimeOf(player: Player): Runtime?
 		return nil
 	end
 	rt = {
+		costAcc = 0,
 		sim = ShopLogic.newSim(),
 		visuals = CustomerVisuals.new(model),
 		rng = newRng(),
@@ -391,6 +393,30 @@ local function simulate(player: Player, dt: number)
 	local rt = runtimeOf(player)
 	if not rt then
 		return
+	end
+	-- Hortifrúti estraga (mesmo com a loja fechada).
+	for _, s in ShopLogic.spoil(shop, os.time(), Products, Store) do
+		notify(player, "notify.shop.spoiled", { units = s.lost, name = productName(s.p) })
+		StateService.markDirty(player)
+	end
+	-- Custos de funcionamento: a cada minuto aberto.
+	if shop.open then
+		rt.costAcc += dt
+		if rt.costAcc >= 60 then
+			rt.costAcc -= 60
+			local cost = ShopLogic.openCostPerMinute(layout, Store)
+			local paid = EconomyService.transact(player, {
+				from = ACCOUNT,
+				amount = cost,
+				reason = "shop.upkeep",
+				category = "expense",
+			})
+			if not paid then
+				shop.open = false
+				notify(player, "notify.shop.noCashClosed", { amount = cost })
+				StateService.markDirty(player)
+			end
+		end
 	end
 	if not shop.open and #rt.sim.customers == 0 then
 		return
@@ -558,6 +584,7 @@ function ShopService.init()
 			queue = if rt then #rt.sim.queue else 0,
 			arrivals = ShopLogic.arrivalsPerMinute(shop, Store),
 			checkouts = ShopLogic.checkouts(layout, Store),
+			upkeep = ShopLogic.openCostPerMinute(layout, Store),
 			shelves = shelves,
 		}
 		state.shop = {

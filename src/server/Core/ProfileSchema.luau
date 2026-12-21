@@ -413,6 +413,7 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 			or type(v.u) ~= "number"
 			or v.u < 0
 			or math.floor(v.u) ~= v.u
+			or (v.t ~= nil and type(v.t) ~= "number")
 		then
 			return false, "shop.shelves entry"
 		end

@@ -7,9 +7,10 @@ Atualizado em 2026-12-21.
 - Ciclo completo jogável: comprar no 🚚 fornecedor → entrega na doca →
   depósito → repor expositores → abrir a loja → clientes NPC entram, compram,
   fazem fila no caixa e pagam → faturamento, despesas, lucro, nota e nível.
-  Preço por produto. Perfil v7. Testes: 137 de unidade + 95 de integração.
-- Ainda não feito da V0.3: picape e carga física (V0.3b), hortifrúti
-  estragando, simulador econômico no CI e multiplicadores (V0.3e).
+  Preço por produto. Perfil v7. Testes: 139 de unidade + 96 de integração.
+- Custos de funcionamento por minuto e hortifrúti que estraga: feitos.
+- Ainda não feito da V0.3: picape e carga física (V0.3b), missões,
+  simulador econômico no CI e multiplicadores (V0.3e).
 
 ## Antes: V0.3a pronta no código
 

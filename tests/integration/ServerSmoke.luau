@@ -790,11 +790,16 @@ check(onShelves == 60 and bobShop.stock.soda_can == nil, "5 caixas viram 60 unid
 A:fire(p2, "StockShelf", "p1", "nao_existe")
 A:fire(p2, "StockShelf", { 1 }, "soda_can")
 task.wait(0.2)
+A:fire(p2, "BusinessTransfer", "fund", 1000)
+waitFor(function()
+	return bobBiz.cash == 1000
+end, 3, "aporte para os custos da loja")
 A:fire(p2, "ShopOpen", true)
 waitFor(function()
 	return bobShop.open == true
 end, 3, "loja abre")
 local revenueBefore = bobBiz.revenue
+local expensesBefore = bobBiz.expenses
 for _ = 1, 400 do
 	ShopService._simulate(p2, 1)
 end
@@ -805,7 +810,12 @@ end
 check(bobShop.stats.sales > 0, `clientes compraram ({bobShop.stats.sales} vendas)`)
 check(onShelves - left == bobShop.stats.units, "unidades que saíram = unidades vendidas")
 check(bobBiz.revenue - revenueBefore == bobShop.stats.units * 6, "faturamento = unidades × preço")
-check(bobBiz.cash == bobBiz.revenue - revenueBefore, "venda entra no caixa da loja")
+local upkeep = bobBiz.expenses - expensesBefore
+check(upkeep > 0, "custos de funcionamento cobrados com a loja aberta")
+check(
+	bobBiz.cash == 1000 + bobBiz.revenue - revenueBefore - upkeep,
+	"vendas entram e custos saem do caixa da loja"
+)
 check(
 	bobShop.rating.n > 0 and bobShop.rating.avg >= 1 and bobShop.rating.avg <= 5,
 	"clientes avaliam a loja"

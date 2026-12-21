@@ -48,6 +48,14 @@ Store.IMPULSE_CHANCE = 0.5 -- sem achar o que queria, leva outra coisa exposta
 Store.RATING_WINDOW = 50
 Store.SLOW_QUEUE_SECONDS = 25 -- espera acima disso tira 1 estrela
 
+-- Custos de funcionamento (ralo contínuo, GDD "Torneiras e ralos"): cobrados
+-- do caixa da loja a cada minuto com a loja ABERTA. Sem caixa, a loja fecha.
+Store.OPEN_COST_BASE_PER_MIN = 4 -- IPTU e energia
+Store.OPEN_COST_PER_DISPLAY_PER_MIN = 1 -- manutenção por expositor
+
+-- Hortifrúti: perde 10% das unidades expostas a cada perishMinutes.
+Store.PERISH_FRACTION = 0.1
+
 -- XP da loja por venda e por nível (GDD: 100 * n^1,6).
 Store.XP_PER_SALE = 5
 Store.XP_PER_UNIT = 1

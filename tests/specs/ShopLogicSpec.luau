@@ -245,6 +245,24 @@ return function(t)
 			t.truthy(ShopLogic.arrivalsPerMinute(shop, Store) > before)
 		end)
 
+		t.it("custo aberta por minuto cresce com os expositores", function()
+			t.eq(
+				ShopLogic.openCostPerMinute(store(), Store),
+				Store.OPEN_COST_BASE_PER_MIN + 3 * Store.OPEN_COST_PER_DISPLAY_PER_MIN
+			)
+		end)
+
+		t.it("hortifrúti estraga 10% a cada 10 min; mercearia não", function()
+			local shop = newShop()
+			shop.shelves = { a = { p = "bananas", u = 40 }, b = { p = "pasta", u = 40 } }
+			t.eq(#ShopLogic.spoil(shop, 0, Products, Store), 0)
+			t.eq(#ShopLogic.spoil(shop, 599, Products, Store), 0)
+			local lost = ShopLogic.spoil(shop, 600, Products, Store)
+			t.eq(#lost, 1)
+			t.eq(shop.shelves.a.u, 36)
+			t.eq(shop.shelves.b.u, 40)
+		end)
+
 		t.it("nota: média móvel e chegada maior com nota alta", function()
 			local shop = newShop()
 			ShopLogic.addRating(shop, 5, Store)

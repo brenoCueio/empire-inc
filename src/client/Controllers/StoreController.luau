@@ -260,6 +260,7 @@ local function render()
 			expenses = money(b.expenses),
 			profit = money(b.revenue - b.expenses),
 			cash = money(b.cash),
+			upkeep = money(store.upkeep),
 		})
 	end
 	for _, c in shelfList:GetChildren() do
