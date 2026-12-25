@@ -317,6 +317,16 @@ return function(t)
 			t.eq(StockLogic.stockerMove(shop, storage, Products), nil) -- 24 cheio
 		end)
 
+		t.it("estoquista: plano não move; aplicação revalida a doca", function()
+			local shop = shopWithCargo()
+			shop.dock = { pasta = 1 }
+			t.eq(StockLogic.stockerPlan(shop, storage, Products), "pasta")
+			t.eq(shop.dock.pasta, 1)
+			shop.dock.pasta = nil -- o dono levou a caixa antes
+			t.falsy(StockLogic.stockerApply(shop, storage, Products, "pasta"))
+			t.eq(shop.stock.pasta, nil)
+		end)
+
 		t.it("formato da carga validado", function()
 			local shop = shopWithCargo()
 			shop.cargo.x = 0

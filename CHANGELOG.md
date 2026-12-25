@@ -16,6 +16,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Acabamentos: botão 🎨 no Construir com 23 acabamentos prontos (concreto aparente, tijolo à vista, carvalho, aço escovado, inox, vidro fumê, mármore, porcelanato…), 27 materiais e 32 cores. Vidro fica translúcido.
 - Personagem não nasce mais preso na vitrine: procura um lugar livre na calçada.
 - Avisos "Repor (E)" somem no modo Construir.
+- Estoquista e repositor: a caixa só muda de lugar quando o funcionário chega ao destino. Se o caminho estiver bloqueado ou a caixa sumir no meio (o dono pegou), a tarefa é cancelada sem mover nada (fila 07, cenários A03/A06).
 
 - TESTE: acesso por asfalto, vagas de clientes, carros da biblioteca, caminhada R15, saldo e venda animados, som de caixa, etiquetas e seis decorações.
 

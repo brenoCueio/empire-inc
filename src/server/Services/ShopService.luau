@@ -55,11 +55,14 @@ type Runtime = {
 	salaryAcc: number,
 	unpaid: boolean,
 	timers: { [string]: number },
+	jobs: { [string]: any },
 	sim: ShopLogic.Sim,
 	visuals: CustomerVisuals.Context,
 	rng: () -> number,
 }
 local runtimes: { [Player]: Runtime } = {}
+-- Tempo máximo de uma tarefa de funcionário (ida, coleta e entrega).
+local STAFF_JOB_TIMEOUT = 45
 
 local function notify(player: Player, key: string, params: { [string]: any }?)
 	NetService.get("Notify"):FireClient(player, key, params)
@@ -299,6 +302,7 @@ local function runtimeOf(player: Player): Runtime?
 		salaryAcc = 0,
 		unpaid = false,
 		timers = {},
+		jobs = {},
 		sim = ShopLogic.newSim(),
 		visuals = CustomerVisuals.new(model),
 		rng = newRng(),
@@ -692,6 +696,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 					CustomerVisuals.remove(rt.visuals, key)
 				end
 				rt.timers[key] = nil
+				rt.jobs[key] = nil
 			else
 				-- Nasce na calçada, em posição distinta para cada função e índice.
 				local wx, wz = City.staffSpawn(territory, roleIndex, i)
@@ -706,52 +711,86 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 				if not spec.seconds then
 					CustomerVisuals.ensureAt(rt.visuals, key, home or waiting)
 				end
-				if spec.seconds and not CustomerVisuals.isWalking(rt.visuals, key) then
+				local job = rt.jobs[key]
+				if job then
+					-- A mercadoria só muda de lugar quando o funcionário chega.
+					if job.phase == "arrived" then
+						rt.jobs[key] = nil
+						CustomerVisuals.carry(rt.visuals, key, false)
+						local ok = if job.role == "stocker"
+							then StockLogic.stockerApply(shop, layout, Products, job.product)
+							else ShopLogic.restockApply(
+								shop,
+								layout,
+								Products,
+								Store,
+								job.pid :: string,
+								job.product
+							)
+						if ok then
+							changed = true
+						end
+					elseif
+						os.clock() - job.started > STAFF_JOB_TIMEOUT
+						or not CustomerVisuals.isWalking(rt.visuals, key)
+					then
+						-- Caminho bloqueado ou demorado: desiste sem mover nada.
+						rt.jobs[key] = nil
+						CustomerVisuals.carry(rt.visuals, key, false)
+						CustomerVisuals.ensureAt(rt.visuals, key, home or waiting)
+					end
+				elseif spec.seconds and not CustomerVisuals.isWalking(rt.visuals, key) then
 					rt.timers[key] = (rt.timers[key] or 0) + dt
 					if rt.timers[key] >= spec.seconds then
 						rt.timers[key] = 0
+						local visible = CustomerVisuals.has(rt.visuals, key)
+						local from: Vector3?, to: Vector3?, plan: any = nil, nil, nil
 						if role == "stocker" then
-							local moved = StockLogic.stockerMove(shop, layout, Products)
-							if moved and dockAccess and storagePos then
-								changed = true
-								local from, to = dockAccess, storagePos :: Vector3
-								CustomerVisuals.walkTo(rt.visuals, key, { from }, function()
-									CustomerVisuals.carry(rt.visuals, key, true)
-									CustomerVisuals.walkTo(rt.visuals, key, { to }, function()
-										CustomerVisuals.carry(rt.visuals, key, false)
-									end)
-								end)
-							elseif moved then
-								changed = true
-							else
-								CustomerVisuals.ensureAt(rt.visuals, key, home or waiting)
+							local id = StockLogic.stockerPlan(shop, layout, Products)
+							if id then
+								plan = { role = role, product = id }
+								from, to = dockAccess, storagePos
 							end
 						elseif role == "restocker" then
-							local pid = ShopLogic.restockOne(shop, layout, Products, Store)
-							if pid then
-								changed = true
-								local to = points and points.shelves[pid]
-								if storagePos and to then
-									local target = to :: Vector3
-									CustomerVisuals.walkTo(
-										rt.visuals,
-										key,
-										{ storagePos :: Vector3 },
-										function()
-											CustomerVisuals.carry(rt.visuals, key, true)
-											CustomerVisuals.walkTo(
-												rt.visuals,
-												key,
-												{ target },
-												function()
-													CustomerVisuals.carry(rt.visuals, key, false)
-												end
-											)
-										end
-									)
+							local pid, id = ShopLogic.restockPlan(shop, layout, Products, Store)
+							if pid and id then
+								plan = { role = role, product = id, pid = pid }
+								from, to = storagePos, points and points.shelves[pid]
+							end
+						end
+						if not plan then
+							CustomerVisuals.ensureAt(rt.visuals, key, home or waiting)
+						elseif visible and from and to then
+							plan.phase = "toSource"
+							plan.started = os.clock()
+							rt.jobs[key] = plan
+							local target = to :: Vector3
+							CustomerVisuals.walkTo(rt.visuals, key, { from :: Vector3 }, function()
+								if rt.jobs[key] ~= plan then
+									return
 								end
-							else
-								CustomerVisuals.ensureAt(rt.visuals, key, home or waiting)
+								plan.phase = "toTarget"
+								CustomerVisuals.carry(rt.visuals, key, true)
+								CustomerVisuals.walkTo(rt.visuals, key, { target }, function()
+									if rt.jobs[key] == plan then
+										plan.phase = "arrived"
+									end
+								end)
+							end)
+						else
+							-- Sem boneco no mundo (servidor de teste): aplica direto.
+							local ok = if role == "stocker"
+								then StockLogic.stockerApply(shop, layout, Products, plan.product)
+								else ShopLogic.restockApply(
+									shop,
+									layout,
+									Products,
+									Store,
+									plan.pid,
+									plan.product
+								)
+							if ok then
+								changed = true
 							end
 						end
 					end

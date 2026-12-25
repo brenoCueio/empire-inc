@@ -99,6 +99,27 @@ return function(t)
 			t.eq(shop.stock.pasta, nil)
 		end)
 
+		t.it("repositor só mexe no estoque quando chega (plano + aplicação)", function()
+			local shop = newShop()
+			shop.stock = { pasta = 1 }
+			local layout = store()
+			layout.s2 = nil
+			local pid, id = ShopLogic.restockPlan(shop, layout, Products, Store)
+			t.eq(pid, "s1")
+			t.eq(id, "pasta")
+			t.eq(shop.stock.pasta, 1) -- o plano não move nada
+			t.eq(shop.shelves.s1, nil)
+			-- Enquanto ele anda, o dono pega a última caixa: a entrega falha sem criar unidades.
+			shop.stock.pasta = nil
+			t.falsy(ShopLogic.restockApply(shop, layout, Products, Store, "s1", "pasta"))
+			t.eq(shop.shelves.s1, nil)
+			-- Expositor vendido no meio do caminho: também falha.
+			shop.stock.pasta = 1
+			layout.s1 = nil
+			t.falsy(ShopLogic.restockApply(shop, layout, Products, Store, "s1", "pasta"))
+			t.eq(shop.stock.pasta, 1)
+		end)
+
 		t.it("pagamento espera o cliente chegar ao balcão (hold)", function()
 			local shop = newShop()
 			shop.open = true
