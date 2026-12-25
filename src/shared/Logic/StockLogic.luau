@@ -469,9 +469,9 @@ function StockLogic.drop(shop: any, products: any)
 end
 
 -- Funcionário estoquista: leva UMA caixa da doca ao depósito. Devolve o produto.
-function StockLogic.stockerMove(shop: any, layout: { [string]: any }, config: any): string?
-	local capacity = StockLogic.capacity(layout, config)
-	if StockLogic.stored(shop) + 1 > capacity then
+-- Próxima caixa que o estoquista levaria da doca ao depósito (sem mexer).
+function StockLogic.stockerPlan(shop: any, layout: { [string]: any }, config: any): string?
+	if StockLogic.stored(shop) + 1 > StockLogic.capacity(layout, config) then
 		return nil
 	end
 	local ids = {}
@@ -481,16 +481,36 @@ function StockLogic.stockerMove(shop: any, layout: { [string]: any }, config: an
 		end
 	end
 	table.sort(ids)
-	local id = ids[1]
-	if not id then
-		return nil
+	return ids[1]
+end
+
+-- Leva uma caixa do produto `id` da doca ao depósito (valida de novo).
+function StockLogic.stockerApply(
+	shop: any,
+	layout: { [string]: any },
+	config: any,
+	id: string
+): boolean
+	if (shop.dock[id] or 0) < 1 then
+		return false
+	end
+	if StockLogic.stored(shop) + 1 > StockLogic.capacity(layout, config) then
+		return false
 	end
 	shop.dock[id] -= 1
 	if shop.dock[id] <= 0 then
 		shop.dock[id] = nil
 	end
 	shop.stock[id] = (shop.stock[id] or 0) + 1
-	return id
+	return true
+end
+
+function StockLogic.stockerMove(shop: any, layout: { [string]: any }, config: any): string?
+	local id = StockLogic.stockerPlan(shop, layout, config)
+	if id and StockLogic.stockerApply(shop, layout, config, id) then
+		return id
+	end
+	return nil
 end
 
 function StockLogic.isHandValid(shop: any): boolean

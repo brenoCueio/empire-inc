@@ -5,7 +5,8 @@ Atualizado em 2026-12-21.
 ## V50 em andamento (guia: docs/prompts/PROMPT_MESTRE_V50.txt)
 
 - Fila do capítulo 23: feitos em código 04 (caixa parcial), 06 parcial (pagamento só no balcão), 09 parcial (aviso no Construir), 13 parcial (troca parede→janela), 14 parcial (acabamentos). Nome Empire Tycoon Inc.
-- Verificado: 162 testes de unidade, fumaça 119 ok. Visual **ainda não visto no Studio**.
+- Fila 07 parcial: tarefas do estoquista/repositor com plano + aplicação na chegada (ShopService rt.jobs, timeout 45 s).
+- Verificado: 164 testes de unidade, fumaça 119 ok. Visual **ainda não visto no Studio**.
 - Retomada: QA no Studio pelo PC (docs/qa/v50-a), publicar na TESTE, depois fila 05 (posições de uso, filas, portas) e 07 (trabalho físico dos funcionários sem transferência instantânea).
 
 ## Acesso e efeitos no TESTE

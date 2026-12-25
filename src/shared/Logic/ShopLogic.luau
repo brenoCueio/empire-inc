@@ -257,7 +257,9 @@ end
 -- Funcionário repositor: leva UMA caixa do depósito (a aberta primeiro) ao
 -- expositor mais vazio que tenha espaço para pelo menos meia caixa. O que
 -- sobrar volta para o depósito como caixa aberta. Devolve pid e produto.
-function ShopLogic.restockOne(
+-- Escolhe expositor e produto para a próxima reposição, sem mexer em nada
+-- (o repositor anda até lá antes de a mercadoria mudar de lugar).
+function ShopLogic.restockPlan(
 	shop: any,
 	layout: { [string]: any },
 	products: any,
@@ -301,31 +303,74 @@ function ShopLogic.restockOne(
 			end
 		end
 	end
-	if not bestPid or not bestProduct then
-		return nil, nil
+	return bestPid, bestProduct
+end
+
+-- Põe uma caixa (a aberta primeiro) no expositor escolhido. Valida de novo:
+-- entre o plano e a chegada do repositor o estado pode ter mudado.
+function ShopLogic.restockApply(
+	shop: any,
+	layout: { [string]: any },
+	products: any,
+	config: any,
+	pid: string,
+	productId: string
+): boolean
+	local entry = layout[pid]
+	local display = entry and config.DISPLAYS[entry.i]
+	local product = products.get(productId)
+	if not display or not product or not ShopLogic.accepts(display.kind, product, config) then
+		return false
 	end
-	local product = products.get(bestProduct)
+	local partial = shop.partial or {}
+	local boxes = (shop.stock[productId] or 0) + (if (partial[productId] or 0) > 0 then 1 else 0)
+	if boxes <= 0 then
+		return false
+	end
+	local shelf = shop.shelves[pid]
+	if shelf and shelf.u > 0 and shelf.p ~= productId then
+		return false
+	end
+	local current = if shelf and shelf.p == productId then shelf.u else 0
+	local capacity = display.units
+	if capacity - current < math.ceil(product.unitsPerBox / 2) then
+		return false
+	end
 	local units
-	if (partial[bestProduct] or 0) > 0 then
-		units = partial[bestProduct]
-		partial[bestProduct] = nil
+	if (partial[productId] or 0) > 0 then
+		units = partial[productId]
+		partial[productId] = nil
 	else
-		shop.stock[bestProduct] -= 1
-		if shop.stock[bestProduct] <= 0 then
-			shop.stock[bestProduct] = nil
+		shop.stock[productId] = (shop.stock[productId] or 0) - 1
+		if shop.stock[productId] <= 0 then
+			shop.stock[productId] = nil
 		end
 		units = product.unitsPerBox
 	end
-	local shelf = shop.shelves[bestPid]
-	local current = if shelf and shelf.p == bestProduct then shelf.u else 0
-	local capacity = config.DISPLAYS[layout[bestPid].i].units
 	local put = math.min(units, capacity - current)
-	shop.shelves[bestPid] = { p = bestProduct, u = current + put }
+	shop.shelves[pid] = { p = productId, u = current + put }
 	if units - put > 0 then
 		shop.partial = partial
-		partial[bestProduct] = (partial[bestProduct] or 0) + units - put
+		partial[productId] = (partial[productId] or 0) + units - put
 	end
-	return bestPid, bestProduct
+	return true
+end
+
+function ShopLogic.restockOne(
+	shop: any,
+	layout: { [string]: any },
+	products: any,
+	config: any
+): (string?, string?)
+	local pid, productId = ShopLogic.restockPlan(shop, layout, products, config)
+	if
+		pid
+		and productId
+		and ShopLogic.restockApply(shop, layout, products, config, pid, productId)
+	then
+		return pid, productId
+	end
+	return nil, nil
 end
 
 -- Repõe tudo: cada expositor completa o próprio produto; vazio recebe o
