@@ -643,6 +643,38 @@ A:fire(p1, "MoveItem", "p4", C + 7, Z + 6, 0, 0, "extra")
 task.wait(0.1)
 check(estate.layout.p4.x == C + 6, "MoveItem com argumento a mais é ignorado")
 
+print("Trocar parede por janela")
+task.wait(1.1)
+local function pidAt(x: number, z: number, id: string): string?
+	for pid, e in estate.layout do
+		if e.i == id and e.x == x and e.z == z then
+			return pid
+		end
+	end
+	return nil
+end
+A:fire(p1, "PlaceItem", "wall", C + 3, Z + 12, 0, 0)
+A:fire(p1, "PlaceItem", "wall", C + 4, Z + 12, 0, 0)
+task.wait(0.1)
+local wa, wb = pidAt(C + 3, Z + 12, "wall"), pidAt(C + 4, Z + 12, "wall")
+check(wa ~= nil and wb ~= nil, "duas paredes para trocar")
+task.wait(1.1)
+local cashBeforeSwap = profile.personal.cash
+A:fire(p1, "PlaceItem", "wall_window_double", C + 3, Z + 12, 0, 0)
+task.wait(0.1)
+check(lastNotify(A, p1)[1] == "notify.build.replaced", "parede trocada por janela")
+check(
+	pidAt(C + 3, Z + 12, "wall_window_double") ~= nil
+		and estate.layout[wa :: string] == nil
+		and estate.layout[wb :: string] == nil,
+	"janela no lugar das paredes"
+)
+check(profile.personal.cash == cashBeforeSwap - 80, "troca cobra só a diferença ($80)")
+check(
+	items:FindFirstChild(wa :: string) == nil and items:FindFirstChild(wb :: string) == nil,
+	"paredes antigas somem do mundo"
+)
+
 print("Elevador")
 task.wait(1.1)
 A:fire(p1, "PlaceItem", "elevator", C + 10, Z + 10, 0, 0)

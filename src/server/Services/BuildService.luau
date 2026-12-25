@@ -173,24 +173,64 @@ local function place(
 	end
 	local ok, err =
 		BuildLogic.validatePlace(estate.layout, ctx, itemId, x, z, f, r, profile.personal.cash)
+	local replaced: { string }? = nil
+	local price = 0
+	if not ok and err == "blocked" then
+		-- Janela/porta sobre parede existente: troca, cobrando a diferença.
+		local okReplace, errReplace, pids, cost =
+			BuildLogic.replacePlan(estate.layout, ctx, itemId, x, z, f, r, profile.personal.cash)
+		if okReplace then
+			ok, err, replaced, price = true, nil, pids, cost :: number
+		elseif errReplace ~= "blocked" then
+			err = errReplace
+		end
+	end
 	if not ok then
 		notify(player, `notify.build.{err}`)
 		return
 	end
 	local item = Catalog.get(itemId) :: Catalog.Item
+	if not replaced then
+		price = item.price
+	end
 	local pidPreview = `p{estate.seq + 1}`
-	local paid = EconomyService.transact(player, {
-		id = `build_{player.UserId}_{pidPreview}_{estate.seq}`,
-		from = "personal",
-		amount = item.price,
-		reason = "build.buy",
-		category = "spend",
-	})
-	if not paid then
-		notify(player, "notify.noFunds")
-		return
+	if price > 0 then
+		local paid = EconomyService.transact(player, {
+			id = `build_{player.UserId}_{pidPreview}_{estate.seq}`,
+			from = "personal",
+			amount = price,
+			reason = if replaced then "build.replace" else "build.buy",
+			category = "spend",
+		})
+		if not paid then
+			notify(player, "notify.noFunds")
+			return
+		end
+	end
+	if replaced then
+		-- Mantém a cor/material da parede antiga quando o jogador não escolheu.
+		local first = estate.layout[replaced[1]]
+		if c == nil and first then
+			c = first.c
+		end
+		if m == nil and first then
+			m = first.m
+		end
+		for _, old in replaced do
+			estate.layout[old] = nil
+			local model = (folder :: Instance):FindFirstChild(old)
+			if model then
+				model:Destroy()
+			end
+		end
+		notify(player, "notify.build.replaced", { count = #replaced, price = price })
 	end
 	local pid = BuildLogic.place(estate, itemId, x, z, f, r, os.time(), c, m)
+	if replaced then
+		-- Troca não entra no "desfazer com reembolso total" (só pagou a
+		-- diferença): vender depois devolve a fração normal.
+		estate.layout[pid].t = 0
+	end
 	render(folder :: Instance, territory, estate, pid)
 	StateService.markDirty(player)
 	TutorialService.complete(player, "build")

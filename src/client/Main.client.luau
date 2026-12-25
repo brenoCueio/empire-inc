@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Empire Inc. - ponto de entrada do cliente.
+	Empire Tycoon Inc. - ponto de entrada do cliente.
 	Mesma ideia do servidor: ordem fixa, init() de todos e depois start().
 	O cliente só desenha e envia intenções; nunca decide valores.
 ]]

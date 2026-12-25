@@ -1,4 +1,4 @@
-# Roadmap — Empire Inc.
+# Roadmap — Empire Tycoon Inc.
 
 Detalhes de design de cada item estão no [GDD.md](GDD.md). O estado atual está
 no [STATUS.md](STATUS.md).

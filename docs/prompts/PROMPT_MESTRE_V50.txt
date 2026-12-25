@@ -1,0 +1,964 @@
+﻿EMPIRE TYCOON INC.
+PROMPT MESTRE DE EXECUÇÃO  |  V50 OFICIAL JOGÁVEL
+Direção do projeto: Breno  |  Plataforma: Roblox  |  Repositório: brenoCueio/empire-inc
+
+INÍCIO DAS INSTRUÇÕES PARA CLAUDE
+
+Leia este arquivo até o final e comece a executar no projeto real. Você tem autonomia para decisões técnicas reversíveis e coerentes com esta direção. Trabalhe como uma equipe de produção de jogo, combinando programação, design de sistemas, direção de arte, interface, som, balanceamento e controle de qualidade. Assuma a responsabilidade de integrar cada parte ao jogo que já existe.
+
+O NOME OFICIAL É EMPIRE TYCOON INC.
+Atualize a identidade visível, traduções, título interno, tutorial e materiais de apresentação. Preserve endereços do repositório, chaves de persistência, IDs, lugares, universos e referências técnicas necessárias. Não renomeie experiências publicadas nem altere suas configurações sem autorização.
+
+COMO QUERO RECEBER A V50
+
+V50 é o nome da primeira candidata completa que eu quero avaliar como jogador. É uma meta de qualidade e escopo. Não invente 49 versões, não faça cinquenta publicações, não renomeie uma demonstração de V50 e não me peça para testar toda pequena alteração. Uma só estreia para o proprietário, precedida de testes internos frequentes.
+
+Execute a fila do capítulo 23. Ao terminar qualquer tarefa, verifique, corrija, integre e puxe a próxima tarefa autorizada sem esperar que eu diga “continua”. Se puder avançar, avance no mesmo turno. Não termine o turno só porque uma etapa interna ficou pronta. Não substitua uma implementação por uma descrição, um botão vazio ou uma cena de demonstração. Uma sessão de planejamento não é uma entrega de jogo.
+
+Se o tempo, o contexto ou a ferramenta terminarem, registre o ponto exato de retomada. Não diga que continuará em segundo plano sem um mecanismo real em execução. Quando eu voltar e disser CONTINUE V50, leia o estado, compare com o GitHub e retome a primeira tarefa incompleta, sem refazer o diagnóstico inteiro.
+
+Se o Studio ficar indisponível, trabalhe em regras, dados, validadores, testes e integrações que possam ser verificadas. Separe os testes visuais pendentes e retome-os quando possível. Só interrompa para pedir uma decisão quando não houver mais trabalho independente autorizado, houver risco real aos dados, gasto, autorização externa ou decisão criativa irreversível. Reúna as dúvidas em uma solicitação curta. Nunca solicite chaves coladas no chat.
+
+Não altere produção. Preserve o fluxo de publicação privada existente. Uma publicação automática em TESTE é interna. Verifique o log de envio, o identificador da revisão e o lugar de destino. Não confunda CI verde com confirmação de upload ou experiência aprovada. Para o lançamento público, aguarde aprovação expressa de Breno após a rodada de testes.
+
+LEITURA RÁPIDA
+01–04   Direção, projeto existente, cena de referência e início da partida
+05–08   Construção, complexo misto e manuais de operação
+09–11   Catálogos, produtos, decoração, ativos e ferramentas de produção
+12–15   Logística, pessoas, veículos, cidade, publicidade e linguagem visual
+16–19   Interface, som, economia, progressão, multiplayer e monetização
+20–22   Engenharia, desempenho, validação e preparação do lançamento
+23–25   Fila de execução, aceite final e retomada
+Apêndices   Cenários de aceitação, fichas de equipamentos e exemplos de balanceamento
+
+
+======================================================================
+1. ASSUMA O DESENVOLVIMENTO DO JOGO
+======================================================================
+
+Claude, assuma a continuidade do Empire Tycoon Inc. como diretor técnico e desenvolvedor Roblox Luau. Leia todas as partes deste prompt antes de executar. Trabalhe no repositório existente brenoCueio/empire-inc. Quero uma candidata oficial jogável, produzida com etapas internas contínuas, em português brasileiro e inglês, para computador e celular.
+
+Use 16 semanas como horizonte inicial de planejamento. Ajuste o prazo conforme a velocidade real de produção. Mantenha o progresso e as provas no repositório. Só solicite meu teste completo ao atingir os critérios da V50.
+
+Quero a profundidade de gestão e a liberdade de construção que me atraem em Retail Tycoon 2 e Build a Bank. Observe como os jogos de referência organizam as tarefas, explicam as próximas ações e dão retorno ao jogador. Crie identidade, mapas, telas, modelos e mecânicas próprias para o Empire Tycoon Inc.
+
+Minha meta é ter liberdade para construir e administrar qualquer combinação de negócios. Quero poder começar com uma pequena açaiteria, colocar uma agência bancária ao lado, abrir uma loja de eletrônicos no segundo andar e acabar administrando um shopping inteiro. Tudo isso usando o mesmo personagem, terreno e saldo.
+
+
+======================================================================
+2. O QUE FAZER NA PRIMEIRA SESSÃO
+======================================================================
+
+1. Confira o estado do Git, branches, alterações locais e últimas publicações. Preserve o trabalho feito nos dois PCs. Leia AGENTS.md, docs/HANDOFF.md, STATUS.md, GDD.md, ROADMAP.md, CHANGELOG.md, docs/ASSETS.md e os fluxos de publicação.
+2. A referência de 21/12/2026 é a PR #2, main em 1ca5495 e test em 55cc130. Confira se há commits posteriores. Essa revisão inclui pistas, reservas de vaga, dois modelos de carro, movimento R15, efeitos de saldo e venda e seis decorações. A versão foi publicada no TESTE. O comportamento visual ainda precisa ser conferido no Roblox.
+3. Faça uma partida de 10 a 15 minutos no DEV com dados isolados. Reproduza a construção do Breno com terreno aberto, porta, balcão, doca, depósito, prateleira, geladeira, funcionários e uma vaga. Registre o antes e o depois.
+4. Comece corrigindo o que impede uma venda de acontecer direito. Confira clientes travados, funcionários empilhados, trajetos interrompidos, caixa de mercadoria presa na mão e dinheiro entrando sem que o cliente chegue ao balcão.
+5. Quando uma venda completa funcionar, implemente a troca de parede por janela e o primeiro conjunto de acabamentos. Mantenha o resultado executável internamente e siga direto para a próxima tarefa.
+6. Se você perder acesso ao Studio, continue no código e nos testes automáticos. Agrupe as ações que dependem de mim em uma lista única para a validação final. Não interrompa todo o trabalho por causa de uma curva de carro ou de uma combinação de teclas.
+7. Trabalhe em branches curtas. Se outra IA estiver trabalhando, confira as mudanças remotas antes de integrar. Não sobrescreva trabalho concorrente. Mantenha o projeto portátil na pasta Roblox Servidor do HD externo, sem fixar a letra da unidade.
+8. Está autorizada a publicação exclusivamente no TESTE privado após as verificações. Não publique em produção, abra o jogo ao público, compre ativos, crie cobranças reais ou altere permissões sem minha autorização específica.
+9. Mantenha o código de dinheiro de teste restrito à minha conta, validado no servidor, apenas em DEV e TESTE. Cada resgate intencional concede $100.000,00. Duplo clique acidental não pode duplicar o crédito. O jogo precisa funcionar também para quem começa sem bônus.
+
+
+======================================================================
+3. A CENA QUE DEFINE A QUALIDADE DO JOGO
+======================================================================
+
+Imagine uma loja de esquina ao entardecer.
+
+O jogador decide que a fachada precisa de mais luz. Seleciona uma vitrine e passa o mouse sobre uma parede que já construiu. Vê como ficará o vidro, quanto vai pagar e se algum móvel precisa ser movido. Confirma. A moldura combina com o restante da fachada e as paredes vizinhas continuam encaixadas.
+
+Os postes acendem. Um carro entra pela pista que o jogador construiu, reduz a velocidade e estaciona. Uma cliente abre a porta, desce, fecha o carro e segue pela calçada. A porta automática da empresa se abre.
+
+Ela procura uma bebida, abre a geladeira e pega uma lata. A lata desaparece daquela fileira. A cliente espera atrás de outra pessoa, coloca a compra no balcão e paga. O caixa registra a venda. Ouve-se um som curto. O valor sobe sobre o balcão e o saldo muda uma única vez.
+
+O repositor percebe que faltam bebidas. Caminha até o depósito, pega uma caixa do produto correto, volta e preenche os espaços vazios. Sobram duas latas. Ele guarda a caixa parcial no depósito e fica disponível para outra tarefa.
+
+A cliente volta ao carro, entra, sai da vaga e vai embora. Ao fechar a empresa, o dono consegue entender quanto vendeu, quanto gastou, o que está acabando e quanto sobrou de lucro. Quando volta no dia seguinte, encontra a construção e o estoque corretos.
+
+Essa é a primeira demonstração de qualidade que quero jogar. Construa a cena com as mesmas ferramentas e regras disponíveis ao jogador comum.
+
+Para cada etapa interna, registre no repositório separadamente se foi implementada, se passou nos testes automáticos, se foi vista no Studio e se foi confirmada no aplicativo Roblox. Registre o ambiente e o commit. Quando faltar uma dessas provas, marque a verificação como pendente.
+
+
+======================================================================
+4. OS PRIMEIROS 30 MINUTOS DO JOGADOR
+======================================================================
+
+Tempo desejado   •   O que deve acontecer
+
+0–2 min   •   Localizar o terreno gratuito na beira da rua, entender o objetivo e ver como chegar até ele.
+2–5 min   •   Dar nome à empresa, escolher cores, montar uma fachada simples e instalar balcão e expositor.
+5–10 min   •   Escolher entre buscar mercadoria e pagar frete. Encontrar a picape, o fornecedor e a área de carga.
+10–15 min   •   Descarregar, guardar, abastecer, abrir a empresa e receber o primeiro pagamento.
+15–30 min   •   Contratar alguém, acompanhar o trabalho, testar o estacionamento, personalizar a loja e decidir onde reinvestir.
+
+Permita pular e retomar o tutorial. Se eu construir antes da missão, reconheça o que já fiz. Ao voltar ao jogo, me leve à minha empresa.
+
+O saldo inicial deve pagar a estrutura mínima, a primeira mercadoria e uma margem de operação. Ofereça uma planta inicial editável com orçamento detalhado. Não compre nada automaticamente.
+
+Ao chamar a picape, marque no mapa o veículo e o Centro de Distribuição. Diferencie comprar, carregar e descarregar. Mostre a capacidade, as unidades por caixa e o custo total antes da confirmação.
+
+Se a empresa não puder abrir, mostre uma lista de pendências. Clicar em cada pendência deve levar a câmera ao lugar certo. Se não houver caixa contratado, mostre onde o jogador precisa ficar para atender.
+
+A primeira venda precisa ser possível sem funcionário, sem estacionamento e sem Robux.
+
+
+======================================================================
+5. CONSTRUÇÃO PROFISSIONAL
+======================================================================
+
+
+CÂMERA E FERRAMENTAS
+
+- Câmera livre e independente do personagem, com deslocamento, órbita, inclinação, zoom em direção ao cursor, vista superior, perspectiva, foco na seleção e botão para voltar ao terreno.
+- No PC, WASD para deslocar, botão do meio para arrastar, botão direito para orbitar, roda para zoom, T/G para inclinar e R para girar a peça.
+- No celular, um dedo para posicionar, dois para movimentar, aproximar e girar a câmera. Botões próprios para confirmar, cancelar, girar e desfazer.
+- Ao sair da construção, morrer ou retornar do mapa, restaurar a câmera e os controles do personagem.
+- Grade configurável, encaixe nas bordas, ajuste fino, alinhamento, centralização, espelhamento compatível e colocação sobre outras superfícies.
+- Seleção múltipla, mover, copiar, duplicar, vender, desfazer, refazer, conta-gotas, copiar acabamento e pintar grupos.
+- Construção por linha, retângulo, contorno e preenchimento. Mostrar comprimento, quantidade de peças, custo e saldo restante enquanto arrasto.
+- Modos de visualização de parede inteira, meia altura, corte automático, somente o andar ativo e ocultação do teto.
+- Catálogo com miniaturas 3D bem enquadradas, busca, filtros, favoritos, recentes, conjuntos de decoração e compatibilidade com o segmento escolhido.
+
+
+HOLOGRAMAS DE CONSTRUÇÃO
+
+A prévia deve usar o tamanho, a orientação, o pivô e o acabamento da peça final. Verde com símbolo de confirmação para posição válida, vermelho com explicação para posição inválida e âmbar para avisos.
+
+Ao posicionar um balcão, mostrar onde o caixa fica, onde o cliente fica e por onde a fila cresce. Na geladeira, mostrar o lado da porta. Na doca, diferenciar o lado do caminhão e a área interna das caixas. Na vaga, mostrar o sentido de entrada e a ligação com a pista.
+
+Se eu encostar o balcão na parede pelo lado errado, quero ler algo como “O operador ficou sem passagem. Gire com R ou deixe uma célula livre.”
+
+Os hologramas devem sumir ao cancelar, trocar de ferramenta ou sair da construção. Não deixar setas, textos ou peças fantasmas espalhadas pelo terreno.
+
+
+PAREDES INTELIGENTES
+
+Cada parede ocupa uma borda única da grade, identificada por terreno, andar, eixo e coordenada. A mesma parede vista de dois lados continua sendo um único segmento. Guarde os acabamentos das faces interna e externa separadamente.
+
+Quero selecionar uma janela e aplicá-la diretamente sobre uma parede existente. O jogo deve reconhecer quais trechos serão substituídos, mostrar a prévia, preservar os acabamentos compatíveis e cobrar a diferença definida pela economia.
+
+Se houver uma prateleira presa no lugar da janela, ofereça mover ou cancelar. Se a operação falhar, preserve a parede, os objetos e o saldo. Se der certo, permita desfazer e refazer sem gerar dinheiro indevido.
+
+Teste com cinco segmentos. Coloque uma janela dupla nos segmentos 2 e 3, uma porta no 4 e mantenha os demais. Remova a janela, restaure a parede, desfaça, salve e reentre num terreno voltado para outra direção. Confira encaixe, preço, colisão e cores.
+
+As paredes precisam se encontrar corretamente em linhas, cantos em L, junções em T, cruzamentos, colunas e fachadas contínuas. Recalcule somente a região alterada.
+
+
+OS PRIMEIROS 50 MÓDULOS ESTRUTURAIS
+
+Grupo   •   Cinco modelos distintos
+
+01–05   •   Parede cheia, meia parede, mureta, divisória alta com faixa aberta, parapeito
+06–10   •   Nicho quadrado, nicho longo, vão de atendimento, passa-pratos, abertura técnica com veneziana
+11–15   •   Ripado vertical, brise horizontal, cobogó, grade metálica, treliça diagonal
+16–20   •   Curva externa, curva interna, chanfro de esquina, parede diagonal, meia parede arredondada
+21–25   •   Janela quadrada, vertical alta, horizontal alta, dupla e tripla
+26–30   •   Janela em arco, circular, de canto, basculante e de correr
+31–35   •   Vitrine inteira, com base alta, dupla, de esquina e com bandeira superior
+36–40   •   Vidro com montantes, vidro contínuo, guarda-corpo, divisória acústica e blocos translúcidos
+41–45   •   Portal simples, duplo, em arco, de correr embutido e entrada recuada com marquise
+46–50   •   Doca, portão de garagem, entrada de cofre, guichê protegido e fachada com faixa de letreiro
+
+Crie também portas de giro simples e dupla, de correr, automáticas, sanfonadas, de enrolar, industriais, de emergência, de acesso restrito e de cofre. Cada porta precisa de pivô, largura útil, som, sentido de abertura, tempo de fechamento e detecção de passagem. A colisão deve acompanhar a abertura. Uma porta automática não pode fechar em cima do cliente.
+
+
+EDITOR DE MATERIAIS E CORES
+
+Uma bancada pode ter corpo de madeira, tampo de pedra, pés metálicos e puxadores dourados. Quero editar cada parte separadamente, selecionar pelo modelo 3D e salvar combinações como padrão da empresa.
+
+Inclua roda de cores, HEX, RGB, paletas prontas, recentes, favoritos, conta-gotas, antes/depois, aplicação em série com custo total e restauração do original.
+
+Comece com concreto liso, aparente e polido, tijolo, madeira clara e escura, ripado, aço escovado, inox, alumínio, metal pintado, vidro claro, fumê e fosco, mármore, granito, cerâmica, porcelanato, borracha, couro sintético, tecido, carpete, plástico, neon, pedra, asfalto e grama.
+
+Use materiais do Roblox e texturas licenciadas. Preserve detalhes ao recolorir. Valide no servidor cada acabamento e seu custo. Deixe os pacotes premium desligados até que a personalização básica funcione bem.
+
+
+TERRENOS E ANDARES
+
+Confira as dimensões atuais antes de alterar a grade. A referência inicial é célula de 4 studs, parcela de 20×20 células, grade de 5×5 parcelas e território máximo de 400×400 studs.
+
+O jogador começa junto à rua. Expande para os lados e fundos. Nenhuma parcela premium pode cortar o acesso básico. Preserve construções e expansões já pagas.
+
+Quero até dez andares. Térreo gratuito, 2º ao 7º por progressão com dinheiro do jogo e 8º ao 10º previstos para passe. O conjunto fundamental de negócios precisa caber nos andares acessíveis sem Robux.
+
+Escadas devem abrir automaticamente o vão na laje, encaixar no piso superior e ter corrimão. Elevadores exigem desembarque livre, portas, botões, fila e recuperação em caso de falha. Funcionários precisam conseguir trabalhar entre andares. Preveja subsolos na estrutura de dados para uma etapa futura.
+
+
+======================================================================
+6. REGRA MÁXIMA — TUDO PODE COEXISTIR
+======================================================================
+
+O jogador escolhe o que construir. O jogo não o prende a uma categoria de empresa.
+
+Organize a propriedade em complexo, prédio, andar, unidade, zona, equipamento e posição de trabalho. Uma zona pode herdar o horário, a equipe e a identidade visual do complexo ou definir os próprios.
+
+Uma cafeteria pode ocupar parte de uma livraria. O supermercado pode produzir pães e vender no próprio balcão. O banco pode ter entrada independente e continuar atendendo depois que o shopping fecha. O restaurante pode receber clientes pela frente e entregadores pelos fundos.
+
+- Permita criar zonas desenhando cômodos, selecionando células ou agrupando objetos existentes.
+- Compartilhe estacionamento, docas, corredores, banheiros, limpeza, segurança, energia, publicidade, depósitos e elevadores.
+- Permita reservar áreas de estoque para determinados negócios. Produtos de limpeza, roupas, dinheiro em custódia e alimentos precisam de regras próprias de armazenamento.
+- Separe os acessos de público, equipe, entrega, manutenção e áreas restritas. Um cliente não pode atravessar a cozinha ou o cofre pra economizar caminho.
+- Um visitante pode estacionar uma vez, comprar um presente, sacar moeda fictícia, almoçar e voltar ao carro. Preserve seu orçamento, sua vaga, suas sacolas e sua satisfação.
+- Um funcionário pode ter múltiplas habilidades e trabalhar em turnos diferentes. O mesmo funcionário não pode estar em dois postos ao mesmo tempo.
+- Mantenha saldo único e relatórios separados por operação. Divida custos compartilhados de forma transparente. A soma dos resultados precisa bater com o consolidado.
+
+
+TESTE OBRIGATÓRIO DE UM COMPLEXO MISTO
+
+Construa um térreo com estacionamento, supermercado, banco, balcão de informações e doca lateral. No piso superior, coloque restaurantes, cafeteria, quiosques, banheiros e praça de alimentação. Acima, monte lojas de roupas, eletrônicos, joalheria, assistência técnica e cinema.
+
+Nos fundos, construa corredor de serviço, depósito dividido e elevador de carga. Separe a circulação pública da circulação de mercadorias.
+
+Faça chegar um caminhão com bebidas, farinha e eletrônicos. Confira se cada carga chega ao destino correto. Acompanhe uma cliente que compra um celular e depois almoça. Outra deve conseguir visitar apenas o banco.
+
+Feche o restaurante com mesas ocupadas. Conclua os pedidos aceitos e bloqueie novos. Mova o balcão de informações. Interrompa um elevador. Salve e reentre. Confira o dinheiro, as unidades abertas, o estoque e as reservas. Repita em um terreno com outra orientação e com outro jogador no servidor.
+
+
+======================================================================
+7. O QUE SIGNIFICA TER UM SEGMENTO FUNCIONANDO
+======================================================================
+
+Para cada negócio, responda e implemente estas dez questões.
+
+1. Como começo, quanto custa e quais tarefas consigo fazer sozinho?
+2. O que vendo e qual é a unidade de cobrança?
+3. Quais materiais, consumíveis, equipamentos, energia e horas de trabalho são necessários?
+4. Como o cliente descobre o negócio, escolhe, espera, recebe, paga, avalia, troca ou desiste?
+5. Qual objeto participa de cada ação? Onde ficam as mãos, o corpo, a fila, o som e a indicação visual?
+6. Quem pode operar cada equipamento? O que acontece se o funcionário faltar ou o turno acabar?
+7. Como a operação reage a estoque vazio, máquina quebrada, porta bloqueada ou desconexão?
+8. O que fica salvo e como impedir perda ou duplicação ao retornar?
+9. Quais decisões de gestão afetam o resultado? Como o jogador percebe a diferença?
+10. Como provar que funciona em uma situação normal, com recurso faltando, com duas pessoas disputando o mesmo recurso e depois de salvar e reentrar?
+
+
+======================================================================
+8. MANUAIS DE OPERAÇÃO
+======================================================================
+
+
+SHOPPING E CENTRO COMERCIAL
+
+Espaços. Administração, corredores, vitrines, quiosques, lojas âncora, praça de alimentação, fraldário, banheiros acessíveis, bicicletário, estacionamento, docas, segurança, depósitos, achados e perdidos e central de manutenção.
+
+Objetos. Totem com mapa “Você está aqui”, painel de horários por andar, escada rolante, elevadores social e de carga, bancos, lixeiras seletivas, jardineiras, chafariz, guarda-corpo, painéis suspensos, espaço para eventos, carrinhos e sinalização de vagas.
+
+Funcionamento. O visitante escolhe lojas pelo que procura, pelo tempo disponível e pelo orçamento. Consulta o diretório, segue a rota, pode parar num quiosque, usar um serviço e voltar ao carro.
+
+Permita operar lojas próprias e alugar unidades a comerciantes fictícios. Cada contrato define área, segmento, prazo, aluguel e participação variável. A loja própria gera receita de vendas. O inquilino gera aluguel e participação contratada. Nunca credite ao dono do shopping todo o faturamento do inquilino.
+
+Equipe. Administrador, recepcionista, zelador, segurança, técnico, orientador de estacionamento, equipe de limpeza e lojistas. Distribua rondas e prioridades por piso.
+
+Gestão. Acompanhar ocupação, circulação por zona, conversão, aluguel por área, custo comum, tempo de permanência e satisfação. Sinalizar piso molhado, lixeira cheia, corredor bloqueado, equipamento parado e contrato vencido.
+
+Teste. Fechar uma loja âncora muda a circulação e preserva o atendimento dos restaurantes. Renomear uma loja atualiza as placas e o diretório. Remover uma loja elimina rotas para aquele endereço.
+
+
+BANCO E SERVIÇOS FINANCEIROS FICTÍCIOS
+
+Espaços. Hall, recepção, terminal de senhas, mesas de gerente, guichês, autoatendimento, sala reservada, contagem, tesouraria, cofre, compartimentos de aluguel e recebimento de transporte de valores.
+
+Objetos. Caixas eletrônicos para saque e depósito, impressora de recibos, divisores de fila, painel de senhas, gavetas, malotes, carrinhos, contadora de notas, bandejas de moedas, painéis de cotação, terminais, persianas, câmeras cenográficas, portas restritas, cofres modulares e indicadores de guichê aberto.
+
+Funcionamento. O cliente escolhe saque, depósito, troca de notas, câmbio de moedas simuladas, remessa fictícia, cartão, atendimento empresarial ou aluguel de compartimento. Retira a senha correta, espera sentado, é chamado, apresenta identificação fictícia e acompanha o atendimento. O caixa conta as notas, entrega o valor e emite recibo.
+
+Os caixas eletrônicos consomem numerário e papel. Quando faltar um recurso, indique quais funções continuam disponíveis. Um funcionário recebe a tarefa de reabastecer a máquina.
+
+Equipe. Atendente, caixa bancário, gerente, tesoureiro, conferente, vigilante, técnico de terminal, analista e transportador de valores.
+
+Economia. Separe custódia, reserva, obrigações, tarifas e resultado. Um depósito de $1.000,00 com tarifa de $5,00 paga à parte aumenta a receita em apenas $5,00. Um saque de $200,00 reduz a reserva e a obrigação em $200,00. O dono não pode gastar o dinheiro dos depositantes construindo outro andar.
+
+Cotações e arredondamentos ficam sob controle do servidor. Teste trocas circulares para impedir geração indevida de dinheiro. Use apenas moedas e serviços fictícios, sem dados bancários reais ou conversão em dinheiro real.
+
+Teste. Dois clientes tentam sacar a última reserva disponível. Apenas a operação que puder ser atendida deve concluir. Depois, reabasteça o terminal e confira a contabilidade.
+
+
+RESTAURANTE COM SALÃO, RETIRADA E ENTREGA
+
+Espaços. Recepção, espera, salão com mesas e cabines, balcão de retirada, cozinha por estações, copa, louça suja, despensa seca, câmara fria, expedição, descarte e acesso de fornecedores.
+
+Objetos. Cardápios, porta-comandas, tablets, balcão de passagem, bancada de inox, cubas, tábuas, chapa, forno, fogão, fritadeira, coifa, balcão térmico, refrigeradores, lava-louças, escorredores, pratos, copos, talheres, guardanapos, jogos americanos, embalagens e lacres.
+
+Funcionamento. Um grupo informa o número de pessoas. A recepção procura uma mesa limpa com assentos acessíveis. O garçom anota preferências. A comanda é dividida entre estações. Os ingredientes são reservados por porção.
+
+Acompanhe pré-preparo, cocção, montagem, conferência, entrega, consumo, pagamento, retirada da louça e limpeza da mesa. Coordene pratos de uma mesma mesa. Na retirada, mostre senha e embalagem. Na entrega, inclua expedição e transporte.
+
+Equipe. Anfitrião, garçom, auxiliar, cozinheiro, chef, operador de bebidas, expedidor, lavador, entregador e gerente. O jogador precisa conseguir substituir cada função.
+
+Gestão. Faltou ingrediente? Suspenda somente as receitas afetadas. A mesa suja fica indisponível até a limpeza. Cancelamentos antes do preparo liberam reservas. Após o preparo, registre a perda ou o reaproveitamento permitido.
+
+Teste. Sirva quatro pessoas com pratos, bebidas, um adicional e uma remoção de ingrediente. Confira a baixa exata, o tratamento de um pedido errado, o pagamento único, a lavagem e a ocupação seguinte.
+
+
+SUPERMERCADO E ATACAREJO
+
+Espaços. Hortifrúti, bebidas, mercearia, frios, padaria, congelados, higiene, limpeza, utilidades, estoque, retirada e caixas convencionais ou automáticos.
+
+Objetos. Carrinho, cesta, gôndola simples e dupla, ponta de corredor, caixa de frutas, balança, ilha de congelados, geladeira com portas, balcão refrigerado, expositor de impulso, leitor, esteira, sacolas e separadores de fila.
+
+Funcionamento. O cliente pega uma cesta ou carrinho, consulta sua lista, procura os produtos, pega unidades e decide se aceita substituições. Ao pegar o item, reserve aquela unidade. Em caso de desistência, encaminhe o produto de volta ao estoque correto.
+
+No caixa, o cliente coloca os produtos na esteira. O operador registra, empacota, recebe e emite o comprovante. O atacado trabalha com volumes e tabelas definidos pelo servidor.
+
+Equipe. Estoquista, repositor por setor, operador de caixa, fiscal, empacotador, atendente de balcão e líder.
+
+Teste. Guarde uma caixa aberta com duas unidades de arroz, retire uma, salve, reentre e venda a última. A caixa não pode reaparecer cheia nem ficar presa na mão do jogador.
+
+
+CAFETERIA, AÇAITERIA, SORVETERIA E LANCHONETE
+
+Espaços e objetos. Balcão, vitrine, preparo quente e frio, montagem, retirada, mesas e expedição. Máquina de espresso, moinho, leiteira, liquidificador, espremedor, freezer de cubas, dosadores, caldas, potes de complementos, copos de vários tamanhos, seladora, tampas, canudos e painel de pedidos.
+
+Funcionamento. Monte receitas por tamanho, base, adicionais, remoções e embalagem. Num copo de 500 ml, por exemplo, use 350 ml de açaí, 100 ml de creme e reserve o restante para complementos. Controle os complementos em gramas com limites de porção próprios.
+
+Quero ver a montagem em camadas, a colherada, a calda, o fechamento da tampa e a entrega do pedido numerado. Mostre quanto custou cada montagem e como os adicionais afetaram a margem.
+
+Equipe. Barista, atendente, montador, confeiteiro e entregador.
+
+Teste. Duas estações tentam usar a última porção ao mesmo tempo. Confirme apenas um pedido e ofereça alternativa ao outro. Se faltar o copo adequado, indique a indisponibilidade antes do pagamento.
+
+CONCESSIONÁRIA E SEMINOVOS
+
+Áreas. Pátio com vagas de exposição, salão, mesas de negociação, área de vistoria e entrega coberta.
+
+Equipamentos. Totem de ficha técnica, plataforma giratória, refletor de teto, chaveiro, lavador, elevador de inspeção, laço de entrega e placa de vendido.
+
+Percurso. Comprador compara dois modelos por necessidade, orçamento e capacidade. Vendedor apresenta opções, abre porta e porta-malas, demonstra faróis, acompanha teste em rota delimitada e formaliza compra. Veículo recebido passa por vistoria, preparação, anúncio, reserva e entrega.
+
+Equipe e gestão. Vendedor, avaliador, preparador, lavador, despachante fictício e gerente. Controlar custo de aquisição, preparação, margem e dias de pátio.
+
+Prova. Reservar o último veículo impede nova reserva. Se o teste for cancelado, devolver o carro à vaga, registrar a condição e liberar a chave.
+
+
+OFICINA, AUTOPEÇAS E ESTÉTICA AUTOMOTIVA
+
+Áreas. Recepção, fila de entrada, box de diagnóstico, elevador, estoque de peças, box de lavagem e pátio de retirada.
+
+Equipamentos. Scanner, carrinho de ferramentas, compressor, bancada, estante de pneus, aspirador, mangueira e painel de ordens.
+
+Percurso. Abrir ordem, verificar necessidade simulada, emitir orçamento tabelado, aguardar aceite, reservar peça compatível, encaminhar ao box, mostrar o trabalho, testar resultado e entregar. Permitir vender peça avulsa sem serviço.
+
+Equipe e gestão. Consultor, mecânico, estoquista, detalhador e conferente. Controlar ocupação do box, peças pendentes, retrabalho e prazo.
+
+Prova. Se a peça acabar, liberar o box para outro serviço quando possível. Nunca cobrar serviço cancelado antes da confirmação.
+
+
+MODA, CALÇADOS E ACESSÓRIOS
+
+Áreas. Vitrine, araras por coleção, prateleiras por tamanho, provadores, espelhos, retirada, ajustes e caixa.
+
+Equipamentos. Manequins com looks completos, cabides, mesas dobradas, bancos, caixas de sapato, etiquetas e sacolas.
+
+Percurso. Cliente escolhe modelo, procura tamanho, reserva cabine, experimenta o visual apenas no jogo, aceita ou devolve. Atendente dobra e recoloca peças. Pedido de tamanho ausente segue ao estoque.
+
+Equipe e gestão. Consultor, provador, repositor, vitrinista e caixa. Medir conversão por coleção, falta por tamanho e devoluções.
+
+Prova. Duas cabines para três clientes. O terceiro espera. A roupa de teste desaparece ao sair sem compra e o estoque é reconciliado.
+
+
+JOALHERIA E RELÓGIOS
+
+Áreas. Vitrines iluminadas, mesa de atendimento, espelhos, área de embalagem e guarda restrita.
+
+Equipamentos. Bandejas de veludo, bustos, suportes, aneleiras, estojo, lente de aumento, iluminação focal e sacola de presente.
+
+Percurso. Cliente escolhe ocasião, vê opções na bandeja, experimenta, solicita ajuste fictício e recebe estojo. Kit combina corrente, pingente, brinco e embalagem. Baixar cada componente exatamente uma vez.
+
+Equipe e gestão. Consultor, responsável de estoque, embalador e segurança. Medir venda de conjuntos, tempo e integridade dos itens.
+
+Prova. Cancelar um conjunto devolve todos os componentes reservados sem criar uma segunda cópia do kit.
+
+
+ELETRÔNICOS, TELEFONIA E ASSISTÊNCIA
+
+Áreas. Mesas de demonstração, estoque fechado, bancada de reparo, atendimento técnico e retirada por senha.
+
+Equipamentos. Suportes, aparelhos de demonstração, mostruário de capas, televisores com mídia aprovada, vitrines e armários numerados.
+
+Percurso. Cliente compara configuração e cor, testa aparelho cenográfico, recebe caixa lacrada. Venda pode incluir película, instalação ou garantia fictícia. Assistência usa ordem e peça compatível, sem acessar dados reais.
+
+Equipe e gestão. Vendedor, técnico, conferente e atendente de retirada. Separar mostruário e estoque vendável.
+
+Prova. O celular exposto continua na mesa após a venda. Uma unidade lacrada e os acessórios corretos saem do depósito.
+
+
+CINEMA E ENTRETENIMENTO
+
+Áreas. Bilheteria, painéis de sessões, bomboniere, catracas, salas com fileiras e iluminação de balizamento, saída e limpeza.
+
+Equipamentos. Assentos numerados, projetor de conteúdo original, tela, caixas de som, baldes de pipoca, dispensadores e leitores de ingressos.
+
+Percurso. Escolher sessão, reservar cadeiras contíguas, comprar combo, validar ingresso único, sentar, acompanhar exibição breve original, sair e liberar a sala para limpeza. Controlar horários com intervalo de preparação.
+
+Equipe e gestão. Bilheteiro, atendente, operador, orientador e limpeza. Medir lotação, gasto por visitante e atrasos.
+
+Prova. Dois grupos disputam a última fileira. Garantir reserva exclusiva, expiração e reembolso coerente em cancelamento.
+
+
+HOTEL E HOSPEDAGEM
+
+Áreas. Recepção, lobby, elevadores, quartos de diversas capacidades, copa, rouparia, lavanderia, manutenção e café da manhã.
+
+Equipamentos. Cartões temporários, painel de disponibilidade, camas, malas, carrinho de governança, toalhas, frigobar e sinalização de privacidade.
+
+Percurso. Reservar categoria e período, atribuir quarto limpo, liberar acesso, registrar consumos fictícios, atender pedidos, fazer saída e limpeza. Reabrir o quarto somente quando liberado pela equipe.
+
+Equipe e gestão. Recepcionista, mensageiro, camareira, lavanderia, técnico e gerente. Medir ocupação, diária média e tempo de limpeza.
+
+Prova. Encerrar hospedagem invalida a chave antiga. Um quarto reservado não pode ser atribuído a outro hóspede.
+
+
+ACADEMIA E ESPAÇO DE TREINO
+
+Áreas. Recepção, controle de acesso, armários, salas de aula, aparelhos, área de alongamento, vestiários cenográficos e bar de bebidas.
+
+Equipamentos. Esteiras, bicicletas, colchonetes, cabides de toalhas, bebedouros, ventiladores, relógios, som ambiente e quadro de aulas.
+
+Percurso. NPC escolhe diária ou plano fictício, guarda pertences, reserva aparelho, realiza animação compatível, higieniza equipamento, frequenta aula e sai. Limitar lotação por sala.
+
+Equipe e gestão. Instrutor, recepção, limpeza, manutenção e vendedor. Medir uso por aparelho, espera e renovação.
+
+Prova. Aparelho em manutenção bloqueia novas sessões. Usuário escolhe alternativa e o sistema não cobra outra entrada.
+
+
+SALÃO, BARBEARIA E ESTÚDIO DE ESTILO
+
+Áreas. Recepção, espera, bancadas espelhadas, lavagem, estações de estilo, estoque e vitrine de produtos.
+
+Equipamentos. Cadeiras giratórias, carrinhos, ferramentas cenográficas, toalhas, painéis de estilos originais e espelhos.
+
+Percurso. Selecionar visual temporário dentro do jogo, agendar horário, confirmar cadeira e profissional, mostrar transformação, cobrar e limpar estação. Oferecer venda complementar.
+
+Equipe e gestão. Recepcionista, cabeleireiro, barbeiro, auxiliar e vendedor. Medir duração e retorno.
+
+Prova. Cliente cancela antes da sessão. A cadeira e o profissional voltam à agenda sem aplicar aparência nem cobrar.
+
+
+CASA, MÓVEIS E DECORAÇÃO
+
+Áreas. Ambientes montados, central de projetos, retirada de volumosos, doca e agendamento de montagem.
+
+Equipamentos. Amostras, mesas de projeto, expositores de tecidos, etiquetas, embalagens grandes e carrinhos de plataforma.
+
+Percurso. Cliente vê ambiente, seleciona peças e acabamento, confirma disponibilidade, recebe pedido na retirada ou agenda entrega. Mostrar o produto montado e a versão embalada.
+
+Equipe e gestão. Projetista, vendedor, separador, motorista e montador. Medir pedidos completos e devoluções.
+
+Prova. Um sofá volumoso não cabe numa picape cheia. Oferecer veículo maior ou entrega fracionada com custo antes da confirmação.
+
+
+CENTRO DE DISTRIBUIÇÃO E TRANSPORTADORA
+
+Áreas. Portaria, pátio, docas numeradas, conferência, quarentena, racks endereçados, separação, embalagem e expedição.
+
+Equipamentos. Paleteiras, empilhadeiras, balanças, leitores, lacres, esteiras, gaiolas, etiquetas e painel de rotas.
+
+Percurso. Receber lote, conferir divergência, armazenar por endereço, separar pedidos de várias lojas, consolidar por rota, carregar, entregar, confirmar e tratar devolução. Oferecer contratos fictícios por capacidade.
+
+Equipe e gestão. Conferente, operador, separador, expedidor, motorista e coordenador. Medir ocupação, tempo de doca e pedidos no prazo.
+
+Prova. Duas docas atendem três veículos. Um espera sem bloquear a saída do primeiro. Um lote recusado retorna uma única vez.
+
+
+PADARIA E PRODUÇÃO EM PEQUENA ESCALA
+
+Áreas. Recebimento, silo ou despensa, preparo, descanso, forno, resfriamento, embalagem e vitrine.
+
+Equipamentos. Batedeira industrial, bancada, balança, assadeiras, carrinhos, forno, pinças, cestos e etiquetas de lote.
+
+Percurso. Transformar farinha, fermento e outros ingredientes em uma fornada com rendimento conhecido. Dividir entre balcão próprio, cafeteria e pedidos de terceiros. Produto vencido sai de circulação.
+
+Equipe e gestão. Padeiro, auxiliar, forneiro, embalador e balconista. Medir rendimento, perda e horário de pico.
+
+Prova. Transferir pães da padaria própria ao restaurante próprio muda custo e estoque entre unidades sem registrar receita externa.
+
+
+======================================================================
+9. CATÁLOGO DE 2.000 DECORAÇÕES DISTINTAS
+======================================================================
+
+A meta é 25 famílias de 80 itens aprovados cada. Distribuição inicial revisável com justificativa, mantendo o total. Um exemplo da linha é ponto de partida, não autorização para fabricar oitenta cópias. Não some cor, idioma, rotação, textura alternativa, estado ligado/desligado, tamanho puramente cosmético e miniatura como peças independentes. Um item pertence a uma única família principal. Registre as demais como etiquetas. Os 50 módulos estruturais e equipamentos operacionais são contados à parte.
+
+01. Mobiliário de descanso | bancos em curva, sofás modulares, poltronas, pufes, cabines
+02. Mesas e superfícies | mesas comunitárias, bistrôs, centro, laterais, tampos em L
+03. Iluminação suspensa | pendentes industriais, globos, lineares, lustres, trilhos
+04. Iluminação arquitetônica | balizadores, arandelas, fitas, spots, postes, embutidos
+05. Paisagismo interno | vasos, jardins verticais, bonsais, canteiros e divisores vivos
+06. Praça e jardim | árvores, arbustos, rochas, pergolados, fontes e floreiras
+07. Fachadas | toldos, marquises, colunas, palas, frisos, pórticos, coberturas
+08. Acabamentos | rodapés, sancas, molduras, cantoneiras, soleiras e divisores
+09. Painéis e mídia | outdoors, bandeirolas, testeiras, totens, bandeiras, displays
+10. Sinalização | pictogramas, placas táteis cenográficas, letras, números, setas
+11. Arte e exposição | esculturas, painéis autorais, murais, suportes e molduras
+12. Têxteis | tapetes, persianas, cortinas, almofadas, toalhas, passadeiras
+13. Organização | cestos, nichos, armários, gaveteiros, arquivos, bandejas
+14. Escritório | relógios, pastas, agendas, divisórias, suportes, canetas e livros
+15. Mesa posta | jogos de pratos, taças, talheres, vasos, menus e porta-guardanapos
+16. Cozinha e cafeteria | frascos, potes, utensílios, recipientes, bandejas e xícaras
+17. Moda e vitrines | bustos, displays, araras cenográficas, caixas, suportes, cenários
+18. Banco e luxo | biombos, correntes de fila, revestimentos, balcões e painéis
+19. Área automotiva | mostruários de roda, suportes de chaves, bandeiras, pódios
+20. Logística visual | fitas de piso, contêineres, pallets, embalagens, identificadores
+21. Rua e cidade | abrigos, paraciclos, floreiras, cercas, balizadores, lixeiras
+22. Garagem | placas de limite, espelhos, colunas, proteções, marcações e cones
+23. Hotel e lazer | cabeceiras, malas, cortinas de palco, divisórias e peças de lobby
+24. Eventos sazonais | arcos, guirlandas, luzes festivas, brindes, vitrines temáticas
+25. Temas autorais | tropical brasileiro, industrial, art déco, minimalista, futurista
+
+Exija silhuetas, usos, mecanismos ou composições realmente diferentes. Um sofá de canto e um puff são dois itens. Um sofá em vermelho e cinza continua sendo um. Uma luminária decorativa ainda precisa acender. Um banco funcional deve ter assento utilizável. Se é cenário puro, identifique no catálogo. Nenhum objeto deve enganar o jogador sobre seu uso.
+
+
+======================================================================
+10. CATÁLOGO DE 5.000 PRODUTOS VENDÁVEIS
+======================================================================
+
+Meta inicial distribuída em 25 famílias de 200 produtos. Ajustar a proporção quando necessário, sem inflar totais com combinações impossíveis. Serviços bancários, anúncios, mobiliário de construção, direitos de acesso e passes ficam em catálogos próprios.
+
+01. Mercearia seca
+02. Bebidas e sucos
+03. Hortifrúti e feira
+04. Laticínios e frios
+05. Congelados e sorvetes
+06. Padaria e confeitaria
+07. Açaí, sobremesas e complementos
+08. Cafés, chás e preparos de barista
+09. Pratos, porções e refeições
+10. Lanches, salgados e combos
+11. Higiene e beleza
+12. Limpeza e lavanderia
+13. Utilidades e organização doméstica
+14. Cozinha, louça e pequenos eletros
+15. Móveis e iluminação para venda
+16. Jardinagem e ferramentas
+17. Vestuário e coleções
+18. Calçados, bolsas e acessórios
+19. Joias, relógios e presentes
+20. Telefonia e informática
+21. Áudio, vídeo e jogos
+22. Papelaria, livros e arte
+23. Esporte, brinquedos e lazer
+24. Autopeças e acessórios automotivos
+25. Produtos para animais e acessórios
+
+Conte SKU somente quando houver identidade comercial real. Aceite diferenças de volume, composição, modelo, compatibilidade ou embalagem com impacto em estoque, uso, compra e apresentação. Um pacote de seis latas consome seis unidades ou um pacote fechado rastreado, jamais os dois. A mesma água vendida em três lojas é um SKU. Diferencie número de modelos físicos, itens-base, SKUs, receitas, serviços, acabamentos e variações.
+
+Ficha obrigatória de produto:
+- ID imutável, versão, família, nomes e descrição PT-BR/EN, imagem, modelo de embalagem, modelo unitário, forma na mão, posição no expositor e volume de transporte.
+- Unidade comercial, unidades por caixa, dimensões, peso fictício, capacidade por nicho, empilhamento, temperatura, validade, lote, fornecedores, custo e preço tabelado. Tudo configurável no servidor.
+- Tipo de cliente interessado, frequência, itens complementares e substitutos. Categorias compatíveis de depósito, expositor, preparo, transporte, devolução e descarte.
+- Origem e licença do recurso. Nunca usar uma marca conhecida sem direito de uso. Criar marcas fictícias com famílias coerentes de embalagens, cores, símbolos e tamanhos.
+- Cada produto visível deve ser comprável ou fabricável, transportável quando aplicável, utilizável, vendável e registrado em relatórios. Um item indisponível tem razão e requisito de desbloqueio. Nenhum item sem uso aparece no catálogo público.
+
+Produzir em lotes internos. Primeira amostra com 12 produtos de silhuetas diferentes, depois 50, 250, 1.000, 2.500 e 5.000. Para decoração, 12, 80, 400, 1.000 e 2.000. Não parar ao atingir esses números. Validar dados e gerar miniaturas em lote. Abrir cenas de prova por família, inspecionar visualmente todos os modelos-base e amostrar variações. Reprovar repetição disfarçada, embalagem sem frente, fundo transparente ruim, item invisível e miniatura sem escala.
+
+
+======================================================================
+11. BIBLIOTECA PROFISSIONAL DE RECURSOS E PLUGINS
+======================================================================
+
+Consultar primeiro assets do repositório, depois https://create.roblox.com/store e https://create.roblox.com/store/category/3d/props-and-decor. Buscar em inglês e português. Priorizar itens gratuitos compatíveis com uso no projeto e com procedência verificável. Reaproveitar antes de modelar do zero. Não baixar em massa sem critério. Nunca instalar automaticamente plugins com acesso amplo, dependência opaca ou cobrança.
+
+Pesquisas por área:
+- Modular storefront, shop facade, sliding glass door, retail shelving, grocery display, checkout counter, modular restaurant, commercial kitchen, bank interior, ATM, vault, office furniture.
+- Low poly city kit, city props, road markings, parking props, loading bay, delivery van, warehouse rack, pallet jack, elevator doors, escalator.
+- R15 idle, walk, sit, carry box, stock shelf, cashier scan, cooking, vehicle enter exit. Confirmar compatibilidade, propriedade e permissão efetiva na experiência de teste.
+- Cash register, scanner beep, coin drop, card accepted, footsteps, ambient mall, trolley, roller shutter, engine idle, brake, kitchen room tone, button feedback.
+- Ferramentas de edição para pivô, alinhamento, curvas, animações, terreno, otimização e miniaturas. Avaliar o ganho de tempo em uma cópia isolada. Documentar como remover o plugin sem quebrar o jogo.
+
+Antes de importar, registrar referência, autor, ID, licença aplicável, data e função. Isolar no DEV. Inspecionar descendentes, scripts, módulos, dependências remotas, sons, prompts, físicas, assentos, luzes e eventos escondidos. Para arte estática retirar lógica, colisões excessivas e efeitos não desejados. Auditar plugins separadamente porque executam no Studio. Integrar arte aprovada à biblioteca, ajustar pivô, escala, materiais, orientação, nível de detalhe, colisão e fallback. Testar em conta autorizada com cache vazio e no aplicativo. Se só localizar um item, marcar “candidato”. Só registrar “em uso” após importação, integração e verificação. Nunca depender de um plugin para o servidor funcionar.
+
+Produzir um mostruário interno por kit com iluminação diurna e noturna, avatar como régua, teste de toque, rotação e comparação de custo. A identidade visual final depende de unificar todos os recursos. Remover símbolos desconexos de geladeiras, textos em idioma errado e publicidade de terceiros que não pertença ao universo do jogo.
+
+
+======================================================================
+12. LOGÍSTICA FÍSICA E ESTOQUE VISÍVEL
+======================================================================
+
+12.1 Fornecimento. A tela Fornecedor oferece busca, categorias, preço unitário e por caixa, quantidade de unidades, lote mínimo, previsão de consumo, volume livre, estoque atual, mercadorias já a caminho, frete e estimativa de chegada. Mostrar duas escolhas claras, retirada pelo jogador e entrega. Manter valores atuais até medir a economia. O mapa deve indicar a entrada exata do pátio, a baia livre e a direção do veículo.
+
+12.2 Carregamento. Aproxime a traseira da picape da área de carga. Linhas no chão mudam de estado quando posição, distância e direção estão corretas. Abrir a caçamba, carregar caixas visíveis, fechar e atualizar ocupação. Se o pedido superar a capacidade, permitir viagens parciais. Guardar a parte não coletada no pedido. Distinguir pedido pago, separado, carregado, entregue, recebido, armazenado e finalizado. Não cobrar novamente ao recuperar o veículo.
+
+12.3 Doca. Porta de aço integrada à parede com lâminas, trilhos, luz de sinalização, botão, faixa amarela interna e guia de ré externa. Abertura vertical com som e colisão sincronizados. Mostrar sentido de acesso na construção. O caminhão precisa caber. Quando lotada, separar caixas pendentes e indicar o que falta liberar. Sem doca viável, oferecer retirada manual segura quando permitida, explicar a limitação antes da compra.
+
+12.4 Armazenamento. Cada caixa tem localização exclusiva, produto, lote, capacidade e restante. Endereço como Depósito B / Corredor 03 / Rack 02 / Nível 1. Controlar seco, resfriado, congelado, frágil e restrito. Mostrar etiquetas legíveis ao chegar perto. Agrupar caixas distantes em representação simples. Mostrar conteúdo e validade quando o jogador mira ou seleciona.
+
+12.5 Caixa parcial. Uma caixa de 12 com 2 restantes ocupa uma posição física e contém 2. Aceitar guardar aberta, largar com segurança, repassar ao funcionário ou continuar em outra prateleira. Se o depósito estiver cheio, oferecer área temporária reservada no próprio terreno. Se nada couber, preservar o pacote em custódia recuperável e mãos livres, com motivo e localização. Não usar esse mecanismo para gerar espaço ilimitado. Nunca apagar o restante ao apertar Largar. Ao desconectar, garantir que o lote exista em um único lugar no retorno.
+
+12.6 Exposição. Cada equipamento possui compartimentos reais com dimensões, pontos de encaixe, capacidade por tipo, produtos permitidos e lado de interação. O jogador configura quais artigos quer exibir. Expositor exclusivo permite um produto. Gôndola mista admite diversos produtos em módulos independentes. Geladeira separa fileiras e prateleiras por porta. O jogador pode escolher política de reposição automática por funcionário, estoque mínimo e prioridade. Não abastecer fisicamente clicando num relatório.
+
+12.7 Visual. Latas alinhadas, pacotes em pé, caixas em fileiras, frutas em cestos, roupas dobradas ou penduradas. A quantidade visual diminui conforme a retirada. Onde for inviável mostrar todas as peças, mostrar blocos proporcionais e garantir que a última unidade e o vazio sejam distinguíveis. Atualizar apenas o nicho alterado. Rótulo próximo mostra nome, preço tabelado, quantidade e validade relevante. Ao esgotar, exibir etiqueta de falta e criar tarefa de reposição se houver estoque.
+
+12.8 Concorrência. Cada transferência reserva origem e destino. Se o jogador e um funcionário tentarem pegar a mesma caixa, só um recebe. Em falha, liberar a reserva e mostrar o novo estado. Vender um rack cheio exige realocação ou cancelamento. Mover equipamento invalida referências antigas e recalcula os acessos. Entregas e reposição não podem atravessar paredes. Se o caminho falhar, a mercadoria continua contabilizada no ponto certo.
+
+
+======================================================================
+13. FUNCIONÁRIOS, CLIENTES, AVATARES E VIDA DENTRO DO JOGO
+======================================================================
+
+13.1 Contratação. Mostrar em Minha empresa → Equipe os candidatos com retrato, nome fictício, função, habilidade, velocidade, salário por minuto, turno, área de atuação, custo previsto e equipamentos exigidos. Permitir contratar, treinar, mudar setor, atribuir posto, ajustar escala, pausar, substituir e demitir. Ao demitir, finalizar ou transferir tarefa reservada. Sem posto compatível, avisar antes de contratar. Nenhuma cobrança inexplicável.
+
+13.2 Trabalho. Cada tarefa passa por disponível, reservada, indo à origem, coletando, transportando, usando estação, confirmando e concluída. Caminhos alternativos para bloqueada, cancelada e devolução. Escolha por qualificação, distância real, urgência, tempo de espera e prioridade do dono. Limitar trocas de alvo. Um NPC mantém a tarefa até conclusão ou motivo real para interromper. Não simular estoque transferido no instante em que o funcionário começa a andar.
+
+13.3 Exemplos de comportamento.
+- Caixa procura o lado correto do balcão, ocupa o posto, chama o próximo, gira para a pessoa, registra itens e libera o atendimento. Se houver dois caixas, formar filas válidas e não atravessar o móvel.
+- Estoquista espera na área da equipe, recebe aviso da doca, verifica vaga do depósito, pega a caixa, caminha, deposita e retorna. Repositor busca o produto que está faltando e guarda o restante. Não formar torre de NPCs sobre rack ou caminhão.
+- Motorista recebe rota e carga, busca mercadoria, retorna, estaciona e acompanha descarga. Segurança faz ronda. Limpeza identifica sujeira e escolhe o equipamento correto. Manutenção sinaliza área e reabre depois do reparo.
+- Gerente aponta gargalos em linguagem simples, como “Duas geladeiras vazias e oito caixas no depósito. Falta um repositor com acesso ao corredor 2”. Mostrar o objeto na câmera ao tocar no aviso.
+
+13.4 Recuperação de movimento. Pontos de spawn separados, piso verificado, grupos de colisão adequados, caminho para a posição de interação e área reservada de espera. Recalcular ao mudar porta, escada ou equipamento. Detectar ausência de progresso, tentar rota alternativa, liberar posto e exibir motivo. Evitar empurrões, tremedeiras, atravessar paredes e teleportes visíveis. Se houver recuperação excepcional, não conceder pagamento, não sumir com o item e registrar diagnóstico em DEV.
+
+13.5 Comportamento do visitante. Gerar perfis com orçamento simulado, objetivos, tempo disponível, paciência, preferências e modo de chegada. Incluir quem só olha, quem vem com lista, quem procura presente, grupos para almoçar, correntistas, clientes habituais e retirada rápida. Quem não encontra o produto pode pedir ajuda, aceitar substituto ou sair. Nunca garantir compra só porque alguém apareceu. Permitir feedback curto ao sair, com causa verificável.
+
+13.6 Animação e figurino. Usar R15 com repouso, caminhar, correr, virar, olhar vitrine, apontar, pegar em três alturas, carregar com as mãos, empurrar carrinho, sentar, levantar, comer, abrir porta, pagar, escanear, cozinhar, dirigir e entrar/sair de veículo. Combinar movimento de pernas com pose dos braços e sincronizar o objeto ao momento de contato. Ajustar altura e alcance para avatares diferentes. Prever animação alternativa se um recurso externo falhar.
+
+Criar biblioteca de aparências com tons de pele variados, rostos, cabelos, óculos, roupas, calçados e acessórios compatíveis. Evitar clones consecutivos. Uniformes editáveis por função com nome, crachá, avental, colete, boné, camisa social ou macacão. Símbolos para distinguir funções além da cor. Manter avatar próprio do jogador e permitir uniforme opcional, armário, prévia, salvar combinações e voltar ao visual original. Nenhuma mudança permanente na conta Roblox.
+
+
+======================================================================
+14. EMPIRE CITY, VEÍCULOS, VAGAS E CIRCULAÇÃO
+======================================================================
+
+Cidade original com dez territórios completos e até dez jogadores por sessão. Bairros com linguagem visual diferente, rotas reconhecíveis e distâncias compatíveis com o tempo de jogo. Praça central, prefeitura, banco, loja municipal, centro de distribuição, concessionária, garagem, bairros residenciais, parques, colinas, montanhas, postos, viadutos e saídas futuras. Distribuir pontos de referência grandes para orientar sem depender do mapa. Terrenos de terceiros devem ser visitáveis com permissões. Expansões futuras têm área reservada desde o início.
+
+Na rua, usar faixa de pedestres, guias rebaixadas, calçadas, rampas, postes, semáforos coerentes, sinalização horizontal, pontos de ônibus, iluminação e pequenas cenas urbanas. Evitar vegetação no acesso ao terreno e estradas que terminam no nada. Toda ligação com a rua deve ser visível. Oferecer mapa com zoom, destinos por nome, rota para fornecedor, garagem, empresa, doca, pedido e posição do veículo.
+
+Veículos: compactos, sedãs, SUVs, utilitários, vans, picapes, caminhões leves, médios, refrigerados, transporte de valores cenográfico, motos de entrega, ônibus e veículos de serviço. Variar pintura, rodas, interior, faróis, luz de freio, seta, ré, carga e som. Cada classe com dimensões, raio de curva, aceleração, frenagem, capacidade, custo e acessos compatíveis.
+
+Ferramentas: asfalto 1×1 e 3×3, trechos retos, curvas, cruzamentos, mão única, setas, retorno, calçada, guia, faixa de pedestre, vaga comum, preferencial, moto, carga, fila de retirada, cancela e estacionamento coberto. Manter vaga direta junto ao acesso central. Oferecer encaixe automático à rua, rotação manual, indicação azul da entrada, batente amarelo e prévia da trajetória do veículo. Alertar se a entrada estiver invertida, se o caminho for estreito ou se não houver espaço de manobra e abertura da porta.
+
+Funcionamento esperado: reservar uma vaga livre e alcançável, aproximar pela mão correta, reduzir, sinalizar, fazer curva, estacionar, desligar faróis conforme período, abrir porta, desembarcar, fechar, caminhar, comprar, retornar à mesma vaga, guardar sacolas, entrar, dar ré se necessário, sair e liberar a reserva. Sem vaga, escolher pedestre, transporte coletivo ou desistência conforme regra. Sempre manter viável o começo a pé. Um estacionamento não pode multiplicar dinheiro sozinho.
+
+Se o jogador tentar mover uma vaga ocupada, bloquear com motivo ou aguardar desocupação. Mudança de pista durante o trajeto exige recálculo. Coordenar carros em cruzamento, sem dois no mesmo espaço. Em engarrafamento, limitar espera e recuperar a rota sem bloquear a sessão inteira. Trânsito distante é simplificado. Veículos dirigíveis pelo jogador exigem teste real de curva, frenagem, marcha a ré e toque.
+
+
+======================================================================
+15. IDENTIDADE, PLACAS, BANNERS, ILUMINAÇÃO E VIDA VISUAL
+======================================================================
+
+Direção estilizada contemporânea com referências de centros comerciais brasileiros. Formas limpas, proporção humana, cores reconhecíveis, fachadas com profundidade e interiores legíveis. Escolher paleta de base, um destaque e uma cor operacional para cada kit. Evitar chão repetido sem variação, superfícies sem espessura, saturação excessiva e áreas pretas à noite.
+
+Editor de marca da empresa: nome, monograma, símbolo de biblioteca, faixa, cores, ícone, tipografia permitida e alinhamento. Aplicar em fachada, uniforme, sacola, cartão, embalagem, painel, uniforme de entrega e veículo. Tratar texto criado por jogador com filtragem apropriada da plataforma antes da exibição a terceiros. Para imagens, aceitar somente caminhos autorizados e conteúdo aprovado, com imagem alternativa segura.
+
+Tipos de comunicação: placa de endereço, letras caixa iluminadas, adesivo de vitrine, cavalete, faixa entre postes, painel de LED, diretório, banner vertical suspenso, placa perpendicular, menu de parede, etiqueta de preço, propaganda no balcão, indicador aberto/fechado, tela de senha e sinalização de andar. Permitir escolher tamanho, suporte, frente/verso, altura, margem, contraste, brilho, programação de dia/noite e prévia à distância. Toda placa funcional aponta para dados reais. Se um produto acaba, o painel muda ou remove o destaque. Proibir preço digitado que contradiga a tabela do servidor.
+
+Publicidade interna com objetivo, duração, localização, custo fictício, público e relatório. Uma campanha pode atrair visitantes interessados até o limite de capacidade. Evitar promessa de venda garantida e tráfego infinito. Registrar fluxo, entrada, compra e resultado atribuído. Impedir banners por cima do HUD ou atravessando a fachada vizinha.
+
+Iluminação por circuito e ambiente, luz quente para restaurante, neutra para varejo, focal para vitrine, fria para depósito e balizamento para circulação. Interruptor, sensor, agenda, intensidade, cor, prévia diurna/noturna e desligamento por zona. Reduzir sombras e quantidade de luzes reais com distância. Uma lâmpada distante pode parecer acesa por material emissivo. Garantir leitura do produto e rosto mesmo à noite.
+
+
+======================================================================
+16. INTERFACE, EFEITOS, ÁUDIO E ACESSIBILIDADE
+======================================================================
+
+A interface principal responde rapidamente a três perguntas. Quanto tenho? O que precisa de mim? Para onde vou? Manter saldo, objetivo recolhível, estado da empresa e atalhos organizados. Separar ferramentas internas de teste atrás de um painel restrito. A interface deve caber em celular pequeno deitado, tablet, monitor 1366×768 e monitor ultralargo. Testar áreas seguras, barra do Roblox, chat, controle virtual e teclado aberto.
+
+Mapa dos menus:
+- Início. Endereço, abrir/fechar, unidades abertas, caixa disponível, próximo objetivo, incidentes e localizar.
+- Construir. Estrutura, pisos, tetos, portas, janelas, fachadas, escadas, elevadores, ruas, estacionamento, mobiliário, equipamentos, iluminação, paisagismo, letreiros, utilidades, kits, acabamentos e plantas.
+- Minha empresa. Visão consolidada, unidades, horário, setores, equipe, uniformes, permissões, atendimento, pedidos, relatórios e satisfação.
+- Equipe. Vagas, candidatos, contratos, folha, função, escala, treinamento, tarefas, situação atual, localizar funcionário e explicar inatividade.
+- Fornecedor. Busca, unidade de consumo, produtos compatíveis, fornecedor, custo, transporte, prazo, capacidade, carrinho e histórico.
+- Estoque. Localização, reservado, disponível, em trânsito, vencimento, giro, ruptura e botão para localizar fisicamente. A reposição acontece no mundo.
+- Finanças. Saldo, vendas, custos, margem, fluxo de caixa, salários, perdas, investimentos, gráficos, comparativos por dia/semana e filtro por unidade. Mostrar detalhes ao tocar numa barra. Separar testes, recompensas e compras de receita operacional.
+- Cidade. Mapa, destinos, contatos de serviço, endereços, veículos, vagas e rotas.
+- Personalizar. Marca, roupas do avatar no jogo, uniformes, temas e acabamentos.
+- Loja e códigos. Benefícios, preço em Robux quando habilitado, duração, limites, comprovante e multiplicadores ativos. Código interno de QA separado das promoções públicas.
+- Opções. Idioma, interface, áudio por categoria, gráficos, redução de movimento, legendas, tamanho do texto e controles.
+
+Cada tela precisa de vazio explicativo, carregamento, falha recuperável, confirmação, retorno e atalho para resolver a causa. Manter filtros e posição ao voltar. Evitar dois modais concorrentes. Corrigir texto cortado de missão. Trocar emojis inconsistentes por uma família de ícones própria e coerente com texto alternativo. Usar miniaturas com perspectiva, escala, fundo e iluminação consistentes. Nunca carregar as 5.000 miniaturas de uma vez.
+
+Efeitos por evento:
+- Venda aprovada. Bip do leitor, som de confirmação e valor verde subindo do balcão. O HUD mostra a mudança agregada do saldo. Distinguir receita de lucro. Não tocar duas vezes ao repetir um evento ou ao reabrir o jogo.
+- Compra ou salário. Valor de saída com sinal e descrição discreta. Se houver dezenas de eventos, agrupar por intervalo curto e preservar o detalhamento no extrato.
+- Construção. Prévia transparente, encaixe suave, clique curto, poeira sutil quando apropriado e realce breve da peça confirmada. Em rejeição, apontar o obstáculo. Não disparar partículas a cada movimento do mouse.
+- Estoque. Som de papelão, fita e produto encostando, gesto sincronizado, nível da fileira atualizado. Caixa vazia recolhida ou encaminhada à reciclagem.
+- Portas e veículos. Motor de cortina, sensor, abertura, fechamento, pneus, freio, seta e porta. Sons espaciais diminuem com distância. Não escutar a venda de outra empresa do outro lado da cidade.
+- Restaurante. Chiado, vapor, gelo, louça, máquina de café, retirada pronta, bandeja e talheres. Banco. Papel, contagem, campainha de senha e porta do cofre. Shopping. Ambiente por zona e passos com superfície.
+- Conquista. Animação breve, desbloqueio mostrado no contexto, sem tomar câmera durante direção. Opções de reduzir brilho, movimento e som.
+
+Orçamento por dispositivo. Reutilizar objetos de efeito, limitar emissões simultâneas, limpar conexões, não criar milhares de objetos permanentes para partículas e não transmitir cada quadro pela rede. Hologramas e etiquetas devem aparecer apenas quando relevantes, respeitar distância e oclusão, evitar sobreposição, não atravessar pessoas e não ocultar a ação. A tecla de interação precisa apontar para o lado funcional do equipamento mais próximo.
+
+
+======================================================================
+17. ECONOMIA EMPRESARIAL E PROGRESSÃO DE MESES
+======================================================================
+
+Valores monetários em representação inteira de menor unidade, com conversão consistente entre custo interno e interface. Verificar a unidade atual do Ledger antes de qualquer alteração. Mostrar $500,00 e $1.986.324,00 no PT-BR. Preservar a localização em inglês. Uma única fonte de preço do servidor por produto, variante, serviço e política de fornecimento. O jogador escolhe mix, volume, rota, apresentação e eficiência. Não edita preços de venda. Remover botões e recusar alterações enviadas pelo cliente.
+
+Saldo único. Toda mudança financeira percorre o serviço econômico existente. Registrar transação com ID único, motivo, unidade, valor, data e referência. Compra de estoque diminui caixa e aumenta o valor do estoque. O custo da mercadoria vendida entra no resultado conforme o produto sai. Não descontar em duplicidade. Mostrar caixa, faturamento, margem bruta e resultado operacional com definições curtas. Transferências internas não inflam vendas. Diferenciar receita de serviço, aluguéis, bônus, reembolsos, despesas, ativos e salários.
+
+Crescimento por capacidade, eficiência e escolhas. Defina perfis de quem joga 15, 45 e 120 minutos por dia. Simule 1, 7, 30, 60, 90 e 180 dias. Compare manual, automatizado, sem compras, VIP e uso elevado de benefícios. Avalie tempo até a primeira venda, até o primeiro funcionário sustentável, ponto de equilíbrio, novas parcelas, segundo negócio, andares e complexo integrado. Ajustar por dados reais. Não forçar espera ociosa para fingir duração.
+
+Marcos desejados, abertos a ajustes:
+- Primeira sessão. Aprender, vender, resolver uma falta e ver progresso físico.
+- Primeira semana. Loja organizada, rota de fornecedor, equipe mínima, rotina diária e identidade visual.
+- Semanas seguintes. Especialização, segundo setor, campanhas, estoque mais eficiente e primeiro andar superior.
+- Meses seguintes. Vários segmentos, automação coordenada, logística compartilhada, imóveis complexos, contratos, coleções e objetivos de excelência.
+- Final aberto. Projetos arquitetônicos, eficiência, qualidade, satisfação, metas de bairro, desafios opcionais e rankings por categoria. Nenhum reinício obrigatório apagando construções.
+
+Garantir recuperação de falência. Simular gasto de todo o capital em decoração. Oferecer tarefas remuneradas do jogo, recuperação por venda de ativos e opções transparentes para recomeçar sem destruir o perfil. Proibir ciclo de compra/devolução lucrativo. Não exigir compra em Robux para sair de um erro básico.
+
+
+======================================================================
+18. MULTIPLAYER, COMUNIDADE E PERSONALIZAÇÃO AVANÇADA
+======================================================================
+
+Dez jogadores por servidor, negócio salvo independente da posição física do lote. Visitantes podem conhecer empresas, favoritar construções, acompanhar eventos e usar serviços autorizados. O dono pode permitir ou bloquear acesso por zona. Não permitir que visitantes arruínem fila, estoque ou trânsito empurrando personagens.
+
+Cooperação futura com papéis de visitante, atendente, construtor, gerente e proprietário. Permissões independentes para editar, mover, vender, gastar até limite, contratar ou acessar relatório. Somente o proprietário concede e revoga direitos sensíveis. Histórico de ações, limite de gasto e confirmação de remoção em lote. Antes de liberar edição em grupo, provar isolamento, revogação imediata e salvamento concorrente.
+
+Mods e personalização dentro do jogo. Oferecer plantas, fachadas, paletas, uniformes, vitrines, receitas permitidas e conjuntos de decoração compartilháveis como dados validados. Proibir execução de código arbitrário, IDs externos livres e duplicação de ativos premium. Ao aplicar planta, mostrar orçamento, espaço, áreas faltantes, itens bloqueados e substituições gratuitas quando existirem. Nunca aplicar sobre a construção sem prévia e confirmação.
+
+Reputação calculada por atendimento, estoque, limpeza, tempo e qualidade. Rankings separados de patrimônio, faturamento, margem, satisfação, eficiência e arquitetura. Isolar contas de teste, dinheiro de QA e benefícios extraordinários das classificações competitivas. Evitar premiar apenas o maior gasto. Eventos semanais opcionais, desafios de fachada, feira gastronômica, liquidação do fornecedor e metas coletivas sem punir ausência.
+
+
+======================================================================
+19. MONETIZAÇÃO COMERCIAL TRANSPARENTE
+======================================================================
+
+Estudar passes para VIP Empresário, Lucro em Dobro, Produtividade Turbo, Depósito Gigante, Equipe Ampliada, Terreno Extra, Gerente Noturno, Construtor Pro, Garagem de Luxo, expansões externas, Arranha-céu, materiais exclusivos e temas. Produtos repetíveis possíveis: pacotes de moeda proporcionais ao progresso, impulsos temporários, entrega rápida, diamantes e coleções. Estudar assinatura Empire Prime somente após a economia estar mensurável.
+
+Antes de ativar, definir exatamente o que o comprador recebe, duração, limites, compatibilidade com outros bônus, saída da assinatura e efeito no perfil. Mostrar prévia visual, preço efetivo consultado na plataforma, botão para fechar e painel de multiplicadores ativos. Aplicar tetos e efeitos de cada vantagem uma única vez. Bônus de lucro não roubam clientes. Separar bônus da venda base no relatório. Operações com custo superior à receita não devem virar gerador de moeda por erro na fórmula.
+
+Não vender novamente o que o jogador já possui. Se assinatura expirar, preservar itens e garantir acesso seguro à recuperação. Benefícios territoriais devem descrever as parcelas exatas e não usar sorte. Processamento de recibos no servidor com proteção de entrega repetida, retomada em desconexão e confirmação apenas após persistência. Validar regras vigentes do Roblox antes de habilitar vendas, com autorização do proprietário. Não definir valores reais, gastar Robux ou ativar ofertas nesta fase.
+
+
+======================================================================
+20. ENGENHARIA, CONTINUIDADE E DESEMPENHO
+======================================================================
+
+Comece pelo que já existe em Luau, Rojo e GitHub. Use módulos puros para regras testáveis, serviços para autoridade e controladores do cliente para interface e apresentação. Reaproveite o catálogo, o sistema de territórios, a economia e o registro de ativos existentes. Não reescreva o projeto inteiro porque uma parte ficou feia. Antes de criar serviço, diga qual responsabilidade ainda não existe. Evite um script por decoração ou um loop por mercadoria.
+
+Revisar primeiro os arquivos correspondentes a CustomerVisuals, ShopService, ShopLogic, StockLogic, Parking, BuildLogic, BuildService, BuildController, ItemModel, EconomyService, Ledger, ProfileSchema, HudController, StoreController e CharacterController. Conferir os nomes e funções reais. Investigar especialmente:
+- Passagem de etapa do cliente por relógio antes de alcançar prateleira ou caixa. Ações econômicas precisam de condições de atendimento confirmadas pelo servidor e de alternativa segura se o caminho falhar.
+- Funcionário que altera o estoque antes de pegar a caixa. Registrar reserva, retirada, transporte e depósito com efeitos visuais sincronizados.
+- Veículo que muda de orientação bruscamente, atravessa curva, aparece sem ocupante ou libera vaga antes de terminar a viagem.
+- Etiquetas ancoradas no centro do objeto, texto em cima do personagem, portas abertas visualmente que continuam com colisão e ações acessíveis pelo lado de trás.
+- Dados antigos de aporte, retirada, preços manuais e saldos separados. Migrar sem perder dinheiro nem compensar duas vezes.
+- Limites antigos de objetos ou tamanho de perfil incompatíveis com vários andares. Medir antes de ampliar. O tamanho do catálogo global e o número de instâncias simultâneas por lote são grandezas diferentes.
+
+Dados. IDs estáveis, esquema versionado, migrações testadas com perfis antigos e retorno seguro. Guardar referências de catálogo e transformações compactas, nunca modelos completos por jogador. Em mudança incompatível, preservar cópia recuperável e testar migração duas vezes. Planejar o salvamento por partes somente se houver necessidade medida, com manifesto de versão e recuperação em gravação parcial. Preservar trava de sessão, salvamento periódico, desconexão e encerramento. Falha de leitura não pode sobrescrever perfil válido por um vazio.
+
+Segurança. Cliente envia intenção. Servidor valida propriedade, alcance, tipo, quantidade, preço, andar, rota, ocupação, estoque, permissão e repetição. Limitar frequência por ação. Tratar tentativas simultâneas sem duplicar recompensa. Nunca confiar em saldo, preço, quantidade disponível ou identidade de dono enviados pelo cliente. Nenhuma chave em scripts do cliente, arquivos, prints ou logs. Se alguma chave tiver sido exposta, avisar o proprietário para revogar e substituir no gerenciador de segredos apropriado.
+
+Desempenho. Objetivo de experiência fluida e visual rico. Usar streaming por região, simplificação por distância, materiais compartilhados, redução de colisão em arte estática, reuso de efeitos e atualização por mudanças. Catálogo paginado com reutilização de cartões e miniaturas sob demanda. Inspecionar o conteúdo replicado no ingresso. Evitar mandar os milhares de modelos completos para todo mundo. Separar metadados leves, prévias e conteúdo necessário para a área atual, de acordo com as capacidades reais da plataforma.
+
+NPCs. Agendar raciocínio por prioridade, reaproveitar caminhos quando seguros, invalidar trechos alterados, limitar pedidos de rota por intervalo e reduzir detalhes longe da câmera mantendo lógica consistente. Não gerar um servidor cheio de carros decorativos com física completa. Evitar replicar transformações de todos os veículos a cada quadro. Controlar áudio, sombras, reflexos, luzes, partículas e densidade visual por nível de qualidade.
+
+Metas iniciais mensuráveis. Buscar 60 FPS em PC intermediário e 30 FPS em celular de referência. Registrar modelos reais, resolução, preset, número de atores, tempo de quadro mediano e p95, memória, tráfego, tempo de entrada, tempo para abrir catálogo e resposta do modo construção. Orçamento de referência de 16,7 ms para 60 FPS e 33,3 ms para 30 FPS. Reportar quedas e variabilidade. Testar sessão de 30 a 60 minutos para detectar acúmulo de conexões e memória. Nenhuma meta é prova antes da medição.
+
+Cenários. Uma empresa pequena. Três complexos médios. Dez jogadores com empresas variadas. Um centro comercial de dez pisos com os demais lotes ocupados. Pico de almoço, entrega simultânea, visitantes dirigindo, edição de fachada durante movimento e 100 aberturas de menus. Definir densidade por teste, medir de novo após cada otimização. Se o pior caso exceder o orçamento, reduzir primeiro decoração distante e efeitos redundantes. Informar limites reais e propor alternativa para metas ainda não atingidas.
+
+
+======================================================================
+21. VALIDAÇÃO INTERNA
+======================================================================
+
+Rodar a sequência compatível com o repositório. Verificar rokit.toml e CI atuais, inclusive scripts/check.ps1 no Windows se disponível. Referência:
+
+    stylua --check src tests
+    selene src
+    lune run tests/run
+    rojo build default.project.json -o build/EmpireInc.rbxl
+    lune run tests/integration/ServerSmoke
+
+Criar diretório de build quando necessário. Corrigir causas reais. Não passar apagando testes, silenciando erros ou mudando valores esperados para encobrir um defeito. Ajustar teste obsoleto apenas quando a regra de negócio mudou, documentando a expectativa correta. Incluir testes de regressão para cada bug reproduzido. Quando as ferramentas locais não estiverem disponíveis, aproveitar CI real e ler os logs.
+
+Testar separadamente perfil novo, perfil antigo, dono com bônus, jogador gratuito, visitante sem permissão e dois jogadores simultâneos. Validar PT-BR e inglês, teclado e mouse, toque, janela pequena, perda de foco, respawn, reconexão, conexão instável, streaming, fechar menus e desligamento de servidor. Emulador e teste no dispositivo são provas diferentes. Não inventar resultado de teste manual.
+
+Prioridade de defeito:
+P0. Perda de dados, dinheiro duplicado, comprometimento de perfil, publicação indevida ou compra não entregue. Bloqueia candidata.
+P1. Travamento de progressão, câmera perdida, venda sem cliente válido, atendimento impossibilitado, falhas de rota sem recuperação, item preso na mão ou interface principal inacessível. Bloqueia candidata.
+P2. Falha com contorno, desalinhamento visual, texto cortado ou som inconsistente. Corrigir antes do aceite sempre que afetar a cena central. Documentar pendências residuais.
+P3. Refinamentos de variedade e acabamento. Não transformar pedido obrigatório em P3 para declarar conclusão.
+
+
+======================================================================
+22. ATRAIR JOGADORES E PREPARAR A ESTREIA
+======================================================================
+
+A promessa do jogo é “Comece com uma loja de rua e construa um shopping inteiro onde cada negócio funciona”. Provar a promessa em uma partida real. Mostrar na entrada um exemplo alcançável de complexo pronto, visitar empresas com autorização, oferecer objetivos visuais e dar liberdade cedo. Não esconder o jogo atrás de textos longos.
+
+Preparar ícone legível pequeno com uma fachada marcante e sinal de crescimento, três miniaturas de cenas verdadeiras e vídeo de 20 a 30 segundos capturado no jogo. Roteiro de referência: terreno inicial, transformação de parede em vitrine, carro chegando, caixa sendo abastecida, venda visível, restaurante cheio e câmera subindo até mostrar o complexo. Versões PT-BR e EN de nome, descrição e tutorial. Não anunciar funções ausentes ou usar imagens falsas de gameplay.
+
+Criar motivos honestos para voltar. Objetivos de negócio, contratos opcionais, mudança de vitrine, bairros, reputação, coleções, desbloqueios, visitas entre amigos e desafios de arquitetura. Manter diversão para jogador solo. Não exigir acessar todo dia para preservar o que construiu. Não gastar em anúncios sem minha autorização.
+
+Métricas. Registrar eventos mínimos de entrada, escolha de terreno, primeira construção, primeira compra, mercadoria recebida, prateleira abastecida, empresa aberta, cliente atendido, venda, contratação, expansão, abandono de etapa e retorno. Usar métricas agregadas e evitar dados pessoais desnecessários. Medir taxa de conclusão de cada passo, tempo até diversão, retenção após um e sete dias quando houver amostra, causas de saída, falhas de rota e desempenho por plataforma. Comparar variações de início e miniatura com amostra suficiente. Números passados e metas não garantem audiência futura.
+
+
+======================================================================
+23. FILA CONTÍNUA DE EXECUÇÃO
+======================================================================
+
+Cada número é uma tarefa interna. Não é uma versão pública, uma pausa ou um pedido de autorização. Marque o que já estiver comprovado. Respeite dependências de dados e as proteções do repositório. Mantenha uma única fila viva. Após uma correção, rode regressão e avance.
+
+01. Registrar HEAD real, diferenças entre branches, ambientes, acesso disponível e status do último envio.
+02. Abrir uma cópia segura do negócio de teste, observar uma venda e registrar as falhas atuais.
+03. Conferir migração de saldo único, preço tabelado, dinheiro de teste e separação de QA.
+04. Corrigir caixa parcial, retirada simultânea, devolução e recuperação no retorno.
+05. Separar posições de uso, ajustar portas, navegação, formação de filas e recuperação de bloqueios.
+06. Coordenar chegada, escolha, retirada, pagamento e saída do cliente com eventos reais.
+07. Fazer caixa, repositor e estoquista executarem trabalho físico completo, com salários e estados visíveis.
+08. Conferir uniformes, aparências, braços segurando caixas, caminhada, repouso e venda.
+09. Corrigir sinais, placas, hologramas, recorte de texto, ícones, overlays e botões de teste.
+10. Validar compra no fornecedor, rota, capacidade, retirada, doca, estoque e exposição visível.
+11. Validar rua, vaga, direção, porta do carro, retorno e saída. Manter acesso a pé.
+12. Concluir câmera, toque, grade, seleção, orçamento, desfazer, mover e copiar.
+13. Implementar troca de parede por janela, portas funcionais e encaixes. Testar salvamento e reorientação.
+14. Montar editor de canais, paletas e amostras. Atingir 50 módulos estruturais validados.
+15. Validar andares, vãos, escadas, elevadores, acesso vertical e expansão territorial.
+16. Criar catálogo pesquisável, contratos de produto, regras de estoque por equipamento e validador de lotes.
+17. Produzir conjunto visual piloto e aferir orçamento em celular antes de ampliar a biblioteca.
+18. Implementar zonas e capacidades compartilhadas. Primeira combinação, varejo com cafeteria.
+19. Adicionar preparo, pedidos, salão, retirada, limpeza e entrega. Integrar restaurante e produção.
+20. Completar banco fictício, atendimento, terminais, custódia e transporte de valores.
+21. Completar shopping, aluguel, espaços comuns, diretórios, circulação e visitantes com vários destinos.
+22. Integrar os demais segmentos do capítulo 8, um a um, com contrato de funcionamento do capítulo 7.
+23. Ampliar logística, frotas, capacidade, trânsito, centro de distribuição e contratos.
+24. Construir bairros e pontos de interesse aproveitando os ativos auditados, com endereços e sinalização.
+25. Completar personalização de marca, letreiros, mídia, promoções, iluminação e paisagismo.
+26. Produzir lotes de produtos e decoração em paralelo lógico com a integração das famílias correspondentes. Validar metas 2.000 e 5.000 sem inflar números.
+27. Consolidar finanças, gráficos, falência recuperável, custos compartilhados, objetivos e progressão.
+28. Finalizar acessibilidade, idiomas, atalhos, aparência dos NPCs, sons e efeitos por contexto.
+29. Validar multiplayer e permissões. Implementar personalizações compartilháveis somente com validação segura. Deixar cooperação de edição ampla desligada se ainda for futura.
+30. Simular economia de longo prazo e vantagens pagas desligadas por padrão, sem cobrar Robux.
+31. Medir carga real, corrigir vazamentos, testar perfis antigos, falhas e reconexões.
+32. Fazer pelo menos três sessões limpas, uma iniciando varejo, outra alimentação e outra evoluindo para o complexo misto. Rodar os cenários do apêndice.
+33. Corrigir problemas P0 e P1, repetir a demonstração central e preparar mídia fiel à versão entregue.
+34. Integrar com CI aprovado, confirmar a publicação privada pelo log e pelo identificador de revisão dentro do jogo. Entregar o link e um roteiro único para Breno.
+35. Aguardar decisão do dono sobre lançamento público. A autorização de TESTE não inclui produção.
+
+
+======================================================================
+24. QUANDO PODE CHAMAR DE V50
+======================================================================
+
+Trate V50 como candidata à avaliação final do proprietário. Exigir as capacidades obrigatórias descritas, contagem auditável dos 50 módulos, 2.000 decorações e 5.000 SKUs, integração jogável dos segmentos pedidos, estabilidade de perfil, ciclo completo de cliente, operação mista, documentação curta de controles e evidências de desempenho. Não chamar de V50 completa se faltarem metas. Só o proprietário pode reduzir o escopo. Se algo depender de acesso ou prazo, guardar como build interna e continuar o que for possível.
+
+Recursos explicitamente futuros, como subsolo, edição cooperativa avançada e ativação de vendas reais, ficam preparados e claramente separados. Nenhum botão sem função na interface pública. Uma venda falsa, um NPC que só desliza ou uma miniatura sem objeto utilizável não cumprem o requisito.
+
+Entrega final para mim:
+- Nome, revisão, data, ambiente, link direto e sinal visual que identifica a nova versão.
+- Como jogar os primeiros quinze minutos. Onde buscar produtos, abrir, contratar, construir, estacionar, trocar janelas e montar unidade adicional.
+- Quantidades reais por categoria, testes com evidências, desempenho medido, recursos externos utilizados e pendências.
+- Um único roteiro de avaliação pessoal, só com o que depende de percepção, dispositivo ou ferramenta indisponível.
+- Relatório de riscos, forma de restaurar a versão privada anterior e recomendação clara sobre abertura pública. Não abrir automaticamente.
+
+
+======================================================================
+25. CONTINUIDADE E ECONOMIA DE CRÉDITOS
+======================================================================
+
+Manter STATUS.md atualizado com commit, tarefa ativa, concluídos, bloqueios e a primeira ação de retomada. Usar CHANGELOG.md para mudanças relevantes, GDD.md para decisões de design e o roteiro existente para dependências. Evitar repetir este arquivo inteiro a cada sessão. Gravar testes e resultados na documentação do projeto sem incluir segredos, dados pessoais ou material desnecessário.
+
+Relatório intermediário de até oito linhas quando realmente precisar interromper:
+- Última revisão segura e estado da branch.
+- Tarefas concluídas e evidências.
+- Falha atual com reprodução curta.
+- Arquivos modificados ainda sem commit.
+- O que depende de acesso do dono.
+- Próxima tarefa executável e primeiro comando ou teste.
+
+Quando eu escrever CONTINUE V50, confira as alterações desde esse registro e prossiga. Se não houver impedimento real, não pergunte “posso começar?”, “quer que eu siga?” ou “qual é a próxima etapa?”. Não consuma a sessão reescrevendo o plano.
+
+APÊNDICE A. REGRESSÃO MÍNIMA DA CANDIDATA
+
+Cenário | Ação | Resultado esperado
+
+A01. Perfil limpo | Entrar sem bônus e concluir a primeira venda | Saldo inicial suficiente, orientação funcional e receita registrada uma vez.
+
+A02. Perfil antigo | Carregar construção anterior com expansão e histórico financeiro | Nenhum objeto perdido, nenhuma devolução duplicada e histórico preservado.
+
+A03. Última unidade | Dois clientes e o dono tentam retirar o mesmo produto | Uma retirada válida, nenhum estoque negativo.
+
+A04. Caixa parcial | Guardar duas unidades, mudar de servidor e retirar uma | Uma unidade permanece, mãos livres e caixa identificada.
+
+A05. Depósito lotado | Receber pedido maior que a capacidade | Excedente permanece rastreável, sem perda ou cobrança adicional.
+
+A06. NPC bloqueado | Colocar parede no trajeto durante a tarefa | Recalcular ou explicar bloqueio sem transferir o produto à distância.
+
+A07. Caixa ausente | Remover o atendente e afastar o dono | A fila aguarda ou desiste sem gerar venda fantasma.
+
+A08. Checkout | Atender dois carrinhos em dois balcões | Som, valor e efeito associados ao balcão correto.
+
+A09. Preço | Tentar mudar preço no cliente | O servidor mantém a tabela.
+
+A10. Janela | Converter trecho com acessório e orçamento insuficiente | Parede, acessório e dinheiro permanecem intactos.
+
+A11. Cor | Pintar apenas o tampo, salvar, mover e desfazer | Corpo, pés e puxadores continuam iguais.
+
+A12. Andares | Levar uma caixa ao terceiro andar com elevador ocupado | Aguardar, embarcar, sair e entregar uma única caixa.
+
+A13. Carro | Vaga invertida, pista interrompida, rota com curva e vaga livre | Nenhum carro atravessa a parede. Usar acesso válido ou chegar a pé.
+
+A14. Saída | Apagar a estrada enquanto cliente está comprando | Reserva recuperável e trânsito não bloqueado para sempre.
+
+A15. Restaurante | Último ingrediente disputado e pedido cancelado | Reservas liberadas no momento correto e perdas contabilizadas.
+
+A16. Banco | Cancelar saque durante a confirmação | Numerário e saldo fictício reconciliados uma vez.
+
+A17. Shopping | Inquilino troca de nome e encerra contrato | Nome atualizado, diretório corrigido e aluguel encerrado.
+
+A18. Placa | Jogador altera letreiro enquanto outro visita a empresa | Ambos veem o conteúdo permitido e atualizado, sem texto cru indevido.
+
+A19. Som | Silenciar efeitos e provocar várias vendas simultâneas | Informação visual preservada, áudio silenciado e nenhuma instância acumulada.
+
+A20. Celular | Teclado aberto com catálogo rolado e duas janelas em sequência | Campo acessível, retorno mantém filtro e nenhuma peça aparece atrás do menu.
+
+A21. Economia | Gasto total em móveis e estoque zerado | Existe uma forma de voltar a operar sem compra real ou reset forçado.
+
+A22. Multiplayer | Outro dono tenta editar vaga, demitir funcionário ou recolher caixa | Operação rejeitada sem alterar o perfil alheio.
+
+A23. Desconexão | Sair com veículo carregado, NPC em tarefa e venda recente | Uma única localização por mercadoria e nenhum recebimento em dobro.
+
+A24. Encerramento | Derrubar sessão de teste após registro financeiro e antes da animação | Recuperação íntegra sem repetir crédito.
+
+A25. Desempenho | Repetir alternância de andar e construção com lotes grandes | Sem crescimento contínuo de conexões e com números registrados.
+
+A26. Catálogo | Abrir cinco mil registros e filtrar em PT e EN | Carregamento progressivo, navegação fluida, nenhuma miniatura trocada.
+
+A27. Permissão paga | Simular perda de acesso ao piso superior | Dados preservados, sem jogador preso e sem nova cobrança automática.
+
+A28. Publicação | Entrar por conta autorizada em servidor novo | A revisão exibida coincide com a enviada ao TESTE. Produção intocada.
+
+APÊNDICE B. FICHAS DE EQUIPAMENTO
+
+Adapte estes exemplos ao catálogo existente. Cada item funcional exige custo e desbloqueio, dimensões, posição na grade, pivô, lados de uso, estados, capacidade, compatibilidades, tarefas, interação manual, interação delegada, animações, sons, permissão, persistência, alternativa visual e casos de erro. Evitar espalhar regras especiais por ID se houver uma capacidade reutilizável.
+
+B01. Balcão de atendimento em L. Duas orientações espelhadas. Definir trecho de operador, trecho de cliente, posição de entrega, área de fila e superfície para terminal. Uma mesma bancada pode atender retirada de café, venda de varejo ou recepção conforme equipamento e habilitação. Bloquear duas filas ocupando o mesmo espaço. Se trocar de função, concluir atendimento anterior.
+
+B02. Geladeira dupla. Duas portas independentes, quatro níveis internos por porta, posições por embalagem. Rótulo de preço alinhado à fileira. Cada nicho declara uma categoria e limite. Ao abrir, iluminar o interior e executar som curto. Reservar unidade na coleta e atualizar a fileira. Recusar uma caixa incompatível indicando destino alternativo. Não congelar NPC durante abertura.
+
+B03. Expositor de joias. Base editável, vidro com transparência adequada, luz focal, bandejas e ponto de apresentação. Cliente observa pelo lado público. Funcionário retira pelo lado de serviço. Reservar uma peça até fechar atendimento. Se o funcionário interromper, devolver ao compartimento rastreado.
+
+B04. Terminal de senha. Escolha por tipo de atendimento. Vincular senha à fila da unidade e não ao prédio inteiro. Painel mostra apenas a chamada necessária. Priorizar quem aguarda há tempo demais. Se o guichê fechar, encaminhar ao compatível. Sem guichê, avisar antes de emitir senha.
+
+B05. Painel de cardápio. Montagem modular com tela, suporte e moldura. Selecionar produtos ou grupo. Nome, preço e disponibilidade vindos do servidor. Indicar adicionais e tamanhos. Se a cozinha esgotar leite, atualizar só as receitas dependentes e preservar as alternativas.
+
+B06. Escada rolante. Cabeceiras, zona de desembarque, sentido configurável e corrimão. Prever travessia de NPC e jogador, embarque sem salto, desligamento para manutenção e rota alternativa. Testar com escada paralela em sentido oposto e impedir acesso por trás.
+
+B07. Caixa eletrônico. Frente de operação livre, fila, manutenção traseira quando aplicável, display, teclado cenográfico e saída de recibo. Validar disponibilidade por transação. Falta de papel pode oferecer comprovante digital fictício. Falta de cédulas suspende saque. Manutenção não encerra o atendimento em andamento sem restauração segura.
+
+B08. Mesa de restaurante. Tamanho e lugares ajustáveis por encaixe de cadeiras. Só contar assentos com espaço de acesso. Reservar mesa para o grupo, posicionar pratos por lugar, recolher louça, registrar limpeza e reabrir. Se mover cadeira ocupada, indicar motivo do bloqueio.
+
+B09. Letreiro de fachada. Fixação por borda, suporte ou coluna. Ajustar margem, profundidade, cor, brilho e frente. Limitar extensão ao espaço permitido. Ao substituir a parede por vitrine, oferecer fixação superior compatível. Ao renomear a empresa, atualizar os letreiros vinculados e preservar as placas personalizadas permitidas.
+
+B10. Doca compartilhada. Agenda de veículos, identificação de operação destinatária, pistas de circulação, área de espera, posições de caixa e recebimento parcial. Um caminhão abastece três unidades. Priorizar perecíveis quando necessário. Nenhuma caixa troca de proprietário durante uma transferência interna.
+
+APÊNDICE C. EXEMPLOS NUMÉRICOS PARA TESTE, SEM ALTERAR A TABELA DEFINITIVA
+
+Exemplo de varejo com todos os valores fictícios. Começar com $1.000,00. Comprar uma caixa de 12 unidades por $60,00 e pagar $12,00 de frete incorporado ao custo. Saldo após compra de $928,00. Custo unitário posto na empresa de $6,00. Vender cinco unidades por $10,00 cada. Saldo de $978,00. Restam sete unidades avaliadas em $42,00. Receita de $50,00, custo vendido de $30,00 e margem bruta de $20,00. Pagar $8,00 em salário. Saldo final de $970,00, estoque de $42,00 e resultado operacional de $12,00. Comprovar que não houve segunda baixa do custo na carteira. Se o método contábil vigente tratar frete separadamente, documentar o método alternativo e testar coerência.
+
+Exemplo de caixa aberta. Uma caixa com 12 unidades abastece 7 espaços da gôndola A e 3 da B. Guardar as 2 restantes. O relatório deve mostrar 10 expostas e 2 armazenadas. Quando uma cliente pega 1 da A e ainda não pagou, exibir 9 expostas, 1 em carrinho e 2 no depósito. Após pagamento, restam 11 no negócio e uma vendida. Em desistência, a unidade reservada volta ao fluxo correto sem nova compra.
+
+Exemplo de transferência. Padaria entrega 20 pães ao café próprio por custo interno de $1,00 cada. Relatório de produção registra saída de 20, cafeteria registra entrada de 20, saldo consolidado não muda. A cafeteria vende 6 pães por $3,00 cada. Receita externa de $18,00 e custo de produtos vendidos de $6,00 antes de demais despesas. As 14 unidades restantes precisam ser localizáveis.
+
+Exemplo de financiamento do crescimento. Meça o lucro líquido por minuto incluindo salários e tempo de falta de estoque. Calcule quantos minutos de operação compram o segundo expositor, a primeira expansão, o segundo funcionário e o primeiro piso superior. Se o próximo passo levar tempo excessivo sem nenhuma escolha interessante, ofereça objetivos intermediários com valor próprio. Não corrija tudo oferecendo moeda premium.
+
+APÊNDICE D. COMANDO FINAL
+
+Agora execute. Comece lendo o projeto, valide a revisão mais recente e trabalhe na primeira lacuna comprovada da fila. Preserve o que passou. Implemente, teste, corrija, integre e avance sem depender de um “continua” a cada item. Quero entrar na candidata V50 e conseguir construir, contratar, atender, comprar, transportar, personalizar, vender, crescer e administrar vários negócios juntos. Seja honesto sobre o que realmente foi realizado. Conclua todas as tarefas autorizadas possíveis antes de me pedir intervenção.
+
+FIM DO PROMPT MESTRE — EMPIRE TYCOON INC.

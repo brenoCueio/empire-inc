@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Passes: Game Passes do Empire Inc. (ids do Roblox ficam 0 até o dono criar
+	Passes: Game Passes do Empire Tycoon Inc. (ids do Roblox ficam 0 até o dono criar
 	os passes no Creator Hub). Benefícios descritos em Strings ("pass.<key>.*")
 	e no GDD, seção Monetização comercial. Nenhum depende de sorte.
 	Módulo PURO.

@@ -86,6 +86,41 @@ return function(t)
 			t.eq(unitsOnShelves(shop), 20)
 		end)
 
+		t.it("repositor completa a prateleira e guarda a sobra", function()
+			local shop = newShop()
+			shop.stock = { pasta = 1 }
+			shop.shelves.s1 = { p = "pasta", u = 30 } -- cabem 18 de 20
+			local layout = store()
+			layout.s2 = nil
+			local pid = ShopLogic.restockOne(shop, layout, Products, Store)
+			t.eq(pid, "s1")
+			t.eq(shop.shelves.s1.u, 48)
+			t.eq(shop.partial.pasta, 2)
+			t.eq(shop.stock.pasta, nil)
+		end)
+
+		t.it("pagamento espera o cliente chegar ao balcão (hold)", function()
+			local shop = newShop()
+			shop.open = true
+			shop.shelves.s1 = { p = "pasta", u = 48 }
+			local sim = ShopLogic.newSim()
+			local rng = rngFrom(5)
+			local sales = 0
+			for _ = 1, 400 do
+				for _, c in sim.customers do
+					if c.state == "paying" then
+						c.hold = true
+					end
+				end
+				for _, e in ShopLogic.step(sim, shop, store(), 0.5, rng, Products, Store) do
+					if e.kind == "sale" then
+						sales += 1
+					end
+				end
+			end
+			t.eq(sales, 0)
+		end)
+
 		t.it("sem ninguém no caixa a fila não anda", function()
 			local shop = newShop()
 			shop.open = true

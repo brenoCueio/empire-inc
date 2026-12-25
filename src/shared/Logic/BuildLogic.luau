@@ -237,6 +237,75 @@ function BuildLogic.validatePlace(
 	return true, nil
 end
 
+-- Trocar paredes por uma janela/porta/vitrine direto na parede: o item novo
+-- (camada "edge") pode ocupar bordas que já têm peças de parede, desde que
+-- cada peça substituída caiba inteira no lugar do item novo. Devolve os pids
+-- substituídos e o custo (a diferença de preço; nunca devolve dinheiro).
+function BuildLogic.replacePlan(
+	layout: { [string]: Entry },
+	ctx: Ctx,
+	itemId: any,
+	x: any,
+	z: any,
+	f: any,
+	r: any,
+	cash: number
+): (boolean, PlaceError?, { string }?, number?)
+	local item = if type(itemId) == "string" then ctx.getItem(itemId) else nil
+	if not item or item.layer ~= "edge" then
+		return false, "blocked", nil, nil
+	end
+	if not (isInt(x) and isInt(z) and isInt(f) and isInt(r)) or r < 0 or r > 3 then
+		return false, "bad_args", nil, nil
+	end
+	local occ = BuildLogic.occupancy(layout, ctx)
+	local entry: Entry = { i = item.id, x = x, z = z, f = f, r = r, t = 0 }
+	local mine: { [string]: boolean } = {}
+	local hit: { [string]: boolean } = {}
+	for _, c in BuildLogic.claims(item, entry, ctx.maxFloors) do
+		local key = BuildLogic.cellKey(c[2], c[3], c[4])
+		mine[key] = true
+		local pid = occ.edge[key]
+		if pid then
+			hit[pid] = true
+		end
+	end
+	local pids = {}
+	local credit = 0
+	for pid in hit do
+		local old = layout[pid]
+		local oldItem = ctx.getItem(old.i)
+		if not oldItem or oldItem.layer ~= "edge" or old.i == item.id then
+			return false, "blocked", nil, nil -- trocar pelo mesmo item não faz sentido
+		end
+		for _, c in BuildLogic.claims(oldItem, old, ctx.maxFloors) do
+			if not mine[BuildLogic.cellKey(c[2], c[3], c[4])] then
+				return false, "blocked", nil, nil -- peça maior que o vão: não corta
+			end
+		end
+		table.insert(pids, pid)
+		credit += oldItem.price
+	end
+	if #pids == 0 then
+		return false, "blocked", nil, nil
+	end
+	table.sort(pids)
+	-- O resto das regras vale como se as peças antigas já tivessem saído.
+	local rest = table.clone(layout)
+	for _, pid in pids do
+		rest[pid] = nil
+	end
+	local cost = math.max(0, item.price - credit)
+	local ok, err = BuildLogic.validatePlace(rest, ctx, itemId, x, z, f, r, math.huge)
+	if not ok then
+		return false, err, nil, nil
+	end
+	if cash < cost then
+		return false, "insufficient_funds", pids, cost
+	end
+	return true, nil, pids, cost
+end
+
 -- Cor e material escolhidos são válidos? (nil = padrão do catálogo)
 function BuildLogic.validStyle(c: any, m: any, ctx: Ctx): boolean
 	local okC = c == nil or (isInt(c) and c >= 1 and c <= ctx.paletteSize)

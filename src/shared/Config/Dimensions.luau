@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Dimensions: padrão dimensional do Empire Inc. (em studs).
+	Dimensions: padrão dimensional do Empire Tycoon Inc. (em studs).
 
 	Régua: o personagem R15 padrão do Roblox, ~5,5 studs de altura e
 	~2,3 studs de ombro a ombro. Proporções reais divididas por ~0,32 m/stud

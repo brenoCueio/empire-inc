@@ -1,4 +1,4 @@
-# Biblioteca de assets do Empire Inc.
+# Biblioteca de assets do Empire Tycoon Inc.
 
 Como usamos modelos prontos (Toolbox / Creator Store) com segurança, e como
 nada feito no Studio se perde ao trocar de computador ou reconstruir pelo Rojo.
@@ -61,7 +61,7 @@ procedurais por `nature.tree` / `nature.treeAlt` quando eles existem.
    `git pull` traz o arquivo e o Rojo coloca no jogo.
 
 ```lua
--- Empire Inc. – importação auditada de assets (Command Bar do Studio)
+-- Empire Tycoon Inc. – importação auditada de assets (Command Bar do Studio)
 local IDS = {
 	-- [id] = "Categoria/Nome",  ex.: [1234567890] = "Nature/Tree",
 }

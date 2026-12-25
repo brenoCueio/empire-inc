@@ -163,6 +163,18 @@ local ITEMS: { Item } = {
 		material = "SmoothPlastic",
 	},
 	{
+		id = "wall_window_double",
+		category = "walls",
+		layer = "edge",
+		shape = "wallWindow",
+		w = 2,
+		d = 1,
+		h = 12,
+		price = 200,
+		color = { 238, 232, 220 },
+		material = "SmoothPlastic",
+	},
+	{
 		id = "wall_door",
 		category = "walls",
 		layer = "edge",

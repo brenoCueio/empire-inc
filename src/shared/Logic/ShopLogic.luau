@@ -35,6 +35,7 @@ export type Customer = {
 	expensive: number,
 	stars: number?,
 	lane: number?,
+	hold: boolean?,
 }
 export type Sim = {
 	customers: { Customer },
@@ -117,6 +118,16 @@ function ShopLogic.reconcile(shop: any, layout: { [string]: any }, products: any
 				local boxes = s.u // product.unitsPerBox
 				if boxes > 0 then
 					shop.stock[s.p] = (shop.stock[s.p] or 0) + boxes
+				end
+				-- O resto volta como caixa aberta (nada some).
+				local rest = s.u - boxes * product.unitsPerBox
+				if rest > 0 then
+					shop.partial = shop.partial or {}
+					shop.partial[s.p] = (shop.partial[s.p] or 0) + rest
+					if shop.partial[s.p] >= product.unitsPerBox then
+						shop.partial[s.p] -= product.unitsPerBox
+						shop.stock[s.p] = (shop.stock[s.p] or 0) + 1
+					end
 				end
 			end
 			shop.shelves[pid] = nil
@@ -243,40 +254,49 @@ function ShopLogic.fillFromHand(
 	return true, nil, units
 end
 
--- Funcionário repositor: leva UMA caixa do depósito ao expositor que mais
--- precisa (cabe a caixa inteira). Devolve pid e produto, ou nil.
+-- Funcionário repositor: leva UMA caixa do depósito (a aberta primeiro) ao
+-- expositor mais vazio que tenha espaço para pelo menos meia caixa. O que
+-- sobrar volta para o depósito como caixa aberta. Devolve pid e produto.
 function ShopLogic.restockOne(
 	shop: any,
 	layout: { [string]: any },
 	products: any,
 	config: any
 ): (string?, string?)
+	local partial = shop.partial or {}
+	local function have(id: string): number
+		return (shop.stock[id] or 0) + (if (partial[id] or 0) > 0 then 1 else 0)
+	end
 	local bestPid, bestProduct, bestFill = nil, nil, math.huge
 	for _, d in ShopLogic.displays(layout, config) do
 		local shelf = shop.shelves[d.pid]
-		local productId: string? = if shelf and shelf.p ~= "" then shelf.p else nil
-		if shelf and shelf.u == 0 then
-			productId = if (shop.stock[shelf.p] or 0) > 0 then shelf.p else nil
-		end
-		if not productId then
+		local productId: string? = nil
+		if shelf and (shelf.u > 0 or have(shelf.p) > 0) then
+			productId = shelf.p
+		else
 			local most = 0
 			local ids = {}
 			for id in shop.stock do
 				table.insert(ids, id)
 			end
+			for id in partial do
+				if not shop.stock[id] then
+					table.insert(ids, id)
+				end
+			end
 			table.sort(ids)
 			for _, id in ids do
 				local p = products.get(id)
-				if p and (shop.stock[id] or 0) > most and ShopLogic.accepts(d.kind, p, config) then
-					productId, most = id, shop.stock[id]
+				if p and have(id) > most and ShopLogic.accepts(d.kind, p, config) then
+					productId, most = id, have(id)
 				end
 			end
 		end
 		local product = productId and products.get(productId)
-		if product and (shop.stock[productId] or 0) > 0 then
+		if product and have(productId :: string) > 0 then
 			local current = if shelf and shelf.p == productId then shelf.u else 0
 			local fill = current / d.units
-			if d.units - current >= product.unitsPerBox and fill < bestFill then
+			if d.units - current >= math.ceil(product.unitsPerBox / 2) and fill < bestFill then
 				bestPid, bestProduct, bestFill = d.pid, productId, fill
 			end
 		end
@@ -284,9 +304,26 @@ function ShopLogic.restockOne(
 	if not bestPid or not bestProduct then
 		return nil, nil
 	end
-	local ok = ShopLogic.stockShelf(shop, layout, bestPid, bestProduct, products, config, 1)
-	if not ok then
-		return nil, nil
+	local product = products.get(bestProduct)
+	local units
+	if (partial[bestProduct] or 0) > 0 then
+		units = partial[bestProduct]
+		partial[bestProduct] = nil
+	else
+		shop.stock[bestProduct] -= 1
+		if shop.stock[bestProduct] <= 0 then
+			shop.stock[bestProduct] = nil
+		end
+		units = product.unitsPerBox
+	end
+	local shelf = shop.shelves[bestPid]
+	local current = if shelf and shelf.p == bestProduct then shelf.u else 0
+	local capacity = config.DISPLAYS[layout[bestPid].i].units
+	local put = math.min(units, capacity - current)
+	shop.shelves[bestPid] = { p = bestProduct, u = current + put }
+	if units - put > 0 then
+		shop.partial = partial
+		partial[bestProduct] = (partial[bestProduct] or 0) + units - put
 	end
 	return bestPid, bestProduct
 end
@@ -622,7 +659,10 @@ function ShopLogic.step(
 	local serving = if staffedLanes then math.min(lanes, staffedLanes) else lanes
 
 	for _, c in table.clone(sim.customers) do
-		c.t -= dt
+		-- hold: o boneco ainda está a caminho do balcão; o pagamento espera.
+		if not c.hold then
+			c.t -= dt
+		end
 		if c.state == "queue" then
 			c.waited += dt
 			if c.waited > config.QUEUE_PATIENCE then

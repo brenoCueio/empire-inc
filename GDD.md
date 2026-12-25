@@ -1,4 +1,4 @@
-# Empire Inc. — Game Design Document
+# Empire Tycoon Inc. — Game Design Document
 
 > Documento oficial do projeto. Este arquivo é a fonte de verdade do design; mudanças de design entram aqui junto com o código, e o [CHANGELOG.md](CHANGELOG.md) registra o que mudou.
 >
@@ -6,7 +6,7 @@
 
 ## Visão geral
 
-Empire Inc. é um simulador empresarial multiplayer em que cada jogador começa com um lote vazio e $ 5.000 e constrói, peça por peça, um império de empresas numa cidade compartilhada. A diferença para um Tycoon comum: o jogador **projeta** o negócio (layout, fluxo de clientes, estoque, equipe), e o resultado financeiro nasce dessas decisões, não de apertar botões em sequência.
+Empire Tycoon Inc. é um simulador empresarial multiplayer em que cada jogador começa com um lote vazio e $ 5.000 e constrói, peça por peça, um império de empresas numa cidade compartilhada. A diferença para um Tycoon comum: o jogador **projeta** o negócio (layout, fluxo de clientes, estoque, equipe), e o resultado financeiro nasce dessas decisões, não de apertar botões em sequência.
 
 **Frase de venda:** “Construa do jeito que quiser. Lucre do jeito que souber.”
 
@@ -771,9 +771,9 @@ Não entra na v1, mas o desenho já prevê: troca sempre com **escrow** (itens/$
 
 | Ambiente | Onde | Quem publica | DataStores |
 | --- | --- | --- | --- |
-| Desenvolvimento | Roblox Studio + Rojo, experiência “Empire Inc. \[DEV\]” | Qualquer alteração | `dev_*` |
-| Teste | Experiência privada “Empire Inc. \[TESTE\]” | Antes de cada atualização | `test_*` |
-| Produção | Experiência pública “Empire Inc.” | **Só com autorização expressa do dono** | `prod_*` |
+| Desenvolvimento | Roblox Studio + Rojo, experiência “Empire Tycoon Inc. \[DEV\]” | Qualquer alteração | `dev_*` |
+| Teste | Experiência privada “Empire Tycoon Inc. \[TESTE\]” | Antes de cada atualização | `test_*` |
+| Produção | Experiência pública “Empire Tycoon Inc.” | **Só com autorização expressa do dono** | `prod_*` |
 
 - Experiências separadas já têm DataStores separados; o prefixo no nome é uma segunda barreira.
 - No Studio o jogo nunca se considera produção, mesmo abrindo o lugar público.

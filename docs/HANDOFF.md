@@ -1,6 +1,6 @@
 # Continuidade — como assumir o projeto
 
-Leia isto primeiro se você é uma IA (ou pessoa) assumindo o Empire Inc. sem
+Leia isto primeiro se você é uma IA (ou pessoa) assumindo o Empire Tycoon Inc. sem
 contexto. Depois leia, nesta ordem: [AGENTS.md](../AGENTS.md) (regras),
 [STATUS.md](../STATUS.md) (onde estamos), [KNOWN_ISSUES.md](KNOWN_ISSUES.md)
 (problemas abertos), [V0.3_PLAN.md](V0.3_PLAN.md) (próximo trabalho) e o

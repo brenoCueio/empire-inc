@@ -492,6 +492,16 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	if type(shop.dock) ~= "table" or type(shop.staff) ~= "table" then
 		return false, "shop.dock"
 	end
+	if shop.partial ~= nil then
+		if type(shop.partial) ~= "table" then
+			return false, "shop.partial"
+		end
+		for k, v in shop.partial do
+			if type(k) ~= "string" or type(v) ~= "number" or v < 1 or math.floor(v) ~= v then
+				return false, "shop.partial entry"
+			end
+		end
+	end
 	for k, v in shop.dock do
 		if type(k) ~= "string" or type(v) ~= "number" or v < 1 or math.floor(v) ~= v then
 			return false, "shop.dock entry"

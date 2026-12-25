@@ -288,6 +288,24 @@ return function(t)
 			t.truthy(StockLogic.isHandValid(shop))
 		end)
 
+		t.it("caixa aberta volta ao depósito, sai primeiro e não duplica", function()
+			local shop = shopWithCargo()
+			shop.dock = {}
+			shop.hand = { p = "rice_bag", u = 2 }
+			t.truthy(StockLogic.store(shop, storage, Products, Products))
+			t.eq(shop.partial.rice_bag, 2)
+			t.eq(shop.hand, nil)
+			shop.stock.rice_bag = 1
+			t.truthy(StockLogic.take(shop, "storage", "rice_bag", Products))
+			t.eq(shop.hand.u, 2)
+			t.eq(shop.stock.rice_bag, 1)
+			t.eq(shop.partial.rice_bag, nil)
+			shop.hand.u = 1
+			StockLogic.drop(shop, Products)
+			t.eq(shop.partial.rice_bag, 1)
+			t.eq(shop.dock.rice_bag, nil)
+		end)
+
 		t.it("estoquista leva uma caixa por vez e respeita o espaço", function()
 			local shop = shopWithCargo()
 			shop.dock = { pasta = 1, soda_can = 1 }

@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Empire Inc. - ponto de entrada do servidor.
+	Empire Tycoon Inc. - ponto de entrada do servidor.
 
 	Inicialização em duas fases, numa ORDEM FIXA (sem depender da ordem das
 	pastas): primeiro init() de todos, depois start() de todos.
@@ -45,4 +45,4 @@ for _, entry in loaded do
 	end
 end
 
-print("[Empire Inc.] servidor iniciado")
+print("[Empire Tycoon Inc.] servidor iniciado")

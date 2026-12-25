@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Theme: identidade visual da interface do Empire Inc.
+	Theme: identidade visual da interface do Empire Tycoon Inc.
 	Azul-noite com dourado. Toda tela usa estas cores e fontes, nunca valores soltos.
 ]]
 

@@ -1,4 +1,4 @@
-# Empire Inc.
+# Empire Tycoon Inc.
 
 Simulador empresarial multiplayer para Roblox: construa empresas, dispute
 clientes com outros jogadores e transforme um lote vazio num império.

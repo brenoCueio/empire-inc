@@ -79,9 +79,32 @@ return function(t)
 							and Strings.TABLES.en[`material.{m}`],
 						m
 					)
+					t.truthy(
+						pcall(function()
+							return (roblox.Enum.Material :: any)[m]
+						end),
+						`material {m} existe no Roblox`
+					)
 				end
 			end
 		)
+
+		t.it("acabamentos prontos apontam para cor e material válidos, com nome", function()
+			local seen = {}
+			for _, f in Build.FINISHES do
+				t.falsy(seen[f.id], `acabamento repetido {f.id}`)
+				seen[f.id] = true
+				t.truthy(Build.PALETTE[f.c] ~= nil, `{f.id}: cor {f.c}`)
+				t.truthy(Build.MATERIALS[f.m] ~= nil, `{f.id}: material {f.m}`)
+				t.truthy(
+					Strings.TABLES["pt-br"][`finish.{f.id}`] and Strings.TABLES.en[`finish.{f.id}`],
+					f.id
+				)
+			end
+			-- Índices antigos ficam onde estavam (salvos no layout).
+			t.eq(Build.MATERIALS[12], "Glass")
+			t.eq(#Build.PALETTE >= 32, true)
+		end)
 
 		t.it("todo item vira modelo com Root invisível, peças ancoradas e leves", function()
 			for _, item in Catalog.all() do

@@ -2,6 +2,12 @@
 
 Atualizado em 2026-12-21.
 
+## V50 em andamento (guia: docs/prompts/PROMPT_MESTRE_V50.txt)
+
+- Fila do capítulo 23: feitos em código 04 (caixa parcial), 06 parcial (pagamento só no balcão), 09 parcial (aviso no Construir), 13 parcial (troca parede→janela), 14 parcial (acabamentos). Nome Empire Tycoon Inc.
+- Verificado: 162 testes de unidade, fumaça 119 ok. Visual **ainda não visto no Studio**.
+- Retomada: QA no Studio pelo PC (docs/qa/v50-a), publicar na TESTE, depois fila 05 (posições de uso, filas, portas) e 07 (trabalho físico dos funcionários sem transferência instantânea).
+
 ## Acesso e efeitos no TESTE
 
 Validar no app: em Pisos, montar Rua 3×3 desde o centro da frente. Encostar a faixa azul da vaga na pista. Abrir a empresa abastecida e acompanhar chegada, caminhada, pagamento, som e saída. Testar também vaga ocupada e pista interrompida. Conferir seis itens em Decoração. Verificar orientação dos carros, áudio, cortes nas curvas e FPS no celular. O embarque é uma transição junto ao carro, sem animação de porta. A simulação continua por tempo.

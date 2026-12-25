@@ -1,4 +1,4 @@
-# Padrão dimensional do Empire Inc.
+# Padrão dimensional do Empire Tycoon Inc.
 
 Valores em studs. A fonte de verdade no código é `src/shared/Config/Dimensions.luau`;
 o catálogo (`Config/Catalog.luau`) e os modelos (`Build/ItemModel.luau`) usam esta tabela.
