@@ -28,6 +28,23 @@ return table.freeze({
 		{ 168, 118, 72 }, -- madeira clara
 		{ 110, 76, 50 }, -- madeira escura
 		{ 20, 20, 24 }, -- preto
+		-- 17+ (acabamentos; só acrescente no fim: o índice fica salvo)
+		{ 250, 246, 232 }, -- creme
+		{ 232, 220, 196 }, -- bege
+		{ 196, 112, 80 }, -- terracota
+		{ 160, 66, 50 }, -- tijolo
+		{ 128, 132, 92 }, -- oliva
+		{ 46, 96, 64 }, -- verde-floresta
+		{ 170, 222, 196 }, -- menta
+		{ 160, 204, 236 }, -- céu
+		{ 34, 84, 100 }, -- petróleo
+		{ 214, 170, 60 }, -- mostarda
+		{ 196, 160, 116 }, -- carvalho
+		{ 86, 58, 40 }, -- nogueira
+		{ 122, 124, 124 }, -- concreto
+		{ 196, 200, 204 }, -- aço escovado
+		{ 226, 228, 230 }, -- inox
+		{ 120, 104, 88 }, -- bronze
 	}),
 	-- Materiais que o jogador pode escolher (nomes de Enum.Material).
 	MATERIALS = table.freeze({
@@ -43,5 +60,47 @@ return table.freeze({
 		"DiamondPlate",
 		"Fabric",
 		"Glass",
+		-- 13+ (só acrescente no fim)
+		"Slate",
+		"Cobblestone",
+		"Pavement",
+		"Plaster",
+		"CeramicTiles",
+		"Carpet",
+		"Leather",
+		"Sandstone",
+		"Limestone",
+		"Basalt",
+		"Foil",
+		"CorrodedMetal",
+		"Rubber",
+		"ClayRoofTiles",
+		"Neon",
+	}),
+	-- Acabamentos prontos: cor (PALETTE) + material (MATERIALS) com nome.
+	FINISHES = table.freeze({
+		{ id = "concreteExposed", c = 29, m = 6 },
+		{ id = "concretePolished", c = 3, m = 13 },
+		{ id = "brickExposed", c = 20, m = 5 },
+		{ id = "plasterWhite", c = 1, m = 16 },
+		{ id = "oak", c = 27, m = 3 },
+		{ id = "walnut", c = 28, m = 3 },
+		{ id = "deck", c = 14, m = 4 },
+		{ id = "brushedSteel", c = 30, m = 9 },
+		{ id = "inox", c = 31, m = 23 },
+		{ id = "aluminum", c = 2, m = 9 },
+		{ id = "blackSteel", c = 4, m = 10 },
+		{ id = "glassClear", c = 1, m = 12 },
+		{ id = "glassSmoked", c = 4, m = 12 },
+		{ id = "glassBronze", c = 32, m = 12 },
+		{ id = "marbleWhite", c = 1, m = 7 },
+		{ id = "graniteBlack", c = 16, m = 8 },
+		{ id = "ceramic", c = 17, m = 17 },
+		{ id = "porcelain", c = 2, m = 17 },
+		{ id = "terracotta", c = 19, m = 17 },
+		{ id = "carpetNavy", c = 5, m = 18 },
+		{ id = "leatherBrown", c = 15, m = 19 },
+		{ id = "stone", c = 18, m = 20 },
+		{ id = "neonGold", c = 9, m = 27 },
 	}),
 })

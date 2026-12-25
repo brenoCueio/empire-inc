@@ -7,7 +7,7 @@ portões) e o [STATUS.md](STATUS.md) (onde o projeto está agora).
 
 ## O projeto
 
-**Empire Inc.** é um simulador empresarial multiplayer para Roblox, escrito em
+**Empire Tycoon Inc.** é um simulador empresarial multiplayer para Roblox, escrito em
 Luau e sincronizado com o Roblox Studio pelo Rojo. Público internacional:
 português (pt-BR) e inglês.
 

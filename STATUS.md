@@ -2,15 +2,11 @@
 
 Atualizado em 2026-12-21.
 
-## PAUSA 2026-12-21 (créditos): onde parou — retomar sexta
+## V50 em andamento (guia: docs/prompts/PROMPT_MESTRE_V50.txt)
 
-Bloco 1 do prompt mestre, no `main` (ainda NÃO mesclado na `test`, nada publicado):
-- Pagamento só quando o cliente chega ao balcão (`hold` no ShopLogic; libera ao chegar ou após 20 s).
-- Caixa aberta: sobra de unidades vai para `shop.partial` (depósito), repositor usa a caixa aberta primeiro.
-- Troca de parede por janela/porta direto na parede (BuildLogic.replacePlan), cobra só a diferença; mesma peça recusa. Novo item `wall_window_double`.
-- Verificado: 161 testes de unidade, fumaça 119 ok, selene/stylua/rojo ok. **Não visto no Studio nem no app.**
-
-Próximo: 1º conjunto de acabamentos (materiais/cores), QA no Studio pela thread do PC (partida de 10–15 min reproduzindo a construção do Breno), merge main→test e publicar na TESTE privada.
+- Fila do capítulo 23: feitos em código 04 (caixa parcial), 06 parcial (pagamento só no balcão), 09 parcial (aviso no Construir), 13 parcial (troca parede→janela), 14 parcial (acabamentos). Nome Empire Tycoon Inc.
+- Verificado: 162 testes de unidade, fumaça 119 ok. Visual **ainda não visto no Studio**.
+- Retomada: QA no Studio pelo PC (docs/qa/v50-a), publicar na TESTE, depois fila 05 (posições de uso, filas, portas) e 07 (trabalho físico dos funcionários sem transferência instantânea).
 
 ## Acesso e efeitos no TESTE
 

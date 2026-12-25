@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Assets: catálogo da biblioteca interna de assets do Empire Inc.
+	Assets: catálogo da biblioteca interna de assets do Empire Tycoon Inc.
 
 	Cada modelo externo (Toolbox / Creator Store) ou próprio que o jogo usa
 	precisa estar registrado aqui ANTES de ser usado, com origem e licença.

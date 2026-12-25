@@ -7,7 +7,7 @@
 ]]
 
 return table.freeze({
-	GAME_NAME = "Empire Inc.",
+	GAME_NAME = "Empire Tycoon Inc.",
 	-- Jogadores por servidor. Ajuste aqui E em Game Settings > Places > Server
 	-- Size (Studio) ou no Creator Hub; um teste confere que a cidade tem
 	-- terrenos para todos com folga para expandir.

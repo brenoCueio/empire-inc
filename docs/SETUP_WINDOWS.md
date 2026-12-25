@@ -1,6 +1,6 @@
 # Configuração no Windows, sincronização com o Studio e testes
 
-Guia passo a passo para rodar o Empire Inc. no seu PC. Leva uns 15 minutos na
+Guia passo a passo para rodar o Empire Tycoon Inc. no seu PC. Leva uns 15 minutos na
 primeira vez.
 
 ## 1. O que instalar antes

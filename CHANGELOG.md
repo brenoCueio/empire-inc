@@ -1,10 +1,21 @@
 # Changelog
 
-Todas as mudanças relevantes do Empire Inc. ficam registradas aqui.
+Todas as mudanças relevantes do Empire Tycoon Inc. ficam registradas aqui.
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Versões publicadas na experiência pública só existem com autorização do dono.
 
 ## [Não lançado]
+
+### V50 — fila 04, 05, 09, 13, 14 (2026-12-25)
+
+- Nome oficial **Empire Tycoon Inc.** no jogo e nos documentos. Chaves de dados, IDs e nomes das experiências publicadas não mudam.
+- O canto do HUD mostra nome, ambiente e revisão publicada (`rev.` = versão do lugar), para conferir se o TESTE é o mais novo.
+- Cliente só paga quando chega ao balcão (o dinheiro não entra antes).
+- Caixa aberta: a sobra volta ao depósito como caixa parcial, nunca some.
+- Trocar parede por janela/porta direto em cima dela, pagando só a diferença.
+- Acabamentos: botão 🎨 no Construir com 23 acabamentos prontos (concreto aparente, tijolo à vista, carvalho, aço escovado, inox, vidro fumê, mármore, porcelanato…), 27 materiais e 32 cores. Vidro fica translúcido.
+- Personagem não nasce mais preso na vitrine: procura um lugar livre na calçada.
+- Avisos "Repor (E)" somem no modo Construir.
 
 - TESTE: acesso por asfalto, vagas de clientes, carros da biblioteca, caminhada R15, saldo e venda animados, som de caixa, etiquetas e seis decorações.
 

@@ -21,6 +21,7 @@
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -118,6 +119,7 @@ local floorDown: TextButton
 local exitButton: TextButton
 local placeButton: TextButton
 local materialButton: TextButton
+local finishPanel: Frame
 local defaultButton: TextButton
 local toolButtons: { [string]: TextButton } = {}
 local tabButtons: { [string]: TextButton } = {}
@@ -972,8 +974,13 @@ local function refreshTools()
 		then Theme.colors.background
 		else Theme.colors.text
 	local matName = styleMaterial and Build.MATERIALS[styleMaterial]
-	materialButton.Text =
-		`{t("build.material")}: {if matName then t("material." .. matName) else t("build.default")}`
+	local label = if matName then t("material." .. matName) else t("build.default")
+	for _, f in Build.FINISHES do
+		if f.c == styleColor and f.m == styleMaterial then
+			label = t("finish." .. f.id)
+		end
+	end
+	materialButton.Text = `🎨 {t("build.finishes")}: {label}`
 end
 
 function BuildController.refresh()
@@ -1262,11 +1269,131 @@ local function buildPanel()
 	materialButton.Size = UDim2.new(1, -78, 0, 28)
 	materialButton.TextSize = 12
 	materialButton.Activated:Connect(function()
-		local n = (styleMaterial or 0) + 1
-		styleMaterial = if n > #Build.MATERIALS then nil else n
-		makeGhost()
-		refreshTools()
+		finishPanel.Visible = not finishPanel.Visible
 	end)
+end
+
+-- Painel de acabamentos: prontos (cor + material com nome), materiais e mais cores.
+local function buildFinishPanel()
+	finishPanel = frame(gui, "Finishes", Theme.colors.background, 0.04)
+	finishPanel.AnchorPoint = Vector2.new(1, 1)
+	finishPanel.Position = UDim2.new(1, -12, 1, -(PANEL_H + 20))
+	finishPanel.Size = UDim2.fromOffset(330, 300)
+	finishPanel.Visible = false
+	Theme.corner(finishPanel, 14)
+	Theme.stroke(finishPanel)
+	local title = Theme.label(finishPanel, "Title", 15, Theme.fonts.title, GOLD)
+	title.Position = UDim2.fromOffset(12, 6)
+	title.Size = UDim2.new(1, -60, 0, 22)
+	title.Text = t("build.finishes")
+	local close = Theme.button(finishPanel, "Close", Theme.colors.panelLight)
+	close.AnchorPoint = Vector2.new(1, 0)
+	close.Position = UDim2.new(1, -6, 0, 6)
+	close.Size = UDim2.fromOffset(28, 24)
+	close.Text = "✕"
+	close.Activated:Connect(function()
+		finishPanel.Visible = false
+	end)
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Name = "List"
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.Position = UDim2.fromOffset(8, 34)
+	scroll.Size = UDim2.new(1, -16, 1, -42)
+	scroll.ScrollBarThickness = 6
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroll.CanvasSize = UDim2.new()
+	scroll.Parent = finishPanel
+	list(scroll, false, 6)
+	local order = 0
+	local function apply(c: number?, m: number?)
+		if c ~= nil then
+			styleColor = c
+		end
+		if m ~= nil then
+			styleMaterial = m
+		end
+		if tool ~= "paint" and tool ~= "place" then
+			setTool("paint")
+		else
+			makeGhost()
+			refreshTools()
+		end
+	end
+	local function section(key: string)
+		order += 1
+		local l = Theme.label(scroll, key, 12, Theme.fonts.bold, Theme.colors.textMuted)
+		l.LayoutOrder = order
+		l.Size = UDim2.new(1, 0, 0, 16)
+		l.Text = string.upper(t(key))
+		order += 1
+		local g = frame(scroll, key .. "Grid", Theme.colors.background, 1)
+		g.LayoutOrder = order
+		g.Size = UDim2.fromScale(1, 0)
+		g.AutomaticSize = Enum.AutomaticSize.Y
+		local grid = Instance.new("UIGridLayout")
+		grid.CellPadding = UDim2.fromOffset(4, 4)
+		grid.SortOrder = Enum.SortOrder.LayoutOrder
+		grid.Parent = g
+		return g, grid
+	end
+	local function chip(
+		parent: Instance,
+		index: number,
+		rgb: { number },
+		text: string,
+		onPick: () -> ()
+	)
+		local b = Instance.new("TextButton")
+		b.LayoutOrder = index
+		b.AutoButtonColor = true
+		b.BackgroundColor3 = Theme.colors.panelLight
+		b.Text = ""
+		Theme.corner(b, 6)
+		b.Parent = parent
+		local sw = frame(b, "Swatch", Color3.fromRGB(rgb[1], rgb[2], rgb[3]))
+		sw.Position = UDim2.fromOffset(4, 4)
+		sw.Size = UDim2.new(0, 20, 1, -8)
+		Theme.corner(sw, 4)
+		local l = Theme.label(b, "Name", 11, Theme.fonts.body, Theme.colors.text)
+		l.Position = UDim2.fromOffset(28, 0)
+		l.Size = UDim2.new(1, -30, 1, 0)
+		l.TextXAlignment = Enum.TextXAlignment.Left
+		l.TextTruncate = Enum.TextTruncate.AtEnd
+		l.TextWrapped = false
+		l.Text = text
+		b.Activated:Connect(function()
+			onPick()
+		end)
+	end
+	local ready, readyGrid = section("build.finishesReady")
+	readyGrid.CellSize = UDim2.new(0.5, -2, 0, 28)
+	for i, f in Build.FINISHES do
+		chip(ready, i, Build.PALETTE[f.c], t("finish." .. f.id), function()
+			apply(f.c, f.m)
+		end)
+	end
+	local mats, matsGrid = section("build.finishesMaterials")
+	matsGrid.CellSize = UDim2.new(0.5, -2, 0, 26)
+	for i, name in Build.MATERIALS do
+		chip(mats, i, { 150, 156, 168 }, t("material." .. name), function()
+			apply(nil, i)
+		end)
+	end
+	local cols, colsGrid = section("build.finishesColors")
+	colsGrid.CellSize = UDim2.fromOffset(26, 24)
+	for i, rgb in Build.PALETTE do
+		local s = Instance.new("TextButton")
+		s.LayoutOrder = i
+		s.Text = ""
+		s.BackgroundColor3 = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+		Theme.corner(s, 6)
+		Theme.stroke(s, GOLD, 1)
+		s.Parent = cols
+		s.Activated:Connect(function()
+			apply(i, nil)
+		end)
+	end
 end
 
 -- Escala toda a tela para caber em qualquer resolução (celular a monitor).
@@ -1311,6 +1438,7 @@ local function buildGui(parent: Instance)
 	buildToolRail()
 	buildFloorRail()
 	buildPanel()
+	buildFinishPanel()
 
 	-- Botão grande de confirmar (celular)
 	placeButton = Theme.button(gui, "PlaceNow", Theme.colors.action)
@@ -1346,6 +1474,8 @@ local function enter()
 		return
 	end
 	isTouch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+	-- Avisos "Repor (E)" etc. não aparecem enquanto se constrói.
+	ProximityPromptService.Enabled = false
 	local state = ClientState.get()
 	local top = state and state.estate and state.estate.topFloor or 0
 	floor = math.clamp(floor, 0, top)
@@ -1461,6 +1591,10 @@ local function enter()
 end
 
 local function exit()
+	ProximityPromptService.Enabled = true
+	if finishPanel then
+		finishPanel.Visible = false
+	end
 	for _, c in connections do
 		c:Disconnect()
 	end

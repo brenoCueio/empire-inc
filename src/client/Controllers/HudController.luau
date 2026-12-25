@@ -541,7 +541,8 @@ local function render(state: Types.ClientState)
 	local locale = state.locale
 	cashLabel.Text = Format.money(state.personalCash, locale)
 	diamondLabel.Text = Format.integer(state.diamonds, locale)
-	envLabel.Text = t("hud.environment", { env = string.upper(state.environment) })
+	envLabel.Text =
+		t("hud.environment", { env = string.upper(state.environment), rev = game.PlaceVersion })
 	envLabel.Visible = state.environment ~= "prod"
 	local m = state.mission
 	if m then

@@ -6,6 +6,7 @@
 ]]
 
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -137,6 +138,47 @@ function WorldService.entrance(id: string): CFrame?
 	end
 	local x, z = City.entrance(t)
 	local y = City.GROUND_Y + 4
+	-- Procura um lugar livre na calçada: a fachada da empresa (vitrine, vasos)
+	-- pode encostar no ponto padrão e prender o personagem.
+	local params: OverlapParams? = nil
+	pcall(function()
+		local op = OverlapParams.new()
+		op.FilterType = Enum.RaycastFilterType.Exclude
+		local list = {}
+		for _, p in Players:GetPlayers() do
+			if p.Character then
+				table.insert(list, p.Character)
+			end
+		end
+		op.FilterDescendantsInstances = list
+		params = op
+	end)
+	if not params then
+		return CFrame.lookAt(Vector3.new(x, y, z), Vector3.new(t.x, y, t.z))
+	end
+	-- (avanço para a rua, deslocamento ao longo da calçada)
+	for _, o in { { 0, 0 }, { 0, 10 }, { 0, -10 }, { 0, 20 }, { 0, -20 }, { 6, 0 }, { 6, 14 } } do
+		local px = x + t.faceX * o[1] - t.faceZ * o[2]
+		local pz = z + t.faceZ * o[1] + t.faceX * o[2]
+		local free = true
+		pcall(function()
+			local hits = Workspace:GetPartBoundsInBox(
+				CFrame.new(px, y + 0.5, pz),
+				Vector3.new(4, 5, 4),
+				params
+			)
+			for _, part in hits do
+				if part.CanCollide then
+					free = false
+					break
+				end
+			end
+		end)
+		if free then
+			x, z = px, pz
+			break
+		end
+	end
 	return CFrame.lookAt(Vector3.new(x, y, z), Vector3.new(t.x, y, t.z))
 end
 

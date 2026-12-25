@@ -1,7 +1,7 @@
 --!strict
 --[[
 	ItemModel: desenha um item do catálogo com peças simples (visual próprio do
-	Empire Inc., sem assets de terceiros).
+	Empire Tycoon Inc., sem assets de terceiros).
 
 	build(rbx, item, cell, base, opts?) cria um Model:
 	- base: CFrame do centro do item no chão do terreno, já girado.
@@ -145,6 +145,12 @@ function ItemModel.build(
 		p.Material = (rbx.Enum.Material :: any)[material or mainMaterial]
 		p.TopSurface = rbx.Enum.SurfaceType.Smooth
 		p.BottomSurface = rbx.Enum.SurfaceType.Smooth
+		-- Acabamento escolhido pelo jogador: vidro fica translúcido, inox reflete.
+		if material == nil and opts and opts.material == "Glass" then
+			p.Transparency = 0.45
+		elseif material == nil and opts and opts.material == "Foil" then
+			p.Reflectance = 0.25
+		end
 		if extra then
 			for k, v in extra do
 				(p :: any)[k] = v
