@@ -48,6 +48,7 @@ local function build(player: Player): Types.ClientState?
 	local state: Types.ClientState = {
 		environment = DataService.environment,
 		locale = profile.settings.locale or GameConfig.DEFAULT_LOCALE,
+		favorites = profile.settings.favs or {},
 		personalCash = profile.personal.cash,
 		diamonds = profile.personal.diamonds,
 		devTools = Environment.devToolsAllowed(DataService.environment),

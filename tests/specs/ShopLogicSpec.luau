@@ -120,6 +120,31 @@ return function(t)
 			t.eq(shop.stock.pasta, 1)
 		end)
 
+		t.it("expositor com produto fixo: repositor e mão respeitam a escolha", function()
+			local shop = newShop()
+			shop.stock = { pasta = 2, rice_bag = 2 }
+			local layout = store()
+			layout.s2 = nil
+			t.truthy(ShopLogic.assign(shop, layout, "s1", "rice_bag", Products, Store))
+			t.falsy(ShopLogic.assign(shop, layout, "s1", "soda_can", Products, Store)) -- geladeira
+			t.falsy(ShopLogic.assign(shop, layout, "nada", "pasta", Products, Store))
+			local pid, id = ShopLogic.restockPlan(shop, layout, Products, Store)
+			t.eq(pid, "s1")
+			t.eq(id, "rice_bag")
+			t.falsy(ShopLogic.restockApply(shop, layout, Products, Store, "s1", "pasta"))
+			shop.hand = { p = "pasta", u = 20 }
+			local ok, err = ShopLogic.fillFromHand(shop, layout, "s1", Products, Store)
+			t.falsy(ok)
+			t.eq(err, "assigned_other")
+			-- Liberar volta ao normal; vender o expositor apaga a escolha.
+			t.truthy(ShopLogic.assign(shop, layout, "s1", nil, Products, Store))
+			t.truthy((ShopLogic.fillFromHand(shop, layout, "s1", Products, Store)))
+			ShopLogic.assign(shop, layout, "s1", "pasta", Products, Store)
+			layout.s1 = nil
+			ShopLogic.reconcile(shop, layout, Products, Store)
+			t.eq(ShopLogic.assigned(shop, "s1"), nil)
+		end)
+
 		t.it("pagamento espera o cliente chegar ao balcão (hold)", function()
 			local shop = newShop()
 			shop.open = true

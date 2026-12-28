@@ -22,6 +22,8 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Construir: desfazer/refazer (botões ↶ ↷ e Ctrl+Z / Ctrl+Y) para colocar, mover, pintar e vender; tudo passa pelo servidor com as mesmas regras de preço.
 - Construir: arrastar piso preenche um retângulo (até 36 peças por arrasto); paredes continuam em linha.
 - **54 módulos estruturais** (fila 14): paredes de concreto, madeira, azulejo, reboco e pedra; meio-fio; janelas alta, basculante, tripla, com vidro alto, em tijolo e madeira; vitrines; porta tripla e porta em tijolo automáticas; vãos sem porta; guarda-corpos de aço e vidro; cercas; pilares quadrado, redondo e de aço; pisos porcelanato, granito, epóxi, grama, emborrachado, deck, calçada e pedra portuguesa. Teste automático conta os módulos.
+- Produto fixo por expositor (Minha empresa → Expositores → "Produto: …"): o repositor só traz o produto escolhido, e a mão recusa outro. "Livre" volta ao automático (fila 16, contrato por equipamento).
+- Favoritos no catálogo: ☆ em cada cartão, ★ ao lado da busca mostra só os favoritos (salvos no perfil, até 40).
 - Busca no catálogo do Construir (nome em português ou inglês, sem acento).
 - Setas não mexem a câmera enquanto há um grupo selecionado.
 - Pintura por canal: no painel 🎨, "Pintar: só detalhes" muda pés, molduras e bases sem mexer no corpo (cenário A11). Desfazer volta a cor anterior de verdade (as peças guardam C/M/A).

@@ -570,6 +570,27 @@ local function storeBox(player: Player, pid: string)
 	StateService.markDirty(player)
 end
 
+-- Fixa o produto de um expositor (ou libera, com ""). Não precisa estar perto:
+-- é uma decisão de gestão, feita pelo painel da empresa.
+local function setDisplayProduct(player: Player, pid: string, productId: string)
+	local profile = DataService.getProfile(player)
+	if not profile then
+		return
+	end
+	local id: string? = if productId == "" then nil else productId
+	local ok, err = ShopLogic.assign(profile.shop, layoutOf(profile), pid, id, Products, Store)
+	if not ok then
+		notify(player, `notify.shop.{err}`, { name = productName(productId) })
+		return
+	end
+	if id then
+		notify(player, "notify.shop.assigned", { name = productName(id) })
+	else
+		notify(player, "notify.shop.unassigned")
+	end
+	StateService.markDirty(player)
+end
+
 local function fillShelf(player: Player, pid: string)
 	local profile = DataService.getProfile(player)
 	if not profile then
@@ -1146,6 +1167,7 @@ function ShopService.init()
 				capacity = d.units,
 				p = if s and s.u > 0 then s.p else nil,
 				u = if s then s.u else 0,
+				assign = ShopLogic.assigned(shop, d.pid),
 			})
 		end
 		local prices = {}
@@ -1234,6 +1256,16 @@ function ShopService.start()
 			return select("#", ...) == 0 and Validate.identifier(pid, 32)
 		end,
 	}, fillShelf)
+	SecurityService.listen("SetDisplayProduct", {
+		capacity = 6,
+		perSecond = 3,
+		validate = function(pid: any, productId: any, ...)
+			return select("#", ...) == 0
+				and Validate.identifier(pid, 32)
+				and type(productId) == "string"
+				and (productId == "" or Validate.identifier(productId, 40))
+		end,
+	}, setDisplayProduct)
 	SecurityService.listen("DropBox", {
 		capacity = 3,
 		perSecond = 1,

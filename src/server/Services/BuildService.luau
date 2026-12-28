@@ -347,6 +347,30 @@ local function moveGroup(player: Player, pids: { string }, dx: number, dz: numbe
 	StateService.markDirty(player)
 end
 
+-- Favorito do catálogo (liga/desliga). Até 40 itens, só ids do catálogo.
+local FAVORITES_MAX = 40
+local function toggleFavorite(player: Player, itemId: string)
+	local profile = DataService.getProfile(player)
+	if not profile or not Catalog.get(itemId) then
+		return
+	end
+	local favs = profile.settings.favs or {}
+	if favs[itemId] then
+		favs[itemId] = nil
+	else
+		local n = 0
+		for _ in favs do
+			n += 1
+		end
+		if n >= FAVORITES_MAX then
+			return
+		end
+		favs[itemId] = true
+	end
+	profile.settings.favs = favs
+	StateService.markDirty(player)
+end
+
 local function useElevator(player: Player, pid: string, floor: number)
 	local profile, territory = context(player)
 	if not profile then
@@ -511,6 +535,14 @@ function BuildService.start()
 				and Validate.integer(dz, -grid, grid)
 		end,
 	}, moveGroup)
+
+	SecurityService.listen("ToggleFavorite", {
+		capacity = 6,
+		perSecond = 3,
+		validate = function(itemId: any, ...)
+			return select("#", ...) == 0 and Validate.identifier(itemId, 40)
+		end,
+	}, toggleFavorite)
 
 	SecurityService.listen("UseElevator", {
 		capacity = 3,
