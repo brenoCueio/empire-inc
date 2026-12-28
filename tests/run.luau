@@ -24,6 +24,7 @@ local SPECS = {
 	"./specs/LoanLogicSpec",
 	"./specs/TrafficLogicSpec",
 	"./specs/NpcStyleSpec",
+	"./specs/SecuritySpec",
 	"./specs/DealerLogicSpec",
 	"./specs/WorkshopLogicSpec",
 	"./specs/CinemaLogicSpec",
