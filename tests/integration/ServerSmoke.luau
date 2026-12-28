@@ -1647,6 +1647,32 @@ task.wait(0.3)
 check(bobProfile.settings.locale == "en", "idioma sem suporte recusado")
 bobProfile.settings.locale = localeBefore
 
+print("Multijogador: um jogador não mexe no terreno nem na empresa do outro")
+local anaPids = {}
+for pid in profile.estate.layout do
+	table.insert(anaPids, pid)
+end
+check(#anaPids > 0, "Ana tem itens construídos")
+local anaCount = #anaPids
+local bobLogCross = #bobProfile.ledger.log
+for k = 1, math.min(3, #anaPids) do
+	A:fire(p2, "RemoveItem", anaPids[k])
+	A:fire(p2, "PaintItem", anaPids[k], 1)
+end
+task.wait(0.5)
+local anaAfter = 0
+for _ in profile.estate.layout do
+	anaAfter += 1
+end
+check(anaAfter == anaCount, "itens da Ana intactos")
+local soldCross = false
+for i = bobLogCross + 1, #bobProfile.ledger.log do
+	if bobProfile.ledger.log[i].reason == "build.sell" then
+		soldCross = true
+	end
+end
+check(not soldCross, "Bob não ganhou nada vendendo item alheio")
+
 print("Ana sai: salvamento e liberação do território")
 local finalCash = profile.personal.cash
 A.players:remove(p1)
