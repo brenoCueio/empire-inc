@@ -16,12 +16,14 @@
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Build = require(ReplicatedStorage.Shared.Config.Build)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
+local ElevatorLogic = require(ReplicatedStorage.Shared.Logic.ElevatorLogic)
 local EstateLogic = require(ReplicatedStorage.Shared.Logic.EstateLogic)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
 local AssetLibrary = require(ReplicatedStorage.Shared.Build.AssetLibrary)
@@ -481,9 +483,56 @@ local function toggleFavorite(player: Player, itemId: string)
 	StateService.markDirty(player)
 end
 
+-- Elevadores: uma cabine com fila por elevador (ElevatorLogic). O pedido só
+-- entra se o desembarque do andar de destino estiver livre e com piso.
+local cars: { [Player]: { [string]: ElevatorLogic.Car } } = {}
+
+local function elevatorExitClear(folder: Instance, base: CFrame, item: any, floor: number): boolean
+	local W, D = item.w * Estate.CELL, item.d * Estate.CELL
+	local y = floor * Estate.FLOOR_HEIGHT
+	local ok, clear = pcall(function()
+		local params = OverlapParams.new()
+		params.FilterType = Enum.RaycastFilterType.Include
+		params.FilterDescendantsInstances = { folder }
+		local at = base * CFrame.new(0, y + 2.8, D / 2 + 1.8)
+		for _, hit in Workspace:GetPartBoundsInBox(at, Vector3.new(W - 1, 3, 3), params) do
+			if hit.CanCollide then
+				return false
+			end
+		end
+		if floor > 0 then
+			local rp = RaycastParams.new()
+			rp.FilterType = Enum.RaycastFilterType.Include
+			rp.FilterDescendantsInstances = { folder }
+			local from = (base * CFrame.new(0, y + 1.5, D / 2 + 1.8)).Position
+			if not Workspace:Raycast(from, Vector3.new(0, -3, 0), rp) then
+				return false
+			end
+		end
+		return true
+	end)
+	return not ok or clear == true
+end
+
+local function elevatorRoot(player: Player): BasePart?
+	local character = player.Character
+	return character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+-- Andar em que a pessoa está perto do elevador (nil se longe da coluna).
+local function elevatorFloorOf(base: CFrame, root: BasePart): number?
+	local p = root.Position
+	local flat = Vector3.new(p.X - base.Position.X, 0, p.Z - base.Position.Z)
+	if flat.Magnitude > ELEVATOR_REACH then
+		return nil
+	end
+	local f = math.floor((p.Y - base.Position.Y) / Estate.FLOOR_HEIGHT + 0.5)
+	return math.clamp(f, 0, Estate.MAX_FLOORS - 1)
+end
+
 local function useElevator(player: Player, pid: string, floor: number)
-	local profile, territory = context(player)
-	if not profile then
+	local profile, territory, folder = context(player)
+	if not profile or not folder then
 		return
 	end
 	local estate = profile.estate
@@ -497,17 +546,83 @@ local function useElevator(player: Player, pid: string, floor: number)
 		return
 	end
 	local base = BuildService.itemCFrame(territory, entry) :: CFrame
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not root then
+	local root = elevatorRoot(player)
+	local from = root and elevatorFloorOf(base, root)
+	if not from then
 		return
 	end
-	local flat =
-		Vector3.new(root.Position.X - base.Position.X, 0, root.Position.Z - base.Position.Z)
-	if flat.Magnitude > ELEVATOR_REACH then
+	if not elevatorExitClear(folder, base, item, floor) then
+		notify(player, "elevator.blocked", { floor = floor + 1 })
 		return
 	end
-	root.CFrame = base + Vector3.new(0, floor * Estate.FLOOR_HEIGHT + 3.5, 0)
+	cars[player] = cars[player] or {}
+	local mine = cars[player] :: { [string]: ElevatorLogic.Car }
+	local car = mine[pid]
+	if not car then
+		car = ElevatorLogic.new(0)
+		mine[pid] = car
+	end
+	-- Trocar de destino: sai da fila antiga e entra de novo no fim.
+	ElevatorLogic.cancel(car, player)
+	local ok, why = ElevatorLogic.request(car, player, from, floor, os.clock())
+	if not ok then
+		if why ~= "same_floor" then
+			notify(player, "elevator." .. tostring(why))
+		end
+		return
+	end
+	local pos = ElevatorLogic.position(car, player) or 1
+	if pos > 1 then
+		notify(player, "elevator.waiting", { n = pos - 1 })
+	end
+end
+
+local function elevatorTick()
+	local now = os.clock()
+	for player, mine in cars do
+		local profile, territory, folder = context(player)
+		if not profile or not folder then
+			continue
+		end
+		for pid, car in mine do
+			local entry = profile.estate.layout[pid]
+			local model = folder:FindFirstChild(pid)
+			if not entry or not model then
+				mine[pid] = nil
+				continue
+			end
+			local base = BuildService.itemCFrame(territory, entry) :: CFrame
+			for _, e in ElevatorLogic.step(car, now) do
+				if e.kind == "timeout" then
+					notify(e.who, "elevator.timeout")
+				elseif e.kind == "board" then
+					for _, who in e.who do
+						local root = elevatorRoot(who)
+						if not root or elevatorFloorOf(base, root) ~= e.floor then
+							ElevatorLogic.cancel(car, who)
+							notify(who, "elevator.missed")
+						end
+					end
+				elseif e.kind == "arrive" then
+					for _, who in e.who do
+						local root = elevatorRoot(who)
+						-- Recuperação: quem saiu de perto não é teleportado.
+						if root and elevatorFloorOf(base, root) then
+							root.CFrame = base
+								* CFrame.new(0, (e.floor :: number) * Estate.FLOOR_HEIGHT + 3.5, 0)
+							notify(who, "elevator.arrived", { floor = (e.floor :: number) + 1 })
+						end
+					end
+				end
+			end
+			model:SetAttribute("Car", math.floor(ElevatorLogic.level(car, now) * 100 + 0.5) / 100)
+			local doors = -1
+			if car.phase ~= "idle" and car.untilT - now < ElevatorLogic.DOORS then
+				doors = car.target
+			end
+			model:SetAttribute("Doors", doors)
+		end
+	end
 end
 
 -- Monta uma planta pronta sem cobrar (ferramenta de teste, nunca em produção).
@@ -569,6 +684,16 @@ end
 function BuildService.start()
 	game:GetService("Players").PlayerRemoving:Connect(function(p)
 		recentlySold[p] = nil
+		cars[p] = nil
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(0.2)
+			local ok, err = pcall(elevatorTick)
+			if not ok then
+				warn("[Elevador]", err)
+			end
+		end
 	end)
 	local grid = Estate.gridCells()
 	SecurityService.listen("PlaceItem", {

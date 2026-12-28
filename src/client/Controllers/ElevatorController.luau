@@ -8,6 +8,7 @@
 ]]
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
@@ -124,6 +125,92 @@ local function watch()
 	)
 end
 
+-- Animação local: a cabine sobe até o andar que o servidor publica no
+-- atributo Car, e as portas da parada em Doors abrem. Só visual.
+type Anim = { base: CFrame, parts: { [BasePart]: CFrame }, panels: { [number]: TextLabel } }
+local anims: { [Model]: Anim } = setmetatable({}, { __mode = "k" }) :: any
+
+local function animFor(model: Model): Anim?
+	local existing = anims[model]
+	if existing then
+		return existing
+	end
+	local landing = model:FindFirstChild("Landing0")
+	if not landing or not landing:IsA("BasePart") then
+		return nil
+	end
+	local anim: Anim = { base = landing.CFrame * CFrame.new(0, -0.2, 0), parts = {}, panels = {} }
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") then
+			if
+				p.Name == "Cabin"
+				or p.Name == "CabinTop"
+				or string.match(p.Name, "^Door%d+_%d$")
+			then
+				anim.parts[p] = p.CFrame
+			end
+			local level = tonumber(string.match(p.Name, "^Panel(%d+)$"))
+			if level and not p:FindFirstChild("Floor") then
+				local sg = Instance.new("SurfaceGui")
+				sg.Name = "Floor"
+				sg.Face = Enum.NormalId.Back
+				sg.CanvasSize = Vector2.new(60, 120)
+				local label = Instance.new("TextLabel")
+				label.BackgroundTransparency = 1
+				label.Size = UDim2.fromScale(1, 1)
+				label.TextScaled = true
+				label.Font = Theme.fonts.title
+				label.TextColor3 = Color3.fromRGB(40, 30, 10)
+				label.Parent = sg
+				sg.Parent = p
+				anim.panels[level] = label
+			end
+		end
+	end
+	anims[model] = anim
+	return anim
+end
+
+local function animate(dt: number)
+	local items = watched
+	if not items then
+		return
+	end
+	local fh = Estate.FLOOR_HEIGHT
+	for _, model in items:GetChildren() do
+		if not model:IsA("Model") or model:GetAttribute("ItemId") ~= "elevator" then
+			continue
+		end
+		local anim = animFor(model)
+		if not anim then
+			continue
+		end
+		local car = model:GetAttribute("Car")
+		local doors = model:GetAttribute("Doors")
+		local level = if type(car) == "number" then car else 0
+		for p, rest in anim.parts do
+			if not p.Parent then
+				continue
+			end
+			local goal = rest
+			if p.Name == "Cabin" or p.Name == "CabinTop" then
+				goal = rest * CFrame.new(0, level * fh, 0)
+			else
+				local lv = p:GetAttribute("Level")
+				local side = p:GetAttribute("Side")
+				if lv == doors and type(side) == "number" then
+					goal = rest * CFrame.new(side * p.Size.X * 0.9, 0, 0)
+				end
+			end
+			p.CFrame = p.CFrame:Lerp(goal, math.min(1, dt * 8))
+		end
+		local shown = tostring(math.floor(level + 0.5) + 1)
+		for _, label in anim.panels do
+			label.Text = shown
+		end
+	end
+end
+
 local function buildGui(parent: Instance)
 	gui = Instance.new("ScreenGui")
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -176,6 +263,7 @@ function ElevatorController.start()
 	ClientState.subscribe(function()
 		watch()
 	end)
+	RunService.Heartbeat:Connect(animate)
 	-- O território pode chegar depois pelo streaming: confere de vez em quando.
 	task.spawn(function()
 		while true do

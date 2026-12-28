@@ -640,8 +640,46 @@ function ItemModel.build(
 		)
 		for level = 0, floors - 1 do
 			part(`Landing{level}`, W - 0.4, 0.4, D - 0.4, 0, level * fh + 0.2, 0, dark)
+			-- Portas de correr de cada parada (só visuais: abrem quando a
+			-- cabine chega; o servidor decide quem embarca).
+			-- Uma folha por parada (limite de peças com 10 andares).
+			local leaf = part(
+				`Door{level}_1`,
+				W - 1.2,
+				7,
+				0.15,
+				0,
+				level * fh + 3.9,
+				D / 2 - 0.35,
+				{ 200, 206, 214 },
+				"Metal",
+				{ CanCollide = false }
+			)
+			leaf:SetAttribute("Level", level)
+			leaf:SetAttribute("Side", 1)
+			-- Painel com o andar da cabine e os botões (o aviso "Usar").
+			part(
+				`Panel{level}`,
+				0.6,
+				1.2,
+				0.2,
+				W / 2 - 0.3,
+				level * fh + 4,
+				D / 2 + 0.05,
+				{ 255, 214, 120 },
+				"Neon",
+				{ CanCollide = false }
+			)
 		end
-		part("Panel", 0.6, 1.2, 0.2, W / 2 - 0.8, 4, D / 2 - 0.2, { 255, 214, 120 }, "Neon")
+		-- Cabine: o piso e o teto andam entre as paradas (no cliente).
+		part("Cabin", W - 1.4, 0.3, D - 1.4, 0, 0.5, 0, { 220, 224, 230 }, "Metal", {
+			CanCollide = false,
+			CanQuery = false,
+		})
+		part("CabinTop", W - 1.4, 0.3, D - 1.4, 0, 8, 0, { 220, 224, 230 }, "Metal", {
+			CanCollide = false,
+			CanQuery = false,
+		})
 	else
 		part("Block", W - 0.2, h, D - 0.2, 0, h / 2, 0, c)
 	end

@@ -771,9 +771,14 @@ p1.Character.root.CFrame = base + roblox.Vector3.new(0, 3, 0)
 A:fire(p1, "UseElevator", elevatorPid, 1)
 task.wait(0.1)
 check(
-	math.abs(p1.Character.root.Position.Y - (base.Position.Y + 12 + 3.5)) < 0.01,
-	"elevador leva ao andar 2"
+	p1.Character.root.Position.Y < base.Position.Y + 5,
+	"elevador espera a cabine (não teleporta na hora)"
 )
+waitFor(function()
+	return math.abs(p1.Character.root.Position.Y - (base.Position.Y + 12 + 3.5)) < 0.01
+end, 10, "elevador leva ao andar 2")
+check(lastNotify(A, p1)[1] == "elevator.arrived", "aviso de chegada ao andar")
+task.wait(1.1)
 A:fire(p1, "UseElevator", elevatorPid, 5)
 task.wait(0.1)
 check(lastNotify(A, p1)[1] == "notify.build.floor_locked", "andar bloqueado: elevador recusa")
