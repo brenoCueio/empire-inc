@@ -395,6 +395,11 @@ return function(t)
 			local shop = shopWithCargo()
 			shop.dock = { pasta = 1 }
 			t.eq(StockLogic.stockerPlan(shop, storage, Products), "pasta")
+			-- Caixa que outro estoquista já carrega não é planejada de novo.
+			local only = shop.dock.pasta or 0
+			t.truthy(
+				StockLogic.stockerPlan(shop, storage, Products, nil, { pasta = only }) ~= "pasta"
+			)
 			t.eq(shop.dock.pasta, 1)
 			shop.dock.pasta = nil -- o dono levou a caixa antes
 			t.falsy(StockLogic.stockerApply(shop, storage, Products, "pasta"))

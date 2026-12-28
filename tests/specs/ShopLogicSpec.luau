@@ -130,6 +130,41 @@ return function(t)
 			t.eq(shop.stock.pasta, 1)
 		end)
 
+		t.it(
+			"dois repositores não vão ao mesmo expositor; procura sem estoque tem prioridade",
+			function()
+				local shop = newShop()
+				shop.stock = { pasta = 3, rice_bag = 3 }
+				local layout = store()
+				local first = ShopLogic.restockPlan(shop, layout, Products, Store)
+				t.truthy(first)
+				local second = ShopLogic.restockPlan(
+					shop,
+					layout,
+					Products,
+					Store,
+					{ [first :: string] = true }
+				)
+				t.truthy(second and second ~= first, "segundo repositor pega outro expositor")
+				t.eq(
+					ShopLogic.restockPlan(
+						shop,
+						layout,
+						Products,
+						Store,
+						{ s1 = true, s2 = true, s3 = true, f1 = true }
+					),
+					nil
+				)
+				-- Os dois vazios empatam; o produto que clientes procuraram vai primeiro.
+				local _, plain = ShopLogic.restockPlan(shop, layout, Products, Store)
+				local other = if plain == "pasta" then "rice_bag" else "pasta"
+				local _, wanted =
+					ShopLogic.restockPlan(shop, layout, Products, Store, nil, { [other] = 2 })
+				t.eq(wanted, other)
+			end
+		)
+
 		t.it("expositor com produto fixo: repositor e mão respeitam a escolha", function()
 			local shop = newShop()
 			shop.stock = { pasta = 2, rice_bag = 2 }

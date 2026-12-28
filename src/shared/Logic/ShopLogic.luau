@@ -80,6 +80,8 @@ export type Sim = {
 	dirty: { [string]: boolean }?,
 	-- Moda: provador -> cliente que está nele.
 	cabins: { [string]: number }?,
+	-- Procuras sem estoque no expositor (produto -> clientes), só nesta sessão.
+	demand: { [string]: number }?,
 	-- Eletrônicos: unidades lacradas do depósito reservadas por produto.
 	depot: { [string]: number }?,
 	-- Divulgação (campanhas e sinalização): multiplica as chegadas.
@@ -550,8 +552,13 @@ function ShopLogic.restockPlan(
 	shop: any,
 	layout: { [string]: any },
 	products: any,
-	config: any
+	config: any,
+	reserved: { [string]: boolean }?,
+	demand: { [string]: number }?
 ): (string?, string?)
+	-- reserved: expositores que outro repositor já está abastecendo (13.2/12.8:
+	-- cada transferência reserva o destino). demand: clientes que não acharam
+	-- o produto; entre expositores igualmente vazios, vai primeiro o procurado.
 	local partial = shop.partial or {}
 	local function have(id: string): number
 		return (shop.stock[id] or 0) + (if (partial[id] or 0) > 0 then 1 else 0)
@@ -582,15 +589,23 @@ function ShopLogic.restockPlan(
 			table.sort(ids)
 			for _, id in ids do
 				local p = products.get(id)
-				if p and have(id) > most and ShopLogic.accepts(d.kind, p, config) then
-					productId, most = id, have(id)
+				-- Expositor vazio: primeiro o que clientes procuraram, depois o de mais caixas.
+				local score = if have(id) > 0
+					then have(id) + (if demand then (demand[id] or 0) * 1000 else 0)
+					else 0
+				if p and score > most and ShopLogic.accepts(d.kind, p, config) then
+					productId, most = id, score
 				end
 			end
 		end
 		local product = productId and products.get(productId)
+		if reserved and reserved[d.pid] then
+			product = nil
+		end
 		if product and have(productId :: string) > 0 then
 			local current = if shelf and shelf.p == productId then shelf.u else 0
-			local fill = current / d.units
+			local wanted = if demand then math.min(demand[productId :: string] or 0, 5) else 0
+			local fill = current / d.units - wanted * 0.01
 			if d.units - current >= math.ceil(product.unitsPerBox / 2) and fill < bestFill then
 				bestPid, bestProduct, bestFill = d.pid, productId, fill
 			end
@@ -598,7 +613,7 @@ function ShopLogic.restockPlan(
 	end
 	for _, st in ShopLogic.stations(layout, config) do
 		local productId, fill = stationNeed(shop, st.pid, st.menu, products, config)
-		if productId and fill < bestFill then
+		if productId and fill < bestFill and not (reserved and reserved[st.pid]) then
 			bestPid, bestProduct, bestFill = st.pid, productId, fill
 		end
 	end
@@ -1546,6 +1561,12 @@ function ShopLogic.step(
 						table.insert(visited, pid)
 					else
 						c.missing += 1
+						-- Procura que não achou: o repositor prioriza este produto.
+						if product then
+							local demand = sim.demand or {}
+							demand[productId] = (demand[productId] or 0) + 1
+							sim.demand = demand
+						end
 					end
 				end
 				if #c.basket == 0 and rng() < config.IMPULSE_CHANCE then

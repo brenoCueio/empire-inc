@@ -987,6 +987,8 @@ function HudController.init()
 	gui.Parent = player:WaitForChild("PlayerGui")
 end
 
+local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
+
 local function saleFx(params: any)
 	local debris = game:GetService("Debris")
 	local at = if typeof(params.point) == "Vector3" then params.point else nil
@@ -1017,7 +1019,52 @@ local function saleFx(params: any)
 	local info = TweenInfo.new(1.45, Enum.EasingStyle.Quad)
 	TweenService:Create(sign, info, { StudsOffsetWorldSpace = Vector3.new(0, 4, 0) }):Play()
 	TweenService:Create(amount, info, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	-- Brilho dourado curto no balcão.
+	local burst = Instance.new("ParticleEmitter")
+	burst.Texture = SPARKLE
+	burst.Color = ColorSequence.new(Color3.fromRGB(255, 214, 92))
+	burst.LightEmission = 0.6
+	burst.Size =
+		NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 0) })
+	burst.Lifetime = NumberRange.new(0.5, 0.8)
+	burst.Speed = NumberRange.new(4, 7)
+	burst.SpreadAngle = Vector2.new(60, 60)
+	burst.Rate = 0
+	burst.Parent = anchor
+	burst:Emit(8)
 	debris:AddItem(anchor, 1.6)
+end
+
+-- Comemoração ao subir de nível: confete em volta do personagem.
+local function celebrate()
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	local attachment = Instance.new("Attachment")
+	attachment.Position = Vector3.new(0, 3, 0)
+	attachment.Parent = root
+	local confetti = Instance.new("ParticleEmitter")
+	confetti.Texture = SPARKLE
+	confetti.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 214, 92)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(92, 200, 255)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 230, 140)),
+	})
+	confetti.LightEmission = 0.4
+	confetti.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.5),
+		NumberSequenceKeypoint.new(1, 0.1),
+	})
+	confetti.Lifetime = NumberRange.new(1, 1.6)
+	confetti.Speed = NumberRange.new(10, 16)
+	confetti.SpreadAngle = Vector2.new(180, 180)
+	confetti.Acceleration = Vector3.new(0, -18, 0)
+	confetti.Rate = 0
+	confetti.Parent = attachment
+	confetti:Emit(45)
+	game:GetService("Debris"):AddItem(attachment, 2.5)
 end
 
 function HudController.start()
@@ -1030,6 +1077,9 @@ function HudController.start()
 		elseif type(key) == "string" then
 			HudController.toast(t(key, formatParams(params)))
 			SoundController.notify(key)
+			if key == "notify.shop.levelUp" or key == "notify.mission.done" then
+				celebrate()
+			end
 		end
 	end)
 	ClientState.subscribe(function(state)
