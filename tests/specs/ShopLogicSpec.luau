@@ -440,6 +440,94 @@ return function(t)
 			)
 		end)
 
+		t.it(
+			"moda: dois provadores para três clientes; o terceiro espera; devolvido volta à arara",
+			function()
+				local shop = newShop()
+				local layout = {
+					door = { i = "wall_door", x = 1, z = 0, r = 0, t = 1 },
+					till = { i = "checkout", x = 2, z = 2, r = 0, t = 1 },
+					r1 = { i = "clothes_rack", x = 5, z = 3, r = 0, t = 1 },
+					c1 = { i = "fitting_room", x = 9, z = 3, r = 0, t = 1 },
+					c2 = { i = "fitting_room", x = 10, z = 3, r = 0, t = 1 },
+				}
+				shop.shelves.r1 = { p = "fashion_jeans_m", u = 10 }
+				local sim = ShopLogic.newSim()
+				for id = 1, 3 do
+					table.insert(sim.customers, {
+						id = id,
+						state = "shopping",
+						t = 0,
+						wants = {},
+						basket = { { p = "fashion_jeans_m", u = 1, price = 65, shelf = "r1" } },
+						missing = 0,
+						waited = 0,
+						expensive = 0,
+					})
+					sim.reserved.r1 = (sim.reserved.r1 or 0) + 1
+				end
+				-- Ninguém leva: tudo o que foi provado volta para a arara.
+				local cfg = setmetatable({ FIT_KEEP_CHANCE = 0 }, { __index = Store })
+				local rng = rngFrom(3)
+				ShopLogic.step(sim, shop, layout, 0.1, rng, Products, cfg)
+				local events = ShopLogic.step(sim, shop, layout, 0.1, rng, Products, cfg)
+				local fits = {}
+				for _, e in events do
+					if e.kind == "fit" then
+						table.insert(fits, e.cabin)
+					end
+				end
+				table.sort(fits)
+				t.eq(table.concat(fits, ","), "c1,c2")
+				t.eq(sim.customers[3].state, "fitWait")
+				-- Sai o primeiro: o terceiro entra no provador liberado.
+				local returned = 0
+				for _ = 1, 80 do
+					for _, e in ShopLogic.step(sim, shop, layout, 0.5, rng, Products, cfg) do
+						if e.kind == "fitDone" then
+							returned += e.returned
+						end
+					end
+				end
+				t.eq(returned, 3)
+				t.eq(shop.shelves.r1.u, 10) -- nada baixou
+				t.eq(sim.reserved.r1, nil) -- reservas reconciliadas
+				t.eq(ShopLogic.available(sim, shop, "r1"), 10)
+				t.eq(next(sim.cabins), nil)
+			end
+		)
+
+		t.it(
+			"moda: quem leva a peça paga no caixa; provador removido não prende ninguém",
+			function()
+				local shop = newShop()
+				shop.open = true
+				local layout = {
+					door = { i = "wall_door", x = 1, z = 0, r = 0, t = 1 },
+					till = { i = "checkout", x = 2, z = 2, r = 0, t = 1 },
+					r1 = { i = "clothes_rack", x = 5, z = 3, r = 0, t = 1 },
+					c1 = { i = "fitting_room", x = 9, z = 3, r = 0, t = 1 },
+				}
+				shop.shelves.r1 = { p = "fashion_tshirt_m", u = 36 }
+				local sim = ShopLogic.newSim()
+				local events = run(sim, shop, layout, 300, rngFrom(8))
+				local sold, fitted = 0, 0
+				for _, e in events do
+					if e.kind == "sale" then
+						sold += e.units
+					elseif e.kind == "fit" then
+						fitted += 1
+					end
+				end
+				t.truthy(fitted > 0, "usaram o provador")
+				t.truthy(sold > 0, "venderam camisetas")
+				t.eq(shop.shelves.r1.u, 36 - sold)
+				layout.c1 = nil
+				ShopLogic.step(sim, shop, layout, 0.1, rngFrom(9), Products, Store)
+				t.eq(sim.cabins and sim.cabins.c1, nil)
+			end
+		)
+
 		t.it("com centenas de SKUs no catálogo, clientes procuram o que está exposto", function()
 			local shop = newShop()
 			shop.open = true

@@ -1870,6 +1870,9 @@ local function simulate(player: Player, dt: number)
 			else
 				release()
 			end
+		elseif e.kind == "fit" and e.cabin then
+			-- Vai até o provador (o tempo provando é da simulação).
+			CustomerVisuals.shop(rt.visuals, e.id, { e.cabin }, function() end)
 		elseif e.kind == "queue" then
 			CustomerVisuals.queue(rt.visuals, e.id, #rt.sim.queue)
 		elseif e.kind == "pay" then

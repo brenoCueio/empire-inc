@@ -42,7 +42,14 @@ export type BasketLine = {
 }
 export type Customer = {
 	id: number,
-	state: "walkIn" | "shopping" | "queue" | "paying" | "dining" | "walkOut",
+	state: "walkIn"
+		| "shopping"
+		| "fitWait"
+		| "fitting"
+		| "queue"
+		| "paying"
+		| "dining"
+		| "walkOut",
 	t: number,
 	wants: { string },
 	basket: { BasketLine },
@@ -54,6 +61,8 @@ export type Customer = {
 	hold: boolean?,
 	holdTag: any?, -- marca da espera atual (ShopService)
 	seat: string?, -- mesa onde está comendo (restaurante)
+	cabin: string?, -- provador em uso (moda)
+	fitWaited: number?,
 }
 export type Sim = {
 	customers: { Customer },
@@ -65,10 +74,24 @@ export type Sim = {
 	-- Restaurante: lugares ocupados e mesas sujas (só nesta sessão).
 	seated: { [string]: number }?,
 	dirty: { [string]: boolean }?,
+	-- Moda: provador -> cliente que está nele.
+	cabins: { [string]: number }?,
 }
 export type Event = {
 	lane: number?,
-	kind: "arrive" | "shop" | "queue" | "pay" | "sale" | "abandon" | "leave" | "dine" | "dirty",
+	kind: "arrive"
+		| "shop"
+		| "queue"
+		| "pay"
+		| "sale"
+		| "abandon"
+		| "leave"
+		| "dine"
+		| "dirty"
+		| "fit"
+		| "fitDone",
+	cabin: string?,
+	returned: number?,
 	table: string?,
 	id: number,
 	amount: number?,
@@ -1118,9 +1141,22 @@ end
 -- e o caixa fica livre. Devolve o evento de abandono para o serviço aplicar.
 function ShopLogic.giveUp(sim: Sim, id: number, config: any): Event?
 	for _, c in sim.customers do
-		if c.id == id and (c.state == "paying" or c.state == "queue" or c.state == "shopping") then
+		if
+			c.id == id
+			and (
+				c.state == "paying"
+				or c.state == "queue"
+				or c.state == "shopping"
+				or c.state == "fitWait"
+				or c.state == "fitting"
+			)
+		then
 			if c.state == "paying" and c.lane and sim.lanes[c.lane] == id then
 				sim.lanes[c.lane] = nil
+			end
+			if c.cabin and sim.cabins then
+				sim.cabins[c.cabin] = nil
+				c.cabin = nil
 			end
 			removeFromQueue(sim, id)
 			putBack(sim, c)
@@ -1130,6 +1166,20 @@ function ShopLogic.giveUp(sim: Sim, id: number, config: any): Event?
 		end
 	end
 	return nil
+end
+
+-- Provadores na planta (moda).
+local function cabinsOf(layout: { [string]: any }, config: any): { [string]: boolean }
+	local out = {}
+	if not config.FITTING then
+		return out
+	end
+	for pid, entry in layout do
+		if type(entry) == "table" and config.FITTING[entry.i] then
+			out[pid] = true
+		end
+	end
+	return out
 end
 
 -- Avança a simulação dt segundos. Devolve eventos para o servidor aplicar
@@ -1191,6 +1241,33 @@ function ShopLogic.step(
 	local lanes = ShopLogic.checkouts(layout, config)
 	local serving = if staffedLanes then math.min(lanes, staffedLanes) else lanes
 
+	-- Provador removido no modo construção: quem estava nele sai de lá.
+	if sim.cabins then
+		local present = cabinsOf(layout, config)
+		for pid in sim.cabins do
+			if not present[pid] then
+				sim.cabins[pid] = nil
+			end
+		end
+	end
+
+	-- Depois das compras (e do provador): fila do caixa ou desistência.
+	local function toCheckout(c: Customer)
+		if #c.basket == 0 then
+			c.stars = math.max(1, 3 - c.missing)
+			c.state, c.t = "walkOut", config.WALK_OUT
+			table.insert(events, { kind = "abandon", id = c.id, stars = c.stars })
+		elseif lanes == 0 or #sim.queue >= lanes * config.QUEUE_PER_CHECKOUT then
+			putBack(sim, c)
+			c.state, c.t, c.stars = "walkOut", config.WALK_OUT, 1
+			table.insert(events, { kind = "abandon", id = c.id, stars = 1 })
+		else
+			c.state = "queue"
+			table.insert(sim.queue, c.id)
+			table.insert(events, { kind = "queue", id = c.id })
+		end
+	end
+
 	for _, c in table.clone(sim.customers) do
 		-- hold: o boneco ainda está a caminho do balcão; o pagamento espera.
 		if not c.hold then
@@ -1203,6 +1280,29 @@ function ShopLogic.step(
 				putBack(sim, c)
 				c.state, c.t, c.stars = "walkOut", config.WALK_OUT, 1
 				table.insert(events, { kind = "abandon", id = c.id, stars = 1 })
+			end
+		elseif c.state == "fitWait" then
+			-- Espera um provador livre (o de menor pid); sem paciência, desiste.
+			local cabin: string? = nil
+			sim.cabins = sim.cabins or {}
+			local cabins = sim.cabins :: { [string]: number }
+			for _, pid in sortedPids(cabinsOf(layout, config)) do
+				if cabins[pid] == nil then
+					cabin = pid
+					break
+				end
+			end
+			if cabin then
+				cabins[cabin] = c.id
+				c.state, c.cabin, c.t = "fitting", cabin, config.FIT_TIME or 15
+				table.insert(events, { kind = "fit", id = c.id, cabin = cabin })
+			else
+				c.fitWaited = (c.fitWaited or 0) + dt
+				if c.fitWaited > config.QUEUE_PATIENCE then
+					putBack(sim, c)
+					c.state, c.t, c.stars = "walkOut", config.WALK_OUT, 1
+					table.insert(events, { kind = "abandon", id = c.id, stars = 1 })
+				end
 			end
 		elseif c.t <= 0 then
 			if c.state == "walkIn" then
@@ -1237,19 +1337,50 @@ function ShopLogic.step(
 				c.state, c.t = "shopping", config.SHOP_PER_WANT * math.max(1, #visited)
 				table.insert(events, { kind = "shop", id = c.id, shelves = visited })
 			elseif c.state == "shopping" then
-				if #c.basket == 0 then
-					c.stars = math.max(1, 3 - c.missing)
-					c.state, c.t = "walkOut", config.WALK_OUT
-					table.insert(events, { kind = "abandon", id = c.id, stars = c.stars })
-				elseif lanes == 0 or #sim.queue >= lanes * config.QUEUE_PER_CHECKOUT then
-					putBack(sim, c)
-					c.state, c.t, c.stars = "walkOut", config.WALK_OUT, 1
-					table.insert(events, { kind = "abandon", id = c.id, stars = 1 })
-				else
-					c.state = "queue"
-					table.insert(sim.queue, c.id)
-					table.insert(events, { kind = "queue", id = c.id })
+				-- Roupa no cesto e provador na loja: experimenta antes do caixa.
+				local tries = false
+				if config.FITTING and next(cabinsOf(layout, config)) ~= nil then
+					for _, line in c.basket do
+						local product = products.get(line.p)
+						if product and product.fit then
+							tries = true
+						end
+					end
 				end
+				if tries then
+					c.state, c.fitWaited = "fitWait", 0
+				else
+					toCheckout(c)
+				end
+			elseif c.state == "fitting" then
+				-- Saiu do provador: leva ou devolve cada peça experimentada. A
+				-- devolvida volta à arara (a reserva some; nada é baixado).
+				local cabin = c.cabin
+				if cabin and sim.cabins then
+					sim.cabins[cabin] = nil
+				end
+				c.cabin = nil
+				local kept = {}
+				local returned = 0
+				for _, line in c.basket do
+					local product = products.get(line.p)
+					if product and product.fit and rng() >= (config.FIT_KEEP_CHANCE or 1) then
+						returned += line.u
+						local shelf = line.shelf
+						if shelf then
+							local r = (sim.reserved[shelf] or 0) - line.u
+							sim.reserved[shelf] = if r > 0 then r else nil
+						end
+					else
+						table.insert(kept, line)
+					end
+				end
+				c.basket = kept
+				table.insert(
+					events,
+					{ kind = "fitDone", id = c.id, cabin = cabin, returned = returned }
+				)
+				toCheckout(c)
 			elseif c.state == "paying" then
 				-- Antes do checkout: o cesto some no pagamento.
 				local dines = false
@@ -1383,7 +1514,7 @@ end
 -- só muda no pagamento.
 function ShopLogic.closeAll(sim: Sim)
 	sim.customers, sim.queue, sim.lanes, sim.reserved = {}, {}, {}, {}
-	sim.seated, sim.dirty = {}, {}
+	sim.seated, sim.dirty, sim.cabins = {}, {}, {}
 end
 
 -- Unidades livres de uma prateleira (para a interface e os testes).
