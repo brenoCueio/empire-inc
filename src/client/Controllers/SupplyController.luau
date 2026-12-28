@@ -22,6 +22,7 @@ local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local ClientState = require(script.Parent.Parent.ClientState)
+local Modal = require(script.Parent.Parent.Modal)
 local Mode = require(script.Parent.Parent.Mode)
 local Net = require(script.Parent.Parent.Net)
 local Theme = require(script.Parent.Parent.UI.Theme)
@@ -651,6 +652,9 @@ end
 
 function SupplyController.init()
 	build()
+	if panel then
+		Modal.register(panel)
+	end
 end
 
 function SupplyController.start()

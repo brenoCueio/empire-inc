@@ -21,6 +21,7 @@ local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local Types = require(ReplicatedStorage.Shared.Types)
 local ClientState = require(script.Parent.Parent.ClientState)
+local Modal = require(script.Parent.Parent.Modal)
 local Mode = require(script.Parent.Parent.Mode)
 local Net = require(script.Parent.Parent.Net)
 local PerfController = require(script.Parent.PerfController)
@@ -945,6 +946,15 @@ function HudController.init()
 	buildCard()
 	buildFinancePanel()
 	buildSettingsPanel()
+	Modal.register(financePanel, function()
+		if buttons.finance then
+			buttons.finance.BackgroundColor3 = Theme.colors.panelLight
+		end
+	end)
+	Modal.register(settingsPanel)
+	Modal.setAllClosed(function()
+		HudController.setFocus(false)
+	end)
 	buildToasts()
 	gui.Parent = player:WaitForChild("PlayerGui")
 end

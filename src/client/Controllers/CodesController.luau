@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local ClientState = require(script.Parent.Parent.ClientState)
+local Modal = require(script.Parent.Parent.Modal)
 local Net = require(script.Parent.Parent.Net)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local HudController = require(script.Parent.HudController)
@@ -86,6 +87,7 @@ function CodesController.init()
 		end
 	end)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	Modal.register(panel)
 end
 
 function CodesController.start()
