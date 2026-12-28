@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Environment = require(ReplicatedStorage.Shared.Config.Environment)
 local GameConfig = require(ReplicatedStorage.Shared.Config.Game)
 local Types = require(ReplicatedStorage.Shared.Types)
+local FinanceLogic = require(ReplicatedStorage.Shared.Logic.FinanceLogic)
 local NetService = require(script.Parent.NetService)
 local DataService = require(script.Parent.DataService)
 local SecurityService = require(script.Parent.SecurityService)
@@ -56,6 +57,7 @@ local function build(player: Player): Types.ClientState?
 		tutorialStep = profile.tutorial.step,
 		totals = totals,
 		recent = recent,
+		finance = FinanceLogic.series(profile.finance, os.time()),
 	}
 	for _, provider in providers do
 		provider(player, state)

@@ -32,6 +32,8 @@ export type ClientState = {
 	estate: EstateState?,
 	-- Últimas movimentações do patrimônio pessoal (mais recentes primeiro).
 	recent: { { amount: number, reason: string, at: number } },
+	-- Gráfico de Finanças: faixas de 10 min (entradas r, saídas e).
+	finance: { { t: number, r: number, e: number } }?,
 	totals: { businessCash: number, revenue: number, expenses: number, profit: number },
 	businesses: { [string]: { cash: number, revenue: number, expenses: number } },
 	-- Loja (V0.3): depósito, capacidade e pedidos a caminho (ShopService).

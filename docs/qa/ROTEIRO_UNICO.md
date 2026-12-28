@@ -36,6 +36,8 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
 
 21. Construir > Decoração: varal de luzes, refletor de chão, canteiro, cerca viva, palmeira, chafariz, neon. De dia as luzes ficam apagadas; ao entardecer acendem junto com os postes (combina com o passo 2 da cena).
 
+22. Finanças (📊): gráfico com barras verdes (entradas) e vermelhas (saídas) a cada 10 min; comprar algo faz a barra vermelha da faixa atual subir.
+
 ## 3. Segmentos novos (detalhe em docs/qa/v50-e/ROTEIRO.md)
 
 12. Açaí, sorvete, lanches, concessionária, oficina, moda (provador), joalheria (kits), eletrônicos (lacrado vem do depósito), cinema, hotel, academia.
