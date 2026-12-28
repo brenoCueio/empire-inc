@@ -418,6 +418,85 @@ end
 -- Clientes do banco: depositam ou sacam no terminal (ou no guichê), com ou
 -- sem a loja aberta (o banco pode atender depois que o resto fecha). Só a
 -- tarifa vira receita (pelo livro-caixa); a custódia fica em shop.bank.
+-- Bonecos da fila do guichê (só visual; o dinheiro muda em bankTick).
+local function tellerFront(player: Player, index: number): Vector3?
+	local profile = DataService.getProfile(player)
+	local territory = territoryEntry(player)
+	if not profile or not territory then
+		return nil
+	end
+	local layout = layoutOf(profile)
+	local pids = {}
+	for pid, entry in layout do
+		if type(entry) == "table" and Store.TELLERS[entry.i] then
+			table.insert(pids, pid)
+		end
+	end
+	table.sort(pids)
+	local pid = pids[index] or pids[1]
+	local cf = pid and BuildService.itemCFrame(territory, layout[pid])
+	return if cf then (cf * CFrame.new(0, 0, Estate.CELL / 2 + 2)).Position else nil
+end
+
+local function bankQueueVisitor(
+	player: Player,
+	rt: any,
+	ticket: BankLogic.Ticket,
+	seats: { Vector3 }
+)
+	local points = rt.visuals.points
+	if not points then
+		return
+	end
+	rt.bankKeys = rt.bankKeys or {}
+	local key = `bankq_{ticket.n}_{rt.bankQueue.seq}`
+	rt.bankKeys[ticket] = key
+	CustomerVisuals.spawnWorker(rt.visuals, key, "visitor", "", points.street)
+	local target: Vector3? = nil
+	if ticket.seated then
+		target = seats[#rt.bankQueue.waiting] or seats[1]
+	end
+	if not target then
+		local front = tellerFront(player, 1)
+		-- Em pé: atrás do guichê, numa fila que cresce para trás.
+		target = if front
+			then front + (points.outside - front).Unit * (2 + #rt.bankQueue.waiting * 2)
+			else nil
+	end
+	if target then
+		CustomerVisuals.walkTo(rt.visuals, key, { points.outside, target })
+	end
+	CustomerVisuals.say(rt.visuals, key, "bank.ticketSay", nil, ticket.n)
+end
+
+local function bankQueueCall(player: Player, rt: any, ticket: BankLogic.Ticket, teller: number)
+	local key = rt.bankKeys and rt.bankKeys[ticket]
+	local front = tellerFront(player, teller)
+	if key and front then
+		CustomerVisuals.walkTo(rt.visuals, key, { front })
+		CustomerVisuals.say(rt.visuals, key, "bank.ticketCalled", nil, ticket.n)
+	end
+end
+
+local function bankQueueLeave(_player: Player, rt: any, ticket: BankLogic.Ticket)
+	local key = rt.bankKeys and rt.bankKeys[ticket]
+	if not key then
+		return
+	end
+	rt.bankKeys[ticket] = nil
+	local points = rt.visuals.points
+	if points and CustomerVisuals.has(rt.visuals, key) then
+		CustomerVisuals.walkTo(rt.visuals, key, { points.outside, points.street }, function()
+			CustomerVisuals.remove(rt.visuals, key)
+		end)
+		task.delay(60, function()
+			if CustomerVisuals.has(rt.visuals, key) then
+				CustomerVisuals.remove(rt.visuals, key)
+			end
+		end)
+	end
+end
+
 bankTick = function(player: Player, profile: any, rt: any, dt: number)
 	local shop = profile.shop
 	local layout = layoutOf(profile)
@@ -438,6 +517,76 @@ bankTick = function(player: Player, profile: any, rt: any, dt: number)
 	shop.bank = shop.bank or BankLogic.new()
 	local bank = shop.bank :: BankLogic.Bank
 	BankLogic.reconcile(bank, atms)
+	local function bankFee(fee: number)
+		if fee <= 0 then
+			return
+		end
+		if not profile.businesses.bank then
+			profile.businesses.bank = ProfileSchema.defaultBusiness()
+		end
+		bank.seq += 1
+		EconomyService.transact(player, {
+			id = `bankfee_{player.UserId}_{bank.seq}`,
+			to = ACCOUNT,
+			business = "bank",
+			amount = fee,
+			reason = "bank.fee",
+			category = "revenue",
+		})
+	end
+	-- Lugares de espera: bancos/sofás da planta (2 lugares por peça).
+	local seats: { Vector3 } = {}
+	local territoryForSeats = territoryEntry(player)
+	if territoryForSeats then
+		local seatPids = {}
+		for pid, entry in layout do
+			if type(entry) == "table" and Store.WAIT_SEATS[entry.i] then
+				table.insert(seatPids, pid)
+			end
+		end
+		table.sort(seatPids)
+		for _, pid in seatPids do
+			local cf = BuildService.itemCFrame(territoryForSeats, layout[pid])
+			if cf then
+				for k = -1, 1, 2 do
+					table.insert(
+						seats,
+						(cf * CFrame.new(k * Estate.CELL / 4, 0, Estate.CELL / 2 + 1)).Position
+					)
+				end
+			end
+		end
+	end
+	-- Senhas do guichê: chama, atende (o dinheiro só muda aqui) e desiste.
+	local q = rt.bankQueue :: BankLogic.Queue?
+	if q then
+		BankLogic.seat(q, #seats)
+		local step = BankLogic.queueStep(q, tellers, dt)
+		for _, c in step.called do
+			bankQueueCall(player, rt, c.ticket, c.teller)
+		end
+		for _, tk in step.done do
+			local fee = 0
+			if tk.deposit then
+				fee = if BankLogic.deposit(bank, tk.amount, nil) then BankLogic.FEE_DEPOSIT else 0
+			else
+				local id = BankLogic.beginWithdraw(bank, math.min(tk.amount, bank.obligations), nil)
+				if id then
+					BankLogic.commit(bank, id)
+					fee = BankLogic.FEE_WITHDRAW
+				end
+			end
+			bankFee(fee)
+			bankQueueLeave(player, rt, tk)
+			StateService.markDirty(player)
+		end
+		for _, tk in step.left do
+			local exits = rt.sim.exits or {}
+			exits.slowQueue = (exits.slowQueue or 0) + 1
+			rt.sim.exits = exits
+			bankQueueLeave(player, rt, tk)
+		end
+	end
 	rt.bankAcc = (rt.bankAcc or 0) + dt
 	-- O banco tem horário próprio: atende mesmo com a loja fechada.
 	if rt.bankAcc >= Store.BANK_VISIT_SECONDS then
@@ -452,72 +601,68 @@ bankTick = function(player: Player, profile: any, rt: any, dt: number)
 		local deposit = bank.obligations < Store.BANK_DEPOSIT_MIN or rt.rng() < 0.55
 		local amount = Store.BANK_DEPOSIT_MIN
 			+ math.floor(rt.rng() * (Store.BANK_DEPOSIT_MAX - Store.BANK_DEPOSIT_MIN) / 10) * 10
-		local fee = 0
-		if deposit then
-			local ok = BankLogic.deposit(bank, amount, atm)
-			if not ok and atm then
-				ok = BankLogic.deposit(bank, amount, nil) and tellers > 0
+		if not useAtm and tellers > 0 then
+			-- Guichê: tira senha e espera (sentado, se houver banco livre).
+			rt.bankQueue = rt.bankQueue or BankLogic.newQueue()
+			local ticket = BankLogic.takeTicket(rt.bankQueue, deposit, amount, #seats)
+			if ticket then
+				bankQueueVisitor(player, rt, ticket, seats)
 			end
-			fee = if ok then BankLogic.FEE_DEPOSIT else 0
 		else
-			amount = math.min(amount, bank.obligations)
-			local id = BankLogic.beginWithdraw(bank, amount, atm)
-			if not id and atm and tellers > 0 then
-				id = BankLogic.beginWithdraw(bank, amount, nil)
-			end
-			if id then
-				BankLogic.commit(bank, id)
-				fee = BankLogic.FEE_WITHDRAW
-			end
-		end
-		-- Boneco do cliente do banco vai até o terminal e volta para a rua.
-		local points = rt.visuals.points
-		local territory = territoryEntry(player)
-		local entry = atm and layout[atm]
-		local cf = territory and entry and BuildService.itemCFrame(territory, entry)
-		if fee > 0 and points and cf then
-			rt.bankVisitor = (rt.bankVisitor or 0) + 1
-			local key = `bank_{rt.bankVisitor}`
-			local front = (cf * CFrame.new(0, 0, Estate.CELL / 2 + 2)).Position
-			CustomerVisuals.spawnWorker(rt.visuals, key, "visitor", "", points.street)
-			CustomerVisuals.walkTo(
-				rt.visuals,
-				key,
-				-- O caminho escolhe a rota: terminal na fachada não passa pela loja.
-				{ points.outside, front },
-				function()
-					task.delay(4, function()
-						CustomerVisuals.walkTo(
-							rt.visuals,
-							key,
-							{ points.outside, points.street },
-							function()
-								CustomerVisuals.remove(rt.visuals, key)
-							end
-						)
-					end)
+			local fee = 0
+			if deposit then
+				local ok = BankLogic.deposit(bank, amount, atm)
+				if not ok and atm then
+					ok = BankLogic.deposit(bank, amount, nil) and tellers > 0
 				end
-			)
-			-- Se travar no caminho, some depois de um tempo.
-			task.delay(90, function()
-				if CustomerVisuals.has(rt.visuals, key) then
-					CustomerVisuals.remove(rt.visuals, key)
+				fee = if ok then BankLogic.FEE_DEPOSIT else 0
+			else
+				amount = math.min(amount, bank.obligations)
+				local id = BankLogic.beginWithdraw(bank, amount, atm)
+				if not id and atm and tellers > 0 then
+					id = BankLogic.beginWithdraw(bank, amount, nil)
 				end
-			end)
-		end
-		if fee > 0 then
-			if not profile.businesses.bank then
-				profile.businesses.bank = ProfileSchema.defaultBusiness()
+				if id then
+					BankLogic.commit(bank, id)
+					fee = BankLogic.FEE_WITHDRAW
+				end
 			end
-			bank.seq += 1
-			EconomyService.transact(player, {
-				id = `bankfee_{player.UserId}_{bank.seq}`,
-				to = ACCOUNT,
-				business = "bank",
-				amount = fee,
-				reason = "bank.fee",
-				category = "revenue",
-			})
+			-- Boneco do cliente do banco vai até o terminal e volta para a rua.
+			local points = rt.visuals.points
+			local territory = territoryEntry(player)
+			local entry = atm and layout[atm]
+			local cf = territory and entry and BuildService.itemCFrame(territory, entry)
+			if fee > 0 and points and cf then
+				rt.bankVisitor = (rt.bankVisitor or 0) + 1
+				local key = `bank_{rt.bankVisitor}`
+				local front = (cf * CFrame.new(0, 0, Estate.CELL / 2 + 2)).Position
+				CustomerVisuals.spawnWorker(rt.visuals, key, "visitor", "", points.street)
+				CustomerVisuals.walkTo(
+					rt.visuals,
+					key,
+					-- O caminho escolhe a rota: terminal na fachada não passa pela loja.
+					{ points.outside, front },
+					function()
+						task.delay(4, function()
+							CustomerVisuals.walkTo(
+								rt.visuals,
+								key,
+								{ points.outside, points.street },
+								function()
+									CustomerVisuals.remove(rt.visuals, key)
+								end
+							)
+						end)
+					end
+				)
+				-- Se travar no caminho, some depois de um tempo.
+				task.delay(90, function()
+					if CustomerVisuals.has(rt.visuals, key) then
+						CustomerVisuals.remove(rt.visuals, key)
+					end
+				end)
+			end
+			bankFee(fee)
 		end
 		StateService.markDirty(player)
 	end

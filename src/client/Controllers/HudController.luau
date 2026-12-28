@@ -224,8 +224,12 @@ local function buildCard()
 	settingsButton.Activated:Connect(function()
 		settingsPanel.Visible = not settingsPanel.Visible
 	end)
-	envLabel = Theme.label(card, "Environment", 14, Theme.fonts.bold, Theme.colors.gold)
-	envLabel.LayoutOrder = 3
+	-- Identificação da versão no topo, ao centro: no canto ela ficava atrás do
+	-- botão de dinheiro de teste e do menu lateral (QA 0k).
+	envLabel = Theme.label(gui, "Environment", 14, Theme.fonts.bold, Theme.colors.gold)
+	envLabel.AnchorPoint = Vector2.new(0.5, 0)
+	envLabel.Position = UDim2.new(0.5, 0, 0, 6)
+	envLabel.ZIndex = 20
 	-- Fundo escuro próprio: o rótulo fica legível sobre céu, placas e chão claro.
 	envLabel.Size = UDim2.fromOffset(0, 22)
 	envLabel.AutomaticSize = Enum.AutomaticSize.X
@@ -914,6 +918,10 @@ end
 local focused = false
 
 function renderMode(mode: Mode.Name)
+	-- No Construir a barra do topo usa o mesmo lugar da identificação.
+	if envLabel then
+		envLabel.Visible = mode == "play"
+	end
 	-- A lista de jogadores do Roblox some nos modos de edição (não cobre os painéis).
 	pcall(function()
 		game:GetService("StarterGui")

@@ -30,8 +30,8 @@ local lightsOn: boolean? = nil
 -- Luzes dos itens construídos (atributos Night/NightGlow do ItemModel).
 local function applyNightTo(root: Instance, on: boolean)
 	for _, d in root:GetDescendants() do
-		if d:GetAttribute("Night") == true and d:IsA("Light") then
-			d.Enabled = on
+		if d:GetAttribute("Night") == true and (d:IsA("Light") or d:IsA("Fire")) then
+			(d :: any).Enabled = on
 		elseif d:GetAttribute("NightGlow") == true and d:IsA("BasePart") then
 			d.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
 		end

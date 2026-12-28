@@ -8,6 +8,8 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ### V50 — fila 04, 05, 09, 13, 14 (2026-12-25)
 
+- Construir: toda recusa diz o motivo (ex.: "Fora do seu território", "Já tem algo nesse lugar").
+- Fogueira acende só à noite; bebedouro de coluna redesenhado; identificação da versão no topo da tela.
 - Construir: copiar o grupo selecionado (tecla V ou botão Copiar), pagando cada item uma vez.
 - Equipe com nome: escolha entre 3 candidatos (iniciante, experiente, veterano), com velocidade e salário diferentes.
 - Banco: carro-forte repõe sozinho os terminais com pouco dinheiro ou papel, usando o cofre, com taxa fixa avisada.

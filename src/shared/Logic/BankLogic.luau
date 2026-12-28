@@ -221,6 +221,97 @@ function BankLogic.transportPlan(bank: Bank): { { atm: string, amount: number } 
 	return out
 end
 
+-- Senha do guichê (fila 20, parte 2): quem vai ao guichê tira senha e
+-- espera; sentado aguenta o dobro do tempo. Cada guichê chama uma senha por
+-- vez e atende em TELLER_SECONDS. A fila vive só na sessão (o dinheiro só
+-- muda no atendimento, então perder a fila numa queda não perde dinheiro).
+BankLogic.TELLER_SECONDS = 8
+BankLogic.QUEUE_PATIENCE = 45
+BankLogic.QUEUE_MAX = 12
+
+export type Ticket = {
+	n: number, -- número da senha
+	deposit: boolean,
+	amount: number,
+	waited: number,
+	seated: boolean,
+}
+export type Queue = {
+	seq: number,
+	waiting: { Ticket },
+	serving: { [number]: { ticket: Ticket, t: number } }, -- guichê -> atendimento
+}
+
+function BankLogic.newQueue(): Queue
+	return { seq = 0, waiting = {}, serving = {} }
+end
+
+-- Tira senha. Sem lugar na fila, recusa (o cliente vai embora).
+function BankLogic.takeTicket(q: Queue, deposit: boolean, amount: number, seats: number): Ticket?
+	if #q.waiting >= BankLogic.QUEUE_MAX then
+		return nil
+	end
+	q.seq += 1
+	local ticket = {
+		n = (q.seq - 1) % 999 + 1,
+		deposit = deposit,
+		amount = amount,
+		waited = 0,
+		seated = #q.waiting < seats,
+	}
+	table.insert(q.waiting, ticket)
+	return ticket
+end
+
+-- Avança o tempo: devolve quem foi chamado (guichê, senha), quem terminou o
+-- atendimento e quem desistiu. Guichês além de `tellers` param de chamar.
+function BankLogic.queueStep(
+	q: Queue,
+	tellers: number,
+	dt: number
+): {
+	called: { { teller: number, ticket: Ticket } },
+	done: { Ticket },
+	left: { Ticket },
+}
+	local called, done, left = {}, {}, {}
+	for teller, s in q.serving do
+		s.t -= dt
+		if s.t <= 0 or teller > tellers then
+			q.serving[teller] = nil
+			if teller > tellers then
+				table.insert(left, s.ticket)
+			else
+				table.insert(done, s.ticket)
+			end
+		end
+	end
+	for i = #q.waiting, 1, -1 do
+		local tk = q.waiting[i]
+		tk.waited += dt
+		local patience = BankLogic.QUEUE_PATIENCE * (if tk.seated then 2 else 1)
+		if tk.waited > patience then
+			table.remove(q.waiting, i)
+			table.insert(left, tk)
+		end
+	end
+	for teller = 1, tellers do
+		if not q.serving[teller] and #q.waiting > 0 then
+			local tk = table.remove(q.waiting, 1) :: Ticket
+			q.serving[teller] = { ticket = tk, t = BankLogic.TELLER_SECONDS }
+			table.insert(called, { teller = teller, ticket = tk })
+		end
+	end
+	return { called = called, done = done, left = left }
+end
+
+-- Marca como sentados os primeiros `seats` da fila.
+function BankLogic.seat(q: Queue, seats: number)
+	for i, tk in q.waiting do
+		tk.seated = tk.seated or i <= seats
+	end
+end
+
 -- O que ainda funciona num terminal (para avisar o cliente e a interface).
 function BankLogic.atmStatus(bank: Bank, atm: string): { deposit: boolean, withdraw: boolean }
 	local a = bank.atms[atm]

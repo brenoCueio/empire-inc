@@ -776,12 +776,19 @@ end
 
 -- Fala curta sobre a cabeça (ex.: motivo de sair sem comprar). O texto é
 -- traduzido no cliente de quem olha: aqui vão só a chave e o produto.
-function CustomerVisuals.say(ctx: Context, key: any, textKey: string, productId: string?)
+function CustomerVisuals.say(
+	ctx: Context,
+	key: any,
+	textKey: string,
+	productId: string?,
+	n: number?
+)
 	local npc = ctx.npcs[key]
 	if npc and npc.model.Parent then
 		pcall(function()
 			npc.model:SetAttribute("Say", textKey)
 			npc.model:SetAttribute("SayProduct", productId or "")
+			npc.model:SetAttribute("SayN", n or 0)
 			npc.model:SetAttribute("SayAt", workspace:GetServerTimeNow())
 		end)
 	end
