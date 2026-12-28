@@ -771,18 +771,21 @@ check(elevatorPid ~= nil, "elevador construído")
 local base = A:service("BuildService")
 	.itemCFrame(A:service("EstateService").territoryOf(p1), estate.layout[elevatorPid])
 p1.Character.root.CFrame = base + roblox.Vector3.new(0, 3, 0)
-A:fire(p1, "UseElevator", elevatorPid, 1)
+A:fire(p1, "UseElevator", EstateService.territoryId(p1), elevatorPid, 1)
 task.wait(0.1)
 check(
 	p1.Character.root.Position.Y < base.Position.Y + 5,
 	"elevador espera a cabine (não teleporta na hora)"
 )
 waitFor(function()
-	return math.abs(p1.Character.root.Position.Y - (base.Position.Y + 12 + 3.5)) < 0.01
-end, 10, "elevador leva ao andar 2")
-check(lastNotify(A, p1)[1] == "elevator.arrived", "aviso de chegada ao andar")
+	return lastNotify(A, p1)[1] == "elevator.arrived"
+end, 10, "aviso de chegada ao andar")
+check(
+	math.abs(p1.Character.root.Position.Y - (base.Position.Y + 12 + 3.5)) < 0.01,
+	"elevador leva ao andar 2"
+)
 task.wait(1.1)
-A:fire(p1, "UseElevator", elevatorPid, 5)
+A:fire(p1, "UseElevator", EstateService.territoryId(p1), elevatorPid, 5)
 task.wait(0.1)
 check(lastNotify(A, p1)[1] == "notify.build.floor_locked", "andar bloqueado: elevador recusa")
 local layoutCount = 0
@@ -804,9 +807,20 @@ A:fire(p2, "MoveItem", "p1", C + 8, Z + 8, 0, 0)
 task.wait(0.1)
 check(estate.layout.p1.x == C, "Bob não move os itens de Ana")
 check(estate.layout.p1 ~= nil and estate.layout.p1.c == 11, "Bob não mexe nos itens de Ana")
-A:fire(p2, "UseElevator", elevatorPid, 1)
+A:fire(p2, "UseElevator", EstateService.territoryId(p1), elevatorPid, 1)
 task.wait(0.1)
-check(p2.Character.root.Position.Y < 50, "Bob não usa o elevador de Ana")
+check(p2.Character.root.Position.Y < 50, "Bob longe do elevador de Ana não é levado")
+-- Visitante perto do elevador entra na fila da cabine da Ana e sobe.
+p2.Character.root.CFrame = base + roblox.Vector3.new(0, 3, 0)
+A:fire(p2, "UseElevator", EstateService.territoryId(p1), elevatorPid, 1)
+waitFor(function()
+	return lastNotify(A, p2)[1] == "elevator.arrived"
+end, 12, "visitante usa o elevador da Ana")
+check(
+	math.abs(p2.Character.root.Position.Y - (base.Position.Y + 12 + 3.5)) < 0.01,
+	"visitante chega ao andar 2"
+)
+check(estate.layout[elevatorPid] ~= nil, "elevador continua sendo da Ana")
 
 print("Supermercado de demonstração (DEV)")
 A:fire(p2, "DevCommand", "buildDemo")

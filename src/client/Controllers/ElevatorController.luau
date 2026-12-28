@@ -9,15 +9,14 @@
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
-local EstateLogic = require(ReplicatedStorage.Shared.Logic.EstateLogic)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local ClientState = require(script.Parent.Parent.ClientState)
 local Mode = require(script.Parent.Parent.Mode)
 local Net = require(script.Parent.Parent.Net)
-local Territory = require(script.Parent.Parent.Territory)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
 local ElevatorController = {}
@@ -29,38 +28,38 @@ local title: TextLabel
 local grid: Frame
 local close: TextButton
 local currentPid: string? = nil
-local watched: Instance? = nil
-local connections: { RBXScriptConnection } = {}
 
 local function t(key: string, params: { [string]: any }?): string
 	return Strings.get(key, ClientState.locale(), params)
 end
 
-local function openPicker(pid: string)
-	local estate = Territory.estateLike()
-	if not estate then
-		return
+-- Paradas do elevador: uma por andar liberado do dono (o modelo só tem
+-- Landing dos andares que existem).
+local function landings(model: Instance): number
+	local n = 0
+	while model:FindFirstChild(`Landing{n}`) do
+		n += 1
 	end
+	return n
+end
+
+local currentTerritory: string? = nil
+
+local function openPicker(territoryId: string, pid: string, model: Instance)
 	currentPid = pid
+	currentTerritory = territoryId
 	for _, c in grid:GetChildren() do
 		if c:IsA("TextButton") then
 			c:Destroy()
 		end
 	end
-	for f = 0, Estate.MAX_FLOORS - 1 do
-		local allowed = EstateLogic.floorAllowed(estate, f, Estate)
-		local b = Theme.button(
-			grid,
-			`F{f}`,
-			if allowed then Theme.colors.action else Theme.colors.panelLight
-		)
+	for f = 0, math.min(landings(model), Estate.MAX_FLOORS) - 1 do
+		local b = Theme.button(grid, `F{f}`, Theme.colors.action)
 		b.LayoutOrder = f
 		b.Text = tostring(f + 1)
-		b.AutoButtonColor = allowed
-		b.TextTransparency = if allowed then 0 else 0.6
 		b.Activated:Connect(function()
-			if allowed and currentPid then
-				Net.fire("UseElevator", currentPid, f)
+			if currentPid and currentTerritory then
+				Net.fire("UseElevator", currentTerritory, currentPid, f)
 				panel.Visible = false
 			end
 		end)
@@ -70,7 +69,9 @@ local function openPicker(pid: string)
 	panel.Visible = true
 end
 
-local function addPrompts(model: Instance)
+-- Qualquer jogador usa o elevador do território onde está (o dono e quem
+-- visita); o servidor confere a distância e entra na fila da cabine do dono.
+local function addPrompts(territoryId: string, model: Instance)
 	if model:GetAttribute("ItemId") ~= "elevator" then
 		return
 	end
@@ -78,7 +79,7 @@ local function addPrompts(model: Instance)
 	if type(pid) ~= "string" then
 		return
 	end
-	for _, landing in model:GetDescendants() do
+	for _, landing in model:GetChildren() do
 		if
 			landing:IsA("BasePart")
 			and string.match(landing.Name, "^Landing%d+$")
@@ -94,53 +95,56 @@ local function addPrompts(model: Instance)
 			prompt.Parent = landing
 			prompt.Triggered:Connect(function()
 				if Mode.get() == "play" then
-					openPicker(pid)
+					openPicker(territoryId, pid, model)
 				end
 			end)
 		end
 	end
 end
 
+-- Pastas Items de todos os territórios (chegam e saem pelo streaming).
+local watchedFolders: { [Instance]: RBXScriptConnection } = {}
+
 local function watch()
-	local items = Territory.items()
-	if items == watched then
+	local city = Workspace:FindFirstChild("City")
+	local territories = city and city:FindFirstChild("Territories")
+	for folder, conn in watchedFolders do
+		if not folder.Parent then
+			conn:Disconnect()
+			watchedFolders[folder] = nil
+		end
+	end
+	if not territories then
 		return
 	end
-	for _, c in connections do
-		c:Disconnect()
+	for _, territory in territories:GetChildren() do
+		local items = territory:FindFirstChild("Items")
+		if items and not watchedFolders[items] then
+			local id = territory.Name
+			for _, model in items:GetChildren() do
+				addPrompts(id, model)
+			end
+			watchedFolders[items] = items.ChildAdded:Connect(function(model)
+				task.defer(addPrompts, id, model)
+			end)
+		end
 	end
-	table.clear(connections)
-	watched = items
-	if not items then
-		return
-	end
-	for _, model in items:GetChildren() do
-		addPrompts(model)
-	end
-	table.insert(
-		connections,
-		items.ChildAdded:Connect(function(model)
-			task.defer(addPrompts, model)
-		end)
-	)
 end
 
 -- Animação local: a cabine sobe até o andar que o servidor publica no
 -- atributo Car, e as portas da parada em Doors abrem. Só visual.
-type Anim = { base: CFrame, parts: { [BasePart]: CFrame }, panels: { [number]: TextLabel } }
-local anims: { [Model]: Anim } = setmetatable({}, { __mode = "k" }) :: any
+-- Posição de descanso de cada peça medida uma vez, quando o modelo chega
+-- (chave forte, limpa quando o modelo sai), para nunca acumular desvio.
+type Anim = { parts: { [BasePart]: CFrame }, panels: { TextLabel } }
+local anims: { [Instance]: Anim } = {}
 
-local function animFor(model: Model): Anim?
+local function animFor(model: Model): Anim
 	local existing = anims[model]
 	if existing then
 		return existing
 	end
-	local landing = model:FindFirstChild("Landing0")
-	if not landing or not landing:IsA("BasePart") then
-		return nil
-	end
-	local anim: Anim = { base = landing.CFrame * CFrame.new(0, -0.2, 0), parts = {}, panels = {} }
-	for _, p in model:GetDescendants() do
+	local anim: Anim = { parts = {}, panels = {} }
+	for _, p in model:GetChildren() do
 		if p:IsA("BasePart") then
 			if
 				p.Name == "Cabin"
@@ -149,64 +153,70 @@ local function animFor(model: Model): Anim?
 			then
 				anim.parts[p] = p.CFrame
 			end
-			local level = tonumber(string.match(p.Name, "^Panel(%d+)$"))
-			if level and not p:FindFirstChild("Floor") then
-				local sg = Instance.new("SurfaceGui")
-				sg.Name = "Floor"
-				sg.Face = Enum.NormalId.Back
-				sg.CanvasSize = Vector2.new(60, 120)
-				local label = Instance.new("TextLabel")
-				label.BackgroundTransparency = 1
-				label.Size = UDim2.fromScale(1, 1)
-				label.TextScaled = true
-				label.Font = Theme.fonts.title
-				label.TextColor3 = Color3.fromRGB(40, 30, 10)
-				label.Parent = sg
-				sg.Parent = p
-				anim.panels[level] = label
+			if string.match(p.Name, "^Panel%d+$") then
+				local sg = p:FindFirstChild("Floor")
+				if not sg then
+					sg = Instance.new("SurfaceGui")
+					sg.Name = "Floor"
+					(sg :: SurfaceGui).Face = Enum.NormalId.Back;
+					(sg :: SurfaceGui).CanvasSize = Vector2.new(60, 120)
+					local label = Instance.new("TextLabel")
+					label.Name = "Label"
+					label.BackgroundTransparency = 1
+					label.Size = UDim2.fromScale(1, 1)
+					label.TextScaled = true
+					label.Font = Theme.fonts.title
+					label.TextColor3 = Color3.fromRGB(40, 30, 10)
+					label.Parent = sg
+					sg.Parent = p
+				end
+				local label = (sg :: Instance):FindFirstChild("Label")
+				if label and label:IsA("TextLabel") then
+					table.insert(anim.panels, label)
+				end
 			end
 		end
 	end
 	anims[model] = anim
+	model.Destroying:Connect(function()
+		anims[model] = nil
+	end)
+	model.AncestryChanged:Connect(function(_, parent)
+		if parent == nil then
+			anims[model] = nil
+		end
+	end)
 	return anim
 end
 
 local function animate(dt: number)
-	local items = watched
-	if not items then
-		return
-	end
 	local fh = Estate.FLOOR_HEIGHT
-	for _, model in items:GetChildren() do
-		if not model:IsA("Model") or model:GetAttribute("ItemId") ~= "elevator" then
-			continue
-		end
-		local anim = animFor(model)
-		if not anim then
-			continue
-		end
-		local car = model:GetAttribute("Car")
-		local doors = model:GetAttribute("Doors")
-		local level = if type(car) == "number" then car else 0
-		for p, rest in anim.parts do
-			if not p.Parent then
+	local k = math.min(1, dt * 8)
+	for folder in watchedFolders do
+		for _, model in folder:GetChildren() do
+			if not model:IsA("Model") or model:GetAttribute("ItemId") ~= "elevator" then
 				continue
 			end
-			local goal = rest
-			if p.Name == "Cabin" or p.Name == "CabinTop" then
-				goal = rest * CFrame.new(0, level * fh, 0)
-			else
-				local lv = p:GetAttribute("Level")
-				local side = p:GetAttribute("Side")
-				if lv == doors and type(side) == "number" then
-					goal = rest * CFrame.new(side * p.Size.X * 0.9, 0, 0)
+			local anim = animFor(model)
+			local car = model:GetAttribute("Car")
+			local doors = model:GetAttribute("Doors")
+			local level = if type(car) == "number" then car else 0
+			for p, rest in anim.parts do
+				if not p.Parent then
+					continue
 				end
+				local goal = rest
+				if p.Name == "Cabin" or p.Name == "CabinTop" then
+					goal = rest * CFrame.new(0, level * fh, 0)
+				elseif p:GetAttribute("Level") == doors then
+					goal = rest * CFrame.new(p.Size.X * 0.9, 0, 0)
+				end
+				p.CFrame = p.CFrame:Lerp(goal, k)
 			end
-			p.CFrame = p.CFrame:Lerp(goal, math.min(1, dt * 8))
-		end
-		local shown = tostring(math.floor(level + 0.5) + 1)
-		for _, label in anim.panels do
-			label.Text = shown
+			local shown = tostring(math.floor(level + 0.5) + 1)
+			for _, label in anim.panels do
+				label.Text = shown
+			end
 		end
 	end
 end

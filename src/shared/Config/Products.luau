@@ -272,4 +272,10 @@ function Products.get(id: string): Product?
 	return byId[id]
 end
 
+-- Negócio que paga a compra e recebe a venda deste produto (relatórios).
+function Products.businessOf(id: string): string
+	local p = byId[id]
+	return Products.SEGMENTS[(p and p.segment) or "retail"] or Products.BUSINESS_ID
+end
+
 return table.freeze(Products)

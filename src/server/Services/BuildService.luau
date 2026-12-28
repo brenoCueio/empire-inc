@@ -530,8 +530,15 @@ local function elevatorFloorOf(base: CFrame, root: BasePart): number?
 	return math.clamp(f, 0, Estate.MAX_FLOORS - 1)
 end
 
-local function useElevator(player: Player, pid: string, floor: number)
-	local profile, territory, folder = context(player)
+-- Quem chama pode ser o dono ou um visitante: o elevador é do dono do
+-- território `territoryId`, e a cabine (com fila) também.
+local function useElevator(player: Player, territoryId: string, pid: string, floor: number)
+	local ownerId = EstateService.ownerOf(territoryId)
+	local owner = ownerId and game:GetService("Players"):GetPlayerByUserId(ownerId)
+	if not owner then
+		return
+	end
+	local profile, territory, folder = context(owner)
 	if not profile or not folder then
 		return
 	end
@@ -555,8 +562,8 @@ local function useElevator(player: Player, pid: string, floor: number)
 		notify(player, "elevator.blocked", { floor = floor + 1 })
 		return
 	end
-	cars[player] = cars[player] or {}
-	local mine = cars[player] :: { [string]: ElevatorLogic.Car }
+	cars[owner] = cars[owner] or {}
+	local mine = cars[owner] :: { [string]: ElevatorLogic.Car }
 	local car = mine[pid]
 	if not car then
 		car = ElevatorLogic.new(0)
@@ -615,7 +622,21 @@ local function elevatorTick()
 					end
 				end
 			end
-			model:SetAttribute("Car", math.floor(ElevatorLogic.level(car, now) * 100 + 0.5) / 100)
+			local level = ElevatorLogic.level(car, now)
+			-- Quem está na cabine viaja com ela (sobe e desce junto).
+			if car.phase == "ride" then
+				for _, who in car.riders do
+					local root = elevatorRoot(who)
+					if root then
+						local at = (base * CFrame.new(0, level * Estate.FLOOR_HEIGHT + 3.5, 0)).Position
+						root.CFrame = CFrame.new(at) * root.CFrame.Rotation
+						pcall(function()
+							root.AssemblyLinearVelocity = Vector3.zero
+						end)
+					end
+				end
+			end
+			model:SetAttribute("Car", math.floor(level * 100 + 0.5) / 100)
 			local doors = -1
 			if car.phase ~= "idle" and car.untilT - now < ElevatorLogic.DOORS then
 				doors = car.target
@@ -685,10 +706,15 @@ function BuildService.start()
 	game:GetService("Players").PlayerRemoving:Connect(function(p)
 		recentlySold[p] = nil
 		cars[p] = nil
+		for _, mine in cars do
+			for _, car in mine do
+				ElevatorLogic.cancel(car, p)
+			end
+		end
 	end)
 	task.spawn(function()
 		while true do
-			task.wait(0.2)
+			task.wait(0.1)
 			local ok, err = pcall(elevatorTick)
 			if not ok then
 				warn("[Elevador]", err)
@@ -793,8 +819,9 @@ function BuildService.start()
 	SecurityService.listen("UseElevator", {
 		capacity = 3,
 		perSecond = 1,
-		validate = function(pid: any, floor: any, ...)
+		validate = function(territoryId: any, pid: any, floor: any, ...)
 			return select("#", ...) == 0
+				and Validate.identifier(territoryId, 8)
 				and isPid(pid)
 				and Validate.integer(floor, 0, Estate.MAX_FLOORS - 1)
 		end,

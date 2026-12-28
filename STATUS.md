@@ -13,7 +13,9 @@ Atualizado em 2026-12-21.
 - Verificado: 167 testes de unidade, fumaça 126 ok. Visual **ainda não visto no Studio**.
 - Fila 18: cafeteria junto do varejo feita (Products.SEGMENTS, byProduct na venda, relatório por negócio no painel). QA v50-a corrigido em d62dc5b.
 - Fila 15: andares sem escada ficam fora da venda (a9eec91); elevador com cabine, fila, portas e desembarque validado (A12) feito.
-- Retomada (primeira ação): ler docs/qa/v50-a/RELATORIO.md e a reconferência; depois fila 15 restante (funcionários usando escada entre andares no Studio, expansão territorial), 16 gôndola multi-SKU, 17 conjunto visual piloto + orçamento mobile, 19 restaurante.
+- Decisão (reversível): visitante pode usar o elevador do território onde está; a cabine e a fila são do dono. Edição continua só do dono.
+- Fila 16: lotes de SKUs (Config/ProductLots, 144 gerados, 160 no total) com validador; fornecedor com busca. Meta de 5.000 SKUs: acrescentar lotes L02+ com novas famílias.
+- Retomada (primeira ação): ler docs/qa/v50-a e v50-b (reteste das correções desta rodada); depois 17 conjunto visual piloto + orçamento mobile, 19 restaurante, mais lotes de SKUs.
 
 ## Acesso e efeitos no TESTE
 

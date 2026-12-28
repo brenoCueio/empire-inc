@@ -177,10 +177,14 @@ local function order(player: Player, productId: string, boxes: number)
 		notify(player, `notify.supply.{err}`, { amount = cost })
 		return
 	end
+	local buyer = Products.businessOf(productId)
+	if not profile.businesses[buyer] then
+		profile.businesses[buyer] = ProfileSchema.defaultBusiness()
+	end
 	local paid = EconomyService.transact(player, {
 		id = `order_{player.UserId}_{shop.lotSeq + 1}`,
 		from = ACCOUNT,
-		business = BUSINESS,
+		business = buyer,
 		amount = cost :: number,
 		reason = "supply.order",
 		category = "expense",
@@ -980,9 +984,20 @@ local function simulate(player: Player, dt: number)
 			-- O tempo de escolha só corre depois que o boneco chega às prateleiras.
 			local visitor = findVisitor(rt, e.id)
 			local tag = {}
+			local shopperId = e.id
 			local function release()
 				if visitor and visitor.holdTag == tag then
 					visitor.hold, visitor.holdTag = nil, nil
+					-- Prateleira do outro lado de uma parede: não pega nada.
+					if CustomerVisuals.reached(rt.visuals, shopperId) == false then
+						local ev = ShopLogic.giveUp(rt.sim, shopperId, Store)
+						if ev then
+							shop.stats.lost += 1
+							ShopLogic.addRating(shop, 1, Store)
+							CustomerVisuals.leave(rt.visuals, shopperId)
+							StateService.markDirty(player)
+						end
+					end
 				end
 			end
 			if visitor then
@@ -1013,7 +1028,8 @@ local function simulate(player: Player, dt: number)
 					return
 				end
 				local far = CustomerVisuals.distanceToLane(rt.visuals, customerId, lane)
-				if far and far > COUNTER_REACH then
+				local blocked = CustomerVisuals.reached(rt.visuals, customerId) == false
+				if (far and far > COUNTER_REACH) or blocked then
 					local ev = ShopLogic.giveUp(rt.sim, customerId, Store)
 					if ev then
 						shop.stats.lost += 1

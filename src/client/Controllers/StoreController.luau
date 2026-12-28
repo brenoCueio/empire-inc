@@ -752,7 +752,7 @@ local function buildDrop()
 			task.wait(0.3)
 			local character = player.Character
 			local on = carrying()
-			dropGui.Enabled = on
+			dropGui.Enabled = on and Mode.get() ~= "build"
 			if on and character then
 				local productId = character:GetAttribute("CarryProduct")
 				local units = character:GetAttribute("CarryUnits")

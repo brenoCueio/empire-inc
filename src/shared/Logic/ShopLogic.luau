@@ -755,7 +755,7 @@ end
 -- e o caixa fica livre. Devolve o evento de abandono para o serviço aplicar.
 function ShopLogic.giveUp(sim: Sim, id: number, config: any): Event?
 	for _, c in sim.customers do
-		if c.id == id and (c.state == "paying" or c.state == "queue") then
+		if c.id == id and (c.state == "paying" or c.state == "queue" or c.state == "shopping") then
 			if c.state == "paying" and c.lane and sim.lanes[c.lane] == id then
 				sim.lanes[c.lane] = nil
 			end
