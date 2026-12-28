@@ -1442,8 +1442,8 @@ function BuildController.refresh()
 		searchBox.PlaceholderText = "🔍 " .. t("build.search")
 	end
 	for _, name in { "Undo", "Redo" } do
-		local top = gui:FindFirstChild("Top")
-		local b = top and top:FindFirstChild(name) :: TextButton?
+		local topBar = gui:FindFirstChild("Top")
+		local b = topBar and topBar:FindFirstChild(name) :: TextButton?
 		if b then
 			b.Text = t(if name == "Undo" then "build.undo" else "build.redo")
 		end
