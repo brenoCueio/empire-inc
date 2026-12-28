@@ -1291,6 +1291,29 @@ end
 local cineBiz = bobProfile.businesses.cinema
 check(cineBiz ~= nil and cineBiz.revenue > cineBefore, "ingressos no relatório do Cinema")
 check(cineBiz ~= nil and cineBiz.revenue % 18 == 0, "receita em múltiplos do ingresso ($18)")
+print("Hotel: quarto, reserva, check-in pago uma vez e chave")
+check(placeAnywhere("hotel_room_double") == 1, "quarto duplo construído")
+local hotelBefore = bobProfile.businesses.hotel and bobProfile.businesses.hotel.revenue or 0
+for _ = 1, 60 do
+	ShopService._simulate(p2, 1)
+end
+local hotelBiz = bobProfile.businesses.hotel
+local occupied
+for _, r in bobShop.hotel and bobShop.hotel.rooms or {} do
+	if r.status == "occupied" then
+		occupied = r
+	end
+end
+check(occupied ~= nil and type(occupied.key) == "number", "hóspede no quarto com chave")
+check(hotelBiz ~= nil and hotelBiz.revenue > hotelBefore, "diárias no relatório do Hotel")
+local hotelRevenue = hotelBiz and hotelBiz.revenue or 0
+for _ = 1, 30 do
+	ShopService._simulate(p2, 1)
+end
+check(
+	(bobProfile.businesses.hotel and bobProfile.businesses.hotel.revenue or 0) == hotelRevenue,
+	"quarto ocupado não é vendido de novo"
+)
 A:fire(p2, "ShopOpen", false)
 waitFor(function()
 	return bobShop.open == false

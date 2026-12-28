@@ -91,6 +91,9 @@ Store.ADDON_CHANCE = 0.4
 Store.CINEMA_SCREENS = table.freeze({ cinema_screen = true })
 Store.CINEMA_ROWS = table.freeze({ cinema_seats = 6 })
 Store.CINEMA_GROUP_SECONDS = 8
+-- Hotel: quartos (capacidade) e ritmo dos hóspedes.
+Store.HOTEL_ROOMS = table.freeze({ hotel_room_single = 1, hotel_room_double = 2, hotel_suite = 4 })
+Store.HOTEL_GUEST_SECONDS = 25
 -- Oficina: boxes de serviço e ritmo dos clientes com carro.
 Store.WORKSHOP_BAYS = table.freeze({ service_bay = true })
 Store.WORKSHOP_VISIT_SECONDS = 30
