@@ -430,6 +430,37 @@ function ItemModel.build(
 		part("Mirror", W * 0.5, 3, 0.05, 0, 3.5, -D / 2 + 0.25, { 210, 225, 235 }, "Glass", {
 			Reflectance = 0.4,
 		})
+	elseif shape == "jewelCase" then
+		-- Vitrine iluminada: base escura, tampo de vidro, bandeja de veludo
+		-- com peças douradas e faixa de luz.
+		part("Body", W - 0.2, 3, D * 0.85, 0, 1.5, 0, c)
+		part("Velvet", W - 0.6, 0.1, D * 0.6, 0, 3.05, 0, { 120, 20, 40 }, "Fabric")
+		for n = 0, 3 do
+			part(
+				`Piece{n}`,
+				0.3,
+				0.15,
+				0.3,
+				-W / 2 + 0.9 + n * ((W - 1.8) / 3),
+				3.15,
+				0,
+				{ 230, 190, 80 },
+				"Foil"
+			)
+		end
+		part(
+			"Glass",
+			W - 0.2,
+			0.6,
+			D * 0.85,
+			0,
+			3.4,
+			0,
+			{ 220, 235, 245 },
+			"Glass",
+			{ Transparency = 0.6 }
+		)
+		part("Lamp", W - 0.4, 0.05, 0.2, 0, 3.68, 0, { 255, 244, 214 }, "Neon")
 	elseif shape == "serviceBay" then
 		-- Box de serviço: piso com faixas, elevador de duas colunas, carro
 		-- no elevador (o servidor esconde as peças Car* sem ordem no box),

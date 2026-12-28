@@ -1143,6 +1143,18 @@ local ITEMS: { Item } = {
 		material = "SmoothPlastic",
 	},
 	{
+		id = "jewel_case",
+		category = "store",
+		layer = "object",
+		shape = "jewelCase",
+		w = 2,
+		d = 1,
+		h = 3.6,
+		price = 1_400,
+		color = { 34, 34, 40 },
+		material = "SmoothPlastic",
+	},
+	{
 		id = "service_bay",
 		category = "store",
 		layer = "object",
