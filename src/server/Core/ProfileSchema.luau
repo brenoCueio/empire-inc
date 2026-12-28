@@ -23,6 +23,9 @@ local BankLogic = if script ~= nil
 local MallLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.MallLogic)
 	else (require :: any)("../../shared/Logic/MallLogic")
+local BrandLogic = if script ~= nil
+	then require(game:GetService("ReplicatedStorage").Shared.Logic.BrandLogic)
+	else (require :: any)("../../shared/Logic/BrandLogic")
 local FleetLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.FleetLogic)
 	else (require :: any)("../../shared/Logic/FleetLogic")
@@ -92,6 +95,7 @@ export type Profile = {
 	},
 	progression: { xp: number, level: number },
 	settings: { locale: string?, favs: { [string]: boolean }? },
+	brand: { n: string, c: number }?, -- nome filtrado pelo Roblox + cor
 	ledger: {
 		recentTxIds: { string },
 		log: { AuditEntry },
@@ -417,6 +421,9 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	end
 	if type(p.businesses) ~= "table" then
 		return false, "businesses missing"
+	end
+	if p.brand ~= nil and not BrandLogic.isValid(p.brand) then
+		return false, "brand"
 	end
 	for id, b in p.businesses do
 		if type(id) ~= "string" or type(b) ~= "table" then

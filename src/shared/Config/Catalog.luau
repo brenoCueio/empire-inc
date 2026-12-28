@@ -400,6 +400,32 @@ local ITEMS: { Item } = {
 		material = "Neon",
 	},
 	{
+		-- Letreiro da marca: placa larga no alto, sobre dois postes finos.
+		id = "brand_fascia",
+		category = "decor",
+		layer = "object",
+		shape = "brandFascia",
+		w = 4,
+		d = 1,
+		h = 10,
+		price = 650,
+		color = { 24, 28, 40 },
+		material = "Metal",
+	},
+	{
+		-- Totem da marca na calçada (coluna com o nome em cima).
+		id = "brand_pylon",
+		category = "decor",
+		layer = "object",
+		shape = "brandPylon",
+		w = 1,
+		d = 1,
+		h = 12,
+		price = 400,
+		color = { 24, 28, 40 },
+		material = "Metal",
+	},
+	{
 		id = "bench",
 		category = "decor",
 		layer = "object",

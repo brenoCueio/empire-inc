@@ -66,7 +66,10 @@ local function writeTerritorySign(model: Instance)
 	local ownerName = model:GetAttribute("OwnerName")
 	local title = t("territory.title", { number = model:GetAttribute("Number") })
 	local subtitle
-	if ownerId == player.UserId then
+	local brand = model:GetAttribute("Brand")
+	if type(brand) == "string" and brand ~= "" and type(ownerId) == "number" and ownerId ~= 0 then
+		subtitle = if ownerId == player.UserId then `{brand} • {t("territory.yours")}` else brand
+	elseif ownerId == player.UserId then
 		subtitle = t("territory.yours")
 	elseif type(ownerId) == "number" and ownerId ~= 0 then
 		subtitle = t("territory.ownedBy", { name = ownerName })
@@ -98,6 +101,9 @@ local function watchTerritory(model: Instance)
 		writeTerritorySign(model)
 	end)
 	model:GetAttributeChangedSignal("OwnerUserId"):Connect(function()
+		writeTerritorySign(model)
+	end)
+	model:GetAttributeChangedSignal("Brand"):Connect(function()
 		writeTerritorySign(model)
 	end)
 	model.Destroying:Connect(function()
