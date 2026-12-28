@@ -52,6 +52,7 @@ type Card = {
 	info: TextLabel,
 	cost: TextLabel,
 	buttons: { TextButton },
+	contract: TextButton,
 }
 local cards: { [string]: Card } = {}
 local MAX_CARDS = 40
@@ -232,6 +233,14 @@ local function render()
 			then StockLogic.loadCost(p, 1)
 			else StockLogic.orderCost(p, 1, Products)
 		card.cost.Text = t("supply.cost", { amount = money(unit) })
+		local active = shop and shop.contracts and shop.contracts[p.id]
+		card.contract.Text = if active
+			then t("supply.contractOn", { min = active.every // 60 })
+			else t("supply.contractOff")
+		card.contract.BackgroundColor3 = if active
+			then Theme.colors.gold
+			else Theme.colors.panelLight
+		card.contract.Visible = not pickupMode
 		for n, b in card.buttons do
 			b.Text = t(if pickupMode then "supply.load" else "supply.buy", { boxes = BUY_STEPS[n] })
 			b.BackgroundColor3 = if pickupMode then Theme.colors.actionDark else Theme.colors.action
@@ -275,7 +284,27 @@ makeCard = function(p: any, index: number): Card
 		end)
 		table.insert(buttons, b)
 	end
-	local entry = { frame = card, name = name, info = info, cost = cost, buttons = buttons }
+	-- Contrato: o mesmo pedido de 1 caixa a cada 10 min (toque de novo cancela).
+	local contract = Theme.button(card, "Contract", Theme.colors.panelLight)
+	contract.AnchorPoint = Vector2.new(1, 0)
+	contract.Position = UDim2.fromScale(1, 0)
+	contract.Size = UDim2.fromOffset(84, 22)
+	contract.TextSize = 12
+	contract.Activated:Connect(function()
+		local state = ClientState.get()
+		local shop = state and (state :: any).shop
+		local active = shop and shop.contracts and shop.contracts[p.id]
+		Net.fire("SetContract", p.id, if active then 0 else 1, 600)
+	end)
+	name.Size = UDim2.new(1, -88, 0, 22)
+	local entry = {
+		frame = card,
+		name = name,
+		info = info,
+		cost = cost,
+		buttons = buttons,
+		contract = contract,
+	}
 	cards[p.id] = entry
 	return entry
 end

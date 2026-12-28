@@ -40,6 +40,7 @@ local WorkshopLogic = require(ReplicatedStorage.Shared.Logic.WorkshopLogic)
 local CinemaLogic = require(ReplicatedStorage.Shared.Logic.CinemaLogic)
 local HotelLogic = require(ReplicatedStorage.Shared.Logic.HotelLogic)
 local GymLogic = require(ReplicatedStorage.Shared.Logic.GymLogic)
+local ContractLogic = require(ReplicatedStorage.Shared.Logic.ContractLogic)
 local MallLogic = require(ReplicatedStorage.Shared.Logic.MallLogic)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
@@ -64,6 +65,7 @@ local workshopTick: (Player, any, any, number) -> ()
 local cinemaTick: (Player, any, any, number) -> ()
 local hotelTick: (Player, any, any, number) -> ()
 local gymTick: (Player, any, any, number) -> ()
+local contractTick: (Player, any) -> ()
 
 -- Faxina: mesa suja do salão ou quarto de hotel sujo.
 local function cleanSpot(rt: any, shop: any, pid: string): boolean
@@ -1211,6 +1213,94 @@ hotelTick = function(player: Player, profile: any, rt: any, dt: number)
 	end
 end
 
+-- ------------------------------------------------------------ contratos
+
+-- Configuração dos pedidos de contrato: mesmo validador do pedido avulso,
+-- com acréscimo menor.
+local CONTRACT_CFG = setmetatable(
+	{ DELIVERY_MARKUP_BP = ContractLogic.MARKUP_BP },
+	{ __index = Products }
+)
+
+-- Ciclos vencidos viram pedidos normais (cobrados e entregues pela doca).
+-- Sem saldo ou espaço: pula o ciclo sem cobrar; 3 falhas suspendem.
+contractTick = function(player: Player, profile: any)
+	local shop = profile.shop
+	if not shop.contracts then
+		return
+	end
+	local now = os.time()
+	for _, productId in ContractLogic.due(shop, now) do
+		local c = shop.contracts[productId]
+		local ok, err, cost = StockLogic.validateOrder(
+			shop,
+			layoutOf(profile),
+			productId,
+			c.b,
+			profile.progression.level,
+			profile.personal.cash,
+			CONTRACT_CFG
+		)
+		local placed = false
+		if ok then
+			local buyer = Products.businessOf(productId)
+			if not profile.businesses[buyer] then
+				profile.businesses[buyer] = ProfileSchema.defaultBusiness()
+			end
+			placed = EconomyService.transact(player, {
+				id = `contract_{player.UserId}_{shop.lotSeq + 1}`,
+				from = ACCOUNT,
+				business = buyer,
+				amount = cost :: number,
+				reason = "supply.contract",
+				category = "expense",
+			})
+			if placed then
+				StockLogic.placeOrder(shop, productId, c.b, cost :: number, now, Products)
+				notify(player, "notify.contract.ordered", {
+					boxes = c.b,
+					name = productName(productId),
+					amount = cost,
+				})
+			end
+		end
+		if not placed then
+			notify(player, "notify.contract.skipped", {
+				name = productName(productId),
+				reason = Strings.get(`notify.supply.{err or "no_funds"}`, localeOf(player), {
+					amount = cost,
+				}),
+			})
+		end
+		if ContractLogic.advance(shop, productId, placed, now) == "paused" then
+			notify(player, "notify.contract.paused", { name = productName(productId) })
+		end
+		StateService.markDirty(player)
+	end
+end
+
+local function setContract(player: Player, productId: string, boxes: number, every: number)
+	local profile = DataService.getProfile(player)
+	if not profile then
+		return
+	end
+	if boxes == 0 then
+		if ContractLogic.cancel(profile.shop, productId) then
+			notify(player, "notify.contract.cancelled", { name = productName(productId) })
+		end
+	else
+		local ok, err =
+			ContractLogic.set(profile.shop, productId, boxes, every, os.time(), Products)
+		notify(
+			player,
+			if ok then "notify.contract.set" else `notify.contract.{err}`,
+			{ name = productName(productId), boxes = boxes, min = every // 60 }
+		)
+	end
+	StateService.markDirty(player)
+end
+ShopService._setContract = setContract
+
 -- ------------------------------------------------------------ academia
 
 -- Alunos fictícios chegam a cada GYM_VISIT_SECONDS; entram se houver vaga
@@ -2103,6 +2193,7 @@ local function simulate(player: Player, dt: number)
 	cinemaTick(player, profile, rt, dt)
 	hotelTick(player, profile, rt, dt)
 	gymTick(player, profile, rt, dt)
+	contractTick(player, profile)
 	if not shop.open and #rt.sim.customers == 0 then
 		return
 	end
@@ -2465,11 +2556,22 @@ function ShopService.init()
 			hasDock = dock,
 			pending = pending,
 			level = profile.progression.level,
+			contracts = table.clone(shop.contracts or {}),
 		}
 	end)
 end
 
 function ShopService.start()
+	SecurityService.listen("SetContract", {
+		capacity = 4,
+		perSecond = 1,
+		validate = function(productId: any, boxes: any, every: any, ...)
+			return select("#", ...) == 0
+				and Validate.identifier(productId, 32)
+				and Validate.integer(boxes, 0, Products.MAX_ORDER_BOXES)
+				and Validate.integer(every, 60, 7200)
+		end,
+	}, setContract)
 	SecurityService.listen("SupplyBuy", {
 		capacity = 6,
 		perSecond = 2,

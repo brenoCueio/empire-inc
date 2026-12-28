@@ -42,6 +42,7 @@ return table.freeze({
 	-- cliente -> servidor: comandos de teste (só admins, nunca em produção)
 	DevCommand = "toServer" :: Direction,
 	SupplyBuy = "toServer" :: Direction,
+	SetContract = "toServer" :: Direction,
 	-- caixas físicas: pegar (doca|depósito, produto, pid?), guardar (pid),
 	-- repor expositor (pid), largar; contratar/demitir (função, +1|-1)
 	TakeBox = "toServer" :: Direction,
