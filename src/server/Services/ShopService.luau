@@ -37,6 +37,7 @@ local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local BankLogic = require(ReplicatedStorage.Shared.Logic.BankLogic)
 local DealerLogic = require(ReplicatedStorage.Shared.Logic.DealerLogic)
 local WorkshopLogic = require(ReplicatedStorage.Shared.Logic.WorkshopLogic)
+local CinemaLogic = require(ReplicatedStorage.Shared.Logic.CinemaLogic)
 local MallLogic = require(ReplicatedStorage.Shared.Logic.MallLogic)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
@@ -58,6 +59,7 @@ local bankTick: (Player, any, any, number) -> ()
 local mallTick: (Player, any, any, number) -> ()
 local dealerTick: (Player, any, any, number) -> ()
 local workshopTick: (Player, any, any, number) -> ()
+local cinemaTick: (Player, any, any, number) -> ()
 local BUSINESS = Products.BUSINESS_ID
 local VISUAL_INTERVAL = 2
 
@@ -1000,6 +1002,114 @@ workshopTick = function(player: Player, profile: any, rt: any, dt: number)
 	end
 end
 
+-- ------------------------------------------------------------ cinema
+
+-- Sala = tela + fileiras de cadeiras na planta. Grupos fictícios chegam
+-- durante a venda, reservam lado a lado, pagam (ou deixam expirar) e às
+-- vezes cancelam antes do início (reembolso do que pagaram). As sessões
+-- vivem no servidor; o dinheiro passa pelo livro-caixa na hora.
+cinemaTick = function(player: Player, profile: any, rt: any, dt: number)
+	local layout = layoutOf(profile)
+	local rows: { [string]: number } = {}
+	local screens: { string } = {}
+	for _, pid in ShopLogic.sortedPids(layout) do
+		local entry = layout[pid]
+		if type(entry) == "table" then
+			if Store.CINEMA_ROWS[entry.i] then
+				rows[pid] = Store.CINEMA_ROWS[entry.i]
+			elseif Store.CINEMA_SCREENS[entry.i] then
+				table.insert(screens, pid)
+			end
+		end
+	end
+	if #screens == 0 or next(rows) == nil then
+		rt.cinema = nil
+		return
+	end
+	rt.cinema = rt.cinema or CinemaLogic.new(rows)
+	local c = rt.cinema
+	c.rows = rows
+	-- Relógio da sala avança com a simulação (mesmo ritmo dos clientes).
+	rt.cinemaClock = (rt.cinemaClock or 0) + dt
+	local now = rt.cinemaClock
+	local s = CinemaLogic.current(c, now)
+	CinemaLogic.tick(c, now)
+	local function pay(amount: number, reason: string, category: string)
+		if not profile.businesses.cinema then
+			profile.businesses.cinema = ProfileSchema.defaultBusiness()
+		end
+		EconomyService.transact(player, {
+			to = if category == "revenue" then ACCOUNT else nil,
+			from = if category == "revenue" then nil else ACCOUNT,
+			business = "cinema",
+			amount = amount,
+			reason = reason,
+			category = category,
+		})
+		StateService.markDirty(player)
+	end
+	rt.cinemaAcc = (rt.cinemaAcc or 0) + dt
+	rt.cinemaGroups = rt.cinemaGroups or {}
+	if s.state == "selling" and rt.cinemaAcc >= Store.CINEMA_GROUP_SECONDS then
+		rt.cinemaAcc = 0
+		local size = 1 + math.floor(rt.rng() * 4)
+		local ticket = CinemaLogic.reserve(c, s.id, size, now)
+		if ticket then
+			table.insert(rt.cinemaGroups, { id = ticket.id, t = 3, paid = false })
+		end
+	end
+	for i = #rt.cinemaGroups, 1, -1 do
+		local g = rt.cinemaGroups[i]
+		g.t -= dt
+		if g.t <= 0 then
+			if not g.paid then
+				-- Nove em cada dez pagam; os outros deixam a reserva vencer.
+				local amount = if rt.rng() < 0.9 then CinemaLogic.pay(c, g.id, now) else nil
+				if amount then
+					pay(amount, "cinema.ticket", "revenue")
+					g.paid, g.t = true, 5
+				else
+					table.remove(rt.cinemaGroups, i)
+				end
+			else
+				local refund = if rt.rng() < 0.05 then CinemaLogic.cancel(c, g.id, now) else nil
+				if refund and refund > 0 then
+					pay(refund, "cinema.refund", "expense")
+				end
+				table.remove(rt.cinemaGroups, i)
+			end
+		end
+	end
+	-- Painel da tela: sessão, horário e lugares livres.
+	local loc = localeOf(player)
+	local total = 0
+	for _, n in rows do
+		total += n
+	end
+	local text
+	if s.state == "selling" then
+		text = Strings.get("cinema.selling", loc, {
+			n = s.id,
+			secs = math.max(0, math.ceil(s.start - now)),
+			free = CinemaLogic.free(c, s),
+			total = total,
+		})
+	else
+		text = Strings.get(`cinema.{s.state}`, loc, { n = s.id })
+	end
+	for _, last in c.sessions do
+		if last.state == "showing" then
+			text = Strings.get("cinema.showing", loc, { n = last.id })
+		elseif last.state == "cleaning" then
+			text = Strings.get("cinema.cleaning", loc, { n = last.id })
+		end
+	end
+	for _, pid in screens do
+		local m = tableModel(player, pid)
+		signText(m and m:FindFirstChild("Sign"), text, 2)
+	end
+end
+
 -- Lugar ao lado de uma mesa do salão (o boneco para ali para comer).
 local function tablePoint(
 	player: Player,
@@ -1800,6 +1910,7 @@ local function simulate(player: Player, dt: number)
 	mallTick(player, profile, rt, dt)
 	dealerTick(player, profile, rt, dt)
 	workshopTick(player, profile, rt, dt)
+	cinemaTick(player, profile, rt, dt)
 	if not shop.open and #rt.sim.customers == 0 then
 		return
 	end
