@@ -39,6 +39,9 @@ return table.freeze({
 	UseElevator = "toServer" :: Direction,
 	-- cliente -> servidor: "OK" num passo do tutorial (id do passo)
 	TutorialAck = "toServer" :: Direction,
+	-- cliente -> servidor: pular o tutorial / retomar de onde faltava
+	TutorialSkip = "toServer" :: Direction,
+	TutorialResume = "toServer" :: Direction,
 	-- cliente -> servidor: comandos de teste (só admins, nunca em produção)
 	DevCommand = "toServer" :: Direction,
 	SupplyBuy = "toServer" :: Direction,

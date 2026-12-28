@@ -67,6 +67,7 @@ local settingsTitle: TextLabel
 local settingsLangTitle: TextLabel
 local settingsKeys: TextLabel
 local settingsClose: TextButton
+local settingsTutorial: TextButton
 local settingsButton: TextButton
 local langButtons: { [string]: TextButton } = {}
 local loanButton: TextButton
@@ -604,8 +605,16 @@ local function buildSettingsPanel()
 	settingsKeys.Size = UDim2.fromScale(1, 0)
 	settingsKeys.AutomaticSize = Enum.AutomaticSize.Y
 	settingsKeys.TextWrapped = true
+	-- Retomar o tutorial pulado (só aparece quando ele está em "done").
+	settingsTutorial = Theme.button(settingsPanel, "Tutorial", Theme.colors.panelLight)
+	settingsTutorial.LayoutOrder = 6
+	settingsTutorial.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
+	settingsTutorial.Activated:Connect(function()
+		Net.fire("TutorialResume")
+		settingsPanel.Visible = false
+	end)
 	settingsClose = Theme.button(settingsPanel, "Close", Theme.colors.panelLight)
-	settingsClose.LayoutOrder = 6
+	settingsClose.LayoutOrder = 7
 	settingsClose.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
 	settingsClose.Activated:Connect(function()
 		settingsPanel.Visible = false
@@ -817,6 +826,8 @@ local function render(state: Types.ClientState)
 	end
 	settingsKeys.Text = t("settings.keys")
 	settingsClose.Text = t("common.close")
+	settingsTutorial.Text = t("settings.tutorial.resume")
+	settingsTutorial.Visible = state.tutorialStep == "done"
 	for loc, b in langButtons do
 		b.BackgroundColor3 = if state.locale == loc
 			then Theme.colors.gold

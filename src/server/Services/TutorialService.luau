@@ -6,7 +6,11 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Players = game:GetService("Players")
+
+local Store = require(ReplicatedStorage.Shared.Config.Store)
 local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
+local TutorialLogic = require(ReplicatedStorage.Shared.Logic.TutorialLogic)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
 local DataService = require(script.Parent.DataService)
 local SecurityService = require(script.Parent.SecurityService)
@@ -29,7 +33,16 @@ function TutorialService.complete(player: Player, fromStep: string)
 		return
 	end
 	profile.tutorial.step = Tutorial.STEPS[index + 1] or "done"
+	TutorialLogic.advance(profile, Tutorial.STEPS, Store)
 	StateService.markDirty(player)
+end
+
+-- Confere se o jogador já cumpriu o passo atual (ou vários) por conta própria.
+function TutorialService.check(player: Player)
+	local profile = DataService.getProfile(player)
+	if profile and TutorialLogic.advance(profile, Tutorial.STEPS, Store) then
+		StateService.markDirty(player)
+	end
 end
 
 function TutorialService.init() end
@@ -45,6 +58,46 @@ function TutorialService.start()
 		end,
 	}, function(player: Player, step: string)
 		TutorialService.complete(player, step)
+	end)
+
+	local function noArgs(...)
+		return select("#", ...) == 0
+	end
+	SecurityService.listen(
+		"TutorialSkip",
+		{ capacity = 2, perSecond = 0.5, validate = noArgs },
+		function(player)
+			local profile = DataService.getProfile(player)
+			if profile and TutorialLogic.skip(profile) then
+				StateService.markDirty(player)
+			end
+		end
+	)
+	SecurityService.listen(
+		"TutorialResume",
+		{ capacity = 2, perSecond = 0.5, validate = noArgs },
+		function(player)
+			local profile = DataService.getProfile(player)
+			if
+				profile
+				and profile.tutorial.step == "done"
+				and TutorialLogic.resume(profile, Tutorial.STEPS, Store)
+			then
+				StateService.markDirty(player)
+			end
+		end
+	)
+
+	task.spawn(function()
+		while true do
+			task.wait(2)
+			for _, player in Players:GetPlayers() do
+				local ok, err = pcall(TutorialService.check, player)
+				if not ok then
+					warn(`[TutorialService] {player.UserId}: {err}`)
+				end
+			end
+		end
 	end)
 
 	-- Perfis antigos com passo desconhecido voltam para um passo válido.
