@@ -102,30 +102,47 @@ function WorldService.init()
 	)
 end
 
--- Névoa acompanha o dia: clara e leve de dia, escura e mais rala à noite
--- (antes ficava azul-clara à noite e escondia a cidade de longe).
+-- Entardecer e noite (QA do PC: às 18h30 o céu já estava preto e a fachada
+-- escura). O sol do Roblox se põe por volta das 18h, então compensamos:
+-- 16h30-20h tem luz quente ("hora dourada") e a noite só fecha às 20h30,
+-- com luz ambiente azulada que ainda deixa ver as fachadas.
 local DAY_ATMO = { color = Color3.fromRGB(199, 212, 230), decay = Color3.fromRGB(107, 115, 140) }
-local NIGHT_ATMO = { color = Color3.fromRGB(22, 28, 46), decay = Color3.fromRGB(10, 12, 22) }
+local DUSK_ATMO = { color = Color3.fromRGB(240, 186, 140), decay = Color3.fromRGB(150, 96, 90) }
+local NIGHT_ATMO = { color = Color3.fromRGB(34, 40, 66), decay = Color3.fromRGB(16, 18, 32) }
+local DAY_AMBIENT = Color3.fromRGB(140, 145, 160)
+local DUSK_AMBIENT = Color3.fromRGB(205, 158, 130)
+local NIGHT_AMBIENT = Color3.fromRGB(96, 102, 134)
+
+local function ramp(x: number, from: number, to: number): number
+	return math.clamp((x - from) / (to - from), 0, 1)
+end
+
+-- Fatores do horário: dusk (0..1, pico 18h) e night (0 de dia, 1 à noite).
+function WorldService.skyFactors(clock: number): (number, number)
+	local dusk, night
+	if clock >= 12 then
+		dusk = if clock < 18.2 then ramp(clock, 16.5, 18.2) else 1 - ramp(clock, 18.2, 20.5)
+		night = ramp(clock, 18.6, 20.5)
+	else
+		dusk = if clock > 6 then 1 - ramp(clock, 6, 7.5) else ramp(clock, 4.5, 6)
+		night = 1 - ramp(clock, 4.8, 6.2)
+	end
+	return dusk, night
+end
+
 updateAtmosphere = function(clock: number)
+	local dusk, night = WorldService.skyFactors(clock)
+	Lighting.OutdoorAmbient = DAY_AMBIENT:Lerp(DUSK_AMBIENT, dusk):Lerp(NIGHT_AMBIENT, night)
+	Lighting.ExposureCompensation = 0.35 * dusk + 0.25 * night
 	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
 	if not atmosphere then
 		return
 	end
-	-- 0 = dia pleno, 1 = noite (transições no amanhecer e no entardecer).
-	local night
-	if clock >= 7 and clock <= 17 then
-		night = 0
-	elseif clock >= 19 or clock <= 5 then
-		night = 1
-	elseif clock > 17 then
-		night = (clock - 17) / 2
-	else
-		night = 1 - (clock - 5) / 2
-	end
-	atmosphere.Color = DAY_ATMO.color:Lerp(NIGHT_ATMO.color, night)
-	atmosphere.Decay = DAY_ATMO.decay:Lerp(NIGHT_ATMO.decay, night)
-	atmosphere.Density = 0.22 + 0.08 * night
-	atmosphere.Haze = 0.5 * (1 - night)
+	atmosphere.Color = DAY_ATMO.color:Lerp(DUSK_ATMO.color, dusk):Lerp(NIGHT_ATMO.color, night)
+	atmosphere.Decay = DAY_ATMO.decay:Lerp(DUSK_ATMO.decay, dusk):Lerp(NIGHT_ATMO.decay, night)
+	atmosphere.Density = 0.22 + 0.06 * night
+	atmosphere.Haze = 0.5 * (1 - night) + 0.8 * dusk * (1 - night)
+	atmosphere.Glare = 0.6 * dusk * (1 - night)
 end
 
 function WorldService.start()

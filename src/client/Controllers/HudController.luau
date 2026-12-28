@@ -162,9 +162,9 @@ local ICONS: { [string]: string } = {
 	expand = "📐",
 	store = "🏪",
 	supply = "📦",
-	map = "🗺️",
+	map = "🗺",
 	finance = "📊",
-	codes = "🎟️",
+	codes = "🎟",
 }
 
 local function pill(parent: Instance, name: string, icon: string, color: Color3): TextLabel

@@ -349,7 +349,8 @@ local function atmScreen(player: Player, bank: BankLogic.Bank, pid: string)
 	if not gui then
 		local g = Instance.new("SurfaceGui")
 		g.Name = "Status"
-		g.Face = Enum.NormalId.Front
+		-- A frente dos itens é +Z (lado do cliente), que é a face Back da peça.
+		g.Face = Enum.NormalId.Back
 		g.CanvasSize = Vector2.new(200, 100)
 		local l = Instance.new("TextLabel")
 		l.Name = "Text"
@@ -528,7 +529,8 @@ local function signText(part: Instance?, text: string, lines: number?)
 	if not gui then
 		local g = Instance.new("SurfaceGui")
 		g.Name = "Text"
-		g.Face = Enum.NormalId.Front
+		-- A frente dos itens é +Z (lado do cliente), que é a face Back da peça.
+		g.Face = Enum.NormalId.Back
 		g.CanvasSize = Vector2.new(400, 100 * (lines or 1))
 		local l = Instance.new("TextLabel")
 		l.Name = "Label"
@@ -537,7 +539,12 @@ local function signText(part: Instance?, text: string, lines: number?)
 		l.TextScaled = true
 		l.TextWrapped = true
 		l.Font = Enum.Font.GothamBold
-		l.TextColor3 = Color3.fromRGB(30, 30, 36)
+		-- Contraste com a cor da peça: texto claro em tela escura.
+		local c = (part :: BasePart).Color
+		local luminance = 0.299 * c.R + 0.587 * c.G + 0.114 * c.B
+		l.TextColor3 = if luminance < 0.5
+			then Color3.fromRGB(245, 245, 250)
+			else Color3.fromRGB(30, 30, 36)
 		l.Parent = g
 		g.Parent = part
 		gui = g

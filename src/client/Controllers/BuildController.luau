@@ -1454,7 +1454,7 @@ function BuildController.refresh()
 	local state = ClientState.get()
 	local e = state and state.estate
 	local top = e and e.topFloor or 0
-	titleLabel.Text = `🏗️  {t("build.mode")}`
+	titleLabel.Text = `🏗  {t("build.mode")}`
 	floorLabel.Text = t("build.floor", { n = floor + 1 })
 	floorUp.AutoButtonColor = floor < top
 	floorUp.BackgroundTransparency = if floor < top then 0 else 0.6
@@ -1624,7 +1624,7 @@ local function buildFloorRail()
 	Theme.stroke(rail)
 	Theme.padding(rail, 6)
 	list(rail, false, 6)
-	floorUp = iconButton(rail, "Up", "⬆️", 60, 56)
+	floorUp = iconButton(rail, "Up", "⬆", 60, 56)
 	floorUp.LayoutOrder = 1
 	floorUp.Activated:Connect(function()
 		setFloor(floor + 1)
@@ -1635,7 +1635,7 @@ local function buildFloorRail()
 	label.TextXAlignment = Enum.TextXAlignment.Center
 	label.Text = "PgUp / PgDn"
 	label.TextScaled = true
-	floorDown = iconButton(rail, "Down", "⬇️", 60, 56)
+	floorDown = iconButton(rail, "Down", "⬇", 60, 56)
 	floorDown.LayoutOrder = 3
 	floorDown.Activated:Connect(function()
 		setFloor(floor - 1)

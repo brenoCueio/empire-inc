@@ -27,6 +27,7 @@ local SPECS = {
 	"./specs/SecuritySpec",
 	"./specs/EconomySimSpec",
 	"./specs/LeakSpec",
+	"./specs/IconSpec",
 	"./specs/DealerLogicSpec",
 	"./specs/WorkshopLogicSpec",
 	"./specs/CinemaLogicSpec",

@@ -1,6 +1,6 @@
 --!strict
 --[[
-	CodesController: painel "Resgatar código" (botão 🎟️ do HUD). Só envia o
+	CodesController: painel "Resgatar código" (botão 🎟 do HUD). Só envia o
 	texto digitado (RedeemCode); quem decide se vale é o servidor.
 ]]
 

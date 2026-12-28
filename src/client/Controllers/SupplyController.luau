@@ -57,6 +57,7 @@ type Card = {
 	contract: TextButton,
 	term: TextButton,
 }
+local searchKeys: { [string]: string } = {}
 local cards: { [string]: Card } = {}
 local MAX_CARDS = 40
 local productsFrame: ScrollingFrame
@@ -218,12 +219,17 @@ local function render()
 	for _, p in Products.LIST do
 		local match = (category == nil or p.category == category)
 		if match and query ~= "" then
-			local key = Format.searchKey(
-				`{p.id} {Strings.get(`product.{p.id}`, "pt-br")} {Strings.get(
-					`product.{p.id}`,
-					"en"
-				)}`
-			)
+			local key = searchKeys[p.id]
+			if not key then
+				-- Calculada uma vez por SKU (busca em PT e EN ao mesmo tempo).
+				key = Format.searchKey(
+					`{p.id} {Strings.get(`product.{p.id}`, "pt-br")} {Strings.get(
+						`product.{p.id}`,
+						"en"
+					)}`
+				)
+				searchKeys[p.id] = key
+			end
 			match = string.find(key, query, 1, true) ~= nil
 		end
 		if match then
