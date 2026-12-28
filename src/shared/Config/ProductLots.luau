@@ -2511,6 +2511,767 @@ ProductLots.LOTS = table.freeze({
 			),
 		},
 	},
+	{
+		-- Mercearia, padaria, bebidas, frios, congelados, casa, higiene, pet, papelaria, brinquedos e farmácia (3ª leva).
+		id = "L06",
+		families = {
+			fam(
+				"polenta",
+				"grocery",
+				"shelf",
+				"🌽",
+				24,
+				5,
+				{ { "500g", "500 g", 1 }, { "instant", "instantânea", 1.2 } },
+				{ B.celia, B.pratavio }
+			),
+			fam(
+				"risotto_rice",
+				"grocery",
+				"shelf",
+				"🍚",
+				12,
+				14,
+				{ { "1kg", "1 kg", 1 }, { "mushroom", "com funghi", 1.4 } },
+				{ B.pratavio, B.aurel }
+			),
+			fam(
+				"lasagna_sheets",
+				"grocery",
+				"shelf",
+				"🍝",
+				24,
+				8,
+				{ { "500g", "500 g", 1 }, { "egg", "com ovos", 1.2 } },
+				{ B.pratavio, B.celia }
+			),
+			fam(
+				"penne",
+				"grocery",
+				"shelf",
+				"🍝",
+				24,
+				5,
+				{ { "500g", "500 g", 1 }, { "whole", "integral", 1.2 } },
+				{ B.pratavio, B.celia, B.quintal }
+			),
+			fam(
+				"gnocchi",
+				"grocery",
+				"shelf",
+				"🥔",
+				12,
+				9,
+				{ { "500g", "500 g", 1 }, { "spinach", "espinafre", 1.15 } },
+				{ B.pratavio, B.celia }
+			),
+			fam(
+				"breadcrumbs",
+				"grocery",
+				"shelf",
+				"🍞",
+				24,
+				5,
+				{ { "250g", "250 g", 1 }, { "panko", "panko", 1.4 } },
+				{ B.celia, B.fornalha }
+			),
+			fam(
+				"cinnamon",
+				"grocery",
+				"shelf",
+				"🌿",
+				36,
+				4,
+				{ { "ground", "em pó", 1 }, { "stick", "em pau", 1.3 } },
+				{ B.celia, B.ocaviva }
+			),
+			fam(
+				"paprika",
+				"grocery",
+				"shelf",
+				"🧂",
+				36,
+				4,
+				{ { "sweet", "doce", 1 }, { "smoked", "defumada", 1.3 } },
+				{ B.celia, B.fornalha }
+			),
+			fam(
+				"cumin",
+				"grocery",
+				"shelf",
+				"🌿",
+				36,
+				4,
+				{ { "ground", "em pó", 1 }, { "seeds", "em grão", 1.2 } },
+				{ B.celia, B.ocaviva }
+			),
+			fam(
+				"bay_leaves",
+				"grocery",
+				"shelf",
+				"🌿",
+				36,
+				3,
+				{ { "10g", "10 g", 1 }, { "30g", "30 g", 2.6 } },
+				{ B.celia, B.ocaviva }
+			),
+			fam(
+				"broth_cubes",
+				"grocery",
+				"shelf",
+				"🥫",
+				48,
+				2,
+				{ { "chicken", "galinha", 1 }, { "beef", "carne", 1 }, { "veg", "legumes", 1 } },
+				{ B.celia, B.nortense, B.quintal }
+			),
+			fam(
+				"mushrooms_jar",
+				"grocery",
+				"shelf",
+				"🍄",
+				12,
+				12,
+				{ { "sliced", "fatiado", 1 }, { "whole", "inteiro", 1.2 } },
+				{ B.pratavio, B.aurel }
+			),
+			fam(
+				"pickles",
+				"grocery",
+				"shelf",
+				"🥒",
+				12,
+				8,
+				{ { "sliced", "rodelas", 1 }, { "whole", "inteiros", 1.1 } },
+				{ B.pratavio, B.celia }
+			),
+			fam(
+				"chickpea_can",
+				"grocery",
+				"shelf",
+				"🥫",
+				24,
+				6,
+				{ { "400g", "400 g", 1 }, { "salt_free", "sem sal", 1.1 } },
+				{ B.celia, B.quintal }
+			),
+			fam(
+				"peach_can",
+				"grocery",
+				"shelf",
+				"🍑",
+				12,
+				10,
+				{ { "halves", "metades", 1 }, { "light", "light", 1.1 } },
+				{ B.celia, B.quintal, B.ocaviva }
+			),
+			fam(
+				"pineapple_can",
+				"grocery",
+				"shelf",
+				"🍍",
+				12,
+				10,
+				{ { "slices", "rodelas", 1 }, { "chunks", "pedaços", 1 } },
+				{ B.celia, B.quintal }
+			),
+			fam(
+				"granola",
+				"grocery",
+				"shelf",
+				"🥣",
+				12,
+				12,
+				{ { "traditional", "tradicional", 1 }, { "nuts", "castanhas", 1.3 } },
+				{ B.ocaviva, B.vitalis, B.quintal }
+			),
+			fam("protein_bar", "grocery", "shelf", "💪", 36, 6, {
+				{ "choco", "chocolate", 1 },
+				{ "peanut", "amendoim", 1 },
+				{ "coconut", "coco", 1 },
+			}, { B.vitalis, B.bravana }),
+			fam("filled_cookie", "grocery", "shelf", "🍪", 36, 3, {
+				{ "choco", "chocolate", 1 },
+				{ "strawberry", "morango", 1 },
+				{ "lemon", "limão", 1 },
+			}, { B.petuxa, B.quintal, B.bravana }),
+			fam(
+				"cornflakes_kids",
+				"grocery",
+				"shelf",
+				"🥣",
+				12,
+				11,
+				{ { "choco", "chocolate", 1 }, { "honey", "mel", 1 } },
+				{ B.petuxa, B.celia }
+			),
+			fam(
+				"toast_bread",
+				"grocery",
+				"shelf",
+				"🍞",
+				12,
+				8,
+				{ { "white", "tradicional", 1 }, { "whole", "integral", 1.15 } },
+				{ B.fornalha, B.celia }
+			),
+			fam(
+				"hot_dog_buns",
+				"grocery",
+				"shelf",
+				"🌭",
+				12,
+				6,
+				{ { "6un", "6 un", 1 }, { "brioche", "brioche", 1.4 } },
+				{ B.fornalha, B.celia }
+			),
+			fam(
+				"burger_buns",
+				"grocery",
+				"shelf",
+				"🍔",
+				12,
+				7,
+				{ { "4un", "4 un", 1 }, { "sesame", "com gergelim", 1.15 } },
+				{ B.fornalha, B.celia }
+			),
+			fam(
+				"panettone",
+				"grocery",
+				"shelf",
+				"🎂",
+				12,
+				24,
+				{ { "fruit", "frutas", 1 }, { "choco", "gotas de chocolate", 1.1 } },
+				{ B.fornalha, B.aurel, B.celia }
+			),
+			fam(
+				"coconut_sweet",
+				"grocery",
+				"shelf",
+				"🥥",
+				36,
+				3,
+				{ { "white", "branca", 1 }, { "burnt", "queimada", 1 } },
+				{ B.celia, B.quintal }
+			),
+			fam(
+				"flavored_water",
+				"drinks",
+				"fridge",
+				"💧",
+				12,
+				4,
+				{ { "lemon", "limão", 1 }, { "berry", "morango", 1 } },
+				{ B.lumare, B.brisamar }
+			),
+			fam(
+				"soy_drink",
+				"drinks",
+				"fridge",
+				"🥛",
+				12,
+				7,
+				{ { "plain", "original", 1 }, { "choco", "chocolate", 1.1 } },
+				{ B.vitalis, B.ocaviva }
+			),
+			fam(
+				"cashew_juice",
+				"drinks",
+				"fridge",
+				"🧃",
+				12,
+				6,
+				{ { "200ml", "200 ml", 1 }, { "1l", "1 L", 2.6, 6 } },
+				{ B.lumare, B.ocaviva }
+			),
+			fam(
+				"acerola_juice",
+				"drinks",
+				"fridge",
+				"🧃",
+				12,
+				6,
+				{ { "200ml", "200 ml", 1 }, { "1l", "1 L", 2.6, 6 } },
+				{ B.lumare, B.ocaviva }
+			),
+			fam(
+				"mate_tea",
+				"drinks",
+				"fridge",
+				"🧉",
+				12,
+				5,
+				{ { "lemon", "limão", 1 }, { "peach", "pêssego", 1 } },
+				{ B.lumare, B.quintal, B.nortense }
+			),
+			fam(
+				"chocolate_drink",
+				"drinks",
+				"fridge",
+				"🍫",
+				12,
+				5,
+				{ { "200ml", "200 ml", 1 }, { "1l", "1 L", 3.4, 6 } },
+				{ B.petuxa, B.celia }
+			),
+			fam(
+				"cream_cheese_spread",
+				"dairy",
+				"fridge",
+				"🧀",
+				12,
+				11,
+				{ { "herbs", "ervas", 1 }, { "plain", "natural", 1 } },
+				{ B.celia, B.aurel }
+			),
+			fam(
+				"provolone",
+				"dairy",
+				"fridge",
+				"🧀",
+				12,
+				16,
+				{ { "sliced", "fatiado", 1 }, { "piece", "peça", 2, 6 } },
+				{ B.pratavio, B.aurel }
+			),
+			fam(
+				"brie",
+				"dairy",
+				"fridge",
+				"🧀",
+				12,
+				26,
+				{ { "125g", "125 g", 1 }, { "250g", "250 g", 1.8 } },
+				{ B.aurel, B.pratavio }
+			),
+			fam("greek_yogurt", "dairy", "fridge", "🥛", 24, 6, {
+				{ "plain", "natural", 1 },
+				{ "honey", "mel", 1.1 },
+				{ "berry", "frutas vermelhas", 1.1 },
+			}, { B.celia, B.vitalis, B.nortense }),
+			fam(
+				"margarine",
+				"dairy",
+				"fridge",
+				"🧈",
+				12,
+				6,
+				{ { "250g", "250 g", 1 }, { "500g", "500 g", 1.8 } },
+				{ B.celia, B.nortense, B.quintal }
+			),
+			fam(
+				"mortadella",
+				"dairy",
+				"fridge",
+				"🥓",
+				12,
+				10,
+				{ { "sliced", "fatiada", 1 }, { "olive", "com azeitona", 1.1 } },
+				{ B.fornalha, B.nortense, B.pratavio }
+			),
+			fam(
+				"pepperoni",
+				"dairy",
+				"fridge",
+				"🍕",
+				12,
+				16,
+				{ { "sliced", "fatiado", 1 }, { "piece", "peça", 2, 6 } },
+				{ B.fornalha, B.pratavio }
+			),
+			fam(
+				"fresh_pasta",
+				"dairy",
+				"fridge",
+				"🍝",
+				12,
+				12,
+				{ { "tagliatelle", "talharim", 1 }, { "ravioli", "ravióli", 1.3 } },
+				{ B.pratavio, B.aurel }
+			),
+			fam("ice_cream_tub", "frozen", "freezer", "🍨", 12, 22, {
+				{ "vanilla", "creme", 1 },
+				{ "choco", "chocolate", 1 },
+				{ "neapolitan", "napolitano", 1 },
+			}, { B.petuxa, B.celia, B.bravana }),
+			fam("frozen_meals", "frozen", "freezer", "🍲", 12, 16, {
+				{ "stroganoff", "estrogonofe", 1 },
+				{ "feijoada", "feijoada", 1.1 },
+				{ "chicken", "frango com legumes", 1 },
+			}, { B.fornalha, B.celia, B.nortense }),
+			fam(
+				"frozen_pastry",
+				"frozen",
+				"freezer",
+				"🥟",
+				12,
+				14,
+				{ { "cheese", "queijo", 1 }, { "meat", "carne", 1.1 }, { "chicken", "frango", 1 } },
+				{ B.fornalha, B.celia }
+			),
+			fam(
+				"frozen_bread",
+				"frozen",
+				"freezer",
+				"🥖",
+				12,
+				10,
+				{ { "mini", "mini baguete", 1 }, { "garlic", "pão de alho", 1.2 } },
+				{ B.fornalha, B.celia }
+			),
+			fam(
+				"frozen_broccoli",
+				"frozen",
+				"freezer",
+				"🥦",
+				12,
+				10,
+				{ { "300g", "300 g", 1 }, { "1kg", "1 kg", 2.6, 6 } },
+				{ B.quintal, B.ocaviva }
+			),
+			fam(
+				"frozen_berries",
+				"frozen",
+				"freezer",
+				"🍓",
+				12,
+				16,
+				{ { "mix", "mix", 1 }, { "blueberry", "mirtilo", 1.4 } },
+				{ B.ocaviva, B.vitalis }
+			),
+			fam(
+				"chicken_wings",
+				"frozen",
+				"freezer",
+				"🍗",
+				12,
+				18,
+				{ { "1kg", "1 kg", 1 }, { "seasoned", "temperada", 1.15 } },
+				{ B.fornalha, B.nortense }
+			),
+			fam(
+				"dish_rack",
+				"household",
+				"shelf",
+				"🍴",
+				12,
+				28,
+				{ { "simple", "simples", 1 }, { "double", "dupla", 1.6 } },
+				{ B.limpax, B.aurel }
+			),
+			fam(
+				"food_containers",
+				"household",
+				"shelf",
+				"🥡",
+				24,
+				12,
+				{ { "3un", "3 un", 1 }, { "glass", "de vidro", 2.2 } },
+				{ B.limpax, B.aurel, B.brisol }
+			),
+			fam(
+				"zip_bags",
+				"household",
+				"shelf",
+				"👜",
+				36,
+				6,
+				{ { "small", "pequeno", 1 }, { "large", "grande", 1.5 } },
+				{ B.limpax, B.brisol }
+			),
+			fam(
+				"hangers",
+				"household",
+				"shelf",
+				"🧥",
+				24,
+				8,
+				{ { "plastic", "plástico", 1 }, { "velvet", "veludo", 1.8 } },
+				{ B.limpax, B.brisol }
+			),
+			fam(
+				"extension_cord",
+				"household",
+				"shelf",
+				"🔌",
+				12,
+				22,
+				{ { "3m", "3 m", 1 }, { "5m", "5 m", 1.4 } },
+				{ B.aurel, B.limpax }
+			),
+			fam(
+				"flashlight",
+				"household",
+				"shelf",
+				"🔦",
+				12,
+				24,
+				{ { "small", "pequena", 1 }, { "led", "LED forte", 1.8 } },
+				{ B.aurel, B.limpax }
+			),
+			fam(
+				"umbrella",
+				"household",
+				"shelf",
+				"🌂",
+				12,
+				26,
+				{ { "compact", "compacto", 1 }, { "large", "grande", 1.5 } },
+				{ B.aurel, B.brisol }
+			),
+			fam(
+				"bath_towel",
+				"household",
+				"shelf",
+				"🛁",
+				12,
+				32,
+				{ { "face", "rosto", 0.5 }, { "bath", "banho", 1 } },
+				{ B.aurel, B.brisol }
+			),
+			fam(
+				"sponge_bath",
+				"personal",
+				"shelf",
+				"🧽",
+				36,
+				4,
+				{ { "soft", "macia", 1 }, { "exfoliating", "esfoliante", 1.2 } },
+				{ B.brisol, B.vitalis }
+			),
+			fam(
+				"cotton_pads",
+				"personal",
+				"shelf",
+				"⚪",
+				36,
+				5,
+				{ { "round", "redondo", 1 }, { "square", "quadrado", 1 } },
+				{ B.brisol, B.vitalis }
+			),
+			fam(
+				"hairbrush",
+				"personal",
+				"shelf",
+				"💇",
+				24,
+				14,
+				{ { "flat", "raquete", 1 }, { "round", "redonda", 1.2 } },
+				{ B.aurel, B.brisol }
+			),
+			fam(
+				"hair_clips",
+				"personal",
+				"shelf",
+				"🎀",
+				36,
+				5,
+				{ { "clips", "presilhas", 1 }, { "ties", "elásticos", 0.8 } },
+				{ B.aurel, B.brisol }
+			),
+			fam(
+				"makeup_remover",
+				"personal",
+				"shelf",
+				"🧴",
+				24,
+				16,
+				{ { "micellar", "água micelar", 1 }, { "wipes", "lenços", 0.8 } },
+				{ B.aurel, B.vitalis }
+			),
+			fam(
+				"perfume",
+				"personal",
+				"shelf",
+				"🌸",
+				12,
+				60,
+				{ { "50ml", "50 ml", 1 }, { "100ml", "100 ml", 1.7 } },
+				{ B.aurel, B.brisol }
+			),
+			fam(
+				"talc",
+				"personal",
+				"shelf",
+				"🧴",
+				24,
+				8,
+				{ { "baby", "infantil", 1 }, { "foot", "para pés", 1.1 } },
+				{ B.brisol, B.vitalis }
+			),
+			fam(
+				"hamster_food",
+				"pet",
+				"shelf",
+				"🐹",
+				12,
+				9,
+				{ { "500g", "500 g", 1 }, { "mix", "mix de sementes", 1.2 } },
+				{ B.petuxa, B.quintal }
+			),
+			fam(
+				"pet_bed",
+				"pet",
+				"shelf",
+				"💤",
+				12,
+				48,
+				{ { "small", "pequena", 1 }, { "large", "grande", 1.6 } },
+				{ B.petuxa, B.aurel }
+			),
+			fam(
+				"leash",
+				"pet",
+				"shelf",
+				"🦮",
+				24,
+				16,
+				{ { "short", "curta", 1 }, { "retractable", "retrátil", 2.2 } },
+				{ B.petuxa, B.aurel }
+			),
+			fam(
+				"glue_stick",
+				"stationery",
+				"shelf",
+				"📎",
+				48,
+				3,
+				{ { "10g", "10 g", 1 }, { "40g", "40 g", 2.6 } },
+				{ B.escriba, B.traco }
+			),
+			fam(
+				"colored_pencils",
+				"stationery",
+				"shelf",
+				"🖍",
+				24,
+				9,
+				{ { "12", "12 cores", 1 }, { "24", "24 cores", 1.8 } },
+				{ B.escriba, B.traco, B.aurel }
+			),
+			fam(
+				"crayons",
+				"stationery",
+				"shelf",
+				"🖍",
+				24,
+				6,
+				{ { "12", "12 cores", 1 }, { "jumbo", "jumbo", 1.4 } },
+				{ B.escriba, B.brincalar }
+			),
+			fam(
+				"envelopes",
+				"stationery",
+				"shelf",
+				"📨",
+				36,
+				5,
+				{ { "white", "branco", 1 }, { "kraft", "pardo", 1.1 } },
+				{ B.escriba, B.traco }
+			),
+			fam(
+				"stapler",
+				"stationery",
+				"shelf",
+				"📎",
+				12,
+				18,
+				{ { "mini", "mini", 1 }, { "office", "escritório", 1.8 } },
+				{ B.escriba, B.aurel }
+			),
+			fam(
+				"puzzle_3d",
+				"toys",
+				"shelf",
+				"🧩",
+				12,
+				28,
+				{ { "castle", "castelo", 1 }, { "ship", "navio", 1.2 } },
+				{ B.ludo, B.brincalar }
+			),
+			fam(
+				"slime",
+				"toys",
+				"shelf",
+				"🟢",
+				36,
+				6,
+				{ { "glitter", "glitter", 1 }, { "glow", "brilha no escuro", 1.2 } },
+				{ B.brincalar, B.ludo }
+			),
+			fam(
+				"rubik",
+				"toys",
+				"shelf",
+				"🎲",
+				24,
+				14,
+				{ { "3x3", "3×3", 1 }, { "2x2", "2×2", 0.8 } },
+				{ B.ludo, B.brincalar }
+			),
+			fam(
+				"water_gun",
+				"toys",
+				"shelf",
+				"💦",
+				24,
+				12,
+				{ { "small", "pequena", 1 }, { "large", "grande", 1.8 } },
+				{ B.brincalar, B.ludo }
+			),
+			fam(
+				"frisbee",
+				"toys",
+				"shelf",
+				"🥏",
+				24,
+				8,
+				{ { "classic", "clássico", 1 }, { "glow", "com luz", 1.5 } },
+				{ B.brincalar, B.ludo }
+			),
+			fam(
+				"heating_pad",
+				"pharmacy",
+				"shelf",
+				"🔥",
+				12,
+				38,
+				{ { "small", "pequena", 1 }, { "large", "grande", 1.5 } },
+				{ B.vitalis, B.farmavida }
+			),
+			fam(
+				"elastic_bandage",
+				"pharmacy",
+				"shelf",
+				"🩹",
+				24,
+				8,
+				{ { "10cm", "10 cm", 1 }, { "15cm", "15 cm", 1.3 } },
+				{ B.vitalis, B.farmavida }
+			),
+			fam(
+				"pill_box",
+				"pharmacy",
+				"shelf",
+				"💊",
+				24,
+				9,
+				{ { "week", "semanal", 1 }, { "daily", "diário", 0.6 } },
+				{ B.vitalis, B.farmavida }
+			),
+			fam(
+				"repellent",
+				"pharmacy",
+				"shelf",
+				"🦟",
+				24,
+				16,
+				{ { "spray", "spray", 1 }, { "lotion", "loção", 0.9 } },
+				{ B.vitalis, B.farmavida }
+			),
+		},
+	},
 } :: { Lot })
 
 local function round(x: number): number
