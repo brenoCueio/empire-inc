@@ -1589,6 +1589,28 @@ bobShop.campaigns.flyers = os.time() - 1
 ShopService._simulate(p2, 1)
 check(bobShop.campaigns.flyers == nil, "campanha vencida sai")
 
+print("Iluminação: luzes construídas acendem ao entardecer")
+WorldService.setClock(12)
+check(placeAnywhere("string_lights") == 1, "varal de luzes construído")
+local function bulbLights(): (number, number)
+	local on, total = 0, 0
+	for _, d in bobModel.Items:GetDescendants() do
+		if d:GetAttribute("Night") == true then
+			total += 1
+			if d.Enabled then
+				on += 1
+			end
+		end
+	end
+	return on, total
+end
+local onDay, totalLights = bulbLights()
+check(totalLights > 0 and onDay == 0, "de dia as luzes ficam apagadas")
+WorldService.setClock(18.2)
+local onDusk = bulbLights()
+check(onDusk == totalLights, "ao entardecer todas acendem")
+WorldService.setClock(12)
+
 print("Ana sai: salvamento e liberação do território")
 local finalCash = profile.personal.cash
 A.players:remove(p1)

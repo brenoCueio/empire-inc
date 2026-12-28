@@ -27,6 +27,17 @@ local lampLights: { PointLight } = {}
 local lampHeads: { BasePart } = {}
 local lightsOn: boolean? = nil
 
+-- Luzes dos itens construídos (atributos Night/NightGlow do ItemModel).
+local function applyNightTo(root: Instance, on: boolean)
+	for _, d in root:GetDescendants() do
+		if d:GetAttribute("Night") == true and d:IsA("Light") then
+			d.Enabled = on
+		elseif d:GetAttribute("NightGlow") == true and d:IsA("BasePart") then
+			d.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		end
+	end
+end
+
 local function setLamps(on: boolean)
 	if lightsOn == on then
 		return
@@ -38,6 +49,17 @@ local function setLamps(on: boolean)
 	for _, head in lampHeads do
 		head.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	end
+	for _, model in territories do
+		local items = model:FindFirstChild("Items")
+		if items then
+			applyNightTo(items, on)
+		end
+	end
+end
+
+-- Item recém-construído segue o horário (aceso só à noite).
+function WorldService.applyNight(model: Instance)
+	applyNightTo(model, lightsOn == true)
 end
 
 function WorldService.init()
