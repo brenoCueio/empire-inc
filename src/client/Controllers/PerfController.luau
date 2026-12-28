@@ -1,0 +1,169 @@
+--!strict
+--[[
+	PerfController: medidor de desempenho do painel de teste (DEV/TESTE).
+
+	Mostra FPS, tempo de quadro mediano e p95 (últimos 600 quadros), memória,
+	rede, peças do próprio território, bonecos e peças no Workspace. "Registrar"
+	imprime uma linha no console (F9) para copiar no relatório de QA:
+	  [Perf] device=... fps=... med=...ms p95=...ms mem=...MB ...
+	Metas do prompt mestre: 60 FPS no PC (16,7 ms) e 30 FPS no celular (33,3 ms).
+	Contar o Workspace custa caro: só roda a cada 5 s e só com o painel aberto.
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Stats = game:GetService("Stats")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local Theme = require(script.Parent.Parent.UI.Theme)
+local Territory = require(script.Parent.Parent.Territory)
+
+local PerfController = {}
+
+local WINDOW = 600
+local frames: { number } = table.create(WINDOW, 0)
+local head = 0
+local filled = 0
+local panel: Frame
+local label: TextLabel
+local visible = false
+local counts = { territory = 0, workspace = 0, npcs = 0, at = 0 }
+
+local function percentile(sorted: { number }, q: number): number
+	if #sorted == 0 then
+		return 0
+	end
+	local i = math.clamp(math.ceil(#sorted * q), 1, #sorted)
+	return sorted[i]
+end
+
+local function countParts(root: Instance?): number
+	if not root then
+		return 0
+	end
+	local n = 0
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") then
+			n += 1
+		end
+	end
+	return n
+end
+
+local function recount()
+	counts.territory = countParts(Territory.model())
+	counts.workspace = countParts(Workspace)
+	local npcs = 0
+	for _, d in Workspace:GetDescendants() do
+		if d:IsA("Humanoid") then
+			npcs += 1
+		end
+	end
+	counts.npcs = npcs - #Players:GetPlayers()
+	counts.at = os.clock()
+end
+
+local function report(): string
+	local sample = table.create(filled, 0)
+	for i = 1, filled do
+		sample[i] = frames[i]
+	end
+	table.sort(sample)
+	local med = percentile(sample, 0.5) * 1000
+	local p95 = percentile(sample, 0.95) * 1000
+	local avg = 0
+	for _, v in sample do
+		avg += v
+	end
+	avg = if filled > 0 then avg / filled else 0
+	local fps = if avg > 0 then 1 / avg else 0
+	local view = Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize or Vector2.zero
+	local device = if UserInputService.TouchEnabled then "touch" else "pc"
+	return string.format(
+		"device=%s view=%dx%d fps=%.0f med=%.1fms p95=%.1fms mem=%.0fMB in=%.0fKB/s out=%.0fKB/s territorio=%d pecas_ws=%d npcs=%d",
+		device,
+		view.X,
+		view.Y,
+		fps,
+		med,
+		p95,
+		Stats:GetTotalMemoryUsageMb(),
+		Stats.DataReceiveKbps,
+		Stats.DataSendKbps,
+		counts.territory,
+		counts.workspace,
+		counts.npcs
+	)
+end
+
+function PerfController.toggle()
+	visible = not visible
+	if panel then
+		panel.Visible = visible
+	end
+	if visible then
+		recount()
+	end
+end
+
+function PerfController.init()
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "EmpirePerf"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 20
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	panel = Instance.new("Frame")
+	panel.AnchorPoint = Vector2.new(1, 0)
+	panel.Position = UDim2.new(1, -10, 0, 60)
+	panel.Size = UDim2.fromOffset(300, 0)
+	panel.AutomaticSize = Enum.AutomaticSize.Y
+	panel.BackgroundColor3 = Theme.colors.background
+	panel.BackgroundTransparency = 0.15
+	panel.Visible = false
+	Theme.corner(panel, 10)
+	Theme.padding(panel, 8)
+	panel.Parent = gui
+	local list = Instance.new("UIListLayout")
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Padding = UDim.new(0, 6)
+	list.Parent = panel
+	label = Theme.label(panel, "Text", 13, Theme.fonts.body)
+	label.LayoutOrder = 1
+	label.Size = UDim2.fromScale(1, 0)
+	label.AutomaticSize = Enum.AutomaticSize.Y
+	label.TextWrapped = true
+	label.RichText = false
+	local log = Theme.button(panel, "Log", Theme.colors.actionDark)
+	log.LayoutOrder = 2
+	log.Size = UDim2.new(1, 0, 0, 32)
+	log.TextSize = 13
+	log.Text = "Registrar no console (F9)"
+	log.Activated:Connect(function()
+		recount()
+		print(`[Perf] {report()}`)
+	end)
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+end
+
+function PerfController.start()
+	local shownAt = 0
+	RunService.RenderStepped:Connect(function(dt)
+		head = head % WINDOW + 1
+		frames[head] = dt
+		filled = math.min(filled + 1, WINDOW)
+		if not visible then
+			return
+		end
+		local now = os.clock()
+		if now - counts.at > 5 then
+			recount()
+		end
+		if now - shownAt > 0.5 then
+			shownAt = now
+			label.Text = (string.gsub(report(), " ", "\n"))
+		end
+	end)
+end
+
+return PerfController
