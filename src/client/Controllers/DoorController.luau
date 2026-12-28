@@ -1,0 +1,104 @@
+--!strict
+--[[
+	DoorController: portas de vidro automáticas. Cada folha marcada com
+	"EmpireAutoDoor" desliza para o lado (atributo Slide) quando um jogador ou
+	um NPC ("EmpireWalker") chega perto, e fecha depois que todos passam.
+	Só visual, em cada cliente: as folhas não colidem, então a porta nunca
+	prende ninguém e o servidor não gasta nada com isso.
+]]
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local DoorController = {}
+
+local OPEN_RADIUS = 7
+local CHECK_EVERY = 0.15
+local VIEW_RADIUS = 220 -- portas longe da câmera não são animadas
+local TWEEN = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+type Leaf = { part: BasePart, closed: CFrame, open: CFrame, isOpen: boolean }
+local leaves: { [BasePart]: Leaf } = {}
+
+local function add(inst: Instance)
+	-- Só portas construídas (não o fantasma do modo Construir).
+	if not inst:IsA("BasePart") or leaves[inst] or not inst:FindFirstAncestor("Items") then
+		return
+	end
+	local slide = inst:GetAttribute("Slide")
+	if type(slide) ~= "number" then
+		return
+	end
+	local closed = inst.CFrame
+	leaves[inst] = {
+		part = inst,
+		closed = closed,
+		open = closed * CFrame.new(slide, 0, 0),
+		isOpen = false,
+	}
+end
+
+local function walkers(): { Vector3 }
+	local list = {}
+	for _, p in Players:GetPlayers() do
+		local c = p.Character
+		local root = c and c:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			table.insert(list, root.Position)
+		end
+	end
+	for _, r in CollectionService:GetTagged("EmpireWalker") do
+		if r:IsA("BasePart") then
+			table.insert(list, r.Position)
+		end
+	end
+	return list
+end
+
+local function tick()
+	local camera = Workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local eye = camera.CFrame.Position
+	local people = walkers()
+	for part, leaf in leaves do
+		if not part.Parent then
+			leaves[part] = nil
+		elseif (leaf.closed.Position - eye).Magnitude < VIEW_RADIUS then
+			local near = false
+			for _, pos in people do
+				if (pos - leaf.closed.Position).Magnitude < OPEN_RADIUS then
+					near = true
+					break
+				end
+			end
+			if near ~= leaf.isOpen then
+				leaf.isOpen = near
+				TweenService
+					:Create(part, TWEEN, { CFrame = if near then leaf.open else leaf.closed })
+					:Play()
+			end
+		end
+	end
+end
+
+function DoorController.start()
+	for _, inst in CollectionService:GetTagged("EmpireAutoDoor") do
+		add(inst)
+	end
+	CollectionService:GetInstanceAddedSignal("EmpireAutoDoor"):Connect(add)
+	CollectionService:GetInstanceRemovedSignal("EmpireAutoDoor"):Connect(function(inst)
+		if inst:IsA("BasePart") then
+			leaves[inst] = nil
+		end
+	end)
+	while true do
+		task.wait(CHECK_EVERY)
+		tick()
+	end
+end
+
+return DoorController

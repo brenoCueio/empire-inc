@@ -20,6 +20,7 @@ local ORDER = {
 	"CharacterController",
 	"ElevatorController",
 	"TutorialController",
+	"DoorController",
 }
 
 local loaded: { any } = {}

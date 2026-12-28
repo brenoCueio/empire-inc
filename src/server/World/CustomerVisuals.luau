@@ -107,6 +107,10 @@ local function prepareNpc(model: Model)
 		end)
 		groupReady = ok
 	end
+	-- As portas automáticas (cliente) abrem para quem tem esta marca.
+	if model.PrimaryPart then
+		model.PrimaryPart:AddTag("EmpireWalker")
+	end
 	if groupReady then
 		for _, part in model:GetDescendants() do
 			if part:IsA("BasePart") then
@@ -345,10 +349,17 @@ function CustomerVisuals.spawn(ctx: Context, id: number)
 	end)
 end
 
-function CustomerVisuals.shop(ctx: Context, id: number, shelves: { string })
+-- Leva o cliente pelas prateleiras escolhidas; onDone quando termina (ou
+-- desiste de um caminho bloqueado). Devolve false se não há boneco.
+function CustomerVisuals.shop(
+	ctx: Context,
+	id: number,
+	shelves: { string },
+	onDone: (() -> ())?
+): boolean
 	local npc, points = ctx.npcs[id], ctx.points
 	if not npc or not points then
-		return
+		return false
 	end
 	local targets = {}
 	for _, pid in shelves do
@@ -357,9 +368,11 @@ function CustomerVisuals.shop(ctx: Context, id: number, shelves: { string })
 			table.insert(targets, p)
 		end
 	end
-	if #targets > 0 then
-		walk(npc, targets)
+	if #targets == 0 then
+		return false
 	end
+	walk(npc, targets, onDone)
+	return true
 end
 
 function CustomerVisuals.queue(ctx: Context, id: number, position: number)

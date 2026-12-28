@@ -63,6 +63,18 @@ type Runtime = {
 local runtimes: { [Player]: Runtime } = {}
 -- Tempo máximo de uma tarefa de funcionário (ida, coleta e entrega).
 local STAFF_JOB_TIMEOUT = 45
+-- Quanto um cliente pode esperar o próprio boneco chegar (prateleira ou
+-- balcão) antes de a simulação seguir mesmo assim.
+local HOLD_LIMIT = 20
+
+local function findVisitor(rt: Runtime, id: number): any
+	for _, c in rt.sim.customers do
+		if c.id == id then
+			return c
+		end
+	end
+	return nil
+end
 
 local function notify(player: Player, key: string, params: { [string]: any }?)
 	NetService.get("Notify"):FireClient(player, key, params)
@@ -941,7 +953,22 @@ local function simulate(player: Player, dt: number)
 			end
 			CustomerVisuals.spawn(rt.visuals, e.id)
 		elseif e.kind == "shop" then
-			CustomerVisuals.shop(rt.visuals, e.id, e.shelves or {})
+			-- O tempo de escolha só corre depois que o boneco chega às prateleiras.
+			local visitor = findVisitor(rt, e.id)
+			local tag = {}
+			local function release()
+				if visitor and visitor.holdTag == tag then
+					visitor.hold, visitor.holdTag = nil, nil
+				end
+			end
+			if visitor then
+				visitor.hold, visitor.holdTag = true, tag
+			end
+			if CustomerVisuals.shop(rt.visuals, e.id, e.shelves or {}, release) then
+				task.delay(HOLD_LIMIT, release)
+			else
+				release()
+			end
 		elseif e.kind == "queue" then
 			CustomerVisuals.queue(rt.visuals, e.id, #rt.sim.queue)
 		elseif e.kind == "pay" then
@@ -952,20 +979,20 @@ local function simulate(player: Player, dt: number)
 				end
 			end
 			-- O dinheiro só entra quando o cliente chega ao balcão.
-			local visitor = nil
-			for _, c in rt.sim.customers do
-				if c.id == e.id then
-					visitor = c
-				end
-			end
+			local visitor = findVisitor(rt, e.id)
+			local tag = {}
 			local function release()
-				if visitor then
-					visitor.hold = nil
+				if visitor and visitor.holdTag == tag then
+					visitor.hold, visitor.holdTag = nil, nil
 				end
 			end
-			if CustomerVisuals.pay(rt.visuals, e.id, lane, release) and visitor then
-				visitor.hold = true
-				task.delay(20, release)
+			if visitor then
+				visitor.hold, visitor.holdTag = true, tag
+			end
+			if CustomerVisuals.pay(rt.visuals, e.id, lane, release) then
+				task.delay(HOLD_LIMIT, release)
+			else
+				release()
 			end
 		elseif e.kind == "sale" then
 			local amount = e.amount or 0
