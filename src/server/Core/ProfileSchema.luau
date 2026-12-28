@@ -23,6 +23,9 @@ local BankLogic = if script ~= nil
 local MallLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.MallLogic)
 	else (require :: any)("../../shared/Logic/MallLogic")
+local LoanLogic = if script ~= nil
+	then require(game:GetService("ReplicatedStorage").Shared.Logic.LoanLogic)
+	else (require :: any)("../../shared/Logic/LoanLogic")
 local FinanceLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.FinanceLogic)
 	else (require :: any)("../../shared/Logic/FinanceLogic")
@@ -433,6 +436,9 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	end
 	if p.finance ~= nil and not FinanceLogic.isValid(p.finance) then
 		return false, "finance"
+	end
+	if p.loan ~= nil and not LoanLogic.isValid(p.loan) then
+		return false, "loan"
 	end
 	for id, b in p.businesses do
 		if type(id) ~= "string" or type(b) ~= "table" then
