@@ -1293,10 +1293,19 @@ local cineBiz = bobProfile.businesses.cinema
 check(cineBiz ~= nil and cineBiz.revenue > cineBefore, "ingressos no relatório do Cinema")
 check(cineBiz ~= nil and cineBiz.revenue % 18 == 0, "receita em múltiplos do ingresso ($18)")
 print("Hotel: quarto, reserva, check-in pago uma vez e chave")
-check(placeAnywhere("hotel_room_double") == 1, "quarto duplo construído")
+-- Suíte (até 4): qualquer grupo sorteado cabe, o teste não depende da sorte.
+check(placeAnywhere("hotel_suite") == 1, "suíte construída")
 local hotelBefore = bobProfile.businesses.hotel and bobProfile.businesses.hotel.revenue or 0
-for _ = 1, 60 do
+for _ = 1, 120 do
 	ShopService._simulate(p2, 1)
+	local h = bobShop.hotel
+	local any = false
+	for _, r in h and h.rooms or {} do
+		any = any or r.status == "occupied"
+	end
+	if any then
+		break
+	end
 end
 local hotelBiz = bobProfile.businesses.hotel
 local occupied
