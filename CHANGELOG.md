@@ -8,6 +8,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ### V50 — fila 04, 05, 09, 13, 14 (2026-12-25)
 
+- Semáforos nos cruzamentos da cidade: carros param no vermelho, fazem fila e não se cruzam no meio.
 - 8 decorações novas: banca de jornal, floreira, arandela, fonte de parede, planta pendente, potes de doces, quadro de cardápio e foguete de mola.
 - Poltrona de massagem e gazebo redesenhados; revisteiro de frente; luzes decorativas (seta de neon, outdoor, ponto de ônibus, churrasqueira) acesas só à noite.
 - Motoristas da frota: um veículo que você não está usando busca um produto sozinho no CD, pelo preço de tabela.
