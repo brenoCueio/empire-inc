@@ -32,6 +32,8 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
 18. Construir > Decoração: **Letreiro da marca** e **Totem da marca**. Em até 3 s mostram o nome na cor escolhida, legível de frente.
 19. Tentar um nome com palavrão: deve ser recusado pelo filtro, sem mudar a marca. Outro jogador vê o mesmo nome filtrado.
 
+20. Aba Marca > Divulgação: comprar Panfletos. O saldo cai $300 uma vez; o botão fica dourado com os minutos restantes; o título mostra +20%. Tocar de novo não cobra. Construir um Outdoor: aparece com a marca e luzes; o percentual sobe.
+
 ## 3. Segmentos novos (detalhe em docs/qa/v50-e/ROTEIRO.md)
 
 12. Açaí, sorvete, lanches, concessionária, oficina, moda (provador), joalheria (kits), eletrônicos (lacrado vem do depósito), cinema, hotel, academia.

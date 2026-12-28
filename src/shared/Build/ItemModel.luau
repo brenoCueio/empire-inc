@@ -740,6 +740,22 @@ function ItemModel.build(
 		part("Board", W, 2.4, 0.5, 0, h - 1.2, 0, c)
 		part("Sign", W - 0.4, 2, 0.1, 0, h - 1.2, 0.3, { 16, 18, 26 }, "SmoothPlastic")
 		part("Glow", W - 0.2, 0.15, 0.3, 0, h - 2.5, 0.2, { 255, 240, 210 }, "Neon")
+	elseif shape == "billboard" then
+		for _, s in { -1, 1 } do
+			part("Leg", 0.6, h - 6, 0.6, s * (W / 4), (h - 6) / 2, 0, dark, "Metal")
+		end
+		part("Frame", W, 6, 0.6, 0, h - 3, 0, c, "Metal")
+		part("Sign", W - 0.6, 5.4, 0.1, 0, h - 3, 0.35, { 16, 18, 26 }, "SmoothPlastic")
+		part("Walkway", W, 0.2, 1, 0, h - 6.1, 0.6, dark, "Metal")
+		for _, s in { -1, 1 } do
+			local lampHead =
+				part("Spot", 0.6, 0.4, 0.8, s * (W / 3), h + 0.3, 0.8, { 255, 240, 210 }, "Neon")
+			local light = rbx.Instance.new("SpotLight")
+			light.Range = 10
+			light.Brightness = 2
+			light.Face = rbx.Enum.NormalId.Bottom
+			light.Parent = lampHead
+		end
 	elseif shape == "brandPylon" then
 		part("Base", W, 0.4, D, 0, 0.2, 0, dark, "Concrete")
 		part("Pole", 0.6, h - 3, 0.6, 0, (h - 3) / 2 + 0.4, 0, dark, "Metal")

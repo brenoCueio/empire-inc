@@ -413,6 +413,19 @@ local ITEMS: { Item } = {
 		material = "Metal",
 	},
 	{
+		-- Outdoor: painel grande sobre dois pilares (mostra a marca; atrai clientes).
+		id = "billboard",
+		category = "decor",
+		layer = "object",
+		shape = "billboard",
+		w = 6,
+		d = 1,
+		h = 16,
+		price = 2_500,
+		color = { 230, 230, 226 },
+		material = "Metal",
+	},
+	{
 		-- Totem da marca na calçada (coluna com o nome em cima).
 		id = "brand_pylon",
 		category = "decor",

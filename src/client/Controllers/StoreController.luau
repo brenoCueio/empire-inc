@@ -20,6 +20,7 @@ local Products = require(ReplicatedStorage.Shared.Config.Products)
 local Store = require(ReplicatedStorage.Shared.Config.Store)
 local ShopLogic = require(ReplicatedStorage.Shared.Logic.ShopLogic)
 local BrandLogic = require(ReplicatedStorage.Shared.Logic.BrandLogic)
+local CampaignLogic = require(ReplicatedStorage.Shared.Logic.CampaignLogic)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local ClientState = require(script.Parent.Parent.ClientState)
@@ -58,6 +59,8 @@ local brandSave: TextButton
 local brandCurrent: TextLabel
 local brandSwatches: { TextButton } = {}
 local brandColor = 1
+local campaignTitle: TextLabel
+local campaignButtons: { [string]: TextButton } = {}
 local showStaff = false
 local staffList: ScrollingFrame
 local dropGui: ScreenGui
@@ -393,6 +396,35 @@ local function render()
 	brandCurrent.Text = if brand then t("brand.current", { name = brand.n }) else t("brand.none")
 	for n, b in brandSwatches do
 		b.Text = if n == brandColor then "✓" else ""
+	end
+	local shopState = state and (state :: any).shop
+	local campaigns = shopState and shopState.campaigns or {}
+	campaignTitle.Text = t("campaign.title", {
+		pct = math.floor(((shopState and shopState.boost or 1) - 1) * 100 + 0.5),
+	})
+	local level = store and store.level or 1
+	local now = workspace:GetServerTimeNow()
+	for _, c in CampaignLogic.LIST do
+		local b = campaignButtons[c.id]
+		local ends = campaigns[c.id]
+		if ends and ends > now then
+			b.Text = t("campaign.active", {
+				name = t(`campaign.{c.id}`),
+				min = math.ceil((ends - now) / 60),
+			})
+			b.BackgroundColor3 = Theme.colors.gold
+		else
+			b.Text = t("campaign.offer", {
+				name = t(`campaign.{c.id}`),
+				amount = Format.money(c.cost, ClientState.locale()),
+				min = c.seconds // 60,
+				pct = math.floor(c.boost * 100 + 0.5),
+				level = c.level,
+			})
+			b.BackgroundColor3 = if level >= c.level
+				then Theme.colors.actionDark
+				else Theme.colors.panelLight
+		end
 	end
 	if not state or not store then
 		return
@@ -753,6 +785,23 @@ local function buildGui(parent: Instance)
 	brandHint.Position = UDim2.fromOffset(0, 52 + Theme.TOUCH_MIN * 2 + 60)
 	brandHint.Size = UDim2.new(1, 0, 0, 40)
 	brandHint.TextWrapped = true
+
+	-- Divulgação: campanhas por tempo (o servidor cobra e confere o nível).
+	local y = 52 + Theme.TOUCH_MIN * 2 + 104
+	campaignTitle = Theme.label(brandPane, "CampaignTitle", 16, Theme.fonts.bold, Theme.colors.gold)
+	campaignTitle.Position = UDim2.fromOffset(0, y)
+	campaignTitle.Size = UDim2.new(1, 0, 0, 22)
+	for n, c in CampaignLogic.LIST do
+		local b = Theme.button(brandPane, `Campaign_{c.id}`, Theme.colors.actionDark)
+		b.Position = UDim2.new((n - 1) / #CampaignLogic.LIST, if n > 1 then 4 else 0, 0, y + 26)
+		b.Size = UDim2.new(1 / #CampaignLogic.LIST, -4, 0, 52)
+		b.TextSize = 13
+		b.TextWrapped = true
+		b.Activated:Connect(function()
+			Net.fire("StartCampaign", c.id)
+		end)
+		campaignButtons[c.id] = b
+	end
 
 	priceList = shelfList:Clone()
 	priceList.Name = "Prices"

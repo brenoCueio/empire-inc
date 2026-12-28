@@ -41,6 +41,7 @@ local CinemaLogic = require(ReplicatedStorage.Shared.Logic.CinemaLogic)
 local HotelLogic = require(ReplicatedStorage.Shared.Logic.HotelLogic)
 local GymLogic = require(ReplicatedStorage.Shared.Logic.GymLogic)
 local ContractLogic = require(ReplicatedStorage.Shared.Logic.ContractLogic)
+local CampaignLogic = require(ReplicatedStorage.Shared.Logic.CampaignLogic)
 local MallLogic = require(ReplicatedStorage.Shared.Logic.MallLogic)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
@@ -1295,6 +1296,42 @@ contractTick = function(player: Player, profile: any)
 	end
 end
 
+-- Divulgação: campanha paga por tempo (id pelo número da campanha).
+local function startCampaign(player: Player, id: string)
+	local profile = DataService.getProfile(player)
+	if not profile then
+		return
+	end
+	local shop = profile.shop
+	local now = os.time()
+	local ok, err, cost =
+		CampaignLogic.canStart(shop, id, profile.progression.level, profile.personal.cash, now)
+	if not ok then
+		notify(player, `notify.campaign.{err}`, { amount = cost })
+		return
+	end
+	local paid = EconomyService.transact(player, {
+		id = `campaign_{player.UserId}_{(shop.campaignSeq or 0) + 1}`,
+		from = ACCOUNT,
+		amount = cost :: number,
+		reason = "marketing.campaign",
+		category = "expense",
+	})
+	if not paid then
+		notify(player, "notify.campaign.no_funds", { amount = cost })
+		return
+	end
+	CampaignLogic.commit(shop, id, now)
+	local c = CampaignLogic.get(id) :: any
+	notify(player, "notify.campaign.started", {
+		name = `@campaign.{id}`,
+		min = c.seconds // 60,
+		pct = math.floor(c.boost * 100 + 0.5),
+	})
+	StateService.markDirty(player)
+end
+ShopService._startCampaign = startCampaign
+
 local function setContract(
 	player: Player,
 	productId: string,
@@ -2245,6 +2282,16 @@ local function simulate(player: Player, dt: number)
 	hotelTick(player, profile, rt, dt)
 	gymTick(player, profile, rt, dt)
 	contractTick(player, profile)
+	local now = os.time()
+	if shop.campaigns then
+		for id, ends in shop.campaigns do
+			if ends <= now then
+				notify(player, "notify.campaign.ended", { name = `@campaign.{id}` })
+			end
+		end
+		CampaignLogic.prune(shop, now)
+	end
+	rt.sim.boost = CampaignLogic.boost(shop, layout, now)
 	if not shop.open and #rt.sim.customers == 0 then
 		return
 	end
@@ -2588,7 +2635,8 @@ function ShopService.init()
 			stats = table.clone(shop.stats),
 			customers = if rt then #rt.sim.customers else 0,
 			queue = if rt then #rt.sim.queue else 0,
-			arrivals = ShopLogic.arrivalsPerMinute(shop, Store),
+			arrivals = ShopLogic.arrivalsPerMinute(shop, Store)
+				* CampaignLogic.boost(shop, layout, os.time()),
 			checkouts = ShopLogic.checkouts(layout, Store),
 			upkeep = ShopLogic.openCostPerMinute(layout, Store),
 			salary = salaryPerMinute(shop),
@@ -2608,11 +2656,22 @@ function ShopService.init()
 			pending = pending,
 			level = profile.progression.level,
 			contracts = table.clone(shop.contracts or {}),
+			campaigns = table.clone(shop.campaigns or {}),
+			boost = CampaignLogic.boost(shop, layout, os.time()),
 		}
 	end)
 end
 
 function ShopService.start()
+	SecurityService.listen("StartCampaign", {
+		capacity = 2,
+		perSecond = 0.5,
+		validate = function(id: any, ...)
+			return select("#", ...) == 0
+				and Validate.identifier(id, 16)
+				and CampaignLogic.get(id) ~= nil
+		end,
+	}, startCampaign)
 	SecurityService.listen("SetContract", {
 		capacity = 4,
 		perSecond = 1,
