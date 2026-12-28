@@ -8,6 +8,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ### V50 — fila 04, 05, 09, 13, 14 (2026-12-25)
 
+- Gerente avisa o gargalo da empresa em linguagem simples (ex.: "2 expositores vazios com 8 caixas no depósito. Falta um repositor."), no máximo a cada 45 s e sem repetir o mesmo aviso por 5 min.
 - QA visual v50-a e v50-b (28/12/2026) com prints em docs/qa.
 - Relatório do roteiro único (28/12/2026): Studio até 629d94f e app nas revisões 61 e 62, com prints, em docs/qa/RELATORIO_UNICO.md.
 - Creator Store, leva 1 (28/12/2026): freezer, caixa eletrônico, porta-palete, palete com caixas, baia de carrinhos, toldo e vaso de planta com modelos gratuitos auditados. O vaso passou a ser usado em Planta e Planta grande; a Árvore em vaso voltou ao modelo próprio.

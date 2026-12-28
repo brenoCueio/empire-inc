@@ -25,6 +25,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PromptText = require(ReplicatedStorage.Shared.Logic.PromptText)
+local ManagerLogic = require(ReplicatedStorage.Shared.Logic.ManagerLogic)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
@@ -95,6 +96,9 @@ type Runtime = {
 	idle: { [string]: number }, -- rodadas sem tarefa por funcionário (ronda)
 	fails: { [string]: number }, -- desistências seguidas por funcionário
 	blockedNotice: number?, -- último aviso de caminho bloqueado
+	managerAcc: number?,
+	managerLast: string?,
+	managerAt: number?,
 	sim: ShopLogic.Sim,
 	visuals: CustomerVisuals.Context,
 	rng: () -> number,
@@ -2228,6 +2232,37 @@ local function staffLabel(role: string, n: number): string
 end
 
 -- Faz o trabalho dos funcionários (regra) e mexe os bonecos (visual).
+-- Gerente: a cada 45 s olha a empresa e avisa o gargalo mais urgente em
+-- linguagem simples. O mesmo aviso só se repete depois de 5 min.
+local MANAGER_EVERY = 45
+local MANAGER_REPEAT = 300
+local function managerTick(player: Player, profile: any, rt: Runtime, dt: number)
+	rt.managerAcc = (rt.managerAcc or 0) + dt
+	if rt.managerAcc < MANAGER_EVERY or not profile.shop.open then
+		return
+	end
+	rt.managerAcc = 0
+	local findings = ManagerLogic.analyze(
+		profile.shop,
+		ShopService.servableLayout(profile),
+		Products,
+		Store,
+		rt.sim,
+		staffedLanes(player, profile)
+	)
+	local top = findings[1]
+	if not top then
+		rt.managerLast = nil
+		return
+	end
+	local now = os.clock()
+	if top.key == rt.managerLast and now - (rt.managerAt or -math.huge) < MANAGER_REPEAT then
+		return
+	end
+	rt.managerLast, rt.managerAt = top.key, now
+	notify(player, top.key, top.params)
+end
+
 -- Desistências seguidas até avisar "caminho bloqueado" e intervalo entre avisos.
 local STAFF_BLOCKED_AFTER = 3
 local STAFF_BLOCKED_COOLDOWN = 120
@@ -2599,6 +2634,7 @@ local function simulate(player: Player, dt: number)
 		end
 	end
 	workStaff(player, profile, rt, dt)
+	managerTick(player, profile, rt, dt)
 	bankTick(player, profile, rt, dt)
 	mallTick(player, profile, rt, dt)
 	dealerTick(player, profile, rt, dt)
