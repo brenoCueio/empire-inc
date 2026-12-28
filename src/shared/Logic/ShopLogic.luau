@@ -152,6 +152,51 @@ function ShopLogic.reachableFloors(layout: { [string]: any }, config: any): { [n
 	return ok
 end
 
+-- Gôndola com seções (fila 16): um expositor com `sections` > 1 vira várias
+-- prateleiras lógicas "pid-s1", "pid-s2"..., cada uma com o seu produto e
+-- units / sections de espaço. O pid do item continua um só na planta.
+function ShopLogic.sectionPid(pid: string, k: number): string
+	return `{pid}-s{k}`
+end
+
+-- Pid do item na planta e número da seção (nil se não for seção).
+function ShopLogic.splitPid(pid: string): (string, number?)
+	local base, k = string.match(pid, "^(.+)%-s(%d+)$")
+	if base then
+		return base, tonumber(k)
+	end
+	return pid, nil
+end
+
+local function entryOf(layout: { [string]: any }, pid: string): any
+	local direct = layout[pid]
+	if direct ~= nil then
+		return direct
+	end
+	local base = ShopLogic.splitPid(pid)
+	return layout[base]
+end
+ShopLogic.entryOf = entryOf
+
+-- Espaço de um expositor (ou de uma seção): { kind, units } ou nil.
+function ShopLogic.displayOf(layout: { [string]: any }, pid: string, config: any): any?
+	local base, k = ShopLogic.splitPid(pid)
+	local entry = layout[pid] or layout[base]
+	local d = type(entry) == "table" and config.DISPLAYS[entry.i]
+	if not d then
+		return nil
+	end
+	local sections = d.sections or 1
+	if layout[pid] ~= nil then
+		-- pid do próprio item: só é expositor se não tiver seções.
+		return if sections > 1 then nil else d
+	end
+	if sections <= 1 or not k or k < 1 or k > sections then
+		return nil
+	end
+	return { kind = d.kind, units = d.units // sections }
+end
+
 function ShopLogic.displays(
 	layout: { [string]: any },
 	config: any
@@ -162,7 +207,18 @@ function ShopLogic.displays(
 		local entry = layout[pid]
 		local d = type(entry) == "table" and config.DISPLAYS[entry.i]
 		if d and reach[entry.f or 0] then
-			table.insert(out, { pid = pid, kind = d.kind, units = d.units })
+			local sections = d.sections or 1
+			if sections > 1 then
+				for k = 1, sections do
+					table.insert(out, {
+						pid = ShopLogic.sectionPid(pid, k),
+						kind = d.kind,
+						units = d.units // sections,
+					})
+				end
+			else
+				table.insert(out, { pid = pid, kind = d.kind, units = d.units })
+			end
 		end
 	end
 	return out
@@ -322,8 +378,7 @@ function ShopLogic.assign(
 	products: any,
 	config: any
 ): (boolean, StockError?)
-	local entry = layout[pid]
-	local display = type(entry) == "table" and config.DISPLAYS[entry.i]
+	local display = ShopLogic.displayOf(layout, pid, config)
 	if not display then
 		return false, "not_display"
 	end
@@ -346,8 +401,7 @@ end
 -- em caixas inteiras; sobra de caixa aberta se perde (como na vida real).
 function ShopLogic.reconcile(shop: any, layout: { [string]: any }, products: any, config: any)
 	for pid, s in shop.shelves do
-		local entry = layout[pid]
-		if type(entry) ~= "table" or not config.DISPLAYS[entry.i] then
+		if not ShopLogic.displayOf(layout, pid, config) then
 			local product = products.get(s.p)
 			if product and s.u > 0 then
 				local boxes = s.u // product.unitsPerBox
@@ -399,8 +453,7 @@ function ShopLogic.reconcile(shop: any, layout: { [string]: any }, products: any
 	-- Produto fixado num expositor que não existe mais: some junto.
 	if type(shop.assign) == "table" then
 		for pid in shop.assign do
-			local entry = layout[pid]
-			if type(entry) ~= "table" or not config.DISPLAYS[entry.i] then
+			if not ShopLogic.displayOf(layout, pid, config) then
 				shop.assign[pid] = nil
 			end
 		end
@@ -416,7 +469,7 @@ function ShopLogic.requirements(
 ): (boolean, Requirements)
 	local stocked = false
 	for pid, s in shop.shelves do
-		if s.u > 0 and layout[pid] ~= nil then
+		if s.u > 0 and entryOf(layout, pid) ~= nil then
 			stocked = true
 			break
 		end
@@ -459,8 +512,7 @@ function ShopLogic.stockShelf(
 	config: any,
 	maxBoxes: number?
 ): (boolean, StockError?, number)
-	local entry = layout[pid]
-	local display = type(entry) == "table" and config.DISPLAYS[entry.i]
+	local display = ShopLogic.displayOf(layout, pid, config)
 	if not display then
 		return false, "not_display", 0
 	end
@@ -519,8 +571,7 @@ function ShopLogic.fillFromHand(
 		end
 		return true, nil, used
 	end
-	local entry = layout[pid]
-	local display = type(entry) == "table" and config.DISPLAYS[entry.i]
+	local display = ShopLogic.displayOf(layout, pid, config)
 	if not display then
 		return false, "not_display", 0
 	end
@@ -645,7 +696,7 @@ function ShopLogic.restockApply(
 	pid: string,
 	productId: string
 ): boolean
-	local entry = layout[pid]
+	local entry = entryOf(layout, pid)
 	if stationOf(layout, pid, config) then
 		local product = products.get(productId)
 		if not product or not product.ingredient then
@@ -675,7 +726,7 @@ function ShopLogic.restockApply(
 		end
 		return true
 	end
-	local display = entry and config.DISPLAYS[entry.i]
+	local display = entry and ShopLogic.displayOf(layout, pid, config)
 	local product = products.get(productId)
 	if not display or not product or not ShopLogic.accepts(display.kind, product, config) then
 		return false
@@ -877,8 +928,17 @@ end
 
 -- Custo por minuto com a loja aberta.
 function ShopLogic.openCostPerMinute(layout: { [string]: any }, config: any): number
-	return config.OPEN_COST_BASE_PER_MIN
-		+ #ShopLogic.displays(layout, config) * config.OPEN_COST_PER_DISPLAY_PER_MIN
+	-- Conta peças, não seções: gôndola larga paga como um expositor.
+	local seen: { [string]: boolean } = {}
+	local n = 0
+	for _, d in ShopLogic.displays(layout, config) do
+		local base = ShopLogic.splitPid(d.pid)
+		if not seen[base] then
+			seen[base] = true
+			n += 1
+		end
+	end
+	return config.OPEN_COST_BASE_PER_MIN + n * config.OPEN_COST_PER_DISPLAY_PER_MIN
 end
 
 -- Hortifrúti exposto estraga aos poucos. Devolve { { p, lost } }.
@@ -1016,7 +1076,7 @@ end
 local function findShelf(sim: Sim, shop: any, layout: { [string]: any }, productId: string): string?
 	local best: string? = nil
 	for pid, s in shop.shelves do
-		if s.p == productId and layout[pid] ~= nil and available(sim, shop, pid) > 0 then
+		if s.p == productId and entryOf(layout, pid) ~= nil and available(sim, shop, pid) > 0 then
 			if best == nil or pid < best then
 				best = pid
 			end
@@ -1068,7 +1128,7 @@ end
 local function findDemo(shop: any, layout: { [string]: any }, productId: string): string?
 	local best: string? = nil
 	for pid, s in shop.shelves do
-		if s.p == productId and s.u > 0 and layout[pid] ~= nil then
+		if s.p == productId and s.u > 0 and entryOf(layout, pid) ~= nil then
 			if best == nil or pid < best then
 				best = pid
 			end
@@ -1127,7 +1187,7 @@ local function reserveKit(
 		local n = product.kit[id]
 		local best: string? = nil
 		for pid, s in shop.shelves do
-			if s.p == id and layout[pid] ~= nil and available(sim, shop, pid) >= n then
+			if s.p == id and entryOf(layout, pid) ~= nil and available(sim, shop, pid) >= n then
 				if best == nil or pid < best then
 					best = pid
 				end
@@ -1642,7 +1702,7 @@ function ShopLogic.step(
 				end
 				if #c.basket == 0 and rng() < config.IMPULSE_CHANCE then
 					for _, pid in sortedPids(shop.shelves) do
-						if layout[pid] ~= nil and available(sim, shop, pid) > 0 then
+						if entryOf(layout, pid) ~= nil and available(sim, shop, pid) > 0 then
 							take(sim, shop, c, pid, products, rng, config)
 							table.insert(visited, pid)
 							break

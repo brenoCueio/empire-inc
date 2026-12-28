@@ -162,14 +162,20 @@ local function refreshVisual(player: Player)
 	for _, child in items:GetChildren() do
 		local itemId = child:GetAttribute("ItemId")
 		if type(itemId) == "string" and Store.DISPLAYS[itemId] then
-			local shelf = profile.shop.shelves[child.Name]
-			local productId = if shelf and shelf.u > 0 then shelf.p else ""
-			local units = if shelf then shelf.u else 0
-			if child:GetAttribute("Product") ~= productId then
-				child:SetAttribute("Product", productId)
-			end
-			if child:GetAttribute("Units") ~= units then
-				child:SetAttribute("Units", units)
+			-- Gôndola com seções: Product/Units = seção 1, Product2/Units2 = seção 2.
+			local sections = Store.DISPLAYS[itemId].sections or 1
+			for k = 1, math.min(sections, 2) do
+				local key = if sections > 1 then ShopLogic.sectionPid(child.Name, k) else child.Name
+				local shelf = profile.shop.shelves[key]
+				local productId = if shelf and shelf.u > 0 then shelf.p else ""
+				local units = if shelf then shelf.u else 0
+				local suffix = if k == 1 then "" else tostring(k)
+				if child:GetAttribute(`Product{suffix}`) ~= productId then
+					child:SetAttribute(`Product{suffix}`, productId)
+				end
+				if child:GetAttribute(`Units{suffix}`) ~= units then
+					child:SetAttribute(`Units{suffix}`, units)
+				end
 			end
 			child:SetAttribute("Display", true)
 		elseif type(itemId) == "string" and Store.STATIONS[itemId] then
@@ -277,7 +283,7 @@ end
 local function tableModel(player: Player, pid: string): Model?
 	local _, model = EstateService.territoryOf(player)
 	local items = model and model:FindFirstChild("Items")
-	local m = items and items:FindFirstChild(pid)
+	local m = items and items:FindFirstChild((ShopLogic.splitPid(pid)))
 	return if m and m:IsA("Model") then m else nil
 end
 
@@ -1921,9 +1927,16 @@ local function computePoints(player: Player, profile: any): CustomerVisuals.Poin
 	end
 	local layout = ShopService.servableLayout(profile)
 	local function cframe(pid: string): (CFrame?, number)
-		local entry = layout[pid]
+		local base, k = ShopLogic.splitPid(pid)
+		local entry = layout[pid] or layout[base]
 		local item = entry and Catalog.get(entry.i)
 		local cf = entry and BuildService.itemCFrame(territory, entry)
+		-- Seção de gôndola: o cliente para na frente da sua parte.
+		local d = entry and Store.DISPLAYS[entry.i]
+		if cf and item and k and d and d.sections and d.sections > 1 then
+			cf = cf
+				* CFrame.new((k - (d.sections + 1) / 2) * item.w * Estate.CELL / d.sections, 0, 0)
+		end
 		return cf, if item then item.d * Estate.CELL else Estate.CELL
 	end
 	local shelves: { [string]: Vector3 } = {}
@@ -2078,9 +2091,21 @@ end
 
 local function itemPosition(player: Player, profile: any, pid: string): Vector3?
 	local territory = territoryEntry(player)
-	local entry = layoutOf(profile)[pid]
+	local base, k = ShopLogic.splitPid(pid)
+	local layout = layoutOf(profile)
+	local entry = layout[pid] or layout[base]
 	local cf = territory and entry and BuildService.itemCFrame(territory, entry)
-	return cf and cf.Position
+	if not cf then
+		return nil
+	end
+	-- Seção de gôndola: centro da sua parte, ao longo da largura.
+	local d = Store.DISPLAYS[entry.i]
+	local item = Catalog.get(entry.i)
+	if k and d and d.sections and d.sections > 1 and item then
+		local width = item.w * Estate.CELL
+		return (cf * CFrame.new((k - (d.sections + 1) / 2) * width / d.sections, 0, 0)).Position
+	end
+	return cf.Position
 end
 
 -- Área de recebimento de cada doca: por dentro da porta (lado do depósito).
@@ -2309,9 +2334,37 @@ local function fillShelf(player: Player, pid: string)
 	if not profile then
 		return
 	end
-	local entry = layoutOf(profile)[pid]
-	local pos = entry
-		and (Store.DISPLAYS[entry.i] or Store.STATIONS[entry.i])
+	local layout = layoutOf(profile)
+	local entry = layout[pid]
+	-- Gôndola com seções: o aviso é da peça; vai para a seção do mesmo
+	-- produto da mão, senão para a primeira vazia que aceite.
+	local d = entry and Store.DISPLAYS[entry.i]
+	if d and d.sections and d.sections > 1 then
+		local held = profile.shop.hand and profile.shop.hand.p
+		local chosen: string? = nil
+		for k = 1, d.sections do
+			local key = ShopLogic.sectionPid(pid, k)
+			local s = profile.shop.shelves[key]
+			if s and s.p == held and s.u > 0 then
+				chosen = key
+				break
+			end
+		end
+		if not chosen then
+			for k = 1, d.sections do
+				local key = ShopLogic.sectionPid(pid, k)
+				local s = profile.shop.shelves[key]
+				local fixed = ShopLogic.assigned(profile.shop, key)
+				if (not s or s.u <= 0) and (fixed == nil or fixed == held) then
+					chosen = key
+					break
+				end
+			end
+		end
+		pid = chosen or ShopLogic.sectionPid(pid, 1)
+	end
+	local pos = ShopLogic.entryOf(layout, pid)
+		and (ShopLogic.displayOf(layout, pid, Store) or Store.STATIONS[entry and entry.i or ""])
 		and itemPosition(player, profile, pid)
 	if not pos or not near(player, pos) then
 		notify(player, "notify.carry.far")

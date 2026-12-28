@@ -300,7 +300,9 @@ function decorate(model: Instance)
 	end
 	local tag = Instance.new("BillboardGui")
 	tag.Name = "ShelfTag"
-	tag.Size = UDim2.fromOffset(150, 30)
+	tag.Size = if (Store.DISPLAYS[itemId] and Store.DISPLAYS[itemId].sections or 1) > 1
+		then UDim2.fromOffset(260, 30)
+		else UDim2.fromOffset(150, 30)
 	local height = model:GetExtentsSize().Y
 	tag.StudsOffsetWorldSpace = Vector3.new(0, height + 0.85, 0)
 	tag.MaxDistance = 24
@@ -319,7 +321,16 @@ function decorate(model: Instance)
 	local function refresh()
 		local productId = model:GetAttribute("Product")
 		local units: number = (model:GetAttribute("Units") :: number?) or 0
-		if type(productId) == "string" and productId ~= "" then
+		-- Gôndola com 2 seções: as duas na mesma placa.
+		local product2 = model:GetAttribute("Product2")
+		local units2: number = (model:GetAttribute("Units2") :: number?) or 0
+		if type(product2) == "string" and product2 ~= "" then
+			local first = if type(productId) == "string" and productId ~= ""
+				then `{productLabel(productId)} · {units}`
+				else t("store.emptyShelf")
+			label.Text = `{first} | {productLabel(product2)} · {units2}`
+			label.TextColor3 = Theme.colors.text
+		elseif type(productId) == "string" and productId ~= "" then
 			label.Text = `{productLabel(productId)} · {units}`
 			label.TextColor3 = if units > 0 then Theme.colors.text else Theme.colors.negative
 		else
@@ -330,11 +341,15 @@ function decorate(model: Instance)
 	refresh()
 	local c1 = model:GetAttributeChangedSignal("Units"):Connect(refresh)
 	local c2 = model:GetAttributeChangedSignal("Product"):Connect(refresh)
+	local c3 = model:GetAttributeChangedSignal("Product2"):Connect(refresh)
+	local c4 = model:GetAttributeChangedSignal("Units2"):Connect(refresh)
 	-- Troca de idioma refaz a placa (QA: ficava no idioma de quando nasceu).
 	tagRefreshers[tag] = refresh
 	tag.Destroying:Connect(function()
 		c1:Disconnect()
 		c2:Disconnect()
+		c3:Disconnect()
+		c4:Disconnect()
 		tagRefreshers[tag] = nil
 	end)
 
