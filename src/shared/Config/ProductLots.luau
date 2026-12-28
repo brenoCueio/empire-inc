@@ -2074,34 +2074,16 @@ ProductLots.LOTS = table.freeze({
 				{ { "350ml", "350 ml", 1 }, { "zero", "zero", 1 } },
 				{ B.bravana, B.brisamar }
 			),
-			fam(
-				"milkshake",
-				"drinks",
-				"fridge",
-				"🥤",
-				12,
-				8,
-				{
-					{ "choco", "chocolate", 1 },
-					{ "strawberry", "morango", 1 },
-					{ "vanilla", "baunilha", 1 },
-				},
-				{ B.celia, B.petuxa }
-			),
-			fam(
-				"drink_yogurt",
-				"dairy",
-				"fridge",
-				"🥛",
-				12,
-				6,
-				{
-					{ "strawberry", "morango", 1 },
-					{ "peach", "pêssego", 1 },
-					{ "plain", "natural", 1 },
-				},
-				{ B.celia, B.nortense, B.quintal }
-			),
+			fam("milkshake", "drinks", "fridge", "🥤", 12, 8, {
+				{ "choco", "chocolate", 1 },
+				{ "strawberry", "morango", 1 },
+				{ "vanilla", "baunilha", 1 },
+			}, { B.celia, B.petuxa }),
+			fam("drink_yogurt", "dairy", "fridge", "🥛", 12, 6, {
+				{ "strawberry", "morango", 1 },
+				{ "peach", "pêssego", 1 },
+				{ "plain", "natural", 1 },
+			}, { B.celia, B.nortense, B.quintal }),
 			fam(
 				"petit",
 				"dairy",
@@ -2132,20 +2114,11 @@ ProductLots.LOTS = table.freeze({
 				{ { "200g", "200 g", 1 }, { "light", "light", 1.1 } },
 				{ B.celia, B.vitalis }
 			),
-			fam(
-				"pudding",
-				"dairy",
-				"fridge",
-				"🍮",
-				24,
-				5,
-				{
-					{ "choco", "chocolate", 1 },
-					{ "vanilla", "baunilha", 1 },
-					{ "caramel", "caramelo", 1.1 },
-				},
-				{ B.celia, B.petuxa, B.quintal }
-			),
+			fam("pudding", "dairy", "fridge", "🍮", 24, 5, {
+				{ "choco", "chocolate", 1 },
+				{ "vanilla", "baunilha", 1 },
+				{ "caramel", "caramelo", 1.1 },
+			}, { B.celia, B.petuxa, B.quintal }),
 			fam(
 				"salami",
 				"dairy",
@@ -2206,20 +2179,11 @@ ProductLots.LOTS = table.freeze({
 				{ { "100g", "100 g", 1 }, { "1kg", "1 kg", 7, 6 } },
 				{ B.ocaviva, B.brisamar }
 			),
-			fam(
-				"fruit_pulp",
-				"frozen",
-				"freezer",
-				"🍓",
-				24,
-				4,
-				{
-					{ "mango", "manga", 1 },
-					{ "strawberry", "morango", 1 },
-					{ "passion", "maracujá", 1.1 },
-				},
-				{ B.ocaviva, B.quintal }
-			),
+			fam("fruit_pulp", "frozen", "freezer", "🍓", 24, 4, {
+				{ "mango", "manga", 1 },
+				{ "strawberry", "morango", 1 },
+				{ "passion", "maracujá", 1.1 },
+			}, { B.ocaviva, B.quintal }),
 			fam(
 				"shrimp",
 				"frozen",
@@ -2257,7 +2221,11 @@ ProductLots.LOTS = table.freeze({
 				"🌸",
 				24,
 				9,
-				{ { "lavender", "lavanda", 1 }, { "citrus", "cítrico", 1 }, { "baby", "talco", 1 } },
+				{
+					{ "lavender", "lavanda", 1 },
+					{ "citrus", "cítrico", 1 },
+					{ "baby", "talco", 1 },
+				},
 				{ B.limpax, B.brisol, B.aurel }
 			),
 			fam(

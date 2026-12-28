@@ -23,6 +23,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Construir: arrastar piso preenche um retângulo (até 36 peças por arrasto); paredes continuam em linha.
 - **54 módulos estruturais** (fila 14): paredes de concreto, madeira, azulejo, reboco e pedra; meio-fio; janelas alta, basculante, tripla, com vidro alto, em tijolo e madeira; vitrines; porta tripla e porta em tijolo automáticas; vãos sem porta; guarda-corpos de aço e vidro; cercas; pilares quadrado, redondo e de aço; pisos porcelanato, granito, epóxi, grama, emborrachado, deck, calçada e pedra portuguesa. Teste automático conta os módulos.
 - Correção de balanceamento: com centenas de SKUs, o cliente sorteava produtos do catálogo inteiro e quase nunca achava (nota despencava). Agora procura o que a loja expõe; 15% procuram algo que falta (Store.WANT_UNSTOCKED_CHANCE). Teste cobre nota média ≥ 3,5 com 2 produtos expostos. Banco atende também com a loja fechada.
+- 17 decorações novas com modelo próprio.
 - Lote L05: 1.277 SKUs no total.
 - Correções do QA (bloco 4): estoquista em caminho longo entrega a caixa, céu de entardecer com sol, mapa sem tarjas cobrindo terrenos.
 - Correções do QA (blocos 2 e 3): nível da empresa destrava van/rádio/produtos, painéis com rolagem, letreiros da marca, caixa cercado não vende, mapa legível, placa de rua fora do poste.
