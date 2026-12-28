@@ -169,13 +169,17 @@ local function drawCity(frame: Frame, detailed: boolean): MapView
 			-- nome da rua não cair em cima do nome deles.
 			local mid = path[math.max(1, math.floor(#path / 2))]
 			local bestGap = -1
-			for _, frac in { 0.5, 0.35, 0.65, 0.25, 0.75 } do
+			-- Nomes são largos: distância na horizontal vale metade (QA bloco 7:
+			-- "Escola" encostava em "Rua das Montanhas").
+			for _, frac in { 0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.15, 0.85 } do
 				local pt = path[math.clamp(math.floor(#path * frac), 1, #path)]
 				local gap = math.huge
 				for _, l in City.LANDMARKS do
-					gap = math.min(gap, math.max(math.abs(pt[1] - l.x), math.abs(pt[2] - l.z)))
+					local dx = math.max(0, math.abs(pt[1] - l.x) - l.w / 2) * 0.5
+					local dz = math.max(0, math.abs(pt[2] - l.z) - l.d / 2)
+					gap = math.min(gap, math.max(dx, dz))
 				end
-				if gap > bestGap + 60 then
+				if gap > bestGap + 20 then
 					mid, bestGap = pt, gap
 				end
 			end

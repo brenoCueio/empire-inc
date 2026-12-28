@@ -947,6 +947,11 @@ function HudController.onFocus(listener: (boolean) -> ())
 end
 
 function HudController.setFocus(on: boolean)
+	-- Outro painel ainda aberto (ex.: L com o Fornecedor aberto: o Fornecedor
+	-- fecha e pede o HUD de volta) mantém o foco: menu lateral só sem painel.
+	if not on and Modal.anyOpen() then
+		on = true
+	end
 	focused = on
 	renderMode(Mode.get())
 	for _, listener in focusListeners do

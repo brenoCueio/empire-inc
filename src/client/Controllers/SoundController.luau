@@ -106,6 +106,9 @@ function SoundController.play(key: string, at: Vector3?)
 		sound.RollOffMaxDistance = 90
 	end
 	sound:Play()
+	-- Contador por chave (QA confere em SoundService sem precisar ouvir).
+	local counter = `Played_{key}`
+	SoundService:SetAttribute(counter, ((SoundService:GetAttribute(counter) :: number?) or 0) + 1)
 	local holder: Instance = anchor or sound
 	task.delay(6, function()
 		holder:Destroy()

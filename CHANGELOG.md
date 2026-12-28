@@ -26,6 +26,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Um painel grande por vez; correções do bloco 5 (estoquista prioriza peças, prazo exato, idioma nas placas, mapa com nomes curtos).
 - Academia: alunos visíveis indo e voltando dos aparelhos.
 - 17 decorações novas com modelo próprio.
+- QA bloco 7: espectadores no cinema, alunos no pátio sem atravessar a loja, menu lateral com painel aberto, rótulo Escola no mapa, contador de sons.
 - QA bloco 6: NPCs desviam de passagens estreitas e replanejam ao travar, aviso de caminho bloqueado com marca no mundo, peças em falta no letreiro da oficina, peças das ordens ficam no depósito, avisos de interação no idioma de quem olha.
 - Funcionários com reserva de destino (sem dois no mesmo expositor ou caixa), prioridade para produto procurado, ronda quando ociosos; brilho na venda e confete ao subir de nível.
 - Sons do jogo por chave (Config/Sounds) com reserva embutida, liga e desliga nas Configurações; lista de assets da Creator Store (docs/qa/ROTEIRO_ASSETS.md); painéis sem onHide voltam a fechar (reteste 0g).
