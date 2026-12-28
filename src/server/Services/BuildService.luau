@@ -7,6 +7,8 @@
 	- PaintItem(pid, cor?, material?) muda cor/material (grátis)
 	- MoveItem(pid, x, z, andar, giro) muda o item de lugar (grátis)
 	- MoveItems({pid}, dx, dz) move um grupo junto (tudo ou nada, grátis)
+	- CopyItems({pid}, dx, dz) copia um grupo deslocado (tudo ou nada, paga
+	  o preço de tabela de cada cópia numa única cobrança)
 	- UseElevator(pid, andar)      leva o dono até o andar escolhido
 
 	O servidor revalida tudo com BuildLogic: posse da parcela, andar liberado,
@@ -461,6 +463,46 @@ local function moveGroup(player: Player, pids: { string }, dx: number, dz: numbe
 	StateService.markDirty(player)
 end
 
+local function copyGroup(player: Player, pids: { string }, dx: number, dz: number)
+	local profile, territory, folder = context(player)
+	if not profile then
+		return
+	end
+	local estate = profile.estate
+	local ctx = BuildService.ctxFor(estate)
+	local ok, err, total =
+		BuildLogic.validateCopyGroup(estate.layout, ctx, pids, dx, dz, profile.personal.cash)
+	if not ok then
+		notify(player, `notify.build.{err}`)
+		return
+	end
+	if total > 0 then
+		local paid = EconomyService.transact(player, {
+			id = `buildcopy_{player.UserId}_{estate.seq}`,
+			from = "personal",
+			amount = total,
+			reason = "build.buy",
+			category = "spend",
+		})
+		if not paid then
+			notify(player, "notify.noFunds")
+			return
+		end
+	end
+	local now = os.time()
+	local copies = 0
+	for _, pid in BuildLogic.copyOrder(estate.layout, ctx, pids) do
+		local e = estate.layout[pid]
+		local newPid =
+			BuildLogic.place(estate, e.i, e.x + dx, e.z + dz, e.f or 0, e.r, now, e.c, e.m)
+		estate.layout[newPid].a = e.a
+		render(folder :: Instance, territory, estate, newPid)
+		copies += 1
+	end
+	notify(player, "notify.build.copied", { count = copies, price = total })
+	StateService.markDirty(player)
+end
+
 -- Favorito do catálogo (liga/desliga). Até 40 itens, só ids do catálogo.
 local FAVORITES_MAX = 40
 local function toggleFavorite(player: Player, itemId: string)
@@ -809,6 +851,28 @@ function BuildService.start()
 				and Validate.integer(dz, -grid, grid)
 		end,
 	}, moveGroup)
+
+	SecurityService.listen("CopyItems", {
+		capacity = 4,
+		perSecond = 1,
+		validate = function(pids: any, dx: any, dz: any, ...)
+			if select("#", ...) ~= 0 or type(pids) ~= "table" then
+				return false
+			end
+			local n = 0
+			for k, v in pids do
+				n += 1
+				if type(k) ~= "number" or not isPid(v) then
+					return false
+				end
+			end
+			return n >= 1
+				and n <= BuildLogic.GROUP_MAX
+				and n == #pids
+				and Validate.integer(dx, -grid, grid)
+				and Validate.integer(dz, -grid, grid)
+		end,
+	}, copyGroup)
 
 	SecurityService.listen("ToggleFavorite", {
 		capacity = 6,

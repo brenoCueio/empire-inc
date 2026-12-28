@@ -979,6 +979,29 @@ local function nudge(screenDir: Vector2)
 	Net.fire("MoveItems", pids, dx, dz)
 end
 
+-- Copiar a seleção (fila 12): a cópia vai logo ao lado, no sentido +X da
+-- grade, com a largura do grupo. O servidor valida, cobra e avisa.
+local function copySelection()
+	local layout = Territory.layout()
+	local pids = {}
+	local minX, maxX = math.huge, -math.huge
+	for pid in selection do
+		local e = layout[pid]
+		local item = e and Catalog.get(e.i)
+		if e and item then
+			table.insert(pids, pid)
+			local w = BuildLogic.footprint(item, e.r)
+			minX = math.min(minX, e.x)
+			maxX = math.max(maxX, e.x + w)
+		end
+	end
+	if #pids == 0 then
+		return
+	end
+	table.sort(pids)
+	Net.fire("CopyItems", pids, maxX - minX, 0)
+end
+
 local setTool: (Tool) -> ()
 
 local function actOnHovered()
@@ -2048,6 +2071,13 @@ local function buildGui(parent: Instance)
 			nudge(dir)
 		end)
 	end
+	-- Centro do direcional: copiar o grupo selecionado (tecla V).
+	local copyButton = Theme.button(pad, "Copy", Theme.colors.action)
+	copyButton.Position = UDim2.fromOffset(44, 44)
+	copyButton.Size = UDim2.fromOffset(44, 44)
+	copyButton.TextScaled = true
+	copyButton.Text = Strings.get("build.copyGroup", ClientState.locale())
+	copyButton.Activated:Connect(copySelection)
 	nudgePad = pad
 
 	-- Botão grande de confirmar (celular)
@@ -2233,6 +2263,8 @@ local function enter()
 			elseif input.KeyCode == Enum.KeyCode.Escape then
 				cancelCarry()
 				clearSelection()
+			elseif next(selection) and input.KeyCode == Enum.KeyCode.V then
+				copySelection()
 			elseif next(selection) and input.KeyCode == Enum.KeyCode.Up then
 				nudge(Vector2.new(0, 1))
 			elseif next(selection) and input.KeyCode == Enum.KeyCode.Down then

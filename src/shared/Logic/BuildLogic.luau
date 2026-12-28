@@ -486,6 +486,70 @@ function BuildLogic.validateMoveGroup(
 end
 
 -- Aplica um movimento já validado (mantém cor, material e hora da compra).
+-- Copiar um grupo (fila 12): as cópias ficam deslocadas (dx, dz) e não
+-- podem encostar em nada, nem no original. Tudo ou nada; devolve o custo
+-- total (preço de tabela de cada item), que precisa caber em `cash`.
+function BuildLogic.validateCopyGroup(
+	layout: { [string]: Entry },
+	ctx: Ctx,
+	pids: any,
+	dx: any,
+	dz: any,
+	cash: number
+): (boolean, PlaceError?, number)
+	if type(pids) ~= "table" or #pids < 1 or #pids > BuildLogic.GROUP_MAX then
+		return false, "bad_args", 0
+	end
+	if not (isInt(dx) and isInt(dz)) or (dx == 0 and dz == 0) then
+		return false, "bad_args", 0
+	end
+	local seen: { [string]: boolean } = {}
+	for _, pid in pids do
+		if type(pid) ~= "string" or seen[pid] or not layout[pid] then
+			return false, "item_unknown", 0
+		end
+		seen[pid] = true
+	end
+	local probe: { [string]: Entry } = table.clone(layout)
+	local total = 0
+	for _, pid in BuildLogic.copyOrder(layout, ctx, pids) do
+		local e = layout[pid]
+		local item = ctx.getItem(e.i)
+		if not item then
+			return false, "item_unknown", 0
+		end
+		local ok, err =
+			BuildLogic.validatePlace(probe, ctx, e.i, e.x + dx, e.z + dz, e.f or 0, e.r, math.huge)
+		if not ok then
+			return false, err, 0
+		end
+		total += item.price
+		local copy = table.clone(e)
+		copy.x, copy.z = e.x + dx, e.z + dz
+		probe[`copy_{pid}`] = copy
+	end
+	if cash < total then
+		return false, "insufficient_funds", total
+	end
+	return true, nil, total
+end
+
+-- Ordem de colocação de um grupo: pisos primeiro (para o que vai em cima
+-- achar apoio), depois por pid.
+function BuildLogic.copyOrder(layout: { [string]: Entry }, ctx: Ctx, pids: { string }): { string }
+	local order = table.clone(pids)
+	table.sort(order, function(a, b)
+		local ia, ib = ctx.getItem(layout[a].i), ctx.getItem(layout[b].i)
+		local fa = if ia and ia.layer == "floor" then 0 else 1
+		local fb = if ib and ib.layer == "floor" then 0 else 1
+		if fa ~= fb then
+			return fa < fb
+		end
+		return a < b
+	end)
+	return order
+end
+
 function BuildLogic.move(estate: any, pid: string, x: number, z: number, f: number, r: number)
 	local entry = estate.layout[pid]
 	entry.x, entry.z, entry.f, entry.r = x, z, f, r

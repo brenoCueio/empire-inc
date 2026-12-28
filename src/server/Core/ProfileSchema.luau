@@ -17,6 +17,9 @@
 ]]
 
 -- No Roblox, pelo ReplicatedStorage; no Lune (testes), pelo caminho relativo.
+local StaffLogic = if script ~= nil
+	then require(game:GetService("ReplicatedStorage").Shared.Logic.StaffLogic)
+	else (require :: any)("../../shared/Logic/StaffLogic")
 local BankLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.BankLogic)
 	else (require :: any)("../../shared/Logic/BankLogic")
@@ -132,6 +135,8 @@ export type Profile = {
 		dock: { [string]: number },
 		hand: { p: string, u: number }?,
 		staff: { [string]: number },
+		crew: any?, -- StaffLogic: { [role]: { Member } }
+		staffSeq: number?,
 	},
 	-- Missões de introdução (v8): índice da próxima. Ver MissionLogic.
 	missions: { index: number },
@@ -569,6 +574,10 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 		if type(k) ~= "string" or type(v) ~= "number" or v < 0 or math.floor(v) ~= v then
 			return false, "shop.staff entry"
 		end
+	end
+	-- Equipe nomeada (13.1, opcional; criada sob demanda a partir da contagem).
+	if not StaffLogic.isValidCrew(shop.crew) then
+		return false, "shop.crew"
 	end
 	-- Banco fictício (opcional): custódia sempre fechada com as obrigações.
 	if shop.bank ~= nil and not BankLogic.isValid(shop.bank) then
