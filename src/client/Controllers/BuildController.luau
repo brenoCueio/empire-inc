@@ -714,6 +714,43 @@ local function fillDrag(from: { x: number, z: number }, to: { x: number, z: numb
 	end
 end
 
+-- Piso: arrastar preenche o retângulo entre a célula inicial e a atual.
+local dragStart: { x: number, z: number }? = nil
+local RECT_MAX = 36 -- peças por arrasto (o servidor aceita até 40 de uma vez)
+local function fillRect(from: { x: number, z: number }, to: { x: number, z: number })
+	local item = currentItem()
+	local ctx = Territory.ctx()
+	local state = ClientState.get()
+	if not item or not ctx or not state then
+		return
+	end
+	local fw, fd = BuildLogic.footprint(item, rotation)
+	local layout = Territory.layout()
+	local cash = state.personalCash
+	local x0, x1 = math.min(from.x, to.x), math.max(from.x, to.x)
+	local z0, z1 = math.min(from.z, to.z), math.max(from.z, to.z)
+	local count = 0
+	for x = from.x + ((x0 - from.x) // fw) * fw, x1, fw do
+		for z = from.z + ((z0 - from.z) // fd) * fd, z1, fd do
+			local key = `{x},{z}`
+			count += 1
+			if count > RECT_MAX then
+				return
+			end
+			if not placedThisDrag[key] and cash >= item.price then
+				if BuildLogic.validatePlace(layout, ctx, item.id, x, z, floor, rotation, cash) then
+					placedThisDrag[key] = true
+					cash -= item.price
+					layout[`drag{key}`] =
+						{ i = item.id, x = x, z = z, f = floor, r = rotation, t = 0 }
+					Net.fire("PlaceItem", item.id, x, z, floor, rotation, styleColor, styleMaterial)
+					rememberPlace(item.id, x, z, floor, rotation, styleColor, styleMaterial)
+				end
+			end
+		end
+	end
+end
+
 -- ------------------------------------------------------------------ itens já colocados
 
 local function itemUnder(position: Vector2): Model?
@@ -1636,7 +1673,11 @@ local function enter()
 					and before
 					and (before.x ~= ghostCell.x or before.z ~= ghostCell.z)
 				then
-					fillDrag(before, ghostCell)
+					if item.layer == "floor" and dragStart then
+						fillRect(dragStart, ghostCell)
+					else
+						fillDrag(before, ghostCell)
+					end
 				end
 			elseif pointer then
 				setHovered(itemUnder(pointer))
@@ -1656,6 +1697,7 @@ local function enter()
 				if tool == "place" or carrying then
 					dragging = true
 					table.clear(placedThisDrag)
+					dragStart = if ghostCell then { x = ghostCell.x, z = ghostCell.z } else nil
 					if ghostCell then
 						placedThisDrag[`{ghostCell.x},{ghostCell.z}`] = true
 					end
