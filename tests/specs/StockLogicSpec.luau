@@ -70,8 +70,8 @@ return function(t)
 				},
 				{
 					id = "x",
-					category = "toys",
-					display = "rack",
+					category = "nope",
+					display = "nope",
 					icon = "",
 					unitsPerBox = 0,
 					boxCost = 1,

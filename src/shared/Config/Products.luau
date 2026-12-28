@@ -30,6 +30,9 @@ export type Category =
 	| "fashion"
 	| "jewelry"
 	| "electronics"
+	| "stationery"
+	| "toys"
+	| "pharmacy"
 export type Display =
 	"shelf"
 	| "fridge"
@@ -126,6 +129,9 @@ Products.CATEGORIES = table.freeze({
 	"fashion",
 	"jewelry",
 	"electronics",
+	"stationery",
+	"toys",
+	"pharmacy",
 })
 
 -- Negócios que dividem o mesmo terreno e o mesmo saldo, cada um com seu
