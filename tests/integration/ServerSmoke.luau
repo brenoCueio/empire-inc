@@ -83,6 +83,9 @@ local function newDataStoreService()
 		end
 		function store:UpdateAsync(key, transform)
 			service.calls += 1
+			if service.latency then
+				task.wait(service.latency) -- DataStore lento (servidor real)
+			end
 			local raw = data[key]
 			local old = raw and serde.decode("json", raw) or nil
 			local new = transform(old)
@@ -1214,12 +1217,17 @@ local savedB = dataStores:peek("dev_Profiles_v1", "user_101")
 check(savedB and savedB.meta.lock == nil, "trava liberada no desligamento")
 check(savedB and savedB.data.estate.premiumFloors == true, "premium salvo")
 
-print("Bob sai do servidor A")
+print("Bob sai e o servidor A desliga logo depois (DataStore lento)")
+local profileBob = DataService.getProfile(p2)
+profileBob.personal.cash += 7
+local marker = profileBob.personal.cash
+dataStores.latency = 0.6
 A.players:remove(p2)
-waitFor(function()
-	local s2 = dataStores:peek("dev_Profiles_v1", "user_202")
-	return s2 ~= nil and s2.meta.lock == nil
-end, 5, "perfil de Bob salvo")
+A:shutdown()
+dataStores.latency = nil
+local s2 = dataStores:peek("dev_Profiles_v1", "user_202")
+check(s2 ~= nil and s2.meta.lock == nil, "perfil de Bob salvo e trava liberada")
+check(s2 ~= nil and s2.data.personal.cash == marker, "saldo da saída salvo antes de desligar")
 
 local unexpected = {}
 for _, server in { A, B } do

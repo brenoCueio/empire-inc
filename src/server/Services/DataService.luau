@@ -169,11 +169,14 @@ function DataService.start()
 				pending -= 1
 			end)
 		end
-		-- No Studio não espera, para não travar o botão de parar o teste.
-		local limit = if RunService:IsStudio() then 3 else 25
+		-- Espera também os saves de saída já em andamento: PlayerRemoving
+		-- costuma rodar antes daqui e tira o jogador de `sessions` antes de
+		-- salvar; sem isso o servidor fechava no meio do save (perda do que
+		-- veio depois do último autosave). No Studio, prazo menor.
+		local limit = if RunService:IsStudio() then 10 else 25
 		local start = os.clock()
-		while pending > 0 and os.clock() - start < limit do
-			task.wait(0.2)
+		while (pending > 0 or next(releasing) ~= nil) and os.clock() - start < limit do
+			task.wait(0.1)
 		end
 	end)
 
