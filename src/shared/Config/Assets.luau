@@ -67,12 +67,18 @@ Assets.SLOTS = table.freeze({
 	"props.awning",
 	"props.pallet",
 	"nature.pottedPlant",
+	-- Terceiro pacote: carros do kit do Roblox (trânsito e clientes). A van e a
+	-- picape ficam na biblioteca até a frota usar a carroceria pronta.
+	"vehicles.carD",
+	"vehicles.carE",
+	"vehicles.van",
+	"vehicles.pickup",
 })
 
 local LICENSE = "Roblox Creator Store (modelo gratuito, uso em experiências)"
 local REVIEWER = "Claude"
 local DATE = "2026-12-20"
-local DATE_2 = "2026-12-28" -- segundo pacote (lista de prioridade A)
+local DATE_2 = "2026-12-28" -- segundo pacote (lista de prioridade A) e terceiro (veículos)
 
 local function store(
 	key: string,
@@ -277,6 +283,48 @@ Assets.ENTRIES = {
 		"farinhimlich",
 		0,
 		"Potted Plant, 5 peças",
+		DATE_2
+	),
+	-- Terceiro pacote (2026-12-28): kit de veículos do próprio Roblox. Ficou só a
+	-- carroceria visível; chassi, assentos, scripts, sons, GUIs e restrições saíram.
+	store(
+		"vehicles.carD",
+		"Vehicles",
+		"CarD",
+		6418239833,
+		"Roblox",
+		14,
+		"Sedan (white), 40 peças; frente em -Z",
+		DATE_2
+	),
+	store(
+		"vehicles.carE",
+		"Vehicles",
+		"CarE",
+		6418239833,
+		"Roblox",
+		14,
+		"Sedan (black), 40 peças; frente em -Z",
+		DATE_2
+	),
+	store(
+		"vehicles.van",
+		"Vehicles",
+		"Van",
+		6433316269,
+		"Roblox",
+		14,
+		"Van (white), 26 peças; frente em -Z; a frota ainda usa o modelo próprio",
+		DATE_2
+	),
+	store(
+		"vehicles.pickup",
+		"Vehicles",
+		"Pickup",
+		6418225759,
+		"Roblox",
+		14,
+		"Pickup Truck (blue), 41 peças; frente em -Z; a frota ainda usa o modelo próprio",
 		DATE_2
 	),
 } :: { Entry }

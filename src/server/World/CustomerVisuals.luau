@@ -472,7 +472,7 @@ function CustomerVisuals.arrival(ctx: Context, id: number, pid: string, route: {
 	local pose = CFrame.lookAt(route[1], route[2])
 	local car = Instance.new("Model")
 	car.Name = `CustomerCar{id}`
-	local key = if id % 2 == 0 then "vehicles.carB" else "vehicles.carC"
+	local key = ({ "vehicles.carB", "vehicles.carC", "vehicles.carD", "vehicles.carE" })[id % 4 + 1]
 	if not assets.place(key, pose, 4, car, 12) then
 		car:Destroy()
 		return 0

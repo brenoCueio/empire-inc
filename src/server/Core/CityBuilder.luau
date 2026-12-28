@@ -421,7 +421,13 @@ function CityBuilder.build(
 					if assets and slot % 5 == 2 then
 						local coff = City.ROAD_WIDTH / 2 - 5
 						local cx, cz = a[1] - nx * coff * sideSign, a[2] - nz * coff * sideSign
-						local carKey = ({ "vehicles.carA", "vehicles.carB", "vehicles.carC" })[slot % 3 + 1]
+						local carKey = ({
+							"vehicles.carA",
+							"vehicles.carB",
+							"vehicles.carC",
+							"vehicles.carD",
+							"vehicles.carE",
+						})[(slot // 5) % 5 + 1]
 						local look =
 							rbx.CFrame.lookAt(v3(cx, roadY, cz), v3(cx + dx, roadY, cz + dz))
 						assets(carKey, look, 5.5, cars, 15)
