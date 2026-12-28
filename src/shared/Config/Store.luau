@@ -30,6 +30,8 @@ Store.ACCEPTS = table.freeze({
 -- estação (shop.station[pid]) e o cliente pede por receita no balcão.
 Store.STATIONS = table.freeze({
 	acai_station = table.freeze({ menu = "acai" }),
+	icecream_freezer = table.freeze({ menu = "icecream" }),
+	griddle = table.freeze({ menu = "snack" }),
 })
 -- Quanto cabe de cada ingrediente numa estação (ml, g ou copos).
 Store.STATION_CAP = table.freeze({
@@ -42,9 +44,29 @@ Store.STATION_CAP = table.freeze({
 	banana = 2000,
 	condensed = 2000,
 	pacoca = 2000,
+	-- Sorveteria
+	icecream = 20000,
+	cone = 150,
+	icecup = 150,
+	syrup = 3000,
+	sprinkles = 2000,
+	nuts = 2000,
+	-- Lanchonete
+	bun = 120,
+	hotdog_bun = 120,
+	patty = 80,
+	cheese = 160,
+	sausage = 80,
+	lettuce = 2000,
+	tomato = 3000,
+	sauce = 3000,
+	bacon = 2000,
+	potato = 2000,
 })
 -- Chance de o cliente pedir um adicional (20 g) no copo.
 Store.RECIPE_EXTRA_CHANCE = 0.6
+-- Chance de pedir sem um ingrediente removível (sem tomate, sem calda...).
+Store.RECIPE_REMOVE_CHANCE = 0.15
 -- Salão do restaurante: lugares por mesa. Quem compra prato (dine) come
 -- sentado EAT_TIME segundos; depois a mesa fica suja até alguém limpar.
 Store.TABLES = table.freeze({ table = 4 })

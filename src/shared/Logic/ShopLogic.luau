@@ -38,6 +38,7 @@ export type BasketLine = {
 	station: string?,
 	menu: string?,
 	extras: { [string]: number }?,
+	remove: { [string]: boolean }?,
 }
 export type Customer = {
 	id: number,
@@ -989,9 +990,23 @@ local function orderRecipe(
 		end
 	end
 	local base = 0
+	local remove: { [string]: boolean }? = nil
 	for _, s in menu.sizes do
 		if s.id == sizeId then
 			base = s.price
+			-- "Sem tomate", "sem calda": só ingrediente removível da receita.
+			if menu.removable and rng() < (config.RECIPE_REMOVE_CHANCE or 0) then
+				local keys = {}
+				for k in s.base do
+					if menu.removable[k] then
+						table.insert(keys, k)
+					end
+				end
+				table.sort(keys)
+				if #keys > 0 then
+					remove = { [keys[1 + math.floor(rng() * #keys)]] = true }
+				end
+			end
 		end
 	end
 	local price = base + (if extras then math.floor(20 * menu.extraPrice + 0.5) else 0)
@@ -1002,6 +1017,7 @@ local function orderRecipe(
 		station = st.pid,
 		menu = st.menu,
 		extras = extras,
+		remove = remove,
 	})
 end
 
@@ -1039,8 +1055,11 @@ local function checkout(sim: Sim, shop: any, c: Customer): (number, number, { [s
 			local res, sold = nil, line.p
 			if stock and menu then
 				local alt
-				res, _, alt =
-					RecipeLogic.assemble(stock, menu, { size = line.p, extras = line.extras })
+				res, _, alt = RecipeLogic.assemble(
+					stock,
+					menu,
+					{ size = line.p, extras = line.extras, remove = line.remove }
+				)
 				if not res and alt then
 					res = RecipeLogic.assemble(stock, menu, { size = alt })
 					sold = alt

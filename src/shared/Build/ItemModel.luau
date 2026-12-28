@@ -370,6 +370,46 @@ function ItemModel.build(
 		end
 		part("Cups", 0.5, 1.1, 0.5, W / 2 - 0.4, 4.15, -0.2, { 246, 244, 238 }, "SmoothPlastic")
 		part("Sign", W - 0.4, 0.7, 0.15, 0, 4.9, -D / 2 + 0.1, { 120, 40, 150 }, "Neon")
+	elseif shape == "iceFreezer" then
+		-- Freezer de cubas com tampa de vidro, cubas coloridas e casquinhas.
+		part("Body", W - 0.2, 3.2, D * 0.85, 0, 1.6, 0, c)
+		part("Glass", W - 0.4, 0.15, D * 0.7, 0, 3.4, 0, { 200, 230, 255 }, "Glass", {
+			Transparency = 0.5,
+		})
+		local flavors = { { 250, 236, 200 }, { 120, 72, 44 }, { 244, 160, 186 }, { 160, 214, 140 } }
+		for n = 0, 3 do
+			part(
+				`Tub{n}`,
+				0.8,
+				0.2,
+				D * 0.55,
+				-W / 2 + 0.6 + n * 0.95,
+				3.25,
+				0,
+				flavors[n + 1],
+				"SmoothPlastic"
+			)
+		end
+		part("Cones", 0.4, 1, 0.4, W / 2 - 0.3, 3.7, -0.25, { 214, 160, 92 }, "SmoothPlastic")
+	elseif shape == "griddle" then
+		-- Bancada de inox com chapa, coifa e potes de molho.
+		part("Counter", W - 0.2, 3.4, D * 0.8, 0, 1.7, 0, c)
+		part("Plate", W * 0.6, 0.15, D * 0.6, -W / 6, 3.5, 0, { 40, 40, 44 }, "Metal")
+		part("Back", W, 2, 0.15, 0, 4.5, -D / 2 + 0.08, { 160, 164, 170 }, "Metal")
+		part("Hood", W, 0.4, D * 0.6, 0, 5.4, -0.15, { 160, 164, 170 }, "Metal")
+		for n = 0, 2 do
+			part(
+				`Sauce{n}`,
+				0.3,
+				0.5,
+				0.3,
+				W / 2 - 0.3,
+				3.7,
+				-0.35 + n * 0.35,
+				({ { 200, 40, 30 }, { 240, 200, 40 }, { 245, 240, 230 } })[n + 1],
+				"SmoothPlastic"
+			)
+		end
 	elseif shape == "mallStore" then
 		-- Loja de shopping: laterais e fundo, vitrine de vidro na frente com
 		-- vão de entrada, balcão e letreiro (o servidor escreve o nome).
