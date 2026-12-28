@@ -71,6 +71,11 @@ Store.RECIPE_REMOVE_CHANCE = 0.15
 -- sentado EAT_TIME segundos; depois a mesa fica suja até alguém limpar.
 Store.TABLES = table.freeze({ table = 4 })
 Store.EAT_TIME = 20
+-- Oficina: boxes de serviço e ritmo dos clientes com carro.
+Store.WORKSHOP_BAYS = table.freeze({ service_bay = true })
+Store.WORKSHOP_VISIT_SECONDS = 30
+Store.WORKSHOP_ACCEPT_CHANCE = 0.85
+Store.WORKSHOP_MAX_ORDERS = 6
 -- Concessionária: vagas de exposição e ritmo dos compradores fictícios.
 Store.DEALER_SPOTS = table.freeze({ car_showcase = true })
 Store.DEALER_VISIT_SECONDS = 40

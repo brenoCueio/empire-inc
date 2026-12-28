@@ -1217,6 +1217,60 @@ check(
 	dealerBiz ~= nil and dealerBiz.revenue >= 23_500 * 0.94 and dealerBiz.revenue <= 23_500,
 	"venda no relatório da Concessionária"
 )
+print("Oficina: box, ordens com peças do depósito e serviço pago uma vez")
+local bayPlaced = 0
+for z = 26, 58, 2 do
+	for x = 22, 76, 2 do
+		if bayPlaced == 0 then
+			bayPlaced =
+				BuildServiceA.devBuild(p2, { { i = "service_bay", x = x, z = z, f = 0, r = 0 } })
+		end
+	end
+end
+check(bayPlaced == 1, "box de serviço construído")
+for _, id in
+	{ "part_oil", "part_oil_filter", "part_brake_pads", "part_tire", "part_battery", "part_wiper" }
+do
+	bobShop.stock[id] = (bobShop.stock[id] or 0) + 2
+end
+local wsBefore = bobProfile.businesses.workshop and bobProfile.businesses.workshop.revenue or 0
+for _ = 1, 400 do
+	ShopService._simulate(p2, 1)
+end
+local wsBiz = bobProfile.businesses.workshop
+check(bobShop.workshop ~= nil and bobShop.workshop.done > 0, "ordens de serviço concluídas")
+check(wsBiz ~= nil and wsBiz.revenue > wsBefore, "serviços pagos no relatório da Oficina")
+-- Peças presas às ordens abertas + depósito nunca passam do que entrou.
+local function partUnits()
+	local n = 0
+	for _, id in
+		{
+			"part_oil",
+			"part_oil_filter",
+			"part_brake_pads",
+			"part_tire",
+			"part_battery",
+			"part_wiper",
+		}
+	do
+		local per = ({
+			part_oil = 6,
+			part_oil_filter = 10,
+			part_brake_pads = 6,
+			part_tire = 4,
+			part_battery = 2,
+			part_wiper = 10,
+		})[id]
+		n += (bobShop.stock[id] or 0) * per + ((bobShop.partial or {})[id] or 0)
+	end
+	for _, o in bobShop.workshop.orders do
+		for _, k in o.held do
+			n += k
+		end
+	end
+	return n
+end
+check(partUnits() < 2 * (6 + 10 + 6 + 4 + 2 + 10), "peças saíram do depósito para os serviços")
 A:fire(p2, "ShopOpen", false)
 waitFor(function()
 	return bobShop.open == false

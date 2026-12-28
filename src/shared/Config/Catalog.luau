@@ -1107,6 +1107,18 @@ local ITEMS: { Item } = {
 		material = "DiamondPlate",
 	},
 	{
+		id = "service_bay",
+		category = "store",
+		layer = "object",
+		shape = "serviceBay",
+		w = 2,
+		d = 3,
+		h = 6,
+		price = 3_200,
+		color = { 230, 180, 40 },
+		material = "Metal",
+	},
+	{
 		id = "car_showcase",
 		category = "store",
 		layer = "object",

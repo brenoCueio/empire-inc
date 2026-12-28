@@ -370,6 +370,31 @@ function ItemModel.build(
 		end
 		part("Cups", 0.5, 1.1, 0.5, W / 2 - 0.4, 4.15, -0.2, { 246, 244, 238 }, "SmoothPlastic")
 		part("Sign", W - 0.4, 0.7, 0.15, 0, 4.9, -D / 2 + 0.1, { 120, 40, 150 }, "Neon")
+	elseif shape == "serviceBay" then
+		-- Box de serviço: piso com faixas, elevador de duas colunas, carro
+		-- no elevador (o servidor esconde as peças Car* sem ordem no box),
+		-- bancada com ferramentas e painel de ordens.
+		part("Base", W, 0.2, D, 0, 0.1, 0, { 70, 72, 78 }, "Concrete")
+		part("PostL", 0.5, h - 0.6, 0.5, -W / 2 + 0.4, h / 2, 0, c)
+		part("PostR", 0.5, h - 0.6, 0.5, W / 2 - 0.4, h / 2, 0, c)
+		part("ArmL", 0.3, 0.3, D - 2, -W / 2 + 1.2, 1.2, 0, c)
+		part("ArmR", 0.3, 0.3, D - 2, W / 2 - 1.2, 1.2, 0, c)
+		part("CarBody", W - 2, 1.4, D - 2.6, 0, 2.2, 0, { 180, 40, 40 }, "SmoothPlastic")
+		part("CarCabin", W - 2.4, 1.1, D * 0.35, 0, 3.45, 0.2, { 170, 200, 230 }, "Glass", {
+			Transparency = 0.3,
+		})
+		part("Bench", 1.2, 1.8, 0.8, W / 2 - 0.8, 0.9, -D / 2 + 0.5, { 60, 60, 66 }, "Metal")
+		part(
+			"Sign",
+			2.4,
+			1.2,
+			0.12,
+			-W / 2 + 1.6,
+			4.8,
+			D / 2 - 0.3,
+			{ 250, 250, 250 },
+			"SmoothPlastic"
+		)
 	elseif shape == "carShowcase" then
 		-- Vaga de exposição: piso claro, carro estilizado (o servidor esconde
 		-- as peças Car* quando a vaga está vazia) e placa com preço.

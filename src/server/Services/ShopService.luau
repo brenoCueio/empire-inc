@@ -36,6 +36,7 @@ local ShopLogic = require(ReplicatedStorage.Shared.Logic.ShopLogic)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local BankLogic = require(ReplicatedStorage.Shared.Logic.BankLogic)
 local DealerLogic = require(ReplicatedStorage.Shared.Logic.DealerLogic)
+local WorkshopLogic = require(ReplicatedStorage.Shared.Logic.WorkshopLogic)
 local MallLogic = require(ReplicatedStorage.Shared.Logic.MallLogic)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
@@ -56,6 +57,7 @@ local ACCOUNT = "personal"
 local bankTick: (Player, any, any, number) -> ()
 local mallTick: (Player, any, any, number) -> ()
 local dealerTick: (Player, any, any, number) -> ()
+local workshopTick: (Player, any, any, number) -> ()
 local BUSINESS = Products.BUSINESS_ID
 local VISUAL_INTERVAL = 2
 
@@ -678,6 +680,26 @@ mallTick = function(player: Player, profile: any, rt: any, dt: number)
 	end
 end
 
+-- Mostra ou esconde as peças Car* de um modelo (vaga, box).
+local function showCar(m: Model, visible: boolean)
+	for _, part in m:GetChildren() do
+		if part:IsA("BasePart") and string.sub(part.Name, 1, 3) == "Car" then
+			local base = part:GetAttribute("BaseTransparency") :: number?
+			if base == nil then
+				base = part.Transparency
+				part:SetAttribute("BaseTransparency", base)
+			end
+			local tr = if visible then base :: number else 1
+			if part.Transparency ~= tr then
+				part.Transparency = tr
+			end
+			if part.CanCollide ~= visible then
+				part.CanCollide = visible
+			end
+		end
+	end
+end
+
 -- ------------------------------------------------------------ concessionária
 
 -- Põe um veículo no pátio: cobra aquisição + preparação da empresa e só
@@ -894,23 +916,86 @@ dealerTick = function(player: Player, profile: any, rt: any, dt: number)
 				)}`
 				else Strings.get(`dealer.{car.status}`, loc)
 			signText(m:FindFirstChild("Sign"), text, 2)
-			for _, part in m:GetChildren() do
-				if part:IsA("BasePart") and string.sub(part.Name, 1, 3) == "Car" then
-					local base = part:GetAttribute("BaseTransparency") :: number?
-					if base == nil then
-						base = part.Transparency
-						part:SetAttribute("BaseTransparency", base)
-					end
-					local tr = if car then base :: number else 1
-					if part.Transparency ~= tr then
-						part.Transparency = tr
-					end
-					if part.CanCollide ~= (car ~= nil) then
-						part.CanCollide = car ~= nil
-					end
-				end
-			end
+			showCar(m, car ~= nil)
 			dealerPrompts(player, rt, pid, m, car == nil)
+		end
+	end
+end
+
+-- ------------------------------------------------------------ oficina
+
+-- Clientes com carro chegam a cada WORKSHOP_VISIT_SECONDS, recebem o
+-- orçamento tabelado e aceitam ou não. Ordens aceitas separam as peças do
+-- depósito e esperam um box. Cada serviço concluído é pago uma vez (id pelo
+-- número da conclusão salvo no perfil).
+workshopTick = function(player: Player, profile: any, rt: any, dt: number)
+	local shop = profile.shop
+	local layout = layoutOf(profile)
+	local bays: { string } = {}
+	for _, pid in ShopLogic.sortedPids(layout) do
+		local entry = layout[pid]
+		if type(entry) == "table" and Store.WORKSHOP_BAYS[entry.i] then
+			table.insert(bays, pid)
+		end
+	end
+	if #bays == 0 and shop.workshop == nil then
+		return
+	end
+	shop.workshop = shop.workshop or WorkshopLogic.new()
+	local w = shop.workshop
+	local count = 0
+	for _ in w.orders do
+		count += 1
+	end
+	rt.workshopAcc = (rt.workshopAcc or 0) + dt
+	if #bays > 0 and rt.workshopAcc >= Store.WORKSHOP_VISIT_SECONDS then
+		rt.workshopAcc = 0
+		if count < Store.WORKSHOP_MAX_ORDERS and rt.rng() < Store.WORKSHOP_ACCEPT_CHANCE then
+			local svc = WorkshopLogic.SERVICES[1 + math.floor(rt.rng() * #WorkshopLogic.SERVICES)]
+			WorkshopLogic.accept(w, shop, svc.id, Products)
+			StateService.markDirty(player)
+		end
+	end
+	local done = WorkshopLogic.step(w, shop, bays, dt, Products)
+	local loc = localeOf(player)
+	for _, d in done do
+		if not profile.businesses.workshop then
+			profile.businesses.workshop = ProfileSchema.defaultBusiness()
+		end
+		EconomyService.transact(player, {
+			id = `ws_{player.UserId}_{d.seq}`,
+			to = ACCOUNT,
+			business = "workshop",
+			amount = d.price,
+			reason = "workshop.service",
+			category = "revenue",
+		})
+		notify(player, "notify.workshop.done", {
+			name = Strings.get(`workshop.{d.service}`, loc),
+			amount = Format.money(d.price, loc),
+		})
+	end
+	if #done > 0 then
+		StateService.markDirty(player)
+	end
+	local waiting = 0
+	for _, o in w.orders do
+		if o.status == "waiting" then
+			waiting += 1
+		end
+	end
+	for _, pid in bays do
+		local m = tableModel(player, pid)
+		if m then
+			local o = WorkshopLogic.bayOrder(w, pid)
+			local text = if o
+				then Strings.get(`workshop.{o.s}`, loc)
+				else Strings.get("workshop.free", loc)
+			if waiting > 0 then
+				text ..= "\n" .. Strings.get("workshop.waiting", loc, { n = waiting })
+			end
+			signText(m:FindFirstChild("Sign"), text, 2)
+			showCar(m, o ~= nil)
 		end
 	end
 end
@@ -1714,6 +1799,7 @@ local function simulate(player: Player, dt: number)
 	bankTick(player, profile, rt, dt)
 	mallTick(player, profile, rt, dt)
 	dealerTick(player, profile, rt, dt)
+	workshopTick(player, profile, rt, dt)
 	if not shop.open and #rt.sim.customers == 0 then
 		return
 	end

@@ -26,6 +26,7 @@ export type Category =
 	| "acai"
 	| "icecream"
 	| "snack"
+	| "autoparts"
 export type Display = "shelf" | "fridge" | "freezer" | "barista" | "bakery" | "kitchen" | "station"
 
 export type Product = {
@@ -100,6 +101,7 @@ Products.CATEGORIES = table.freeze({
 	"acai",
 	"icecream",
 	"snack",
+	"autoparts",
 })
 
 -- Negócios que dividem o mesmo terreno e o mesmo saldo, cada um com seu
@@ -112,6 +114,7 @@ Products.SEGMENTS = table.freeze({
 	acai = "acai",
 	icecream = "icecream",
 	snack = "snack",
+	workshop = "workshop",
 })
 
 Products.LIST = table.freeze({
@@ -622,6 +625,38 @@ do
 				display = "station",
 				segment = r[2],
 				ingredient = { key = r[7], per = r[8] },
+				unlockLevel = 1,
+			} :: any
+		)
+	end
+	Products.LIST = table.freeze(list)
+end
+
+-- Autopeças: usadas nas ordens de serviço da oficina (WorkshopLogic) e
+-- vendáveis avulsas na prateleira. Relatório do negócio "Oficina".
+do
+	local list = table.clone(Products.LIST) :: { Product }
+	for _, r in
+		{
+			{ "part_oil", "🧴", 6, 300, 65 },
+			{ "part_oil_filter", "🔩", 10, 250, 33 },
+			{ "part_brake_pads", "🛑", 6, 480, 105 },
+			{ "part_tire", "⚫", 4, 1200, 390 },
+			{ "part_battery", "🔋", 2, 640, 420 },
+			{ "part_wiper", "🧽", 10, 200, 26 },
+		}
+	do
+		table.insert(
+			list,
+			{
+				id = r[1],
+				category = "autoparts",
+				icon = r[2],
+				unitsPerBox = r[3],
+				boxCost = r[4],
+				refPrice = r[5],
+				display = "shelf",
+				segment = "workshop",
 				unlockLevel = 1,
 			} :: any
 		)
