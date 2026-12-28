@@ -58,6 +58,8 @@ local financeClose: TextButton
 local chartTitle: TextLabel
 local chartBars: { { r: Frame, e: Frame } } = {}
 local chartLegend: TextLabel
+local loanLabel: TextLabel
+local loanButton: TextButton
 local toastHolder: Frame
 
 -- Outros controllers registram a ação do botão "Mapa" aqui.
@@ -66,7 +68,7 @@ local supplyToggle: (() -> ())? = nil
 local storeToggle: (() -> ())? = nil
 
 local FINANCE_KEYS = { "personal", "businessCash", "revenue", "expenses", "profit" }
-local MONEY_PARAMS = { price = true, amount = true }
+local MONEY_PARAMS = { price = true, amount = true, owe = true, inst = true }
 local BUTTONS = { "home", "build", "expand", "store", "supply", "map", "finance", "codes" }
 
 local function t(key: string, params: { [string]: any }?): string
@@ -474,8 +476,31 @@ local function buildFinancePanel()
 	rl.Padding = UDim.new(0, 2)
 	rl.Parent = recentList
 
+	-- Empréstimo de emergência (Banco Central): pegar o limite ou quitar.
+	loanLabel = Theme.label(financePanel, "Loan", 13, Theme.fonts.body, Theme.colors.textMuted)
+	loanLabel.LayoutOrder = 14
+	loanLabel.Size = UDim2.fromScale(1, 0)
+	loanLabel.AutomaticSize = Enum.AutomaticSize.Y
+	loanLabel.TextWrapped = true
+	loanButton = Theme.button(financePanel, "LoanButton", Theme.colors.actionDark)
+	loanButton.LayoutOrder = 15
+	loanButton.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
+	loanButton.TextSize = 14
+	loanButton.Activated:Connect(function()
+		local state = ClientState.get()
+		local loan = state and (state :: any).loan
+		if not loan then
+			return
+		end
+		if loan.owe > 0 then
+			Net.fire("RepayLoan")
+		else
+			Net.fire("TakeLoan", loan.limit)
+		end
+	end)
+
 	financeClose = Theme.button(financePanel, "Close", Theme.colors.panelLight)
-	financeClose.LayoutOrder = 13
+	financeClose.LayoutOrder = 20
 	financeClose.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
 	financeClose.Activated:Connect(function()
 		financePanel.Visible = false
@@ -681,6 +706,19 @@ local function render(state: Types.ClientState)
 		local b = series[k]
 		bars.r.Size = UDim2.fromScale(0.5, if b then b.r / peak else 0)
 		bars.e.Size = UDim2.fromScale(0.5, if b then b.e / peak else 0)
+	end
+	local loan = (state :: any).loan
+	if loan then
+		if loan.owe > 0 then
+			loanLabel.Text = t("loan.owe", {
+				owe = Format.money(loan.owe, locale),
+				inst = Format.money(loan.inst, locale),
+			})
+			loanButton.Text = t("loan.repay", { amount = Format.money(loan.owe, locale) })
+		else
+			loanLabel.Text = t("loan.hint")
+			loanButton.Text = t("loan.take", { amount = Format.money(loan.limit, locale) })
+		end
 	end
 	chartLegend.Text = t("finance.chartLegend", {
 		income = Format.money(totalIn, locale),

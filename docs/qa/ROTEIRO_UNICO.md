@@ -38,6 +38,8 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
 
 22. Finanças (📊): gráfico com barras verdes (entradas) e vermelhas (saídas) a cada 10 min; comprar algo faz a barra vermelha da faixa atual subir.
 
+23. Finanças: botão de empréstimo. Pegar: saldo sobe uma vez; o texto mostra dívida e parcela. Esperar 1 min com saldo: cai uma parcela. Quitar: dívida zera.
+
 ## 3. Segmentos novos (detalhe em docs/qa/v50-e/ROTEIRO.md)
 
 12. Açaí, sorvete, lanches, concessionária, oficina, moda (provador), joalheria (kits), eletrônicos (lacrado vem do depósito), cinema, hotel, academia.

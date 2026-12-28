@@ -1,0 +1,40 @@
+--!strict
+local LoanLogic = require("../../src/shared/Logic/LoanLogic")
+
+return function(t: any)
+	t.describe("LoanLogic (empréstimo de emergência)", function()
+		t.it("limite cresce com o ganho real e não conta empréstimos", function()
+			t.eq(LoanLogic.limit(nil, 0), LoanLogic.MIN)
+			t.eq(LoanLogic.limit(nil, 123_456), 12_300)
+			t.eq(LoanLogic.limit(nil, 1e9), LoanLogic.MAX)
+			local loan = LoanLogic.new()
+			LoanLogic.commit(loan, 10_000)
+			t.eq(LoanLogic.limit(loan, 110_000), 10_000)
+		end)
+
+		t.it("um por vez, valores redondos e dentro do limite", function()
+			local loan = LoanLogic.new()
+			t.eq(select(2, LoanLogic.canTake(loan, 2_050, 0)), "invalid")
+			t.eq(select(2, LoanLogic.canTake(loan, 1_000, 0)), "invalid")
+			t.eq(select(2, LoanLogic.canTake(loan, 5_000, 0)), "limit")
+			t.truthy(LoanLogic.canTake(loan, 2_000, 0))
+			t.eq(LoanLogic.commit(loan, 2_000), 2_200)
+			t.eq(select(2, LoanLogic.canTake(loan, 2_000, 0)), "active")
+		end)
+
+		t.it("parcela só com saldo acima da reserva e quita no fim", function()
+			local loan = LoanLogic.new()
+			LoanLogic.commit(loan, 2_000)
+			t.eq(loan.inst, 110)
+			t.eq(LoanLogic.installment(loan, 600), 0)
+			t.eq(LoanLogic.installment(loan, 610), 110)
+			for _ = 1, 20 do
+				LoanLogic.paid(loan, LoanLogic.installment(loan, 1e6))
+			end
+			t.eq(loan.owe, 0)
+			t.eq(LoanLogic.installment(loan, 1e6), 0)
+			t.truthy(LoanLogic.isValid(loan))
+			t.eq(LoanLogic.isValid({ owe = -1, n = 0, s = 0, inst = 0, total = 0 }), false)
+		end)
+	end)
+end
