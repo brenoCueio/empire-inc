@@ -153,6 +153,7 @@ local gridFolder: Folder? = nil
 local gridKey = ""
 local pointer: Vector2? = nil
 local dragging = false
+local brushed: { [string]: boolean } = {} -- peças já pintadas/vendidas neste arrasto
 local lastPlaced = 0
 local connections: { RBXScriptConnection } = {}
 local isTouch = false
@@ -1681,6 +1682,14 @@ local function enter()
 				end
 			elseif pointer then
 				setHovered(itemUnder(pointer))
+				-- Pincel: segurar e arrastar pinta ou vende várias peças seguidas.
+				if dragging and (tool == "paint" or tool == "sell") and hovered then
+					local pid = hovered:GetAttribute("Pid")
+					if type(pid) == "string" and not brushed[pid] then
+						brushed[pid] = true
+						actOnHovered()
+					end
+				end
 			end
 		end)
 	)
@@ -1703,6 +1712,12 @@ local function enter()
 					end
 					placeNow()
 				else
+					table.clear(brushed)
+					local pid = hovered and hovered:GetAttribute("Pid")
+					if type(pid) == "string" then
+						brushed[pid] = true
+					end
+					dragging = tool == "paint" or tool == "sell"
 					actOnHovered()
 				end
 			elseif input.UserInputType == Enum.UserInputType.Touch then
