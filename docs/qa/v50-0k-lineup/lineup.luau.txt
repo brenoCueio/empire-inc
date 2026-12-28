@@ -1,0 +1,120 @@
+-- Gera build/lineup_dia.rbxl e build/lineup_noite.rbxl com as 100 decorações
+-- novas lado a lado, nas 4 rotações (só para QA visual; não vai para o jogo).
+local roblox = require("@lune/roblox")
+local fs = require("@lune/fs")
+local Catalog = require("../src/shared/Config/Catalog")
+local Estate = require("../src/shared/Config/Estate")
+local ItemModel = require("../src/shared/Build/ItemModel")
+
+local RBX = {
+	Instance = roblox.Instance,
+	Vector3 = roblox.Vector3,
+	CFrame = roblox.CFrame,
+	Color3 = roblox.Color3,
+	Enum = roblox.Enum,
+	UDim2 = roblox.UDim2,
+}
+local CELL = Estate.CELL
+
+local items = {}
+local on = false
+for _, item in Catalog.all() do
+	if item.id == "floor_lamp" then
+		on = true
+	end
+	if on then
+		table.insert(items, item)
+	end
+	if item.id == "flower_cart" then
+		break
+	end
+end
+print(`decorações: {#items}`)
+
+local byId = {}
+for k, item in items do
+	byId[item.id] = item
+end
+
+-- Quadro: 4 itens em 2x2 perto da origem (a câmera padrão do Studio olha para lá),
+-- cada um nas 4 rotações em fila; seta vermelha aponta a frente (+Z local, como geladeira e caixa eletrônico) (lado do cliente).
+local function make(ids: { string }, night: boolean)
+	local game = roblox.Instance.new("DataModel")
+	local ws = game:GetService("Workspace")
+	local lighting = game:GetService("Lighting")
+	lighting.ClockTime = if night then 21 else 14
+	lighting.Technology = roblox.Enum.Technology.Future
+	local ground = roblox.Instance.new("Part")
+	ground.Anchored = true
+	ground.Size = roblox.Vector3.new(400, 1, 400)
+	ground.CFrame = roblox.CFrame.new(0, -0.5, 0)
+	ground.Color = roblox.Color3.fromRGB(120, 125, 130)
+	ground.Parent = ws
+	for n, id in ids do
+		local item = byId[id]
+		local gx = (n - 1) % 2
+		local gz = (n - 1) // 2
+		local folder = roblox.Instance.new("Model")
+		folder.Name = id
+		folder.Parent = ws
+		for r = 0, 3 do
+			local x = gx * 80 + r * 18 - 70
+			local z = gz * 36 - 18
+			local base = roblox.CFrame.new(x, 0, z) * roblox.CFrame.Angles(0, -r * math.pi / 2, 0)
+			local model = ItemModel.build(RBX, item, CELL, base, {})
+			for _, d in model:GetDescendants() do
+				if d:GetAttribute("Night") == true and d:IsA("Light") then
+					d.Enabled = night
+				elseif d:GetAttribute("NightGlow") == true and d:IsA("BasePart") then
+					d.Material = if night then roblox.Enum.Material.Neon else roblox.Enum.Material.SmoothPlastic
+				end
+			end
+			model.Parent = folder
+			local arrow = roblox.Instance.new("Part")
+			arrow.Anchored = true
+			arrow.Size = roblox.Vector3.new(0.6, 0.1, 3)
+			arrow.Color = roblox.Color3.fromRGB(220, 40, 40)
+			arrow.Material = roblox.Enum.Material.Neon
+			arrow.CFrame = base * roblox.CFrame.new(0, 0.05, (item.d * CELL) / 2 + 2)
+			arrow.Parent = folder
+		end
+		local tag = roblox.Instance.new("Part")
+		tag.Anchored = true
+		tag.Transparency = 1
+		tag.CanCollide = false
+		tag.Size = roblox.Vector3.new(1, 1, 1)
+		tag.CFrame = roblox.CFrame.new(gx * 80 - 43, 14, gz * 36 - 18)
+		tag.Parent = folder
+		local gui = roblox.Instance.new("BillboardGui")
+		gui.Size = roblox.UDim2.fromOffset(200, 32)
+		gui.AlwaysOnTop = true
+		gui.Parent = tag
+		local label = roblox.Instance.new("TextLabel")
+		label.Size = roblox.UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 0.3
+		label.TextScaled = true
+		label.Text = id
+		label.Parent = gui
+	end
+	local cam = roblox.Instance.new("Camera")
+	cam.Name = "Camera"
+	cam.FieldOfView = 55
+	cam.CFrame = roblox.CFrame.lookAt(roblox.Vector3.new(-3, 30, -62), roblox.Vector3.new(-3, 0, 2))
+	cam.Parent = ws
+	ws.CurrentCamera = cam
+	return game
+end
+
+local FRAMES = {
+	{ "A", false, { "magazine_rack", "arcade_cabinet", "drinking_fountain", "claw_machine" } },
+	{ "B", true, { "floor_lamp", "fire_pit", "stone_lantern", "lantern_post" } },
+	{ "C", false, { "jukebox", "photo_booth", "self_kiosk", "trophy_case" } },
+	{ "D", false, { "pergola", "gazebo", "wishing_well", "pond" } },
+	{ "E", false, { "bird_bath", "traffic_cone", "neon_arrow", "speaker_tower" } },
+	{ "F", false, { "flower_cart", "bbq_grill", "massage_chair", "bus_shelter" } },
+	{ "G", true, { "neon_arrow", "disco_ball", "jukebox", "vertical_garden" } },
+}
+for _, f in FRAMES do
+	fs.writeFile(`build/quadro_{f[1]}.rbxl`, roblox.serializePlace(make(f[3], f[2])))
+end
+print("ok")
