@@ -168,6 +168,84 @@ return function(t)
 			t.truthy(total <= 1200, `demo com {total} peças (régua: 587 em 12/2026)`)
 		end)
 
+		t.it("toda luz de item segue a regra da noite (atributo Night)", function()
+			-- QA 0k: seta de neon, churrasqueira e ponto de ônibus ficavam acesos de dia.
+			-- O WorldService só apaga de dia a luz marcada com Night.
+			local bad = {}
+			for _, item in Catalog.all() do
+				local model = ItemModel.build(rbx, item, Estate.CELL, roblox.CFrame.new(0, 0, 0), {
+					floors = Estate.MAX_FLOORS,
+					floorHeight = Estate.FLOOR_HEIGHT,
+				})
+				for _, d in model:GetDescendants() do
+					if
+						(d:IsA("Light") or d:IsA("Fire"))
+						and (d:GetAttribute("Night") ~= true or (d :: any).Enabled)
+					then
+						table.insert(bad, `{item.id}.{d.Parent and d.Parent.Name}.{d.ClassName}`)
+					end
+				end
+			end
+			t.eq(table.concat(bad, ", "), "")
+		end)
+
+		t.it("detalhes de frente se veem de +Z (frente do jogo)", function()
+			-- QA 0k: revisteiro e bebedouro estavam de costas. Regra: um detalhe de
+			-- frente (tela, revista, bica, botão...) não pode ficar escondido atrás de
+			-- outra peça opaca quando se olha o item de frente (+Z).
+			local FRONT = {
+				Magazine = true,
+				Spout = true,
+				Button = true,
+				Screen = true,
+				Keypad = true,
+				Slot = true,
+				Marquee = true,
+				Glow = true,
+			}
+			local function box(p: any)
+				local c = p.CFrame.Position
+				local h = p.Size / 2
+				return c.X - h.X, c.X + h.X, c.Y - h.Y, c.Y + h.Y, c.Z - h.Z, c.Z + h.Z
+			end
+			local bad = {}
+			for _, item in Catalog.all() do
+				local model = ItemModel.build(rbx, item, Estate.CELL, roblox.CFrame.new(0, 0, 0), {
+					floors = Estate.MAX_FLOORS,
+					floorHeight = Estate.FLOOR_HEIGHT,
+				})
+				local parts = {}
+				for _, d in model:GetDescendants() do
+					if d:IsA("BasePart") and d.Name ~= "Root" then
+						table.insert(parts, d)
+					end
+				end
+				for _, f in parts do
+					if FRONT[f.Name] then
+						local x0, x1, y0, y1, _, z1 = box(f)
+						local area = math.max((x1 - x0) * (y1 - y0), 1e-3)
+						for _, o in parts do
+							if
+								o ~= f
+								and not FRONT[o.Name]
+								and o.Transparency < 0.2
+								and o.Material ~= roblox.Enum.Material.Glass
+							then
+								local a0, a1, b0, b1, c0, _ = box(o)
+								local ox = math.max(0, math.min(x1, a1) - math.max(x0, a0))
+								local oy = math.max(0, math.min(y1, b1) - math.max(y0, b0))
+								if c0 >= z1 - 0.01 and ox * oy > 0.6 * area then
+									table.insert(bad, `{item.id}.{f.Name} atrás de {o.Name}`)
+									break
+								end
+							end
+						end
+					end
+				end
+			end
+			t.eq(table.concat(bad, ", "), "")
+		end)
+
 		t.it("todo item vira modelo com Root invisível, peças ancoradas e leves", function()
 			for _, item in Catalog.all() do
 				local ok, model =

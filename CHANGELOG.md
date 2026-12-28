@@ -8,6 +8,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ### V50 — fila 04, 05, 09, 13, 14 (2026-12-25)
 
+- Poltrona de massagem e gazebo redesenhados; revisteiro de frente; luzes decorativas (seta de neon, outdoor, ponto de ônibus, churrasqueira) acesas só à noite.
 - Motoristas da frota: um veículo que você não está usando busca um produto sozinho no CD, pelo preço de tabela.
 - Gôndola larga com 2 seções: dois produtos diferentes na mesma peça.
 - Construir: toda recusa diz o motivo (ex.: "Fora do seu território", "Já tem algo nesse lugar").
