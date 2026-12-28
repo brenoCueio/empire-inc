@@ -31,6 +31,8 @@ local SPECS = {
 	"./specs/SoundsSpec",
 	"./specs/ModalSpec",
 	"./specs/PromptTextSpec",
+	"./specs/ManagerLogicSpec",
+	"./specs/TutorialLogicSpec",
 	"./specs/DealerLogicSpec",
 	"./specs/WorkshopLogicSpec",
 	"./specs/CinemaLogicSpec",

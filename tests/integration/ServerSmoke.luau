@@ -570,7 +570,17 @@ check(
 	itemCount(items) == 1 and items:GetChildren()[1]:GetAttribute("Pid") == "p1",
 	"parede aparece no mundo"
 )
-check(profile.tutorial.step == "done", "primeira construção conclui o tutorial")
+check(profile.tutorial.step == "brand", "primeira construção leva ao passo da marca")
+A:fire(p1, "TutorialResume") -- só vale depois de pular: ignorado
+A:fire(p1, "TutorialSkip")
+task.wait(0.1)
+check(profile.tutorial.step == "done" and profile.tutorial.skipped == true, "pular o tutorial")
+A:fire(p1, "TutorialResume")
+task.wait(0.1)
+check(
+	profile.tutorial.step == "brand" and profile.tutorial.skipped == nil,
+	"retomar volta ao primeiro passo que falta"
+)
 
 A:fire(p1, "PlaceItem", "wall", C, Z, 0, 0)
 task.wait(0.1)

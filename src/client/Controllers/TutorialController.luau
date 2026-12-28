@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
+local TutorialLogic = require(ReplicatedStorage.Shared.Logic.TutorialLogic)
 local Types = require(ReplicatedStorage.Shared.Types)
 local ClientState = require(script.Parent.Parent.ClientState)
 local Mode = require(script.Parent.Parent.Mode)
@@ -25,6 +26,8 @@ local card: Frame
 local titleLabel: TextLabel
 local bodyLabel: TextLabel
 local okButton: TextButton
+local skipButton: TextButton
+local progressLabel: TextLabel
 local currentStep = "done"
 local dismissed: { [string]: boolean } = {}
 
@@ -55,6 +58,9 @@ local function buildCard(gui: ScreenGui)
 	list.Padding = UDim.new(0, 6)
 	list.Parent = card
 
+	progressLabel = Theme.label(card, "Progress", 13, Theme.fonts.body, Theme.colors.textMuted)
+	progressLabel.LayoutOrder = 0
+	progressLabel.Size = UDim2.new(1, 0, 0, 16)
 	titleLabel = Theme.label(card, "Title", 18, Theme.fonts.title, Theme.colors.gold)
 	titleLabel.LayoutOrder = 1
 	titleLabel.Size = UDim2.new(1, 0, 0, 22)
@@ -72,6 +78,14 @@ local function buildCard(gui: ScreenGui)
 			card.Visible = false
 		end
 	end)
+	-- Pular: o servidor marca "done"; dá para retomar em Ajustes.
+	skipButton = Theme.button(card, "Skip", Theme.colors.panelLight)
+	skipButton.LayoutOrder = 4
+	skipButton.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
+	skipButton.Activated:Connect(function()
+		Net.fire("TutorialSkip")
+		card.Visible = false
+	end)
 end
 
 local function render()
@@ -87,6 +101,11 @@ local function render()
 		bodyLabel.Text = t(`tutorial.{currentStep}.body`)
 		okButton.Visible = Tutorial.ACK_STEPS[currentStep] == true
 		okButton.Text = t("common.ok")
+		skipButton.Text = t("tutorial.skip")
+		local at, total = TutorialLogic.position(currentStep, Tutorial.STEPS)
+		progressLabel.Visible = at > 0
+		progressLabel.Text =
+			Strings.get("tutorial.progress", ClientState.locale(), { n = at, total = total })
 	end
 end
 

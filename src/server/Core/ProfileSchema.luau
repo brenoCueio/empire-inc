@@ -110,7 +110,7 @@ export type Profile = {
 		log: { AuditEntry },
 	},
 	-- Tutorial introdutório: id do passo atual (ver Shared.Config.Tutorial).
-	tutorial: { step: string },
+	tutorial: { step: string, skipped: boolean? },
 	-- Loja (V0.3): depósito e lotes a caminho. Ver Shared.Logic.StockLogic.
 	shop: {
 		stock: { [string]: number },
