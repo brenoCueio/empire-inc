@@ -22,6 +22,7 @@ local Workspace = game:GetService("Workspace")
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local ClientState = require(script.Parent.Parent.ClientState)
+local Modal = require(script.Parent.Parent.Modal)
 local Mode = require(script.Parent.Parent.Mode)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local HudController = require(script.Parent.HudController)
@@ -649,6 +650,7 @@ end
 
 function MapController.init()
 	buildGui(player:WaitForChild("PlayerGui"))
+	Modal.register(fullPanel)
 	buildWorldMarker()
 end
 

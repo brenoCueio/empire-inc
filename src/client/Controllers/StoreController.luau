@@ -24,6 +24,7 @@ local CampaignLogic = require(ReplicatedStorage.Shared.Logic.CampaignLogic)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local ClientState = require(script.Parent.Parent.ClientState)
+local Modal = require(script.Parent.Parent.Modal)
 local Mode = require(script.Parent.Parent.Mode)
 local Net = require(script.Parent.Parent.Net)
 local Territory = require(script.Parent.Parent.Territory)
@@ -680,7 +681,6 @@ local function buildGui(parent: Instance)
 	closeButton.Activated:Connect(function()
 		panel.Visible = false
 		picker.Visible = false
-		HudController.setFocus(false)
 	end)
 
 	reqLabel = Theme.label(panel, "Requirements", 14, Theme.fonts.bold)
@@ -900,6 +900,9 @@ end
 
 function StoreController.init()
 	buildGui(player:WaitForChild("PlayerGui"))
+	Modal.register(panel, function()
+		picker.Visible = false
+	end)
 end
 
 -- Botão "Largar caixa" enquanto carrega (PC e celular).
