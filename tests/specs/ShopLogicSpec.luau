@@ -202,6 +202,33 @@ return function(t)
 			t.eq(next(sim.lanes), nil)
 		end)
 
+		t.it("expositor em andar sem escada não vende nem recebe reposição", function()
+			local shop = newShop()
+			shop.open = true
+			shop.stock = { pasta = 3 }
+			local layout = store()
+			layout.s1.f = 1
+			layout.s2 = nil
+			shop.shelves.s1 = { p = "pasta", u = 48 }
+			t.eq(ShopLogic.restockPlan(shop, layout, Products, Store), nil)
+			local sim = ShopLogic.newSim()
+			local rng = rngFrom(4)
+			local sales = 0
+			for _ = 1, 300 do
+				for _, e in ShopLogic.step(sim, shop, layout, 0.5, rng, Products, Store) do
+					if e.kind == "sale" and (e.units or 0) > 0 then
+						sales += 1
+					end
+				end
+			end
+			t.eq(sales, 0)
+			-- Com escada no térreo, o 1º andar entra no jogo.
+			layout.st = { i = "stairs", x = 12, z = 6, f = 0, r = 0, t = 1 }
+			t.truthy(ShopLogic.reachableFloors(layout, Store)[1])
+			shop.shelves.s1.u = 20
+			t.eq((ShopLogic.restockPlan(shop, layout, Products, Store)), "s1")
+		end)
+
 		t.it("pagamento espera o cliente chegar ao balcão (hold)", function()
 			local shop = newShop()
 			shop.open = true

@@ -25,6 +25,10 @@ Store.ACCEPTS = table.freeze({
 -- Segundos a mais no balcão por item preparado na hora (café).
 Store.PREP_PER_UNIT = 2
 
+-- Escadas que levam clientes e funcionários ao andar de cima (o elevador
+-- serve só o jogador). Um expositor num andar sem escada até ele não vende.
+Store.STAIRS = table.freeze({ stairs = true, stairs_wood = true, stairs_open = true })
+
 -- Itens que contam como caixa (pista de atendimento) e como porta de entrada.
 Store.CHECKOUTS = table.freeze({ checkout = true, counter = true })
 Store.DOORS = table.freeze({
