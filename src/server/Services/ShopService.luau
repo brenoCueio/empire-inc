@@ -785,7 +785,12 @@ local function staffedLanes(player: Player, profile: any): number
 end
 
 local function staffLabel(role: string, n: number): string
-	local names = { cashier = "Caixa", stocker = "Estoquista", restocker = "Repositor" }
+	local names = {
+		cashier = "Caixa",
+		stocker = "Estoquista",
+		restocker = "Repositor",
+		cleaner = "Faxineiro",
+	}
 	return `{names[role] or role} {n}`
 end
 
@@ -852,8 +857,14 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 					if job.phase == "arrived" then
 						rt.jobs[key] = nil
 						CustomerVisuals.carry(rt.visuals, key, false)
-						local ok = if job.role == "stocker"
-							then StockLogic.stockerApply(shop, layout, Products, job.product)
+						local ok = if job.role == "cleaner"
+							then ShopLogic.clean(rt.sim, job.pid :: string)
+							elseif job.role == "stocker" then StockLogic.stockerApply(
+								shop,
+								layout,
+								Products,
+								job.product
+							)
 							else ShopLogic.restockApply(
 								shop,
 								layout,
@@ -886,6 +897,27 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 								plan = { role = role, product = id }
 								from, to = dockAccess, storagePos
 							end
+						elseif role == "cleaner" then
+							-- Faxineiro: vai até a mesa suja de menor pid que ninguém pegou.
+							local taken = {}
+							for _, other in rt.jobs do
+								if other.role == "cleaner" and other.pid then
+									taken[other.pid] = true
+								end
+							end
+							local dirty = {}
+							for pid in rt.sim.dirty or {} do
+								if not taken[pid] then
+									table.insert(dirty, pid)
+								end
+							end
+							table.sort(dirty)
+							local pid = dirty[1]
+							local spot = pid and tablePoint(player, layout, pid, 2)
+							if pid and spot then
+								plan = { role = role, pid = pid, product = "" }
+								from, to = spot, spot
+							end
 						elseif role == "restocker" then
 							local pid, id = ShopLogic.restockPlan(shop, layout, Products, Store)
 							if pid and id then
@@ -905,7 +937,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 									return
 								end
 								plan.phase = "toTarget"
-								CustomerVisuals.carry(rt.visuals, key, true)
+								CustomerVisuals.carry(rt.visuals, key, plan.role ~= "cleaner")
 								CustomerVisuals.walkTo(rt.visuals, key, { target }, function()
 									if rt.jobs[key] == plan then
 										plan.phase = "arrived"
@@ -914,8 +946,14 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 							end)
 						else
 							-- Sem boneco no mundo (servidor de teste): aplica direto.
-							local ok = if role == "stocker"
-								then StockLogic.stockerApply(shop, layout, Products, plan.product)
+							local ok = if role == "cleaner"
+								then ShopLogic.clean(rt.sim, plan.pid)
+								elseif role == "stocker" then StockLogic.stockerApply(
+									shop,
+									layout,
+									Products,
+									plan.product
+								)
 								else ShopLogic.restockApply(
 									shop,
 									layout,

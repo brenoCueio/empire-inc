@@ -105,8 +105,9 @@ Store.STAFF = table.freeze({
 	cashier = table.freeze({ salary = 6, max = 4, icon = "💵" }),
 	stocker = table.freeze({ salary = 5, max = 3, seconds = 7, icon = "📦" }),
 	restocker = table.freeze({ salary = 5, max = 3, seconds = 9, icon = "🛒" }),
+	cleaner = table.freeze({ salary = 4, max = 3, seconds = 5, icon = "🧹" }),
 })
-Store.STAFF_ROLES = table.freeze({ "cashier", "stocker", "restocker" })
+Store.STAFF_ROLES = table.freeze({ "cashier", "stocker", "restocker", "cleaner" })
 Store.CASHIER_REACH = 10
 
 return table.freeze(Store)

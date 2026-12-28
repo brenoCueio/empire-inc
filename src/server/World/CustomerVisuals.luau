@@ -458,6 +458,7 @@ local UNIFORM = {
 	cashier = Color3.fromRGB(210, 60, 60),
 	stocker = Color3.fromRGB(240, 150, 40),
 	restocker = Color3.fromRGB(46, 140, 90),
+	cleaner = Color3.fromRGB(60, 120, 200),
 }
 
 -- Funcionário: uniforme da função, nome em cima e anda pela empresa.
