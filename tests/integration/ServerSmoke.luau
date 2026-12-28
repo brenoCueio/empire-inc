@@ -1173,6 +1173,50 @@ check(
 	acaiItem ~= nil and acaiItem:GetAttribute("Display") == true,
 	"etiqueta da estação sincronizada"
 )
+print("Concessionária: vaga, compra para o pátio, reserva, test-drive e venda")
+local showPlaced = 0
+for _, spot in { { 40, 30 }, { 44, 28 }, { 60, 28 }, { 36, 34 }, { 62, 34 }, { 38, 40 } } do
+	if showPlaced == 0 then
+		showPlaced = BuildServiceA.devBuild(
+			p2,
+			{ { i = "car_showcase", x = spot[1], z = spot[2], f = 0, r = 0 } }
+		)
+	end
+end
+check(showPlaced == 1, "vaga de exposição construída")
+local showPid
+for pid, e in bobProfile.estate.layout do
+	if e.i == "car_showcase" then
+		showPid = pid
+	end
+end
+A:fire(p2, "DevCommand", "addCash", 100000)
+waitFor(function()
+	return bobProfile.personal.cash >= 100000
+end, 3, "saldo para comprar o carro")
+local cashBeforeCar = bobProfile.personal.cash
+check(ShopService.dealerStock(p2, showPid, "compact"), "compacto comprado para o pátio")
+check(
+	bobProfile.personal.cash == cashBeforeCar - 18_600,
+	"cobrou aquisição + preparação ($18.600)"
+)
+check(not ShopService.dealerStock(p2, showPid, "sedan"), "vaga ocupada não compra outro")
+check(bobProfile.personal.cash == cashBeforeCar - 18_600, "segunda compra não cobrou")
+for _ = 1, 400 do
+	ShopService._simulate(p2, 1)
+	if bobShop.dealer.sold > 0 then
+		break
+	end
+end
+local dealerBiz = bobProfile.businesses.dealer
+check(
+	bobShop.dealer.sold == 1 and bobShop.dealer.lot[showPid] == nil,
+	"carro vendido e vaga liberada"
+)
+check(
+	dealerBiz ~= nil and dealerBiz.revenue >= 23_500 * 0.94 and dealerBiz.revenue <= 23_500,
+	"venda no relatório da Concessionária"
+)
 A:fire(p2, "ShopOpen", false)
 waitFor(function()
 	return bobShop.open == false

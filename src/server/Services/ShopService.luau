@@ -35,6 +35,7 @@ local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
 local ShopLogic = require(ReplicatedStorage.Shared.Logic.ShopLogic)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local BankLogic = require(ReplicatedStorage.Shared.Logic.BankLogic)
+local DealerLogic = require(ReplicatedStorage.Shared.Logic.DealerLogic)
 local MallLogic = require(ReplicatedStorage.Shared.Logic.MallLogic)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
@@ -54,6 +55,7 @@ local ShopService = {}
 local ACCOUNT = "personal"
 local bankTick: (Player, any, any, number) -> ()
 local mallTick: (Player, any, any, number) -> ()
+local dealerTick: (Player, any, any, number) -> ()
 local BUSINESS = Products.BUSINESS_ID
 local VISUAL_INTERVAL = 2
 
@@ -672,6 +674,243 @@ mallTick = function(player: Player, profile: any, rt: any, dt: number)
 		for _, pid in totems do
 			local m = tableModel(player, pid)
 			signText(m and m:FindFirstChild("Screen"), text, 6)
+		end
+	end
+end
+
+-- ------------------------------------------------------------ concessionária
+
+-- Põe um veículo no pátio: cobra aquisição + preparação da empresa e só
+-- então ocupa a vaga (vaga ocupada ou saldo curto: nada muda).
+function ShopService.dealerStock(player: Player, pid: string, modelId: string): boolean
+	local profile = DataService.getProfile(player)
+	if not profile then
+		return false
+	end
+	local entry = layoutOf(profile)[pid]
+	if not (entry and Store.DEALER_SPOTS[entry.i]) then
+		return false
+	end
+	profile.shop.dealer = profile.shop.dealer or DealerLogic.new()
+	local dealer = profile.shop.dealer
+	local cost = DealerLogic.stockCost(modelId)
+	if not cost or dealer.lot[pid] then
+		return false
+	end
+	if not profile.businesses.dealer then
+		profile.businesses.dealer = ProfileSchema.defaultBusiness()
+	end
+	local paid = EconomyService.transact(player, {
+		from = ACCOUNT,
+		business = "dealer",
+		amount = cost,
+		reason = "dealer.buy",
+		category = "expense",
+	})
+	if not paid then
+		notify(player, "notify.supply.no_funds", { amount = cost })
+		return false
+	end
+	DealerLogic.stock(dealer, pid, modelId, os.time())
+	notify(player, "notify.dealer.stocked", {
+		name = Strings.get(`dealer.model.{modelId}`, localeOf(player)),
+		amount = Format.money(cost, localeOf(player)),
+	})
+	StateService.markDirty(player)
+	return true
+end
+
+-- Avisos da vaga: vazia (escolher modelo e comprar) ou com carro (nada).
+local function dealerPrompts(player: Player, rt: any, pid: string, m: Model, empty: boolean)
+	local anchor = m:FindFirstChild("Base") or m.PrimaryPart
+	if not anchor then
+		return
+	end
+	for _, name in { "DealerBuy", "DealerNext" } do
+		local p = anchor:FindFirstChild(name)
+		if p and not empty then
+			p:Destroy()
+		end
+	end
+	if not empty or anchor:FindFirstChild("DealerBuy") then
+		return
+	end
+	local loc = localeOf(player)
+	rt.dealerPick = rt.dealerPick or {}
+	local function pick(): string
+		return rt.dealerPick[pid] or DealerLogic.MODELS[1].id
+	end
+	local function label(prompt: ProximityPrompt)
+		local id = pick()
+		prompt.ActionText = Strings.get("dealer.buy", loc, {
+			name = Strings.get(`dealer.model.{id}`, loc),
+			amount = Format.money(DealerLogic.stockCost(id) or 0, loc),
+		})
+	end
+	local buy = Instance.new("ProximityPrompt")
+	buy.Name = "DealerBuy"
+	buy.ObjectText = Strings.get("item.car_showcase", loc)
+	buy.KeyboardKeyCode = Enum.KeyCode.E
+	buy.HoldDuration = 1
+	buy.MaxActivationDistance = 12
+	buy.RequiresLineOfSight = false
+	label(buy)
+	buy.Parent = anchor
+	local nextModel = Instance.new("ProximityPrompt")
+	nextModel.Name = "DealerNext"
+	nextModel.ActionText = Strings.get("dealer.next", loc)
+	nextModel.ObjectText = Strings.get("item.car_showcase", loc)
+	nextModel.KeyboardKeyCode = Enum.KeyCode.R
+	nextModel.MaxActivationDistance = 12
+	nextModel.RequiresLineOfSight = false
+	nextModel.UIOffset = Vector2.new(0, 60)
+	nextModel.Parent = anchor
+	pcall(function()
+		buy.Triggered:Connect(function(who: Player)
+			if who == player then
+				ShopService.dealerStock(player, pid, pick())
+			end
+		end)
+		nextModel.Triggered:Connect(function(who: Player)
+			if who ~= player then
+				return
+			end
+			local i = 1
+			for n, mdl in DealerLogic.MODELS do
+				if mdl.id == pick() then
+					i = n
+				end
+			end
+			rt.dealerPick[pid] = DealerLogic.MODELS[i % #DealerLogic.MODELS + 1].id
+			label(buy)
+		end)
+	end)
+end
+
+-- Compradores fictícios: chegam a cada DEALER_VISIT_SECONDS, comparam,
+-- reservam, testam e compram ou desistem. A venda é paga uma vez (id fixo
+-- pelo número da venda salvo no perfil).
+dealerTick = function(player: Player, profile: any, rt: any, dt: number)
+	local shop = profile.shop
+	local layout = layoutOf(profile)
+	local spots: { string } = {}
+	for _, pid in ShopLogic.sortedPids(layout) do
+		local entry = layout[pid]
+		if type(entry) == "table" and Store.DEALER_SPOTS[entry.i] then
+			table.insert(spots, pid)
+		end
+	end
+	if #spots == 0 and shop.dealer == nil then
+		return
+	end
+	shop.dealer = shop.dealer or DealerLogic.new()
+	local dealer = shop.dealer
+	local now = os.time()
+	-- Vaga vendida no modo construção: o carro volta como crédito de custo.
+	for pid, car in dealer.lot do
+		local entry = layout[pid]
+		if not (type(entry) == "table" and Store.DEALER_SPOTS[entry.i]) then
+			dealer.lot[pid] = nil
+			local cost = DealerLogic.stockCost(car.m) or 0
+			if cost > 0 then
+				EconomyService.transact(player, {
+					to = ACCOUNT,
+					business = "dealer",
+					amount = cost,
+					reason = "dealer.refund",
+					category = "revenue",
+				})
+			end
+			StateService.markDirty(player)
+		end
+	end
+	if #DealerLogic.expire(dealer, now) > 0 then
+		StateService.markDirty(player)
+	end
+	rt.dealerBuyers = rt.dealerBuyers or {}
+	rt.dealerAcc = (rt.dealerAcc or 0) + dt
+	if rt.dealerAcc >= Store.DEALER_VISIT_SECONDS then
+		rt.dealerAcc = 0
+		local budget = 20_000 + math.floor(rt.rng() * 50) * 1_000
+		local seats = 2 + math.floor(rt.rng() * 6)
+		local cargo = math.floor(rt.rng() * 4)
+		local pid = DealerLogic.choose(dealer, budget, seats, cargo)
+		rt.dealerSeq = (rt.dealerSeq or 0) + 1
+		if pid and DealerLogic.reserve(dealer, pid, rt.dealerSeq, now) then
+			rt.dealerBuyers[rt.dealerSeq] =
+				{ pid = pid, phase = "look", t = Store.DEALER_LOOK_SECONDS }
+			StateService.markDirty(player)
+		end
+	end
+	for id, b in rt.dealerBuyers do
+		b.t -= dt
+		local car = dealer.lot[b.pid]
+		if not car or car.by ~= id then
+			rt.dealerBuyers[id] = nil -- expirou ou a vaga sumiu
+		elseif b.t <= 0 and b.phase == "look" then
+			DealerLogic.startTest(dealer, b.pid, id, now)
+			b.phase, b.t = "test", Store.DEALER_TEST_SECONDS
+		elseif b.t <= 0 then
+			rt.dealerBuyers[id] = nil
+			if rt.rng() < Store.DEALER_BUY_CHANCE then
+				local sale = DealerLogic.sell(dealer, b.pid, id, now)
+				if sale then
+					if not profile.businesses.dealer then
+						profile.businesses.dealer = ProfileSchema.defaultBusiness()
+					end
+					EconomyService.transact(player, {
+						id = `dealer_{player.UserId}_{sale.seq}`,
+						to = ACCOUNT,
+						business = "dealer",
+						amount = sale.price,
+						reason = "dealer.sale",
+						category = "revenue",
+					})
+					notify(player, "notify.dealer.sold", {
+						name = Strings.get(`dealer.model.{sale.model}`, localeOf(player)),
+						amount = Format.money(sale.price, localeOf(player)),
+						margin = Format.money(sale.margin, localeOf(player)),
+					})
+				end
+			else
+				DealerLogic.cancel(dealer, b.pid, id)
+			end
+			StateService.markDirty(player)
+		end
+	end
+	-- Placa e carro de cada vaga (o modelo mostra o carro só se houver).
+	local loc = localeOf(player)
+	for _, pid in spots do
+		local m = tableModel(player, pid)
+		if m then
+			local car = dealer.lot[pid]
+			local text = if not car
+				then Strings.get("dealer.empty", loc)
+				elseif
+					car.status == "lot"
+				then `{Strings.get(`dealer.model.{car.m}`, loc)}\n{Format.money(
+					(DealerLogic.model(car.m) :: any).price,
+					loc
+				)}`
+				else Strings.get(`dealer.{car.status}`, loc)
+			signText(m:FindFirstChild("Sign"), text, 2)
+			for _, part in m:GetChildren() do
+				if part:IsA("BasePart") and string.sub(part.Name, 1, 3) == "Car" then
+					local base = part:GetAttribute("BaseTransparency") :: number?
+					if base == nil then
+						base = part.Transparency
+						part:SetAttribute("BaseTransparency", base)
+					end
+					local tr = if car then base :: number else 1
+					if part.Transparency ~= tr then
+						part.Transparency = tr
+					end
+					if part.CanCollide ~= (car ~= nil) then
+						part.CanCollide = car ~= nil
+					end
+				end
+			end
+			dealerPrompts(player, rt, pid, m, car == nil)
 		end
 	end
 end
@@ -1474,6 +1713,7 @@ local function simulate(player: Player, dt: number)
 	workStaff(player, profile, rt, dt)
 	bankTick(player, profile, rt, dt)
 	mallTick(player, profile, rt, dt)
+	dealerTick(player, profile, rt, dt)
 	if not shop.open and #rt.sim.customers == 0 then
 		return
 	end

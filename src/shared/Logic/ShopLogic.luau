@@ -92,6 +92,8 @@ end
 -- Expositores da planta: lista ordenada de { pid, kind, units }.
 -- Andares que clientes e funcionários alcançam a pé: o térreo e cada andar
 -- com uma escada saindo do andar de baixo (que também precisa ser alcançável).
+ShopLogic.sortedPids = sortedPids
+
 function ShopLogic.reachableFloors(layout: { [string]: any }, config: any): { [number]: boolean }
 	local stairsFrom: { [number]: boolean } = {}
 	for _, entry in layout do

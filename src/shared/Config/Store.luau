@@ -71,6 +71,12 @@ Store.RECIPE_REMOVE_CHANCE = 0.15
 -- sentado EAT_TIME segundos; depois a mesa fica suja até alguém limpar.
 Store.TABLES = table.freeze({ table = 4 })
 Store.EAT_TIME = 20
+-- Concessionária: vagas de exposição e ritmo dos compradores fictícios.
+Store.DEALER_SPOTS = table.freeze({ car_showcase = true })
+Store.DEALER_VISIT_SECONDS = 40
+Store.DEALER_LOOK_SECONDS = 10
+Store.DEALER_TEST_SECONDS = 25
+Store.DEALER_BUY_CHANCE = 0.55
 -- Shopping: unidades alugáveis (área em células) e totem de diretório.
 Store.MALL_UNITS = table.freeze({ mall_store = 9, mall_kiosk = 4 })
 Store.DIRECTORY = table.freeze({ directory_totem = true })

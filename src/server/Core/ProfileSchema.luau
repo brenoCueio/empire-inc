@@ -23,6 +23,9 @@ local BankLogic = if script ~= nil
 local MallLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.MallLogic)
 	else (require :: any)("../../shared/Logic/MallLogic")
+local DealerLogic = if script ~= nil
+	then require(game:GetService("ReplicatedStorage").Shared.Logic.DealerLogic)
+	else (require :: any)("../../shared/Logic/DealerLogic")
 
 local ProfileSchema = {}
 
@@ -536,6 +539,9 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	end
 	if shop.mall ~= nil and not MallLogic.isValid(shop.mall) then
 		return false, "shop.mall"
+	end
+	if shop.dealer ~= nil and not DealerLogic.isValid(shop.dealer) then
+		return false, "shop.dealer"
 	end
 	-- Estações de receita (opcional): pid -> ingrediente -> quantidade (ml/g/un.).
 	if shop.station ~= nil then
