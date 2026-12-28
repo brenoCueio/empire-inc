@@ -25,6 +25,7 @@ local Modal = require(script.Parent.Parent.Modal)
 local Mode = require(script.Parent.Parent.Mode)
 local Net = require(script.Parent.Parent.Net)
 local PerfController = require(script.Parent.PerfController)
+local SoundController = require(script.Parent.SoundController)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
 local HudController = {}
@@ -61,6 +62,7 @@ local chartBars: { { r: Frame, e: Frame } } = {}
 local chartLegend: TextLabel
 local loanLabel: TextLabel
 local settingsPanel: Frame
+local soundPaint: { [string]: () -> () } = {}
 local settingsTitle: TextLabel
 local settingsLangTitle: TextLabel
 local settingsKeys: TextLabel
@@ -574,13 +576,36 @@ local function buildSettingsPanel()
 		end)
 		langButtons[entry[1]] = b
 	end
+	local soundRow = Instance.new("Frame")
+	soundRow.Name = "Sound"
+	soundRow.LayoutOrder = 4
+	soundRow.BackgroundTransparency = 1
+	soundRow.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
+	soundRow.Parent = settingsPanel
+	for n, groupName in { "Sfx", "Ambient" } do
+		local b = Theme.button(soundRow, groupName, Theme.colors.panelLight)
+		b.Position = UDim2.new((n - 1) * 0.5, if n > 1 then 4 else 0, 0, 0)
+		b.Size = UDim2.new(0.5, -4, 1, 0)
+		local function paint()
+			local on = SoundController.isEnabled(groupName)
+			b.Text =
+				t(if on then `settings.sound.{groupName}.on` else `settings.sound.{groupName}.off`)
+			b.BackgroundColor3 = if on then Theme.colors.panelLight else Theme.colors.background
+		end
+		b.Activated:Connect(function()
+			SoundController.setEnabled(groupName, not SoundController.isEnabled(groupName))
+			paint()
+		end)
+		soundPaint[groupName] = paint
+		paint()
+	end
 	settingsKeys = Theme.label(settingsPanel, "Keys", 14, Theme.fonts.body, Theme.colors.textMuted)
-	settingsKeys.LayoutOrder = 4
+	settingsKeys.LayoutOrder = 5
 	settingsKeys.Size = UDim2.fromScale(1, 0)
 	settingsKeys.AutomaticSize = Enum.AutomaticSize.Y
 	settingsKeys.TextWrapped = true
 	settingsClose = Theme.button(settingsPanel, "Close", Theme.colors.panelLight)
-	settingsClose.LayoutOrder = 5
+	settingsClose.LayoutOrder = 6
 	settingsClose.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
 	settingsClose.Activated:Connect(function()
 		settingsPanel.Visible = false
@@ -787,6 +812,9 @@ local function render(state: Types.ClientState)
 
 	settingsTitle.Text = t("settings.title")
 	settingsLangTitle.Text = t("settings.language")
+	for _, paint in soundPaint do
+		paint()
+	end
 	settingsKeys.Text = t("settings.keys")
 	settingsClose.Text = t("common.close")
 	for loc, b in langButtons do
@@ -959,25 +987,13 @@ function HudController.init()
 	gui.Parent = player:WaitForChild("PlayerGui")
 end
 
-local lastChime = -math.huge
 local function saleFx(params: any)
 	local debris = game:GetService("Debris")
-	if os.clock() - lastChime > 0.35 then
-		lastChime = os.clock()
-		local sound = Instance.new("Sound")
-		sound.SoundId = "rbxassetid://1319346243"
-		sound.Volume = 0.35
-		sound.Parent = game:GetService("SoundService")
-		sound:Play()
-		debris:AddItem(sound, 4)
-		task.delay(0.4, function()
-			if sound.Parent and not sound.IsLoaded then
-				sound.SoundId = "rbxasset://sounds/switch.wav"
-				sound.PlaybackSpeed = 1.6
-				sound:Play()
-			end
-		end)
-	end
+	local at = if typeof(params.point) == "Vector3" then params.point else nil
+	SoundController.play("scan", at)
+	task.delay(0.18, function()
+		SoundController.play("sale", at)
+	end)
 	if typeof(params.point) ~= "Vector3" then
 		return
 	end
@@ -1013,6 +1029,7 @@ function HudController.start()
 			saleFx(params)
 		elseif type(key) == "string" then
 			HudController.toast(t(key, formatParams(params)))
+			SoundController.notify(key)
 		end
 	end)
 	ClientState.subscribe(function(state)

@@ -8,7 +8,12 @@
 
 local Modal = {}
 
-local panels: { [GuiObject]: (() -> ())? } = {}
+local SoundController = require(script.Parent.Controllers.SoundController)
+
+-- Sempre uma função (nunca nil): painel sem onHide guardado como nil
+-- sumiria da tabela e ninguém o fecharia (falha do reteste 0g).
+local NOOP = function() end
+local panels: { [GuiObject]: () -> () } = {}
 local allClosed: (() -> ())? = nil
 
 -- Chamado quando o último painel fecha (o HUD volta a aparecer).
@@ -26,19 +31,17 @@ function Modal.anyOpen(): boolean
 end
 
 function Modal.register(panel: GuiObject, onHide: (() -> ())?)
-	panels[panel] = onHide
+	panels[panel] = onHide or NOOP
 	panel:GetPropertyChangedSignal("Visible"):Connect(function()
 		if panel.Visible then
+			SoundController.play("open")
 			for other in panels do
 				if other ~= panel and other.Visible then
 					other.Visible = false
 				end
 			end
 		else
-			local hide = panels[panel]
-			if hide then
-				hide()
-			end
+			panels[panel]()
 			if allClosed and not Modal.anyOpen() then
 				allClosed()
 			end
