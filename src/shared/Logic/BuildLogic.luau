@@ -375,6 +375,73 @@ function BuildLogic.validateMove(
 	return BuildLogic.validatePlace(others, ctx, entry.i, x, z, f, r, math.huge)
 end
 
+-- Mover um grupo junto (dx, dz em células, mesmo andar e mesma rotação).
+-- Valida tudo antes de mexer: ou o grupo inteiro vai, ou nada muda. Peças
+-- de fora que dependem de um piso do grupo impedem o movimento.
+BuildLogic.GROUP_MAX = 60
+function BuildLogic.validateMoveGroup(
+	layout: { [string]: Entry },
+	ctx: Ctx,
+	pids: any,
+	dx: any,
+	dz: any
+): (boolean, PlaceError?)
+	if type(pids) ~= "table" or #pids < 1 or #pids > BuildLogic.GROUP_MAX then
+		return false, "bad_args"
+	end
+	if not (isInt(dx) and isInt(dz)) or (dx == 0 and dz == 0) then
+		return false, "bad_args"
+	end
+	local group: { [string]: boolean } = {}
+	for _, pid in pids do
+		if type(pid) ~= "string" or group[pid] or not layout[pid] then
+			return false, "item_unknown"
+		end
+		group[pid] = true
+	end
+	local others: { [string]: Entry } = {}
+	for key, e in layout do
+		if not group[key] then
+			others[key] = e
+		end
+	end
+	-- Um piso alto do grupo segurando algo que fica: recusa.
+	for _, pid in pids do
+		if BuildLogic.supports(layout, ctx, pid) then
+			local entry = layout[pid]
+			local probe = table.clone(others)
+			probe[pid] = entry
+			if BuildLogic.supports(probe, ctx, pid) then
+				return false, "supports"
+			end
+		end
+	end
+	-- Pisos primeiro, para o que vai em cima achar apoio no lugar novo.
+	local order = table.clone(pids)
+	table.sort(order, function(a, b)
+		local ia, ib = ctx.getItem(layout[a].i), ctx.getItem(layout[b].i)
+		local fa = if ia and ia.layer == "floor" then 0 else 1
+		local fb = if ib and ib.layer == "floor" then 0 else 1
+		if fa ~= fb then
+			return fa < fb
+		end
+		return a < b
+	end)
+	for _, pid in order do
+		local e = layout[pid]
+		local f = e.f or 0
+		local ok, err =
+			BuildLogic.validatePlace(others, ctx, e.i, e.x + dx, e.z + dz, f, e.r, math.huge)
+		if not ok then
+			return false, err
+		end
+		local moved = table.clone(e)
+		moved.x, moved.z = e.x + dx, e.z + dz
+		others[pid] = moved
+	end
+	return true, nil
+end
+
 -- Aplica um movimento já validado (mantém cor, material e hora da compra).
 function BuildLogic.move(estate: any, pid: string, x: number, z: number, f: number, r: number)
 	local entry = estate.layout[pid]

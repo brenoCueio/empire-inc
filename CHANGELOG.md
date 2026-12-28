@@ -21,6 +21,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Portas de vidro automáticas nas portas de parede: deslizam quando jogador ou NPC chega perto e não colidem, então nunca prendem ninguém.
 - Construir: desfazer/refazer (botões ↶ ↷ e Ctrl+Z / Ctrl+Y) para colocar, mover, pintar e vender; tudo passa pelo servidor com as mesmas regras de preço.
 - Construir: arrastar piso preenche um retângulo (até 36 peças por arrasto); paredes continuam em linha.
+- Construir → Mover: Shift+clique ou Shift+arrastar seleciona várias peças; setas (ou botões no celular) movem o grupo inteiro. O servidor valida tudo antes: ou o grupo vai junto, ou nada muda (MoveItems).
 - Construir: segurar e arrastar com Pintar ou Vender age em várias peças seguidas (dá para desfazer).
 - Funcionários NPC carregando caixa seguram com os dois braços.
 
