@@ -29,6 +29,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Um painel grande por vez; correções do bloco 5 (estoquista prioriza peças, prazo exato, idioma nas placas, mapa com nomes curtos).
 - Academia: alunos visíveis indo e voltando dos aparelhos.
 - 17 decorações novas com modelo próprio.
+- Mais 40 decorações com modelo próprio (153 no total).
 - 40 decorações novas com modelo próprio (113 no total).
 - 20 decorações novas com modelo próprio (73 no total).
 - QA bloco 7: espectadores no cinema, alunos no pátio sem atravessar a loja, menu lateral com painel aberto, rótulo Escola no mapa, contador de sons.
