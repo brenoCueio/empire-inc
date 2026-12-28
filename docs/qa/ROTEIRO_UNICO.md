@@ -11,6 +11,7 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
 
 ## 1. Cena da loja de esquina ao entardecer (prioridade máxima)
 
+0f. Reteste do bloco 5: com 20 caixas de biscoito e peças na doca e a oficina esperando peça, o estoquista leva a peça primeiro; pedido com 2 docas mostra "4 min 15 s"; chamar a van diz "Seu veículo"; trocar para inglês muda placas das prateleiras já construídas, o aviso "Repor" e "Drop box"; mapa grande com nomes curtos (CD, Mercado, Garagem) sem cobrir números dos terrenos.
 0e. Academia com aparelhos e armário: alunos aparecem vindo da rua, vão até um aparelho livre, ficam ~30 s e saem; tirar todos os aparelhos faz os bonecos irem embora.
 0d. Decorações novas (Construir > Decoração ou busca): lixeira, lixeiras de reciclagem, bicicletário, balizador, mesa com ombrelone, sofá de 3 lugares, poltrona, mesa de centro, estante de livros, aquário, máquina de bebidas, cacto, cabideiro, cavalete, bebedouro, tapete pequeno e grande. Conferir escala ao lado do avatar, frente virada para o lado certo, miniatura e pintura.
 0c. Reteste do bloco 4: doca longe do depósito (caminho pela porta da frente): o estoquista leva as caixas até o depósito sem voltar de mãos vazias; com parede bloqueando de vez ele desiste em ~20 s. Botão de entardecer (18h12 do jogo): sol baixo ainda no céu, sem estrelas, chão sem laranja forte; a noite fecha por volta das 21h. Mapa grande: tarjas dos prédios públicos pequenas, sem cobrir "Livre" nem ruas; Vila Oeste, Vale Verde e Jardim Sul fora dos terrenos.

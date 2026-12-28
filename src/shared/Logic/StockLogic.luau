@@ -490,18 +490,44 @@ end
 
 -- Funcionário estoquista: leva UMA caixa da doca ao depósito. Devolve o produto.
 -- Próxima caixa que o estoquista levaria da doca ao depósito (sem mexer).
-function StockLogic.stockerPlan(shop: any, layout: { [string]: any }, config: any): string?
+function StockLogic.stockerPlan(
+	shop: any,
+	layout: { [string]: any },
+	config: any,
+	urgent: { [string]: number }?
+): string?
 	if StockLogic.stored(shop) + 1 > StockLogic.capacity(layout, config) then
 		return nil
 	end
-	local ids = {}
-	for id, n in shop.dock do
-		if n > 0 then
-			table.insert(ids, id)
+	-- Prioridade (13.2 do prompt mestre): primeiro o que uma ordem espera
+	-- (peças da oficina), depois o que acabou no depósito e está num
+	-- expositor, depois o que tem menos caixas guardadas. Empate: id.
+	local onShelf: { [string]: boolean } = {}
+	for _, s in shop.shelves or {} do
+		if type(s) == "table" and s.p then
+			onShelf[s.p] = true
 		end
 	end
-	table.sort(ids)
-	return ids[1]
+	for _, id in shop.assign or {} do
+		onShelf[id] = true
+	end
+	local best: string? = nil
+	local bestScore = -math.huge
+	for id, n in shop.dock do
+		if n > 0 then
+			local stored = shop.stock[id] or 0
+			local score = -stored
+			if urgent and (urgent[id] or 0) > 0 then
+				score += 1e6
+			elseif stored == 0 and onShelf[id] then
+				score += 1e5
+			end
+			if score > bestScore or (score == bestScore and best ~= nil and id < best) then
+				best, bestScore = id, score
+			end
+		end
+	end
+	return best
 end
 
 -- Leva uma caixa do produto `id` da doca ao depósito (valida de novo).

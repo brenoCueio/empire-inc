@@ -246,7 +246,10 @@ local function order(player: Player, productId: string, boxes: number)
 		boxes = boxes,
 		name = productName(productId),
 		amount = cost,
-		min = math.max(1, math.ceil(seconds / 60)),
+		-- Prazo exato (docas extras encurtam; arredondar para cima escondia).
+		min = if seconds % 60 == 0
+			then `{seconds // 60} min`
+			else `{seconds // 60} min {math.floor(seconds % 60)} s`,
 	})
 	StateService.markDirty(player)
 end
@@ -2170,7 +2173,12 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 						local visible = CustomerVisuals.has(rt.visuals, key)
 						local from: Vector3?, to: Vector3?, plan: any = nil, nil, nil
 						if role == "stocker" then
-							local id = StockLogic.stockerPlan(shop, layout, Products)
+							local id = StockLogic.stockerPlan(
+								shop,
+								layout,
+								Products,
+								WorkshopLogic.neededParts(shop.workshop)
+							)
 							if id then
 								plan = { role = role, product = id }
 								from, to = dockAccess, storagePos

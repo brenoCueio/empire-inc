@@ -81,6 +81,25 @@ local function money(n: number): string
 	return Format.money(n, ClientState.locale())
 end
 
+-- Placas e avisos criados no mundo, refeitos quando o idioma muda.
+local tagRefreshers: { [Instance]: () -> () } = {}
+local promptRefreshers: { [Instance]: () -> () } = {}
+local lastLocale: string? = nil
+ClientState.subscribe(function(state: any)
+	if state.locale ~= lastLocale then
+		local first = lastLocale == nil
+		lastLocale = state.locale
+		if not first then
+			for _, fn in tagRefreshers do
+				task.spawn(fn)
+			end
+			for _, fn in promptRefreshers do
+				task.spawn(fn)
+			end
+		end
+	end
+end)
+
 local function productLabel(id: string?): string
 	local p = id and Products.get(id)
 	if not p then
@@ -310,15 +329,25 @@ function decorate(model: Instance)
 	refresh()
 	local c1 = model:GetAttributeChangedSignal("Units"):Connect(refresh)
 	local c2 = model:GetAttributeChangedSignal("Product"):Connect(refresh)
+	-- Troca de idioma refaz a placa (QA: ficava no idioma de quando nasceu).
+	tagRefreshers[tag] = refresh
 	tag.Destroying:Connect(function()
 		c1:Disconnect()
 		c2:Disconnect()
+		tagRefreshers[tag] = nil
 	end)
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "Restock"
-	prompt.ActionText = t("store.restock")
-	prompt.ObjectText = if isStation then t("store.station") else t("store.display")
+	local function promptText()
+		prompt.ActionText = t("store.restock")
+		prompt.ObjectText = if isStation then t("store.station") else t("store.display")
+	end
+	promptText()
+	promptRefreshers[prompt] = promptText
+	prompt.Destroying:Connect(function()
+		promptRefreshers[prompt] = nil
+	end)
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.MaxActivationDistance = 9
 	prompt.RequiresLineOfSight = false
