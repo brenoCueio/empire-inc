@@ -56,6 +56,24 @@ function WorkshopLogic.new(): Workshop
 	return { orders = {}, seq = 0, done = 0 }
 end
 
+-- Peças que as ordens em espera ainda precisam (produto -> unidades). O
+-- estoquista leva estas caixas primeiro.
+function WorkshopLogic.neededParts(w: Workshop?): { [string]: number }
+	local out: { [string]: number } = {}
+	if not w then
+		return out
+	end
+	for _, o in w.orders do
+		local svc = o.status == "waiting" and WorkshopLogic.service(o.s)
+		if svc then
+			for id, n in svc.parts do
+				out[id] = (out[id] or 0) + n
+			end
+		end
+	end
+	return out
+end
+
 function WorkshopLogic.service(id: string): Service?
 	for _, s in WorkshopLogic.SERVICES do
 		if s.id == id then

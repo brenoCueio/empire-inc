@@ -378,6 +378,19 @@ return function(t)
 			t.eq(StockLogic.stockerMove(shop, storage, Products), nil) -- 24 cheio
 		end)
 
+		t.it("estoquista: prioridade para peça da oficina e prateleira vazia", function()
+			local shop = shopWithCargo()
+			-- 20 caixas de biscoito chegaram antes; a peça vem por último no id.
+			shop.dock = { cookies = 20, part_brake_pads = 1, soda_can = 1 }
+			shop.shelves = { f1 = { p = "soda_can", u = 0 } }
+			local urgent = { part_brake_pads = 1 }
+			t.eq(StockLogic.stockerPlan(shop, storage, Products, urgent), "part_brake_pads")
+			shop.dock.part_brake_pads = nil
+			t.eq(StockLogic.stockerPlan(shop, storage, Products, urgent), "soda_can")
+			shop.dock.soda_can = nil
+			t.eq(StockLogic.stockerPlan(shop, storage, Products, urgent), "cookies")
+		end)
+
 		t.it("estoquista: plano não move; aplicação revalida a doca", function()
 			local shop = shopWithCargo()
 			shop.dock = { pasta = 1 }

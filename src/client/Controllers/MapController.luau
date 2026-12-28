@@ -293,7 +293,7 @@ local function drawCity(frame: Frame, detailed: boolean): MapView
 			label.TextYAlignment = Enum.TextYAlignment.Top
 			label.BackgroundTransparency = 1
 			label.Font = Theme.fonts.bold
-			label.TextSize = 11
+			label.TextSize = 10
 			label.TextColor3 = Color3.new(1, 1, 1)
 			label.TextStrokeTransparency = 0.3
 			-- Fundo escuro e acima dos terrenos: o nome não some atrás deles.
@@ -631,7 +631,8 @@ local function refreshLabels()
 	for _, l in City.LANDMARKS do
 		local label = full.landmarkLabels[l.id]
 		if label then
-			label.Text = t(`place.{l.kind}`)
+			-- Nome curto no mapa (os longos cobriam terrenos e outros nomes).
+			label.Text = t(`map.short.{l.kind}`)
 		end
 	end
 	for _, n in City.NEIGHBORHOODS do
