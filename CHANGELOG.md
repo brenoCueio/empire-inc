@@ -23,6 +23,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Construir: arrastar piso preenche um retângulo (até 36 peças por arrasto); paredes continuam em linha.
 - **54 módulos estruturais** (fila 14): paredes de concreto, madeira, azulejo, reboco e pedra; meio-fio; janelas alta, basculante, tripla, com vidro alto, em tijolo e madeira; vitrines; porta tripla e porta em tijolo automáticas; vãos sem porta; guarda-corpos de aço e vidro; cercas; pilares quadrado, redondo e de aço; pisos porcelanato, granito, epóxi, grama, emborrachado, deck, calçada e pedra portuguesa. Teste automático conta os módulos.
 - Correção de balanceamento: com centenas de SKUs, o cliente sorteava produtos do catálogo inteiro e quase nunca achava (nota despencava). Agora procura o que a loja expõe; 15% procuram algo que falta (Store.WANT_UNSTOCKED_CHANCE). Teste cobre nota média ≥ 3,5 com 2 produtos expostos. Banco atende também com a loja fechada.
+- Fila 32: matriz do Apêndice A (docs/qa/APENDICE_A.md) e teste da última unidade disputada.
 - Fila 31: teste de carga das lojas e auditoria automática de vazamentos por jogador.
 - Fila 30: simulação de economia de longo prazo roda no CI (lucro/h, ritmo de nível, efeito da divulgação).
 - Fila 29 (multijogador): auditoria automática de remotes e do código de teste; teste confirma que ninguém mexe no terreno alheio.

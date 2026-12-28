@@ -179,6 +179,30 @@ return function(t: any)
 			t.truthy(perSecond < 50, `{perSecond} ms/s`)
 		end)
 
+		t.it(
+			"última unidade disputada por vários clientes: uma venda, nunca negativo (A03)",
+			function()
+				local shop = newShop()
+				for pid, productId in ASSIGN do
+					shop.shelves[pid] = { p = productId, u = if pid == "s1" then 1 else 0 }
+				end
+				local sim = ShopLogic.newSim()
+				sim.boost = 2
+				local rng = rngFrom(9)
+				local sold = 0
+				for _ = 1, 600 do
+					for _, e in ShopLogic.step(sim, shop, LAYOUT, 0.5, rng, Products, Store) do
+						if e.kind == "sale" then
+							sold += e.units or 0
+						end
+					end
+					t.truthy(shop.shelves.s1.u >= 0, "estoque negativo")
+				end
+				t.eq(sold, 1)
+				t.eq(shop.shelves.s1.u, 0)
+			end
+		)
+
 		t.it("divulgação aumenta vendas sem dobrar o lucro", function()
 			local boosted = play(7200, 1.4, 21)
 			print(`    com +40%: vendas {boosted.sales} (antes {base.sales})`)
