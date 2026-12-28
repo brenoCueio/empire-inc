@@ -1379,6 +1379,130 @@ function ItemModel.build(
 	elseif shape == "rug" then
 		part("Rug", W - 0.4, 0.1, D - 0.4, 0, 0.25, 0, c, "Fabric")
 		part("Border", W - 0.8, 0.12, D - 0.8, 0, 0.27, 0, dark, "Fabric")
+	elseif shape == "awning" then
+		for _, s in { -1, 1 } do
+			part(`Post{s}`, 0.3, h, 0.3, s * (W / 2 - 0.3), h / 2, D / 2 - 0.4, dark, "Metal")
+		end
+		for n = 0, 5 do
+			local col = if n % 2 == 0 then c else { 245, 245, 240 }
+			part(`Stripe{n}`, W / 6, 0.2, D, -W / 2 + W / 12 + n * W / 6, h, 0, col, "Fabric")
+		end
+	elseif shape == "cartCorral" then
+		for _, s in { -1, 1 } do
+			part(`Rail{s}`, W - 0.4, 0.2, 0.2, 0, 3, s * (D / 2 - 0.3), c, "Metal")
+			part(`RailLow{s}`, W - 0.4, 0.2, 0.2, 0, 1.4, s * (D / 2 - 0.3), c, "Metal")
+		end
+		part("End", 0.2, 3, D - 0.4, -W / 2 + 0.3, 1.5, 0, c, "Metal")
+		part("Sign", 2, 1, 0.1, -W / 2 + 0.3, 3.8, 0, { 30, 110, 200 }, "SmoothPlastic")
+	elseif shape == "newsStand" then
+		part("Box", W - 1.2, 3.2, D - 1.6, 0, 1.6, 0, c, "Metal")
+		part("Window", W - 1.6, 1.2, 0.1, 0, 2.4, D / 2 - 0.75, { 200, 220, 235 }, "Glass", {
+			Transparency = 0.4,
+		})
+		part("Papers", W - 1.8, 0.8, 0.6, 0, 2.2, D / 2 - 1.1, { 235, 232, 220 })
+	elseif shape == "phoneBooth" then
+		part("Base", W - 0.6, 0.3, D - 0.6, 0, 0.15, 0, dark, "Metal")
+		part("Back", W - 0.6, h - 0.6, 0.2, 0, h / 2, -D / 2 + 0.4, c, "Metal")
+		for _, s in { -1, 1 } do
+			part(
+				`Side{s}`,
+				0.2,
+				h - 0.6,
+				D - 0.8,
+				s * (W / 2 - 0.4),
+				h / 2,
+				0,
+				{ 200, 220, 235 },
+				"Glass",
+				{
+					Transparency = 0.5,
+				}
+			)
+		end
+		part("Roof", W - 0.4, 0.4, D - 0.4, 0, h - 0.2, 0, c, "Metal")
+		part("Phone", 1, 1.4, 0.4, 0, h * 0.55, -D / 2 + 0.7, { 30, 30, 34 }, "Metal")
+	elseif shape == "picnicTable" then
+		part("Top", W - 1, 0.3, 2.6, 0, 2.6, 0, c, "WoodPlanks")
+		for _, s in { -1, 1 } do
+			part(`Bench{s}`, W - 1, 0.3, 1.2, 0, 1.6, s * 2.4, c, "WoodPlanks")
+			part(`Leg{s}`, 0.4, 2.6, 5.4, s * (W / 2 - 1.2), 1.3, 0, dark, "WoodPlanks")
+		end
+	elseif shape == "flagPole" then
+		part("Base", 2, 0.4, 2, 0, 0.2, 0, dark, "Concrete")
+		part("Pole", 0.3, h, 0.3, 0, h / 2, 0, { 200, 204, 210 }, "Metal")
+		part("Flag", 0.05, 2.4, 3.6, 0, h - 1.6, 1.9, c, "Fabric")
+	elseif shape == "mailbox" then
+		part("Post", 0.4, 3, 0.4, 0, 1.5, 0, dark, "Metal")
+		part("Box", 1.4, 1.2, 2, 0, 3.6, 0, c, "Metal")
+	elseif shape == "hydrant" then
+		part(
+			"Body",
+			1,
+			h - 0.6,
+			1,
+			0,
+			(h - 0.6) / 2,
+			0,
+			c,
+			"Metal",
+			{ Shape = rbx.Enum.PartType.Cylinder }
+		)
+		part("Cap", 1.2, 0.6, 1.2, 0, h - 0.3, 0, c, "Metal")
+		part("Nozzle", 1.6, 0.4, 0.4, 0, h * 0.5, 0, dark, "Metal")
+	elseif shape == "pottedTree" then
+		part("Pot", W - 1.4, 1.8, D - 1.4, 0, 0.9, 0, { 120, 120, 128 }, "Concrete")
+		part("Trunk", 0.6, h - 4, 0.6, 0, 1.8 + (h - 4) / 2, 0, { 110, 80, 50 }, "Wood")
+		part(
+			"Crown",
+			W - 0.6,
+			3.4,
+			D - 0.6,
+			0,
+			h - 1.7,
+			0,
+			c,
+			"Grass",
+			{ Shape = rbx.Enum.PartType.Ball }
+		)
+	elseif shape == "floorClock" then
+		part("Case", W - 2, h, D - 2.4, 0, h / 2, 0, c, "WoodPlanks")
+		part("Face", 1.4, 1.4, 0.1, 0, h - 1.4, D / 2 - 1.15, { 245, 240, 225 }, "SmoothPlastic")
+		part("Pendulum", 0.3, 2, 0.1, 0, h / 2 - 0.6, D / 2 - 1.15, { 210, 170, 70 }, "Metal")
+	elseif shape == "piano" then
+		part("Body", W - 0.4, 4, D - 1, 0, 2.4, -0.3, c, "SmoothPlastic")
+		part("Keys", W - 0.8, 0.3, 1.2, 0, 2.6, D / 2 - 0.9, { 245, 245, 240 }, "SmoothPlastic")
+		part("Bench", 3, 1.6, 1.2, 0, 0.8, D / 2 + 0.6, dark, "WoodPlanks")
+	elseif shape == "tvStand" then
+		part("Cabinet", W - 0.4, 1.8, D - 1.2, 0, 0.9, 0, c, "WoodPlanks")
+		part("Screen", W - 1.2, 2.6, 0.2, 0, 3.3, 0, { 20, 22, 28 }, "SmoothPlastic")
+		part("Glow", W - 1.6, 2.2, 0.05, 0, 3.3, 0.13, { 70, 120, 200 }, "Neon")
+	elseif shape == "barStool" then
+		part(
+			"Seat",
+			1.6,
+			0.4,
+			1.6,
+			0,
+			h - 0.2,
+			0,
+			c,
+			"Fabric",
+			{ Shape = rbx.Enum.PartType.Cylinder }
+		)
+		part("Leg", 0.3, h - 0.4, 0.3, 0, (h - 0.4) / 2, 0, dark, "Metal")
+		part("Foot", 1.4, 0.2, 1.4, 0, 0.1, 0, dark, "Metal")
+	elseif shape == "pedestal" then
+		part("Column", W - 1.6, h - 0.4, D - 1.6, 0, (h - 0.4) / 2, 0, c, "Marble")
+		part("Top", W - 1.2, 0.4, D - 1.2, 0, h - 0.2, 0, c, "Marble")
+		part("Piece", 0.8, 1, 0.8, 0, h + 0.5, 0, { 210, 170, 70 }, "Metal")
+	elseif shape == "slide" then
+		part("Ladder", 1.6, h, 0.4, 0, h / 2, -D / 2 + 0.6, dark, "Metal")
+		part("Deck", 2, 0.3, 1.6, 0, h, -D / 2 + 1.4, c)
+		local len = math.sqrt((D - 2.4) ^ 2 + h * h)
+		local ang = math.atan2(h, D - 2.4)
+		local mid = rbx.CFrame.new(0, h / 2, 0.6) * rbx.CFrame.Angles(-ang, 0, 0)
+		local chute = part("Chute", 1.6, 0.2, len, 0, 0, 0, c)
+		chute.CFrame = base * mid
 	else
 		part("Block", W - 0.2, h, D - 0.2, 0, h / 2, 0, c)
 	end
