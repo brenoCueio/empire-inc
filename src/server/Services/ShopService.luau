@@ -39,6 +39,7 @@ local DealerLogic = require(ReplicatedStorage.Shared.Logic.DealerLogic)
 local WorkshopLogic = require(ReplicatedStorage.Shared.Logic.WorkshopLogic)
 local CinemaLogic = require(ReplicatedStorage.Shared.Logic.CinemaLogic)
 local HotelLogic = require(ReplicatedStorage.Shared.Logic.HotelLogic)
+local GymLogic = require(ReplicatedStorage.Shared.Logic.GymLogic)
 local MallLogic = require(ReplicatedStorage.Shared.Logic.MallLogic)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
@@ -62,10 +63,14 @@ local dealerTick: (Player, any, any, number) -> ()
 local workshopTick: (Player, any, any, number) -> ()
 local cinemaTick: (Player, any, any, number) -> ()
 local hotelTick: (Player, any, any, number) -> ()
+local gymTick: (Player, any, any, number) -> ()
 
 -- Faxina: mesa suja do salão ou quarto de hotel sujo.
 local function cleanSpot(rt: any, shop: any, pid: string): boolean
 	if ShopLogic.clean(rt.sim, pid) then
+		return true
+	end
+	if rt.gym and GymLogic.sanitize(rt.gym, pid) then
 		return true
 	end
 	return shop.hotel ~= nil and HotelLogic.clean(shop.hotel, pid)
@@ -1206,6 +1211,79 @@ hotelTick = function(player: Player, profile: any, rt: any, dt: number)
 	end
 end
 
+-- ------------------------------------------------------------ academia
+
+-- Alunos fictícios chegam a cada GYM_VISIT_SECONDS; entram se houver vaga
+-- nos armários (pagam diária ou a visita do plano), treinam num aparelho
+-- livre e higienizado e saem. Aparelho deixado sujo espera a limpeza
+-- (faxineiro ou "Higienizar" segurando E).
+gymTick = function(player: Player, profile: any, rt: any, dt: number)
+	local layout = layoutOf(profile)
+	local machines: { [string]: boolean } = {}
+	local lockers = 0
+	for pid, entry in layout do
+		if type(entry) == "table" then
+			if Store.GYM_MACHINES[entry.i] then
+				machines[pid] = true
+			elseif Store.GYM_LOCKERS[entry.i] then
+				lockers += 1
+			end
+		end
+	end
+	if next(machines) == nil and lockers == 0 then
+		rt.gym = nil
+		return
+	end
+	rt.gym = rt.gym or GymLogic.new()
+	local g = rt.gym
+	GymLogic.reconcile(g, machines, lockers)
+	rt.gymAcc = (rt.gymAcc or 0) + dt
+	if rt.gymAcc >= Store.GYM_VISIT_SECONDS then
+		rt.gymAcc = 0
+		local id, price = GymLogic.enter(g, rt.rng() < 0.4)
+		if id and price > 0 then
+			if not profile.businesses.gym then
+				profile.businesses.gym = ProfileSchema.defaultBusiness()
+			end
+			EconomyService.transact(player, {
+				to = ACCOUNT,
+				business = "gym",
+				amount = price,
+				reason = "gym.visit",
+				category = "revenue",
+			})
+			StateService.markDirty(player)
+		end
+	end
+	GymLogic.step(g, dt, rt.rng)
+	local loc = localeOf(player)
+	for pid, mach in g.machines do
+		local m = tableModel(player, pid)
+		local anchor = m and (m:FindFirstChild("Base") or m.PrimaryPart)
+		local prompt = anchor and anchor:FindFirstChild("Sanitize")
+		if anchor and mach.dirty and not prompt then
+			local p = Instance.new("ProximityPrompt")
+			p.Name = "Sanitize"
+			p.ActionText = Strings.get("gym.sanitize", loc)
+			p.ObjectText = Strings.get(`item.{(m :: Model):GetAttribute("ItemId")}`, loc)
+			p.KeyboardKeyCode = Enum.KeyCode.E
+			p.HoldDuration = 1
+			p.MaxActivationDistance = 8
+			p.RequiresLineOfSight = false
+			p.Parent = anchor
+			pcall(function()
+				p.Triggered:Connect(function(who: Player)
+					if who == player and rt.gym then
+						GymLogic.sanitize(rt.gym, pid)
+					end
+				end)
+			end)
+		elseif prompt and not mach.dirty then
+			prompt:Destroy()
+		end
+	end
+end
+
 -- Lugar ao lado de uma mesa do salão (o boneco para ali para comer).
 local function tablePoint(
 	player: Player,
@@ -1839,6 +1917,14 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 									table.insert(dirty, pid)
 								end
 							end
+							-- Aparelhos da academia para higienizar.
+							if rt.gym then
+								for _, pid in GymLogic.dirtyMachines(rt.gym) do
+									if not taken[pid] then
+										table.insert(dirty, pid)
+									end
+								end
+							end
 							-- Quartos de hotel para arrumar também.
 							if shop.hotel then
 								for _, pid in HotelLogic.dirtyRooms(shop.hotel) do
@@ -2016,6 +2102,7 @@ local function simulate(player: Player, dt: number)
 	workshopTick(player, profile, rt, dt)
 	cinemaTick(player, profile, rt, dt)
 	hotelTick(player, profile, rt, dt)
+	gymTick(player, profile, rt, dt)
 	if not shop.open and #rt.sim.customers == 0 then
 		return
 	end

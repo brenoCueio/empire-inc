@@ -1314,6 +1314,15 @@ check(
 	(bobProfile.businesses.hotel and bobProfile.businesses.hotel.revenue or 0) == hotelRevenue,
 	"quarto ocupado não é vendido de novo"
 )
+print("Academia: armários, aparelho e entradas pagas")
+check(placeAnywhere("locker_bank") == 1, "armários construídos")
+check(placeAnywhere("treadmill") == 1, "esteira construída")
+local gymBefore = bobProfile.businesses.gym and bobProfile.businesses.gym.revenue or 0
+for _ = 1, 60 do
+	ShopService._simulate(p2, 1)
+end
+local gymBiz = bobProfile.businesses.gym
+check(gymBiz ~= nil and gymBiz.revenue > gymBefore, "entradas no relatório da Academia")
 A:fire(p2, "ShopOpen", false)
 waitFor(function()
 	return bobShop.open == false
