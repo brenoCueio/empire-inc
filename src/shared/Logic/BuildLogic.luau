@@ -23,7 +23,8 @@
 
 local BuildLogic = {}
 
--- c = índice da cor (Build.PALETTE), m = índice do material (Build.MATERIALS);
+-- c = índice da cor (Build.PALETTE), m = índice do material (Build.MATERIALS),
+-- a = cor dos detalhes (Build.PALETTE; pés, molduras, bases);
 -- sem c/m, o item usa a cor e o material do catálogo.
 export type Entry = {
 	i: string,
@@ -512,6 +513,7 @@ function BuildLogic.isValidEntry(entry: any): boolean
 		and type(entry.t) == "number"
 		and (entry.c == nil or isInt(entry.c))
 		and (entry.m == nil or isInt(entry.m))
+		and (entry.a == nil or isInt(entry.a))
 end
 
 return BuildLogic

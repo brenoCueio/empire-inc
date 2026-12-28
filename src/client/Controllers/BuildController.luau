@@ -121,6 +121,8 @@ local exitButton: TextButton
 local placeButton: TextButton
 local materialButton: TextButton
 local finishPanel: Frame
+-- Pintar a peça inteira ou só os detalhes (pés, molduras, bases).
+local paintChannel: "main" | "accent" = "main"
 local defaultButton: TextButton
 local toolButtons: { [string]: TextButton } = {}
 local tabButtons: { [string]: TextButton } = {}
@@ -974,6 +976,17 @@ local function actOnHovered()
 			})
 		end
 		Net.fire("RemoveItem", pid)
+	elseif tool == "paint" and paintChannel == "accent" then
+		local a0, a1 = entry and entry.a, styleColor
+		remember({
+			undo = function()
+				Net.fire("PaintAccent", pid, a0)
+			end,
+			redo = function()
+				Net.fire("PaintAccent", pid, a1)
+			end,
+		})
+		Net.fire("PaintAccent", pid, a1)
 	elseif tool == "paint" then
 		if entry then
 			local c0, m0, c1, m1 = entry.c, entry.m, styleColor, styleMaterial
@@ -1606,6 +1619,29 @@ local function buildFinishPanel()
 	close.Text = "✕"
 	close.Activated:Connect(function()
 		finishPanel.Visible = false
+	end)
+	local channel = Theme.button(finishPanel, "Channel", Theme.colors.panelLight)
+	channel.Position = UDim2.new(1, -170, 0, 6)
+	channel.Size = UDim2.fromOffset(128, 24)
+	channel.TextSize = 11
+	local function channelText()
+		channel.Text = if paintChannel == "accent"
+			then t("build.paintAccent")
+			else t("build.paintMain")
+		channel.BackgroundColor3 = if paintChannel == "accent"
+			then GOLD
+			else Theme.colors.panelLight
+		channel.TextColor3 = if paintChannel == "accent"
+			then Theme.colors.background
+			else Theme.colors.text
+	end
+	channelText()
+	channel.Activated:Connect(function()
+		paintChannel = if paintChannel == "accent" then "main" else "accent"
+		channelText()
+		if tool ~= "paint" then
+			setTool("paint")
+		end
 	end)
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "List"

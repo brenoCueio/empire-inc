@@ -594,6 +594,15 @@ task.wait(1.1)
 A:fire(p1, "PaintItem", "p1", 11, 5)
 task.wait(0.1)
 check(estate.layout.p1.c == 11 and estate.layout.p1.m == 5, "pintura salva")
+A:fire(p1, "PaintAccent", "p1", 3)
+task.wait(0.1)
+check(
+	estate.layout.p1.a == 3 and estate.layout.p1.c == 11,
+	"cor de detalhe salva sem mudar a cor principal"
+)
+A:fire(p1, "PaintAccent", "p1", 999)
+task.wait(0.1)
+check(estate.layout.p1.a == 3, "cor de detalhe fora da paleta: recusada")
 local cashBefore = profile.personal.cash
 A:fire(p1, "RemoveItem", "p2")
 task.wait(0.1)
