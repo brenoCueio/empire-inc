@@ -24,6 +24,8 @@ export type Category =
 	| "personal"
 	| "pet"
 	| "acai"
+	| "icecream"
+	| "snack"
 export type Display = "shelf" | "fridge" | "freezer" | "barista" | "bakery" | "kitchen" | "station"
 
 export type Product = {
@@ -96,6 +98,8 @@ Products.CATEGORIES = table.freeze({
 	"cafe",
 	"meals",
 	"acai",
+	"icecream",
+	"snack",
 })
 
 -- Negócios que dividem o mesmo terreno e o mesmo saldo, cada um com seu
@@ -106,6 +110,8 @@ Products.SEGMENTS = table.freeze({
 	restaurant = "restaurant",
 	bank = "bank",
 	acai = "acai",
+	icecream = "icecream",
+	snack = "snack",
 })
 
 Products.LIST = table.freeze({
@@ -498,7 +504,130 @@ Products.RECIPES = table.freeze({
 		recipe = "acai",
 		unlockLevel = 1,
 	},
+	{
+		id = "ice_cone1",
+		category = "icecream",
+		icon = "🍦",
+		unitsPerBox = 1,
+		boxCost = 0,
+		refPrice = 8,
+		display = "station",
+		segment = "icecream",
+		prep = true,
+		recipe = "icecream",
+		unlockLevel = 1,
+	},
+	{
+		id = "ice_cup2",
+		category = "icecream",
+		icon = "🍨",
+		unitsPerBox = 1,
+		boxCost = 0,
+		refPrice = 13,
+		display = "station",
+		segment = "icecream",
+		prep = true,
+		recipe = "icecream",
+		unlockLevel = 1,
+	},
+	{
+		id = "ice_sundae",
+		category = "icecream",
+		icon = "🍨",
+		unitsPerBox = 1,
+		boxCost = 0,
+		refPrice = 19,
+		display = "station",
+		segment = "icecream",
+		prep = true,
+		recipe = "icecream",
+		unlockLevel = 1,
+	},
+	{
+		id = "snack_burger",
+		category = "snack",
+		icon = "🍔",
+		unitsPerBox = 1,
+		boxCost = 0,
+		refPrice = 16,
+		display = "station",
+		segment = "snack",
+		prep = true,
+		dine = true,
+		recipe = "snack",
+		unlockLevel = 1,
+	},
+	{
+		id = "snack_salad",
+		category = "snack",
+		icon = "🍔",
+		unitsPerBox = 1,
+		boxCost = 0,
+		refPrice = 18,
+		display = "station",
+		segment = "snack",
+		prep = true,
+		dine = true,
+		recipe = "snack",
+		unlockLevel = 1,
+	},
+	{
+		id = "snack_hotdog",
+		category = "snack",
+		icon = "🌭",
+		unitsPerBox = 1,
+		boxCost = 0,
+		refPrice = 10,
+		display = "station",
+		segment = "snack",
+		prep = true,
+		recipe = "snack",
+		unlockLevel = 1,
+	},
 } :: { Product })
+
+-- Sorveteria e lanchonete: ingredientes das estações de receita, gerados a
+-- partir de uma tabela (custo por g/un. bate com RecipeLogic.*.cost).
+do
+	local list = table.clone(Products.LIST) :: { Product }
+	local rows = {
+		-- id, categoria, ícone, unidades/caixa, custo da caixa, preço ref., chave, por unidade
+		{ "ice_tub", "icecream", "🍨", 4, 400, 130, "icecream", 5000 },
+		{ "ice_cones", "icecream", "🍦", 10, 75, 10, "cone", 50 },
+		{ "ice_cups", "icecream", "🥤", 10, 100, 13, "icecup", 50 },
+		{ "ice_syrup", "icecream", "🍫", 6, 180, 39, "syrup", 1000 },
+		{ "ice_sprinkles", "icecream", "🍬", 10, 200, 26, "sprinkles", 500 },
+		{ "ice_nuts", "icecream", "🥜", 10, 300, 39, "nuts", 500 },
+		{ "snack_buns", "snack", "🍞", 10, 60, 8, "bun", 12 },
+		{ "snack_hotdog_buns", "snack", "🥖", 10, 40, 6, "hotdog_bun", 10 },
+		{ "snack_patties", "snack", "🥩", 8, 200, 33, "patty", 10 },
+		{ "snack_cheese", "snack", "🧀", 10, 80, 11, "cheese", 20 },
+		{ "snack_sausages", "snack", "🌭", 10, 100, 13, "sausage", 10 },
+		{ "snack_lettuce", "snack", "🥬", 10, 50, 7, "lettuce", 500 },
+		{ "snack_tomato", "snack", "🍅", 10, 100, 13, "tomato", 1000 },
+		{ "snack_sauce", "snack", "🥫", 6, 120, 26, "sauce", 1000 },
+		{ "snack_bacon", "snack", "🥓", 8, 320, 52, "bacon", 500 },
+		{ "snack_potato", "snack", "🍟", 10, 200, 26, "potato", 500 },
+	}
+	for _, r in rows do
+		table.insert(
+			list,
+			{
+				id = r[1],
+				category = r[2],
+				icon = r[3],
+				unitsPerBox = r[4],
+				boxCost = r[5],
+				refPrice = r[6],
+				display = "station",
+				segment = r[2],
+				ingredient = { key = r[7], per = r[8] },
+				unlockLevel = 1,
+			} :: any
+		)
+	end
+	Products.LIST = table.freeze(list)
+end
 
 -- Lotes de SKUs (família × tamanho × marca), depois dos produtos base.
 do

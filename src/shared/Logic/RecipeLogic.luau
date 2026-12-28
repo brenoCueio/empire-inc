@@ -64,8 +64,81 @@ RecipeLogic.ACAI = table.freeze({
 	},
 })
 
+-- Sorveteria: bolas em gramas, casquinha ou copinho, calda e coberturas.
+RecipeLogic.ICECREAM = table.freeze({
+	sizes = {
+		{ id = "ice_cone1", cup = "cone", base = { icecream = 80 }, extrasMax = 20, price = 8 },
+		{ id = "ice_cup2", cup = "icecup", base = { icecream = 160 }, extrasMax = 40, price = 13 },
+		{
+			id = "ice_sundae",
+			cup = "icecup",
+			base = { icecream = 220, syrup = 40 },
+			extrasMax = 40,
+			price = 19,
+		},
+	} :: { Size },
+	extras = { syrup = 0.03, sprinkles = 0.04, nuts = 0.06 },
+	removable = { syrup = true },
+	extraPrice = 0.1,
+	cost = {
+		icecream = 0.02,
+		cone = 0.15,
+		icecup = 0.2,
+		syrup = 0.03,
+		sprinkles = 0.04,
+		nuts = 0.06,
+	},
+})
+
+-- Lanchonete: pão é a "embalagem" (sem pão não sai); fatias e unidades
+-- contadas inteiras; folhas e molhos em gramas. Remoções sem desconto.
+RecipeLogic.SNACK = table.freeze({
+	sizes = {
+		{
+			id = "snack_burger",
+			cup = "bun",
+			base = { patty = 1, cheese = 1 },
+			extrasMax = 60,
+			price = 16,
+		},
+		{
+			id = "snack_salad",
+			cup = "bun",
+			base = { patty = 1, cheese = 1, lettuce = 20, tomato = 30 },
+			extrasMax = 60,
+			price = 18,
+		},
+		{
+			id = "snack_hotdog",
+			cup = "hotdog_bun",
+			base = { sausage = 1, sauce = 20 },
+			extrasMax = 40,
+			price = 10,
+		},
+	} :: { Size },
+	extras = { bacon = 0.08, sauce = 0.02, potato = 0.04 },
+	removable = { cheese = true, lettuce = true, tomato = true, sauce = true },
+	extraPrice = 0.1,
+	cost = {
+		bun = 0.5,
+		hotdog_bun = 0.4,
+		patty = 2.5,
+		cheese = 0.4,
+		sausage = 1,
+		lettuce = 0.01,
+		tomato = 0.01,
+		sauce = 0.02,
+		bacon = 0.08,
+		potato = 0.04,
+	},
+})
+
 -- Cardápios por nome (Store.STATIONS[...].menu).
-RecipeLogic.MENUS = table.freeze({ acai = RecipeLogic.ACAI })
+RecipeLogic.MENUS = table.freeze({
+	acai = RecipeLogic.ACAI,
+	icecream = RecipeLogic.ICECREAM,
+	snack = RecipeLogic.SNACK,
+})
 
 -- Quantos copos de um tamanho a estação ainda monta (sem adicionais).
 function RecipeLogic.servings(stock: Stock, menu: any, sizeId: string): number

@@ -365,6 +365,81 @@ return function(t)
 			end
 		)
 
+		t.it(
+			"sorveteria e lanchonete: mesmas estações de receita, relatórios próprios, remoções",
+			function()
+				local shop = newShop()
+				shop.open = true
+				local layout = {
+					door = { i = "wall_door", x = 1, z = 0, r = 0, t = 1 },
+					till = { i = "checkout", x = 2, z = 2, r = 0, t = 1 },
+					ice = { i = "icecream_freezer", x = 6, z = 3, r = 0, t = 1 },
+					gr = { i = "griddle", x = 9, z = 3, r = 0, t = 1 },
+				}
+				-- Enche pela mão, como o jogador faria (todos os ingredientes).
+				for _, p in Products.LIST do
+					if p.ingredient and (p.category == "icecream" or p.category == "snack") then
+						shop.hand = { p = p.id, u = p.unitsPerBox }
+						local ok = ShopLogic.fillFromHand(
+							shop,
+							layout,
+							if p.category == "icecream" then "ice" else "gr",
+							Products,
+							Store
+						)
+						t.truthy(ok, p.id)
+					end
+				end
+				shop.hand = nil
+				-- Ingrediente de lanche não entra no freezer de sorvete.
+				shop.hand = { p = "snack_patties", u = 1 }
+				t.eq(
+					select(2, ShopLogic.fillFromHand(shop, layout, "ice", Products, Store)),
+					"wrong_display"
+				)
+				shop.hand = nil
+				local before = table.clone(shop.station.gr)
+				local sim = ShopLogic.newSim()
+				local events = run(sim, shop, layout, 600, rngFrom(23))
+				local byBiz = {}
+				for _, e in events do
+					if e.kind == "sale" then
+						for id, v in e.byProduct do
+							local biz = Products.businessOf(id)
+							byBiz[biz] = (byBiz[biz] or 0) + v
+						end
+					end
+				end
+				t.truthy((byBiz.icecream or 0) > 0, "vendeu sorvete")
+				t.truthy((byBiz.snack or 0) > 0, "vendeu lanche")
+				-- Cada lanche gasta um pão (de hambúrguer ou de cachorro-quente).
+				local gr = shop.station.gr
+				local buns = (before.bun - gr.bun) + (before.hotdog_bun - gr.hotdog_bun)
+				t.truthy(buns > 0)
+				t.truthy(gr.patty <= before.patty and gr.sausage <= before.sausage)
+			end
+		)
+
+		t.it("receita com remoção: sem tomate não baixa tomate", function()
+			local RecipeLogic = require("../../src/shared/Logic/RecipeLogic")
+			local stock = { bun = 2, patty = 2, cheese = 2, lettuce = 100, tomato = 100 }
+			local res = RecipeLogic.assemble(
+				stock,
+				RecipeLogic.SNACK,
+				{ size = "snack_salad", remove = { tomato = true } }
+			)
+			t.truthy(res)
+			t.eq(stock.tomato, 100)
+			t.eq(stock.lettuce, 80)
+			t.eq(stock.bun, 1)
+			-- Sem pão: indisponível antes de pagar.
+			stock.bun = 0
+			t.eq(
+				select(2, RecipeLogic.check(stock, RecipeLogic.SNACK, { size = "snack_burger" })),
+				"no_cup"
+			)
+		end)
+
 		t.it("com centenas de SKUs no catálogo, clientes procuram o que está exposto", function()
 			local shop = newShop()
 			shop.open = true
