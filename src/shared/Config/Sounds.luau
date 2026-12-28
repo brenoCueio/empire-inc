@@ -48,7 +48,7 @@ end
 Sounds.LIST = table.freeze({
 	-- Loja (prioridade A).
 	sale = sfx(9113728049, SWITCH, 0.35, 1, 0.35), -- Pro Sound Effects, 28/12/2026
-	scan = sfx(9118777142, PING, 1, 1, 0.12), -- Pro Sound Effects, 28/12/2026
+	scan = sfx(9118777142, PING, 3, 1, 0.12), -- Pro Sound Effects, 28/12/2026
 	money = sfx(1169806635, PING, 0.15, 1, 0.5), -- Everyedit, 28/12/2026
 	doorSlide = sfx(4496280365, SWOOSH, 0.25, 1.6, 0.4), -- Pixelated_MC, 28/12/2026
 	shutter = sfx(121979367830736, SWOOSH, 0.15, 1, 1), -- n2_ip, 28/12/2026
