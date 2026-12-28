@@ -21,9 +21,24 @@
 	Ciclo do cliente: walkIn -> shopping -> queue -> paying -> walkOut.
 ]]
 
+-- No Roblox, pelo script; no Lune (testes), pelo caminho relativo.
+local RecipeLogic = if script ~= nil
+	then require(script.Parent.RecipeLogic)
+	else (require :: any)("./RecipeLogic")
+
 local ShopLogic = {}
 
-export type BasketLine = { p: string, u: number, price: number, shelf: string }
+-- Linha do cesto: de prateleira (shelf) ou de estação de receita (station,
+-- montada só no pagamento, com o cardápio menu e os adicionais extras).
+export type BasketLine = {
+	p: string,
+	u: number,
+	price: number,
+	shelf: string?,
+	station: string?,
+	menu: string?,
+	extras: { [string]: number }?,
+}
 export type Customer = {
 	id: number,
 	state: "walkIn" | "shopping" | "queue" | "paying" | "dining" | "walkOut",
@@ -106,6 +121,119 @@ function ShopLogic.displays(
 		end
 	end
 	return out
+end
+
+-- Estações de receita alcançáveis (açaí): pid e cardápio.
+function ShopLogic.stations(
+	layout: { [string]: any },
+	config: any
+): { { pid: string, menu: string } }
+	local out = {}
+	if not config.STATIONS then
+		return out
+	end
+	local reach = ShopLogic.reachableFloors(layout, config)
+	for _, pid in sortedPids(layout) do
+		local entry = layout[pid]
+		local st = type(entry) == "table" and config.STATIONS[entry.i]
+		if st and reach[entry.f or 0] then
+			table.insert(out, { pid = pid, menu = st.menu })
+		end
+	end
+	return out
+end
+
+local function stationOf(layout: { [string]: any }, pid: string, config: any): any?
+	local entry = layout[pid]
+	if type(entry) ~= "table" or not config.STATIONS then
+		return nil
+	end
+	return config.STATIONS[entry.i]
+end
+ShopLogic.stationOf = stationOf
+
+-- Copos que a estação ainda monta, por tamanho do cardápio (ordem do cardápio).
+function ShopLogic.servable(shop: any, pid: string, menuId: string): { { id: string, n: number } }
+	local out = {}
+	local menu = RecipeLogic.MENUS[menuId]
+	local stock = shop.station and shop.station[pid]
+	if not menu then
+		return out
+	end
+	for _, size in menu.sizes do
+		table.insert(
+			out,
+			{ id = size.id, n = if stock then RecipeLogic.servings(stock, menu, size.id) else 0 }
+		)
+	end
+	return out
+end
+
+-- Põe unidades de um ingrediente na estação (só unidades inteiras que cabem).
+-- Devolve quantas unidades entraram.
+function ShopLogic.stationAdd(
+	shop: any,
+	layout: { [string]: any },
+	pid: string,
+	product: any,
+	units: number,
+	config: any
+): (number, StockError?)
+	local st = stationOf(layout, pid, config)
+	local ing = product and product.ingredient
+	local menu = st and RecipeLogic.MENUS[st.menu]
+	if not st or not menu then
+		return 0, "not_display"
+	end
+	if not ing or menu.cost[ing.key] == nil then
+		return 0, "wrong_display"
+	end
+	local cap = config.STATION_CAP[ing.key] or 0
+	shop.station = shop.station or {}
+	local stock = shop.station[pid] or {}
+	local cur = stock[ing.key] or 0
+	local fit = math.min(units, (cap - cur) // ing.per)
+	if fit <= 0 then
+		return 0, "full"
+	end
+	stock[ing.key] = cur + fit * ing.per
+	shop.station[pid] = stock
+	return fit, nil
+end
+
+-- Ingrediente que a estação mais precisa e que há no depósito (repositor).
+local function stationNeed(
+	shop: any,
+	pid: string,
+	menuId: string,
+	products: any,
+	config: any
+): (string?, number)
+	local menu = RecipeLogic.MENUS[menuId]
+	if not menu then
+		return nil, math.huge
+	end
+	local stock = shop.station and shop.station[pid] or {}
+	local partial = shop.partial or {}
+	local keys = {}
+	for k in menu.cost do
+		table.insert(keys, k)
+	end
+	table.sort(keys)
+	local best, bestFill = nil, math.huge
+	for _, k in keys do
+		local product = products.ingredientFor(k) :: any
+		local cap = config.STATION_CAP[k] or 0
+		if product and cap > 0 then
+			local have = (shop.stock[product.id] or 0) + (partial[product.id] or 0)
+			local room = (cap - (stock[k] or 0)) // product.ingredient.per
+			local fill = (stock[k] or 0) / cap
+			if have > 0 and room >= math.ceil(product.unitsPerBox / 2) and fill < bestFill then
+				best, bestFill = product.id, fill
+			end
+		end
+	end
+	return best, bestFill
 end
 
 function ShopLogic.checkouts(layout: { [string]: any }, config: any): number
@@ -195,6 +323,34 @@ function ShopLogic.reconcile(shop: any, layout: { [string]: any }, products: any
 			shop.shelves[pid] = nil
 		end
 	end
+	-- Estação vendida: ingredientes voltam ao depósito em unidades inteiras
+	-- (sobra de ml/g que não fecha uma unidade se perde).
+	if type(shop.station) == "table" then
+		for pid, stock in shop.station do
+			if not stationOf(layout, pid, config) then
+				for key, q in stock do
+					local product = products.ingredientFor(key) :: any
+					if product and q > 0 then
+						local units = q // product.ingredient.per
+						local boxes = units // product.unitsPerBox
+						if boxes > 0 then
+							shop.stock[product.id] = (shop.stock[product.id] or 0) + boxes
+						end
+						local rest = units - boxes * product.unitsPerBox
+						if rest > 0 then
+							shop.partial = shop.partial or {}
+							shop.partial[product.id] = (shop.partial[product.id] or 0) + rest
+							if shop.partial[product.id] >= product.unitsPerBox then
+								shop.partial[product.id] -= product.unitsPerBox
+								shop.stock[product.id] = (shop.stock[product.id] or 0) + 1
+							end
+						end
+					end
+				end
+				shop.station[pid] = nil
+			end
+		end
+	end
 	-- Produto fixado num expositor que não existe mais: some junto.
 	if type(shop.assign) == "table" then
 		for pid in shop.assign do
@@ -218,6 +374,15 @@ function ShopLogic.requirements(
 		if s.u > 0 and layout[pid] ~= nil then
 			stocked = true
 			break
+		end
+	end
+	if not stocked then
+		for _, st in ShopLogic.stations(layout, config) do
+			for _, s in ShopLogic.servable(shop, st.pid, st.menu) do
+				if s.n > 0 then
+					stocked = true
+				end
+			end
 		end
 	end
 	local req = {
@@ -296,6 +461,18 @@ function ShopLogic.fillFromHand(
 	local hand = shop.hand
 	if not hand then
 		return false, "no_stock", 0
+	end
+	if stationOf(layout, pid, config) then
+		local used, err =
+			ShopLogic.stationAdd(shop, layout, pid, products.get(hand.p), hand.u, config)
+		if used <= 0 then
+			return false, err, 0
+		end
+		hand.u -= used
+		if hand.u <= 0 then
+			shop.hand = nil
+		end
+		return true, nil, used
 	end
 	local entry = layout[pid]
 	local display = type(entry) == "table" and config.DISPLAYS[entry.i]
@@ -385,6 +562,12 @@ function ShopLogic.restockPlan(
 			end
 		end
 	end
+	for _, st in ShopLogic.stations(layout, config) do
+		local productId, fill = stationNeed(shop, st.pid, st.menu, products, config)
+		if productId and fill < bestFill then
+			bestPid, bestProduct, bestFill = st.pid, productId, fill
+		end
+	end
 	return bestPid, bestProduct
 end
 
@@ -399,6 +582,35 @@ function ShopLogic.restockApply(
 	productId: string
 ): boolean
 	local entry = layout[pid]
+	if stationOf(layout, pid, config) then
+		local product = products.get(productId)
+		if not product or not product.ingredient then
+			return false
+		end
+		local partial = shop.partial or {}
+		local fromPartial = (partial[productId] or 0) > 0
+		local units = if fromPartial then partial[productId] else product.unitsPerBox
+		if not fromPartial and (shop.stock[productId] or 0) <= 0 then
+			return false
+		end
+		local used = ShopLogic.stationAdd(shop, layout, pid, product, units, config)
+		if used <= 0 then
+			return false
+		end
+		if fromPartial then
+			partial[productId] = nil
+		else
+			shop.stock[productId] -= 1
+			if shop.stock[productId] <= 0 then
+				shop.stock[productId] = nil
+			end
+		end
+		if units - used > 0 then
+			shop.partial = partial
+			partial[productId] = (partial[productId] or 0) + units - used
+		end
+		return true
+	end
 	local display = entry and config.DISPLAYS[entry.i]
 	local product = products.get(productId)
 	if not display or not product or not ShopLogic.accepts(display.kind, product, config) then
@@ -658,7 +870,13 @@ end
 -- O cliente procura, em geral, o que a loja expõe (com centenas de SKUs no
 -- catálogo, sortear de tudo faria quase todo pedido falhar). Uma parte
 -- (WANT_UNSTOCKED_CHANCE) procura algo que não está exposto: é o "faltou".
-local function pickWants(shop: any, products: any, rng: () -> number, config: any): { string }
+local function pickWants(
+	shop: any,
+	layout: { [string]: any },
+	products: any,
+	rng: () -> number,
+	config: any
+): { string }
 	local list = products.LIST
 	local offered = {}
 	local seen = {}
@@ -667,6 +885,15 @@ local function pickWants(shop: any, products: any, rng: () -> number, config: an
 		if sh.u > 0 and not seen[sh.p] then
 			seen[sh.p] = true
 			table.insert(offered, sh.p)
+		end
+	end
+	-- Copos que alguma estação ainda monta entram no cardápio do dia.
+	for _, st in ShopLogic.stations(layout, config) do
+		for _, s in ShopLogic.servable(shop, st.pid, st.menu) do
+			if s.n > 0 and not seen[s.id] then
+				seen[s.id] = true
+				table.insert(offered, s.id)
+			end
 		end
 	end
 	local miss = config.WANT_UNSTOCKED_CHANCE or 0.15
@@ -719,10 +946,72 @@ local function take(
 	)
 end
 
+-- Estação que ainda monta o copo pedido (a de menor pid).
+local function findStation(
+	shop: any,
+	layout: { [string]: any },
+	sizeId: string,
+	config: any
+): { pid: string, menu: string }?
+	for _, st in ShopLogic.stations(layout, config) do
+		for _, s in ShopLogic.servable(shop, st.pid, st.menu) do
+			if s.id == sizeId and s.n > 0 then
+				return st
+			end
+		end
+	end
+	return nil
+end
+
+-- Pedido por receita: um copo, às vezes com um adicional (20 g). O estoque
+-- da estação só baixa no pagamento (montagem atômica).
+local function orderRecipe(
+	shop: any,
+	c: Customer,
+	st: { pid: string, menu: string },
+	sizeId: string,
+	rng: () -> number,
+	config: any
+)
+	local menu = RecipeLogic.MENUS[st.menu]
+	local stock = shop.station[st.pid]
+	local extras: { [string]: number }? = nil
+	if rng() < (config.RECIPE_EXTRA_CHANCE or 0) then
+		local keys = {}
+		for k in menu.extras do
+			table.insert(keys, k)
+		end
+		table.sort(keys)
+		local k = keys[1 + math.floor(rng() * #keys)]
+		local try = { [k] = 20 }
+		if RecipeLogic.check(stock, menu, { size = sizeId, extras = try }) then
+			extras = try
+		end
+	end
+	local base = 0
+	for _, s in menu.sizes do
+		if s.id == sizeId then
+			base = s.price
+		end
+	end
+	local price = base + (if extras then math.floor(20 * menu.extraPrice + 0.5) else 0)
+	table.insert(c.basket, {
+		p = sizeId,
+		u = 1,
+		price = price,
+		station = st.pid,
+		menu = st.menu,
+		extras = extras,
+	})
+end
+
 local function release(sim: Sim, c: Customer)
 	for _, line in c.basket do
-		local r = (sim.reserved[line.shelf] or 0) - line.u
-		sim.reserved[line.shelf] = if r > 0 then r else nil
+		local shelf = line.shelf
+		if shelf then
+			local r = (sim.reserved[shelf] or 0) - line.u
+			sim.reserved[shelf] = if r > 0 then r else nil
+		end
 	end
 end
 
@@ -741,8 +1030,30 @@ local function checkout(sim: Sim, shop: any, c: Customer): (number, number, { [s
 	-- (varejo, cafeteria...) no mesmo saldo.
 	local byProduct: { [string]: number } = {}
 	for _, line in c.basket do
-		local s = shop.shelves[line.shelf]
-		if s and s.p == line.p then
+		local s = if line.shelf then shop.shelves[line.shelf] else nil
+		if line.station then
+			-- Montagem atômica na estação; sem ingrediente, oferece o tamanho
+			-- menor que ainda dá; sem nada, o pedido conta como "faltou".
+			local stock = shop.station and shop.station[line.station]
+			local menu = RecipeLogic.MENUS[line.menu or ""]
+			local res, sold = nil, line.p
+			if stock and menu then
+				local alt
+				res, _, alt =
+					RecipeLogic.assemble(stock, menu, { size = line.p, extras = line.extras })
+				if not res and alt then
+					res = RecipeLogic.assemble(stock, menu, { size = alt })
+					sold = alt
+				end
+			end
+			if res then
+				units += 1
+				amount += res.price
+				byProduct[sold] = (byProduct[sold] or 0) + res.price
+			else
+				c.missing += 1
+			end
+		elseif s and s.p == line.p then
 			local u = math.min(line.u, s.u)
 			s.u -= u
 			units += u
@@ -842,7 +1153,7 @@ function ShopLogic.step(
 				id = sim.seq,
 				state = "walkIn",
 				t = config.WALK_IN,
-				wants = pickWants(shop, products, rng, config),
+				wants = pickWants(shop, layout, products, rng, config),
 				basket = {},
 				missing = 0,
 				waited = 0,
@@ -876,8 +1187,17 @@ function ShopLogic.step(
 			if c.state == "walkIn" then
 				local visited = {}
 				for _, productId in c.wants do
-					local pid = findShelf(sim, shop, layout, productId)
-					if pid then
+					local product = products.get(productId)
+					local station = if product and product.recipe
+						then findStation(shop, layout, productId, config)
+						else nil
+					local pid = if product and product.recipe
+						then nil
+						else findShelf(sim, shop, layout, productId)
+					if station then
+						orderRecipe(shop, c, station, productId, rng, config)
+						table.insert(visited, station.pid)
+					elseif pid then
 						take(sim, shop, c, pid, products, rng, config)
 						table.insert(visited, pid)
 					else
@@ -1060,6 +1380,21 @@ function ShopLogic.isValid(shop: any): boolean
 		end
 		if type(s.u) ~= "number" or s.u < 0 or math.floor(s.u) ~= s.u then
 			return false
+		end
+	end
+	if shop.station ~= nil then
+		if type(shop.station) ~= "table" then
+			return false
+		end
+		for pid, stock in shop.station do
+			if type(pid) ~= "string" or type(stock) ~= "table" then
+				return false
+			end
+			for k, q in stock do
+				if type(k) ~= "string" or type(q) ~= "number" or q ~= q or q < 0 then
+					return false
+				end
+			end
 		end
 	end
 	local r, st = shop.rating, shop.stats

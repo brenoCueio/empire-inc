@@ -23,7 +23,8 @@ export type Category =
 	| "household"
 	| "personal"
 	| "pet"
-export type Display = "shelf" | "fridge" | "freezer" | "barista" | "bakery" | "kitchen"
+	| "acai"
+export type Display = "shelf" | "fridge" | "freezer" | "barista" | "bakery" | "kitchen" | "station"
 
 export type Product = {
 	id: string,
@@ -46,6 +47,11 @@ export type Product = {
 	family: string?,
 	brand: string?,
 	size: string?,
+	-- Ingrediente de estação de receita: cada unidade vira `per` de `key`
+	-- (ml, g ou copos) dentro da estação.
+	ingredient: { key: string, per: number }?,
+	-- Item montado por receita (não vem do fornecedor; vem da estação).
+	recipe: string?,
 }
 
 -- No Roblox, pelo script; no Lune (testes), pelo caminho relativo.
@@ -89,6 +95,7 @@ Products.CATEGORIES = table.freeze({
 	"pet",
 	"cafe",
 	"meals",
+	"acai",
 })
 
 -- Negócios que dividem o mesmo terreno e o mesmo saldo, cada um com seu
@@ -98,6 +105,7 @@ Products.SEGMENTS = table.freeze({
 	cafe = "cafe",
 	restaurant = "restaurant",
 	bank = "bank",
+	acai = "acai",
 })
 
 Products.LIST = table.freeze({
@@ -335,6 +343,161 @@ Products.LIST = table.freeze({
 		perishMinutes = 15,
 		unlockLevel = 1,
 	},
+	-- Açaiteria (segmento próprio): ingredientes para a estação de açaí.
+	-- Custo por ml/g/copo bate com RecipeLogic.ACAI.cost.
+	{
+		id = "acai_pulp",
+		category = "acai",
+		icon = "🍇",
+		unitsPerBox = 10,
+		boxCost = 180,
+		refPrice = 24,
+		display = "station",
+		segment = "acai",
+		ingredient = { key = "acai", per = 1000 },
+		unlockLevel = 1,
+	},
+	{
+		id = "acai_cream",
+		category = "acai",
+		icon = "🥛",
+		unitsPerBox = 10,
+		boxCost = 100,
+		refPrice = 13,
+		display = "station",
+		segment = "acai",
+		ingredient = { key = "cream", per = 500 },
+		unlockLevel = 1,
+	},
+	{
+		id = "acai_cup_300",
+		category = "acai",
+		icon = "🥤",
+		unitsPerBox = 8,
+		boxCost = 80,
+		refPrice = 13,
+		display = "station",
+		segment = "acai",
+		ingredient = { key = "cup_300", per = 25 },
+		unlockLevel = 1,
+	},
+	{
+		id = "acai_cup_500",
+		category = "acai",
+		icon = "🥤",
+		unitsPerBox = 8,
+		boxCost = 100,
+		refPrice = 16,
+		display = "station",
+		segment = "acai",
+		ingredient = { key = "cup_500", per = 25 },
+		unlockLevel = 1,
+	},
+	{
+		id = "acai_cup_700",
+		category = "acai",
+		icon = "🥤",
+		unitsPerBox = 8,
+		boxCost = 120,
+		refPrice = 20,
+		display = "station",
+		segment = "acai",
+		ingredient = { key = "cup_700", per = 25 },
+		unlockLevel = 1,
+	},
+	{
+		id = "acai_granola",
+		category = "acai",
+		icon = "🥣",
+		unitsPerBox = 10,
+		boxCost = 200,
+		refPrice = 26,
+		display = "station",
+		segment = "acai",
+		ingredient = { key = "granola", per = 500 },
+		unlockLevel = 1,
+	},
+	{
+		id = "acai_banana",
+		category = "acai",
+		icon = "🍌",
+		unitsPerBox = 10,
+		boxCost = 150,
+		refPrice = 20,
+		display = "station",
+		segment = "acai",
+		ingredient = { key = "banana", per = 500 },
+		perishMinutes = 30,
+		unlockLevel = 1,
+	},
+	{
+		id = "acai_condensed",
+		category = "acai",
+		icon = "🍯",
+		unitsPerBox = 10,
+		boxCost = 200,
+		refPrice = 26,
+		display = "station",
+		segment = "acai",
+		ingredient = { key = "condensed", per = 400 },
+		unlockLevel = 1,
+	},
+	{
+		id = "acai_pacoca",
+		category = "acai",
+		icon = "🥜",
+		unitsPerBox = 10,
+		boxCost = 240,
+		refPrice = 31,
+		display = "station",
+		segment = "acai",
+		ingredient = { key = "pacoca", per = 400 },
+		unlockLevel = 1,
+	},
+} :: { Product })
+
+-- Itens montados por receita na estação (fora da lista do fornecedor).
+-- Preço base = tamanho do cardápio (RecipeLogic); adicionais somam na hora.
+Products.RECIPES = table.freeze({
+	{
+		id = "acai_300",
+		category = "acai",
+		icon = "🍧",
+		unitsPerBox = 1,
+		boxCost = 0,
+		refPrice = 14,
+		display = "station",
+		segment = "acai",
+		prep = true,
+		recipe = "acai",
+		unlockLevel = 1,
+	},
+	{
+		id = "acai_500",
+		category = "acai",
+		icon = "🍧",
+		unitsPerBox = 1,
+		boxCost = 0,
+		refPrice = 22,
+		display = "station",
+		segment = "acai",
+		prep = true,
+		recipe = "acai",
+		unlockLevel = 1,
+	},
+	{
+		id = "acai_700",
+		category = "acai",
+		icon = "🍧",
+		unitsPerBox = 1,
+		boxCost = 0,
+		refPrice = 29,
+		display = "station",
+		segment = "acai",
+		prep = true,
+		recipe = "acai",
+		unlockLevel = 1,
+	},
 } :: { Product })
 
 -- Lotes de SKUs (família × tamanho × marca), depois dos produtos base.
@@ -349,6 +512,20 @@ end
 local byId: { [string]: Product } = {}
 for _, p in Products.LIST do
 	byId[p.id] = p
+end
+for _, p in Products.RECIPES do
+	byId[p.id] = p
+end
+
+-- Ingrediente (produto) que abastece uma chave da estação (ex.: "acai").
+local byIngredient: { [string]: Product } = {}
+for _, p in Products.LIST do
+	if p.ingredient then
+		byIngredient[p.ingredient.key] = p
+	end
+end
+function Products.ingredientFor(key: string): Product?
+	return byIngredient[key]
 end
 
 function Products.get(id: string): Product?

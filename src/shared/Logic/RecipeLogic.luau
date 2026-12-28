@@ -64,6 +64,22 @@ RecipeLogic.ACAI = table.freeze({
 	},
 })
 
+-- Cardápios por nome (Store.STATIONS[...].menu).
+RecipeLogic.MENUS = table.freeze({ acai = RecipeLogic.ACAI })
+
+-- Quantos copos de um tamanho a estação ainda monta (sem adicionais).
+function RecipeLogic.servings(stock: Stock, menu: any, sizeId: string): number
+	local need = RecipeLogic.needs(menu, { size = sizeId })
+	if not need then
+		return 0
+	end
+	local n = math.huge
+	for k, q in need do
+		n = math.min(n, (stock[k] or 0) // q)
+	end
+	return if n == math.huge then 0 else n
+end
+
 local function sizeOf(menu: any, id: string): Size?
 	for _, s in menu.sizes do
 		if s.id == id then

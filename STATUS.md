@@ -17,7 +17,7 @@ Atualizado em 2026-12-21.
 - Fila 16: lotes de SKUs (Config/ProductLots, 144 gerados, 160 no total) com validador; fornecedor com busca. Meta de 5.000 SKUs: acrescentar lotes L02+ com novas famílias.
 - Pendente de ver no Studio/app (tela do PC da empresa bloqueada): reteste v50-a/b, v50-c (desempenho), v50-d (restaurante e banco).
 - Fila 26: SKUs em lotes (L01, L02) = 280. Meta 5.000: seguir com L03+ (eletrônicos, moda, farmácia, papelaria, casa).
-- Fila 22: açaiteria — RecipeLogic pronta e testada. Próximo: estação de açaí (estoque em ml/g em shop.station[pid]), baldes/caixas de ingredientes que enchem a estação, clientes pedindo por receita no balcão.
+- Fila 22: açaiteria parte 1 feita — estação de açaí (Catalog acai_station, Store.STATIONS/STATION_CAP), 9 ingredientes no fornecedor (categoria "acai", estoque em ml/g/copos em shop.station[pid]), mão e repositor abastecem, clientes pedem copos 300/500/700 (com adicional às vezes), montagem atômica no pagamento com tamanho alternativo, venda no negócio "acai", estação vendida devolve unidades inteiras. Próximo: personalização no balcão (UI do jogador montando o copo), outros segmentos da fila 22, depois 23.
 - Fila 21 parte 1: shopping (MallLogic, loja/quiosque/totem, alugar/encerrar). Falta: renomear pela interface, visitantes com vários destinos, áreas comuns e custo comum.
 - Fila 20 parte 1: banco (BankLogic, terminal, guichê, tarifas, reabastecer). Falta: bonecos indo ao terminal/guichê, senha e espera sentada, equipe do banco (caixa, tesoureiro, transporte de valores).
 - Fila 19 parte 1: restaurante com fogão, 4 pratos, mesa (4 lugares), mesa suja e limpar (E).

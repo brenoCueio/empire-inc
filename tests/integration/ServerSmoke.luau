@@ -1120,6 +1120,59 @@ check(
 	contract ~= nil and mallBiz.revenue < contract.sales,
 	"dono recebe menos que o faturamento do lojista"
 )
+print("Açaiteria: estação, repositor abastece e clientes pedem copos")
+local acaiPlaced = 0
+for _, spot in { { 46, 36 }, { 52, 30 }, { 43, 34 }, { 58, 31 }, { 40, 36 } } do
+	if acaiPlaced == 0 then
+		acaiPlaced = BuildServiceA.devBuild(
+			p2,
+			{ { i = "acai_station", x = spot[1], z = spot[2], f = 0, r = 0 } }
+		)
+	end
+end
+check(acaiPlaced == 1, "estação de açaí construída")
+local acaiPid
+for pid, e in bobProfile.estate.layout do
+	if e.i == "acai_station" then
+		acaiPid = pid
+	end
+end
+-- Caixas de ingredientes no depósito (como se tivessem chegado pela doca).
+for _, id in
+	{ "acai_pulp", "acai_cream", "acai_cup_300", "acai_cup_500", "acai_cup_700", "acai_granola" }
+do
+	bobShop.stock[id] = (bobShop.stock[id] or 0) + 1
+end
+local acaiRevenueBefore = bobProfile.businesses.acai and bobProfile.businesses.acai.revenue or 0
+-- Primeiro o repositor abastece (a empresa pode estar fechada); depois abre.
+for _ = 1, 120 do
+	ShopService._simulate(p2, 1)
+end
+task.wait(1.1) -- limite de taxa do ShopOpen
+A:fire(p2, "ShopOpen", true)
+waitFor(function()
+	return bobShop.open == true
+end, 3, "abre com só a estação de açaí abastecida")
+for _ = 1, 260 do
+	ShopService._simulate(p2, 1)
+end
+local acaiStock = bobShop.station and bobShop.station[acaiPid]
+check(acaiStock ~= nil and (acaiStock.acai or 0) > 0, "repositor abasteceu a estação (ml)")
+local acaiBiz = bobProfile.businesses.acai
+check(
+	acaiBiz ~= nil and acaiBiz.revenue > acaiRevenueBefore,
+	"copos de açaí vendidos no relatório da Açaiteria"
+)
+check(
+	acaiStock ~= nil
+		and (acaiStock.cup_300 or 0) + (acaiStock.cup_500 or 0) + (acaiStock.cup_700 or 0) < 300, -- 100 de cada tamanho cabem
+	"cada copo vendido baixou um copo da estação"
+)
+local acaiItem = t2Items and t2Items:FindFirstChild(acaiPid)
+check(
+	acaiItem ~= nil and acaiItem:GetAttribute("Display") == true,
+	"etiqueta da estação sincronizada"
+)
 A:fire(p2, "ShopOpen", false)
 waitFor(function()
 	return bobShop.open == false

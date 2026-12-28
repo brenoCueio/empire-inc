@@ -223,7 +223,10 @@ end
 
 function decorate(model: Instance)
 	local itemId = model:GetAttribute("ItemId") :: any
-	if model:IsA("Model") and (Products.STORAGE[itemId] or Store.DISPLAYS[itemId]) then
+	if
+		model:IsA("Model")
+		and (Products.STORAGE[itemId] or Store.DISPLAYS[itemId] or Store.STATIONS[itemId])
+	then
 		watchParts(model)
 	end
 	if model:IsA("Model") and Products.STORAGE[itemId] then
@@ -246,7 +249,8 @@ function decorate(model: Instance)
 		end
 		return
 	end
-	if not model:IsA("Model") or not Store.DISPLAYS[itemId] then
+	local isStation = Store.STATIONS[itemId] ~= nil
+	if not model:IsA("Model") or not (Store.DISPLAYS[itemId] or isStation) then
 		return
 	end
 	local pid = model:GetAttribute("Pid")
@@ -285,7 +289,7 @@ function decorate(model: Instance)
 			label.Text = `{productLabel(productId)} · {units}`
 			label.TextColor3 = if units > 0 then Theme.colors.text else Theme.colors.negative
 		else
-			label.Text = t("store.emptyShelf")
+			label.Text = if isStation then t("store.stationEmpty") else t("store.emptyShelf")
 			label.TextColor3 = Theme.colors.textMuted
 		end
 	end
@@ -300,7 +304,7 @@ function decorate(model: Instance)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "Restock"
 	prompt.ActionText = t("store.restock")
-	prompt.ObjectText = t("store.display")
+	prompt.ObjectText = if isStation then t("store.station") else t("store.display")
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.MaxActivationDistance = 9
 	prompt.RequiresLineOfSight = false

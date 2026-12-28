@@ -23,7 +23,28 @@ Store.ACCEPTS = table.freeze({
 	barista = { barista = true },
 	bakery = { bakery = true },
 	kitchen = { kitchen = true },
+	-- Ingredientes só entram em estação de receita (nenhum expositor é desse tipo).
+	station = { station = true },
 })
+-- Estações de receita (açaiteria): o estoque fica em ml/g/un. dentro da
+-- estação (shop.station[pid]) e o cliente pede por receita no balcão.
+Store.STATIONS = table.freeze({
+	acai_station = table.freeze({ menu = "acai" }),
+})
+-- Quanto cabe de cada ingrediente numa estação (ml, g ou copos).
+Store.STATION_CAP = table.freeze({
+	acai = 8000,
+	cream = 3000,
+	cup_300 = 100,
+	cup_500 = 100,
+	cup_700 = 100,
+	granola = 2000,
+	banana = 2000,
+	condensed = 2000,
+	pacoca = 2000,
+})
+-- Chance de o cliente pedir um adicional (20 g) no copo.
+Store.RECIPE_EXTRA_CHANCE = 0.6
 -- Salão do restaurante: lugares por mesa. Quem compra prato (dine) come
 -- sentado EAT_TIME segundos; depois a mesa fica suja até alguém limpar.
 Store.TABLES = table.freeze({ table = 4 })
