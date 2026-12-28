@@ -749,6 +749,7 @@ local ITEMS: { Item } = {
 	},
 	{
 		id = "pallet_rack",
+		asset = "furniture.rack",
 		category = "logistics",
 		layer = "object",
 		shape = "rack",
@@ -761,6 +762,7 @@ local ITEMS: { Item } = {
 	},
 	{
 		id = "pallet",
+		asset = "props.pallet",
 		category = "logistics",
 		layer = "object",
 		shape = "pallet",
@@ -1207,6 +1209,7 @@ local ITEMS: { Item } = {
 	},
 	{
 		id = "icecream_freezer",
+		asset = "furniture.freezer",
 		category = "store",
 		layer = "object",
 		shape = "iceFreezer",
@@ -1459,6 +1462,7 @@ local ITEMS: { Item } = {
 	},
 	{
 		id = "atm",
+		asset = "furniture.atm",
 		category = "store",
 		layer = "object",
 		shape = "atm",
@@ -1699,6 +1703,7 @@ local ITEMS: { Item } = {
 	},
 	{
 		id = "awning",
+		asset = "props.awning",
 		category = "decor",
 		layer = "object",
 		shape = "awning",
@@ -1711,6 +1716,7 @@ local ITEMS: { Item } = {
 	},
 	{
 		id = "cart_corral",
+		asset = "props.cart",
 		category = "decor",
 		layer = "object",
 		shape = "cartCorral",
@@ -1795,6 +1801,7 @@ local ITEMS: { Item } = {
 	},
 	{
 		id = "potted_tree",
+		asset = "nature.pottedPlant",
 		category = "decor",
 		layer = "object",
 		shape = "pottedTree",

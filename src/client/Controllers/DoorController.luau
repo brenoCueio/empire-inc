@@ -12,6 +12,8 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local SoundController = require(script.Parent.SoundController)
+
 local DoorController = {}
 
 local OPEN_RADIUS = 7
@@ -64,6 +66,7 @@ local function tick()
 	end
 	local eye = camera.CFrame.Position
 	local people = walkers()
+	local chimed: { Vector3 } = {}
 	for part, leaf in leaves do
 		if not part.Parent then
 			leaves[part] = nil
@@ -77,6 +80,19 @@ local function tick()
 			end
 			if near ~= leaf.isOpen then
 				leaf.isOpen = near
+				-- Um som por porta (as duas folhas de uma porta dupla tocam uma vez).
+				local at = leaf.closed.Position
+				local heard = false
+				for _, p in chimed do
+					if (p - at).Magnitude < 8 then
+						heard = true
+						break
+					end
+				end
+				if not heard then
+					table.insert(chimed, at)
+					SoundController.play("doorSlide", at)
+				end
 				TweenService
 					:Create(part, TWEEN, { CFrame = if near then leaf.open else leaf.closed })
 					:Play()

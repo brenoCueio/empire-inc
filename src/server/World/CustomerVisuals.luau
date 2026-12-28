@@ -15,6 +15,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local NpcStyle = require(ReplicatedStorage.Shared.Logic.NpcStyle)
+local Sounds = require(ReplicatedStorage.Shared.Config.Sounds)
 
 local CustomerVisuals = {}
 
@@ -29,8 +30,8 @@ local function animate(humanoid: Humanoid)
 		motion.Priority = priority
 		return motion
 	end
-	local idle = track(507766666, Enum.AnimationPriority.Idle)
-	local stride = track(507777826, Enum.AnimationPriority.Movement)
+	local idle = track(Sounds.ANIMATIONS.idle, Enum.AnimationPriority.Idle)
+	local stride = track(Sounds.ANIMATIONS.walk, Enum.AnimationPriority.Movement)
 	idle:Play(0.2)
 	humanoid.Running:Connect(function(speed)
 		if speed > 0.6 then

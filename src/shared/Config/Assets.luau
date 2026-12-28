@@ -58,6 +58,15 @@ Assets.SLOTS = table.freeze({
 	"furniture.shelf",
 	"furniture.counter",
 	"furniture.fridge",
+	-- Vagas da lista de importação (docs/qa/ROTEIRO_ASSETS.md). Sem arquivo,
+	-- o item usa o modelo procedural.
+	"furniture.freezer",
+	"furniture.atm",
+	"furniture.rack",
+	"props.cart",
+	"props.awning",
+	"props.pallet",
+	"nature.pottedPlant",
 })
 
 local LICENSE = "Roblox Creator Store (modelo gratuito, uso em experiências)"

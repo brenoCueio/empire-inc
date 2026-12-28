@@ -1,6 +1,13 @@
 # Status do projeto
 
-Atualizado em 2026-12-21.
+Atualizado em 2026-12-28.
+
+## Ponto de retomada (2026-12-28, decisão do Breno)
+
+- **Meta inicial de decorações: 400 de alta qualidade** (2.000 fica como objetivo futuro). Aproveitar os recursos gratuitos e auditados da Creator Store: lista em `docs/qa/ROTEIRO_ASSETS.md` (a thread do PC importa pelo Studio).
+- **Prioridade agora**: qualidade visual, animações, efeitos sonoros, inteligência dos funcionários, funcionamento dos estabelecimentos e experiência de jogo. Lotes novos de produtos ficam para depois (catálogo em 1.636 SKUs).
+- Feito: sons por chave em `Config/Sounds.luau` com som embutido de reserva (venda, bipe, portas, Construir, avisos, cliques, abrir painel), ambientes em laço quando houver id, Efeitos/Ambiente liga e desliga nas Configurações; vagas de assets ligadas ao catálogo (freezer, ATM, porta-palete, palete, carrinho, toldo, vaso). Painéis sem onHide agora fecham (falha do reteste 0g, `ModalSpec`).
+- Próximo: funcionários mais espertos (prioridades, pausas, reação a fila), estabelecimentos dos segmentos funcionando de ponta a ponta, animações e efeitos visuais (partículas na venda, nível, entrega), depois decorações novas até 400.
 
 ## V50 em andamento (guia: docs/prompts/PROMPT_MESTRE_V50.txt)
 
