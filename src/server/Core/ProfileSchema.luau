@@ -115,7 +115,11 @@ export type Profile = {
 		seq: number,
 	},
 	progression: { xp: number, level: number },
-	settings: { locale: string?, favs: { [string]: boolean }? },
+	settings: {
+		locale: string?,
+		favs: { [string]: boolean }?,
+		sw: { { c: number, m: number? } }?,
+	},
 	brand: { n: string, c: number }?, -- nome filtrado pelo Roblox + cor
 	ledger: {
 		recentTxIds: { string },

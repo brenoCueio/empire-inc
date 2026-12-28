@@ -127,6 +127,10 @@ local finishLocale: string? = nil
 local buildFinishPanel: () -> ()
 -- Pintar a peça inteira ou só os detalhes (pés, molduras, bases).
 local paintChannel: "main" | "accent" = "main"
+-- Conta-gotas (fila 14): o próximo toque no pincel lê cor/material do item.
+local pickNext = false
+local renderSwatches: () -> () = function() end
+local lastSwatches = ""
 local defaultButton: TextButton
 local toolButtons: { [string]: TextButton } = {}
 local tabButtons: { [string]: TextButton } = {}
@@ -1103,6 +1107,15 @@ local function actOnHovered()
 			end,
 		})
 		Net.fire("RemoveItem", pid)
+	elseif tool == "paint" and pickNext then
+		pickNext = false
+		local c = model:GetAttribute(if paintChannel == "accent" then "A" else "C")
+		local m = model:GetAttribute("M")
+		styleColor = if type(c) == "number" then c else styleColor
+		if paintChannel == "main" then
+			styleMaterial = if type(m) == "number" then m else styleMaterial
+		end
+		BuildController.refresh()
 	elseif tool == "paint" and paintChannel == "accent" then
 		local a0, a1 = entry and entry.a, styleColor
 		remember({
@@ -1527,6 +1540,7 @@ local function refreshTools()
 end
 
 function BuildController.refresh()
+	renderSwatches()
 	if not gui then
 		return
 	end
@@ -2016,6 +2030,74 @@ function buildFinishPanel()
 			onPick()
 		end)
 	end
+	-- Conta-gotas + salvar a cor atual + "Minhas cores" (settings.sw).
+	order += 1
+	local tools = frame(scroll, "SwatchTools", Theme.colors.background, 1)
+	tools.LayoutOrder = order
+	tools.Size = UDim2.new(1, 0, 0, 28)
+	local pick = Theme.button(tools, "Pick", Theme.colors.panelLight)
+	pick.Size = UDim2.new(0.5, -2, 1, 0)
+	pick.TextSize = 11
+	pick.Text = t("build.eyedropper")
+	pick.Activated:Connect(function()
+		pickNext = true
+		if tool ~= "paint" then
+			setTool("paint")
+		end
+		pick.BackgroundColor3 = GOLD
+		task.delay(0.4, function()
+			pick.BackgroundColor3 = Theme.colors.panelLight
+		end)
+	end)
+	local save = Theme.button(tools, "Save", Theme.colors.panelLight)
+	save.Position = UDim2.new(0.5, 2, 0, 0)
+	save.Size = UDim2.new(0.5, -2, 1, 0)
+	save.TextSize = 11
+	save.Text = t("build.saveSwatch")
+	save.Activated:Connect(function()
+		if styleColor ~= nil then
+			Net.fire("SaveSwatch", styleColor, styleMaterial)
+		end
+	end)
+	local mine, mineGrid = section("build.mySwatches")
+	mineGrid.CellSize = UDim2.fromOffset(34, 26)
+	renderSwatches = function()
+		local state = ClientState.get()
+		local sw = state and state.swatches or {}
+		local sig = ""
+		for _, v in sw do
+			sig ..= v.c .. ":" .. (v.m or 0) .. ","
+		end
+		if sig == lastSwatches then
+			return
+		end
+		lastSwatches = sig
+		for _, ch in mine:GetChildren() do
+			if ch:IsA("GuiButton") then
+				ch:Destroy()
+			end
+		end
+		for i, v in sw do
+			local rgb = Build.PALETTE[v.c]
+			if rgb then
+				local b = Instance.new("TextButton")
+				b.LayoutOrder = i
+				b.Text = ""
+				b.BackgroundColor3 = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+				Theme.corner(b, 4)
+				Theme.stroke(b, GOLD, 1)
+				b.Parent = mine
+				-- Toque aplica; botão direito/segurar remove.
+				b.Activated:Connect(function()
+					apply(v.c, v.m)
+				end)
+				b.MouseButton2Click:Connect(function()
+					Net.fire("RemoveSwatch", i)
+				end)
+			end
+		end
+	end
+	renderSwatches()
 	local ready, readyGrid = section("build.finishesReady")
 	readyGrid.CellSize = UDim2.new(0.5, -2, 0, 28)
 	for i, f in Build.FINISHES do

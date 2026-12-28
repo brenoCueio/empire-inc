@@ -24,6 +24,7 @@ export type ClientState = {
 	environment: string,
 	locale: string,
 	favorites: { [string]: boolean }?, -- itens favoritos do catálogo do Construir
+	swatches: { { c: number, m: number? } }?, -- cores salvas do pincel
 	personalCash: number,
 	diamonds: number,
 	devTools: boolean,

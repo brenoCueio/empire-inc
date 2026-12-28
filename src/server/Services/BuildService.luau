@@ -527,6 +527,37 @@ local function toggleFavorite(player: Player, itemId: string)
 	StateService.markDirty(player)
 end
 
+-- Cores salvas do pincel (fila 14): até 8, a mais recente primeiro, sem
+-- repetir. Só índices válidos da paleta/materiais.
+local SWATCHES_MAX = 8
+local function saveSwatch(player: Player, c: number, m: number?)
+	local profile = DataService.getProfile(player)
+	if not profile then
+		return
+	end
+	local sw = profile.settings.sw or {}
+	for i = #sw, 1, -1 do
+		if sw[i].c == c and sw[i].m == m then
+			table.remove(sw, i)
+		end
+	end
+	table.insert(sw, 1, { c = c, m = m })
+	while #sw > SWATCHES_MAX do
+		table.remove(sw)
+	end
+	profile.settings.sw = sw
+	StateService.markDirty(player)
+end
+
+local function removeSwatch(player: Player, index: number)
+	local profile = DataService.getProfile(player)
+	local sw = profile and profile.settings.sw
+	if profile and sw and sw[index] then
+		table.remove(sw, index)
+		StateService.markDirty(player)
+	end
+end
+
 -- Elevadores: uma cabine com fila por elevador (ElevatorLogic). O pedido só
 -- entra se o desembarque do andar de destino estiver livre e com piso.
 local cars: { [Player]: { [string]: ElevatorLogic.Car } } = {}
@@ -873,6 +904,24 @@ function BuildService.start()
 				and Validate.integer(dz, -grid, grid)
 		end,
 	}, copyGroup)
+
+	SecurityService.listen("SaveSwatch", {
+		capacity = 4,
+		perSecond = 2,
+		validate = function(c: any, m: any, ...)
+			return select("#", ...) == 0
+				and Validate.integer(c, 1, #Build.PALETTE)
+				and isStyle(m, #Build.MATERIALS)
+		end,
+	}, saveSwatch)
+
+	SecurityService.listen("RemoveSwatch", {
+		capacity = 4,
+		perSecond = 2,
+		validate = function(index: any, ...)
+			return select("#", ...) == 0 and Validate.integer(index, 1, SWATCHES_MAX)
+		end,
+	}, removeSwatch)
 
 	SecurityService.listen("ToggleFavorite", {
 		capacity = 6,

@@ -34,6 +34,8 @@ return table.freeze({
 	CopyItems = "toServer" :: Direction,
 	RestoreItem = "toServer" :: Direction,
 	ToggleFavorite = "toServer" :: Direction,
+	SaveSwatch = "toServer" :: Direction,
+	RemoveSwatch = "toServer" :: Direction,
 	SetDisplayProduct = "toServer" :: Direction,
 	PaintAccent = "toServer" :: Direction,
 	-- cliente -> servidor: usar elevador (pid, andar)

@@ -625,6 +625,19 @@ check(
 		and profile.settings.favs.nao_existe == nil,
 	"favorito salvo no perfil (só itens do catálogo)"
 )
+A:fire(p1, "SaveSwatch", 3, 2)
+A:fire(p1, "SaveSwatch", 5)
+A:fire(p1, "SaveSwatch", 3, 2)
+A:fire(p1, "SaveSwatch", 9999)
+task.wait(0.1)
+local sw = profile.settings.sw or {}
+check(
+	#sw == 2 and sw[1].c == 3 and sw[1].m == 2 and sw[2].c == 5,
+	"cores salvas: sem repetir, mais recente primeiro, fora da paleta recusada"
+)
+A:fire(p1, "RemoveSwatch", 2)
+task.wait(0.1)
+check(#(profile.settings.sw or {}) == 1, "cor salva removida")
 local cashBefore = profile.personal.cash
 A:fire(p1, "RemoveItem", "p2")
 task.wait(0.1)
