@@ -53,6 +53,29 @@ return function(t)
 			t.eq(#MissionLogic.advance(p, Missions, "minimarket"), 0)
 		end)
 
+		t.it("objetivos de longo prazo medem marca, equipe, segmentos e lucro", function()
+			local p: any = profile()
+			p.brand = { n = "Loja", c = 1 }
+			p.shop.staff = { cashier = 2, stocker = 1 }
+			p.businesses = {
+				minimarket = { revenue = 9_000, expenses = 1_000 },
+				cafe = { revenue = 3_000, expenses = 0 },
+				bank = { revenue = 0, expenses = 0 },
+			}
+			t.eq(MissionLogic.measure(p, "brand", "minimarket"), 1)
+			t.eq(MissionLogic.measure(p, "staff", "minimarket"), 3)
+			t.eq(MissionLogic.measure(p, "segments", "minimarket"), 2)
+			t.eq(MissionLogic.measure(p, "profit", "minimarket"), 11_000)
+			t.eq(MissionLogic.measure(p, "fleet", "minimarket"), 1)
+			local metrics = {}
+			for _, m in Missions.LIST do
+				metrics[m.metric] = true
+			end
+			for metric in metrics do
+				t.truthy(type(MissionLogic.measure(p, metric, "minimarket")) == "number", metric)
+			end
+		end)
+
 		t.it("nota boa exige 20 avaliações", function()
 			local p = profile()
 			p.shop.rating = { avg = 5, n = 10 }

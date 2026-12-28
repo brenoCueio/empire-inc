@@ -23,6 +23,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Construir: arrastar piso preenche um retângulo (até 36 peças por arrasto); paredes continuam em linha.
 - **54 módulos estruturais** (fila 14): paredes de concreto, madeira, azulejo, reboco e pedra; meio-fio; janelas alta, basculante, tripla, com vidro alto, em tijolo e madeira; vitrines; porta tripla e porta em tijolo automáticas; vãos sem porta; guarda-corpos de aço e vidro; cercas; pilares quadrado, redondo e de aço; pisos porcelanato, granito, epóxi, grama, emborrachado, deck, calçada e pedra portuguesa. Teste automático conta os módulos.
 - Correção de balanceamento: com centenas de SKUs, o cliente sorteava produtos do catálogo inteiro e quase nunca achava (nota despencava). Agora procura o que a loja expõe; 15% procuram algo que falta (Store.WANT_UNSTOCKED_CHANCE). Teste cobre nota média ≥ 3,5 com 2 produtos expostos. Banco atende também com a loja fechada.
+- Fila 27 (objetivos): 12 missões novas de progressão, até o nível 10 e $100 mil de lucro.
 - Fila 27 (falência recuperável): empréstimo de emergência do Banco Central com parcelas automáticas que nunca zeram o saldo.
 - Fila 27 (finanças): gráfico de entradas e saídas das últimas 4 horas no painel Finanças.
 - Fila 25 (iluminação e paisagismo): 7 itens novos de decoração; luminárias e luzes construídas acendem só ao entardecer.
