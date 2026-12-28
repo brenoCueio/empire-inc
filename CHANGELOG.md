@@ -22,6 +22,8 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Construir: desfazer/refazer (botões ↶ ↷ e Ctrl+Z / Ctrl+Y) para colocar, mover, pintar e vender; tudo passa pelo servidor com as mesmas regras de preço.
 - Construir: arrastar piso preenche um retângulo (até 36 peças por arrasto); paredes continuam em linha.
 - **54 módulos estruturais** (fila 14): paredes de concreto, madeira, azulejo, reboco e pedra; meio-fio; janelas alta, basculante, tripla, com vidro alto, em tijolo e madeira; vitrines; porta tripla e porta em tijolo automáticas; vãos sem porta; guarda-corpos de aço e vidro; cercas; pilares quadrado, redondo e de aço; pisos porcelanato, granito, epóxi, grama, emborrachado, deck, calçada e pedra portuguesa. Teste automático conta os módulos.
+- Busca no catálogo do Construir (nome em português ou inglês, sem acento).
+- Setas não mexem a câmera enquanto há um grupo selecionado.
 - Pintura por canal: no painel 🎨, "Pintar: só detalhes" muda pés, molduras e bases sem mexer no corpo (cenário A11). Desfazer volta a cor anterior de verdade (as peças guardam C/M/A).
 - Hologramas do Construir com rótulo (Cliente, Fila, Operador, Recebimento, Vaga) e aviso específico, por exemplo "O operador ficou sem passagem. Gire com R ou deixe uma célula livre."
 - Construir → Mover: Shift+clique ou Shift+arrastar seleciona várias peças; setas (ou botões no celular) movem o grupo inteiro. O servidor valida tudo antes: ou o grupo vai junto, ou nada muda (MoveItems).

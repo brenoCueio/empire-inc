@@ -101,18 +101,24 @@ local function pan(dx: number, dz: number)
 	clampFocus()
 end
 
+-- As setas movem a câmera, a não ser que o Construir as use (grupo selecionado).
+local arrowsPan = true
+function BuildCamera.setArrowsPan(on: boolean)
+	arrowsPan = on
+end
+
 local function update(dt: number)
 	local move = Vector2.zero
-	if keys[Enum.KeyCode.W] or keys[Enum.KeyCode.Up] then
+	if keys[Enum.KeyCode.W] or (arrowsPan and keys[Enum.KeyCode.Up]) then
 		move += Vector2.new(0, 1)
 	end
-	if keys[Enum.KeyCode.S] or keys[Enum.KeyCode.Down] then
+	if keys[Enum.KeyCode.S] or (arrowsPan and keys[Enum.KeyCode.Down]) then
 		move -= Vector2.new(0, 1)
 	end
-	if keys[Enum.KeyCode.D] or keys[Enum.KeyCode.Right] then
+	if keys[Enum.KeyCode.D] or (arrowsPan and keys[Enum.KeyCode.Right]) then
 		move += Vector2.new(1, 0)
 	end
-	if keys[Enum.KeyCode.A] or keys[Enum.KeyCode.Left] then
+	if keys[Enum.KeyCode.A] or (arrowsPan and keys[Enum.KeyCode.Left]) then
 		move -= Vector2.new(1, 0)
 	end
 	if move.Magnitude > 0 then

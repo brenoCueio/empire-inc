@@ -852,9 +852,11 @@ local function highlightPid(pid: string)
 end
 
 local function refreshNudge()
+	local any = next(selection) ~= nil
 	if nudgePad then
-		nudgePad.Visible = next(selection) ~= nil
+		nudgePad.Visible = any
 	end
+	BuildCamera.setArrowsPan(not any)
 end
 
 local function clearSelection()
@@ -1153,10 +1155,7 @@ local function refreshDetail()
 		else Theme.colors.negative
 end
 
-local function buildCards(cat: string)
-	if categoryLists[cat] then
-		return
-	end
+local function cardList(cat: string): ScrollingFrame
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = cat
 	scroll.Size = UDim2.fromScale(1, 1)
@@ -1175,62 +1174,132 @@ local function buildCards(cat: string)
 	pad.PaddingLeft = UDim.new(0, 2)
 	pad.PaddingRight = UDim.new(0, 8)
 	pad.Parent = scroll
-	for index, item in Catalog.byCategory(cat :: Catalog.Category) do
-		local card = Theme.button(scroll, item.id, Theme.colors.panel)
-		card.LayoutOrder = index
-		card.Size = UDim2.fromOffset(CARD_W, CARD_H)
-		card.Text = ""
-		card.AutoButtonColor = true
-		thumbnail(card, item, UDim2.new(1, -10, 0, 82), UDim2.fromOffset(5, 5))
-		local name = Theme.label(card, "Name", 12, Theme.fonts.bold)
-		name.Position = UDim2.fromOffset(6, 90)
-		name.Size = UDim2.new(1, -12, 0, 28)
-		name.TextXAlignment = Enum.TextXAlignment.Center
-		name.TextYAlignment = Enum.TextYAlignment.Center
-		local price = Theme.label(card, "Price", 13, Theme.fonts.title, Theme.colors.positive)
-		price.Position = UDim2.fromOffset(6, 118)
-		price.Size = UDim2.new(1, -12, 0, 16)
-		price.TextXAlignment = Enum.TextXAlignment.Center
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = GOLD
-		stroke.Thickness = 2.5
-		stroke.Transparency = 1
-		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		stroke.Parent = card
-		card.MouseEnter:Connect(function()
-			detailItem = item.id
-			refreshDetail()
-		end)
-		card.MouseLeave:Connect(function()
-			if detailItem == item.id then
-				detailItem = nil
-				refreshDetail()
-			end
-		end)
-		card.Activated:Connect(function()
-			selected = item.id
+	return scroll
+end
+
+local function makeCard(scroll: Instance, item: Catalog.Item, index: number, key: string)
+	local card = Theme.button(scroll, key, Theme.colors.panel)
+	card.LayoutOrder = index
+	card.Size = UDim2.fromOffset(CARD_W, CARD_H)
+	card.Text = ""
+	card.AutoButtonColor = true
+	thumbnail(card, item, UDim2.new(1, -10, 0, 82), UDim2.fromOffset(5, 5))
+	local name = Theme.label(card, "Name", 12, Theme.fonts.bold)
+	name.Position = UDim2.fromOffset(6, 90)
+	name.Size = UDim2.new(1, -12, 0, 28)
+	name.TextXAlignment = Enum.TextXAlignment.Center
+	name.TextYAlignment = Enum.TextYAlignment.Center
+	local price = Theme.label(card, "Price", 13, Theme.fonts.title, Theme.colors.positive)
+	price.Position = UDim2.fromOffset(6, 118)
+	price.Size = UDim2.new(1, -12, 0, 16)
+	price.TextXAlignment = Enum.TextXAlignment.Center
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = GOLD
+	stroke.Thickness = 2.5
+	stroke.Transparency = 1
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Parent = card
+	card.MouseEnter:Connect(function()
+		detailItem = item.id
+		refreshDetail()
+	end)
+	card.MouseLeave:Connect(function()
+		if detailItem == item.id then
 			detailItem = nil
-			if tool ~= "place" or carrying then
-				carrying = nil
-				tool = "place"
-				applyFloorFade()
-			end
-			makeGhost()
-			BuildController.refresh()
-		end)
-		cards[item.id] = card
+			refreshDetail()
+		end
+	end)
+	card.Activated:Connect(function()
+		selected = item.id
+		detailItem = nil
+		if tool ~= "place" or carrying then
+			carrying = nil
+			tool = "place"
+			applyFloorFade()
+		end
+		makeGhost()
+		BuildController.refresh()
+	end)
+	cards[key] = card
+end
+
+local function buildCards(cat: string)
+	if categoryLists[cat] then
+		return
+	end
+	local scroll = cardList(cat)
+	for index, item in Catalog.byCategory(cat :: Catalog.Category) do
+		makeCard(scroll, item, index, item.id)
 	end
 	categoryLists[cat] = scroll
 end
 
+-- Busca no catálogo inteiro, pelo nome em português e em inglês e pelo id.
+local searchText = ""
+local ACCENTS: { [string]: string } = {
+	["á"] = "a",
+	["à"] = "a",
+	["â"] = "a",
+	["ã"] = "a",
+	["é"] = "e",
+	["ê"] = "e",
+	["í"] = "i",
+	["ó"] = "o",
+	["ô"] = "o",
+	["õ"] = "o",
+	["ú"] = "u",
+	["ç"] = "c",
+}
+local function normalize(text: string): string
+	local lower = string.lower(text)
+	for from, to in ACCENTS do
+		lower = string.gsub(lower, from, to)
+	end
+	return lower
+end
+local function buildSearch()
+	local old = categoryLists._search
+	if old then
+		for key, card in cards do
+			if string.sub(key, 1, 7) == "search:" then
+				card:Destroy()
+				cards[key] = nil
+			end
+		end
+		old:Destroy()
+		categoryLists._search = nil
+	end
+	if searchText == "" then
+		return
+	end
+	local scroll = cardList("_search")
+	local query = normalize(searchText)
+	local n = 0
+	for _, item in Catalog.all() do
+		local hay = normalize(
+			`{item.id} {Strings.get("item." .. item.id, "pt-br")} {Strings.get(
+				"item." .. item.id,
+				"en"
+			)}`
+		)
+		if string.find(hay, query, 1, true) then
+			n += 1
+			makeCard(scroll, item, n, "search:" .. item.id)
+		end
+	end
+	categoryLists._search = scroll
+end
+
 local function refreshCards()
 	buildCards(category)
+	local showing = if searchText ~= "" and categoryLists._search then "_search" else category
 	for cat, scroll in categoryLists do
-		scroll.Visible = (cat == category)
+		scroll.Visible = (cat == showing)
 	end
 	local state = ClientState.get()
 	local cash = state and state.personalCash or 0
-	for id, card in cards do
+	for key, card in cards do
+		local id = if string.sub(key, 1, 7) == "search:" then string.sub(key, 8) else key
 		local item = Catalog.get(id)
 		local on = selected == id and tool == "place"
 		card.BackgroundColor3 = if on then Theme.colors.panelLight else Theme.colors.panel
@@ -1492,6 +1561,29 @@ local function buildPanel()
 	tabsFrame = frame(panel, "Tabs", Theme.colors.background, 1)
 	tabsFrame.Size = UDim2.new(0, TABS_W, 1, 0)
 	list(tabsFrame, false, 3)
+	local search = Instance.new("TextBox")
+	search.Name = "Search"
+	search.LayoutOrder = 0
+	search.Size = UDim2.new(1, 0, 0, 26)
+	search.BackgroundColor3 = Theme.colors.panel
+	search.TextColor3 = Theme.colors.text
+	search.PlaceholderColor3 = Theme.colors.textMuted
+	search.PlaceholderText = "🔍 " .. t("build.search")
+	search.Text = ""
+	search.ClearTextOnFocus = false
+	search.TextSize = 12
+	search.Font = Theme.fonts.body
+	search.TextXAlignment = Enum.TextXAlignment.Left
+	Theme.corner(search, 6)
+	local spad = Instance.new("UIPadding")
+	spad.PaddingLeft = UDim.new(0, 6)
+	spad.Parent = search
+	search.Parent = tabsFrame
+	search:GetPropertyChangedSignal("Text"):Connect(function()
+		searchText = string.sub(search.Text, 1, 40)
+		buildSearch()
+		BuildController.refresh()
+	end)
 	for index, cat in Catalog.CATEGORIES do
 		local b = Theme.button(tabsFrame, cat, Theme.colors.panelLight)
 		b.LayoutOrder = index
