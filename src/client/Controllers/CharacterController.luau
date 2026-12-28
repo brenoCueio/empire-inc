@@ -5,6 +5,7 @@
 	"Carrying" (o servidor marca quando o jogador pega uma caixa).
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -36,9 +37,20 @@ end
 
 local ARMS = CFrame.Angles(math.rad(75), 0, 0)
 local function pose()
+	local models: { Instance } = {}
 	for _, p in Players:GetPlayers() do
-		local character = p.Character
-		if character and character:GetAttribute("Carrying") == true then
+		if p.Character then
+			table.insert(models, p.Character)
+		end
+	end
+	-- Funcionários NPC carregando caixa também seguram com os dois braços.
+	for _, root in CollectionService:GetTagged("EmpireWalker") do
+		if root.Parent then
+			table.insert(models, root.Parent)
+		end
+	end
+	for _, character in models do
+		if character:GetAttribute("Carrying") == true then
 			for _, name in { "RightUpperArm", "LeftUpperArm" } do
 				local arm = character:FindFirstChild(name)
 				local joint = arm

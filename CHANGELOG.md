@@ -19,6 +19,8 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Estoquista e repositor: a caixa só muda de lugar quando o funcionário chega ao destino. Se o caminho estiver bloqueado ou a caixa sumir no meio (o dono pegou), a tarefa é cancelada sem mover nada (fila 07, cenários A03/A06).
 - Cliente só começa a escolher depois que o boneco chega às prateleiras (espera com marca própria, para não soltar a espera do balcão).
 - Portas de vidro automáticas nas portas de parede: deslizam quando jogador ou NPC chega perto e não colidem, então nunca prendem ninguém.
+- Construir: desfazer/refazer (botões ↶ ↷ e Ctrl+Z / Ctrl+Y) para colocar, mover, pintar e vender; tudo passa pelo servidor com as mesmas regras de preço.
+- Funcionários NPC carregando caixa seguram com os dois braços.
 
 - TESTE: acesso por asfalto, vagas de clientes, carros da biblioteca, caminhada R15, saldo e venda animados, som de caixa, etiquetas e seis decorações.
 
