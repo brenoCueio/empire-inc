@@ -1087,6 +1087,35 @@ check(
 		<= (bankBiz and bankBiz.revenue or 0) + (bobBiz.revenue - 0),
 	"depósitos não viram saldo do dono"
 )
+print("Shopping: unidade alugada a lojista fictício")
+local unitPlaced = 0
+for _, spot in { { 54, 34 }, { 44, 30 }, { 48, 32 }, { 50, 34 } } do
+	if unitPlaced == 0 then
+		unitPlaced = BuildServiceA.devBuild(
+			p2,
+			{ { i = "mall_kiosk", x = spot[1], z = spot[2], f = 0, r = 0 } }
+		)
+	end
+end
+check(unitPlaced == 1, "quiosque construído")
+local kioskPid
+for pid, e in bobProfile.estate.layout do
+	if e.i == "mall_kiosk" then
+		kioskPid = pid
+	end
+end
+check(ShopService.leaseUnit(p2, kioskPid), "quiosque alugado")
+check(not ShopService.leaseUnit(p2, kioskPid), "unidade ocupada não é alugada de novo")
+for _ = 1, 130 do
+	ShopService._simulate(p2, 1)
+end
+local mallBiz = bobProfile.businesses.mall
+local contract = bobShop.mall.contracts[kioskPid]
+check(mallBiz ~= nil and mallBiz.revenue > 0, "aluguel no relatório do Shopping")
+check(
+	contract ~= nil and mallBiz.revenue < contract.sales,
+	"dono recebe menos que o faturamento do lojista"
+)
 A:fire(p2, "ShopOpen", false)
 waitFor(function()
 	return bobShop.open == false

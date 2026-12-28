@@ -28,6 +28,9 @@ Store.ACCEPTS = table.freeze({
 -- sentado EAT_TIME segundos; depois a mesa fica suja até alguém limpar.
 Store.TABLES = table.freeze({ table = 4 })
 Store.EAT_TIME = 20
+-- Shopping: unidades alugáveis (área em células) e totem de diretório.
+Store.MALL_UNITS = table.freeze({ mall_store = 9, mall_kiosk = 4 })
+Store.DIRECTORY = table.freeze({ directory_totem = true })
 -- Banco fictício: terminais e guichês; um cliente do banco a cada
 -- BANK_VISIT_SECONDS (com a empresa aberta). Valores em $ inteiros.
 Store.ATMS = table.freeze({ atm = true })

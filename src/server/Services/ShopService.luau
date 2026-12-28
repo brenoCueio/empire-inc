@@ -35,6 +35,7 @@ local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
 local ShopLogic = require(ReplicatedStorage.Shared.Logic.ShopLogic)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local BankLogic = require(ReplicatedStorage.Shared.Logic.BankLogic)
+local MallLogic = require(ReplicatedStorage.Shared.Logic.MallLogic)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
 local BuildService = require(script.Parent.BuildService)
@@ -52,6 +53,7 @@ local ShopService = {}
 -- Saldo único: o dinheiro da loja é o do jogador; relatórios por empresa.
 local ACCOUNT = "personal"
 local bankTick: (Player, any, any, number) -> ()
+local mallTick: (Player, any, any, number) -> ()
 local BUSINESS = Products.BUSINESS_ID
 local VISUAL_INTERVAL = 2
 
@@ -464,6 +466,195 @@ bankTick = function(player: Player, profile: any, rt: any, dt: number)
 	end
 	for pid in atms do
 		atmScreen(player, bank, pid)
+	end
+end
+
+-- ------------------------------------------------------------ shopping
+
+local function localeOf(player: Player): string
+	local profile = DataService.getProfile(player)
+	return profile and profile.settings and profile.settings.locale or player.LocaleId
+end
+
+-- Texto numa peça (letreiro, totem). Cria a SurfaceGui uma vez.
+local function signText(part: Instance?, text: string, lines: number?)
+	if not part or not part:IsA("BasePart") then
+		return
+	end
+	local gui = part:FindFirstChild("Text") :: SurfaceGui?
+	if not gui then
+		local g = Instance.new("SurfaceGui")
+		g.Name = "Text"
+		g.Face = Enum.NormalId.Front
+		g.CanvasSize = Vector2.new(400, 100 * (lines or 1))
+		local l = Instance.new("TextLabel")
+		l.Name = "Label"
+		l.BackgroundTransparency = 1
+		l.Size = UDim2.fromScale(1, 1)
+		l.TextScaled = true
+		l.TextWrapped = true
+		l.Font = Enum.Font.GothamBold
+		l.TextColor3 = Color3.fromRGB(30, 30, 36)
+		l.Parent = g
+		g.Parent = part
+		gui = g
+	end
+	local label = (gui :: SurfaceGui):FindFirstChild("Label") :: TextLabel?
+	if label and label.Text ~= text then
+		label.Text = text
+	end
+end
+
+local function unitPrompt(player: Player, pid: string, m: Model, occupied: boolean)
+	local anchor = m:FindFirstChild("Counter") or m.PrimaryPart
+	if not anchor then
+		return
+	end
+	local want = if occupied then "EndLease" else "Lease"
+	local other = anchor:FindFirstChild(if occupied then "Lease" else "EndLease")
+	if other then
+		other:Destroy()
+	end
+	if anchor:FindFirstChild(want) then
+		return
+	end
+	local loc = localeOf(player)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = want
+	prompt.ActionText = Strings.get(if occupied then "mall.end" else "mall.rent", loc)
+	prompt.ObjectText = Strings.get(`item.{m:GetAttribute("ItemId")}`, loc)
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.HoldDuration = if occupied then 2 else 1
+	prompt.MaxActivationDistance = 10
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = anchor
+	-- No Lune (testes) o aviso não tem evento.
+	pcall(function()
+		prompt.Triggered:Connect(function(who: Player)
+			if who ~= player then
+				return
+			end
+			local profile = DataService.getProfile(player)
+			local mall = profile and profile.shop.mall
+			if not mall then
+				return
+			end
+			if occupied then
+				local c = mall.contracts[pid]
+				if c and MallLogic.close(mall, pid) then
+					notify(player, "notify.mall.ended", { name = c.name })
+				end
+			else
+				ShopService.leaseUnit(player, pid)
+			end
+			StateService.markDirty(player)
+		end)
+	end)
+end
+
+-- Aluga a unidade para a primeira proposta disponível (servidor decide).
+function ShopService.leaseUnit(player: Player, pid: string): boolean
+	local profile = DataService.getProfile(player)
+	if not profile then
+		return false
+	end
+	local entry = layoutOf(profile)[pid]
+	local area = entry and Store.MALL_UNITS[entry.i]
+	if not area then
+		return false
+	end
+	profile.shop.mall = profile.shop.mall or MallLogic.new()
+	local mall = profile.shop.mall
+	local offer = MallLogic.offers(mall, pid, area)[1]
+	if not offer then
+		notify(player, "notify.mall.noOffer")
+		return false
+	end
+	local ok = MallLogic.sign(mall, pid, offer, os.time())
+	if ok then
+		notify(player, "notify.mall.signed", {
+			name = offer.name,
+			rent = Format.money(offer.rent, localeOf(player)),
+			share = offer.shareBp / 100,
+			minutes = offer.minutes,
+		})
+		StateService.markDirty(player)
+	end
+	return ok
+end
+
+mallTick = function(player: Player, profile: any, rt: any, dt: number)
+	local shop = profile.shop
+	local layout = layoutOf(profile)
+	local units: { [string]: boolean } = {}
+	local totems = {}
+	for pid, entry in layout do
+		if type(entry) == "table" then
+			if Store.MALL_UNITS[entry.i] then
+				units[pid] = true
+			elseif Store.DIRECTORY[entry.i] then
+				table.insert(totems, pid)
+			end
+		end
+	end
+	if next(units) == nil and #totems == 0 and shop.mall == nil then
+		return
+	end
+	shop.mall = shop.mall or MallLogic.new()
+	local mall = shop.mall
+	local traffic = math.clamp(#rt.sim.customers / Store.MAX_CUSTOMERS, 0, 1)
+	local pay, _, ended = MallLogic.tick(mall, units, traffic, dt, os.time())
+	if pay > 0 then
+		if not profile.businesses.mall then
+			profile.businesses.mall = ProfileSchema.defaultBusiness()
+		end
+		rt.mallPay = (rt.mallPay or 0) + pay
+	end
+	-- Paga o acumulado a cada minuto (menos transações no livro).
+	rt.mallAcc = (rt.mallAcc or 0) + dt
+	if rt.mallAcc >= 60 and (rt.mallPay or 0) > 0 then
+		rt.mallAcc = 0
+		mall.seq += 1
+		EconomyService.transact(player, {
+			id = `mallrent_{player.UserId}_{mall.seq}`,
+			to = ACCOUNT,
+			business = "mall",
+			amount = rt.mallPay,
+			reason = "mall.rent",
+			category = "revenue",
+		})
+		rt.mallPay = 0
+		StateService.markDirty(player)
+	end
+	if #ended > 0 then
+		StateService.markDirty(player)
+	end
+	-- Letreiros, avisos e totens (refeitos se o modelo for redesenhado).
+	local loc = localeOf(player)
+	for pid in units do
+		local m = tableModel(player, pid)
+		if m then
+			local c = mall.contracts[pid]
+			signText(
+				m:FindFirstChild("Sign"),
+				if c then c.name else Strings.get("mall.forRent", loc)
+			)
+			unitPrompt(player, pid, m, c ~= nil)
+		end
+	end
+	if #totems > 0 then
+		local lines = { Strings.get("mall.directory", loc) }
+		for _, d in MallLogic.directory(mall) do
+			table.insert(lines, d.name)
+		end
+		if #lines == 1 then
+			table.insert(lines, Strings.get("mall.empty", loc))
+		end
+		local text = table.concat(lines, "\n")
+		for _, pid in totems do
+			local m = tableModel(player, pid)
+			signText(m and m:FindFirstChild("Screen"), text, 6)
+		end
 	end
 end
 
@@ -1260,6 +1451,7 @@ local function simulate(player: Player, dt: number)
 	end
 	workStaff(player, profile, rt, dt)
 	bankTick(player, profile, rt, dt)
+	mallTick(player, profile, rt, dt)
 	if not shop.open and #rt.sim.customers == 0 then
 		return
 	end

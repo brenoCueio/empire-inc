@@ -348,6 +348,55 @@ function ItemModel.build(
 				"SmoothPlastic"
 			)
 		end
+	elseif shape == "mallStore" then
+		-- Loja de shopping: laterais e fundo, vitrine de vidro na frente com
+		-- vão de entrada, balcão e letreiro (o servidor escreve o nome).
+		part("Back", W, h, 0.4, 0, h / 2, -D / 2 + 0.2, c)
+		part("SideL", 0.4, h, D, -W / 2 + 0.2, h / 2, 0, c)
+		part("SideR", 0.4, h, D, W / 2 - 0.2, h / 2, 0, c)
+		part(
+			"GlassL",
+			W * 0.3,
+			h - 2,
+			0.15,
+			-W * 0.33,
+			(h - 2) / 2,
+			D / 2 - 0.2,
+			{ 200, 226, 240 },
+			"Glass",
+			{
+				Transparency = 0.6,
+			}
+		)
+		part(
+			"GlassR",
+			W * 0.3,
+			h - 2,
+			0.15,
+			W * 0.33,
+			(h - 2) / 2,
+			D / 2 - 0.2,
+			{ 200, 226, 240 },
+			"Glass",
+			{
+				Transparency = 0.6,
+			}
+		)
+		part("Fascia", W, 2, 0.4, 0, h - 1, D / 2 - 0.2, dark)
+		part("Sign", W * 0.8, 1.2, 0.1, 0, h - 1, D / 2 + 0.05, { 255, 240, 200 }, "Neon")
+		part("Counter", W * 0.5, 3.4, 1.2, 0, 1.7, -D / 2 + 1.6, { 120, 92, 70 }, "Wood")
+	elseif shape == "mallKiosk" then
+		-- Quiosque: balcão em volta, coluna e cobertura com letreiro.
+		part("Counter", W - 0.4, 3.4, D - 0.4, 0, 1.7, 0, c)
+		part("Top", W, 0.2, D, 0, 3.5, 0, { 236, 232, 224 }, "Marble")
+		part("Post", 0.4, h - 3.6, 0.4, 0, 3.6 + (h - 3.6) / 2, 0, dark, "Metal")
+		part("Roof", W, 0.3, D, 0, h, 0, dark, "Metal")
+		part("Sign", W * 0.8, 0.9, 0.1, 0, h - 0.8, D / 2 - 0.1, { 255, 240, 200 }, "Neon")
+	elseif shape == "totem" then
+		-- Totem "Você está aqui": coluna com painel (o servidor lista as lojas).
+		part("Base", W - 1.4, 0.4, D - 1.6, 0, 0.2, 0, dark, "Metal")
+		part("Body", W - 1.8, h - 0.4, 0.6, 0, h / 2 + 0.2, 0, c, "Metal")
+		part("Screen", W - 2.2, h - 2.6, 0.1, 0, h / 2 + 0.6, 0.32, { 24, 30, 44 }, "Neon")
 	elseif shape == "atm" then
 		-- Caixa eletrônico: gabinete, tela (o servidor escreve o estado),
 		-- teclado e boca de notas.
