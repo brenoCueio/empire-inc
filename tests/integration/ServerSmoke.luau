@@ -1161,6 +1161,19 @@ check(
 	contract ~= nil and mallBiz.revenue < contract.sales,
 	"dono recebe menos que o faturamento do lojista"
 )
+print("Uniformes: troca validada no servidor e salva no perfil")
+A:fire(p2, "SetUniform", "cashier", "apron", 5, false)
+check(
+	bobShop.uniforms and bobShop.uniforms.cashier and bobShop.uniforms.cashier.p == "apron",
+	"uniforme salvo"
+)
+A:fire(p2, "SetUniform", "cashier", "cape", 5, false)
+A:fire(p2, "SetUniform", "boss", "apron", 5, false)
+A:fire(p2, "SetUniform", "cashier", "vest", 999, false)
+check(
+	bobShop.uniforms.cashier.p == "apron" and bobShop.uniforms.cashier.c == 5,
+	"uniforme inválido recusado"
+)
 print("Shopping: áreas comuns têm manutenção e entram no conforto")
 local binPlaced = 0
 for _, spot in { { 40, 30 }, { 42, 38 }, { 56, 38 }, { 38, 32 }, { 60, 34 } } do

@@ -49,6 +49,7 @@ local FleetLogic = require(ReplicatedStorage.Shared.Logic.FleetLogic)
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 local CampaignLogic = require(ReplicatedStorage.Shared.Logic.CampaignLogic)
 local MallLogic = require(ReplicatedStorage.Shared.Logic.MallLogic)
+local UniformLogic = require(ReplicatedStorage.Shared.Logic.UniformLogic)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
 local BuildService = require(script.Parent.BuildService)
@@ -2596,6 +2597,28 @@ end
 -- Contratar (delta 1, index = candidato 1..3) ou demitir (delta -1, index =
 -- membro da equipe; sem index, o último). Quem sai deixa a tarefa reservada
 -- para o colega que assume o posto (as tarefas são por posto, não por pessoa).
+-- Uniforme da função (13.6): peça, cor e boné. Vale para a equipe já em
+-- campo e para quem for contratado depois.
+local function setUniform(player: Player, role: string, piece: string, color: number, cap: boolean)
+	local profile = DataService.getProfile(player)
+	if not profile or not UniformLogic.validate(role, piece, color, cap) then
+		return
+	end
+	local shop = profile.shop
+	shop.uniforms = shop.uniforms or {}
+	local spec = { p = piece, c = color, h = cap }
+	shop.uniforms[role] = spec
+	local rt = runtimes[player]
+	if rt and rt.visuals then
+		for i = 1, Store.STAFF[role].max do
+			CustomerVisuals.setUniform(rt.visuals, `staff_{role}_{i}`, role, spec)
+		end
+	end
+	notify(player, "notify.staff.uniform", { role = `@staff.{role}` })
+	StateService.markDirty(player)
+end
+ShopService.setUniform = setUniform
+
 local function hire(player: Player, role: string, delta: number, index: number?)
 	local profile = DataService.getProfile(player)
 	local spec = Store.STAFF[role]
@@ -2765,7 +2788,8 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 						key,
 						role,
 						if member then member.n else staffLabel(role, i),
-						waiting
+						waiting,
+						UniformLogic.get(shop.uniforms, role)
 					)
 				end
 				if not spec.seconds then
@@ -3459,6 +3483,13 @@ function ShopService.init()
 			salary = salaryPerMinute(shop),
 			staff = table.clone(shop.staff),
 			crew = shop.crew,
+			uniforms = (function()
+				local out = {}
+				for role in Store.STAFF do
+					out[role] = UniformLogic.get(shop.uniforms, role)
+				end
+				return out
+			end)(),
 			candidates = (function()
 				local out = {}
 				for role, spec in Store.STAFF do
@@ -3590,6 +3621,17 @@ function ShopService.start()
 				and (index == nil or Validate.integer(index, 1, if delta == 1 then 3 else 8))
 		end,
 	}, hire)
+
+	SecurityService.listen("SetUniform", {
+		capacity = 6,
+		perSecond = 3,
+		validate = function(role: any, piece: any, color: any, cap: any, ...)
+			return select("#", ...) == 0
+				and type(role) == "string"
+				and Store.STAFF[role] ~= nil
+				and UniformLogic.validate(role, piece, color, cap)
+		end,
+	}, setUniform)
 
 	SecurityService.listen("ShopOpen", {
 		capacity = 4,
