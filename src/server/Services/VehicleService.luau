@@ -27,6 +27,7 @@ local ProfileSchema = require(script.Parent.Parent.Core.ProfileSchema)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
+local ShopLogic = require(ReplicatedStorage.Shared.Logic.ShopLogic)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
 local FleetLogic = require(ReplicatedStorage.Shared.Logic.FleetLogic)
 local BuildService = require(script.Parent.BuildService)
@@ -400,7 +401,7 @@ local function loadCargo(player: Player, productId: string, boxes: number)
 		profile.estate.layout,
 		productId,
 		boxes,
-		profile.progression.level,
+		ShopLogic.levelOf(profile),
 		profile.personal.cash,
 		activeVehicle(profile).capacity,
 		Products
@@ -487,7 +488,7 @@ local function buyVehicle(player: Player, id: string)
 	local ok, err, price = FleetLogic.canBuy(
 		shop.fleet,
 		id,
-		profile.progression.level,
+		ShopLogic.levelOf(profile),
 		profile.personal.cash,
 		Vehicles
 	)

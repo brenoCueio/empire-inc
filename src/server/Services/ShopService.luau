@@ -215,7 +215,7 @@ local function order(player: Player, productId: string, boxes: number)
 		layoutOf(profile),
 		productId,
 		boxes,
-		profile.progression.level,
+		ShopLogic.levelOf(profile),
 		cash,
 		Products
 	)
@@ -1250,7 +1250,7 @@ contractTick = function(player: Player, profile: any)
 			layoutOf(profile),
 			productId,
 			c.b,
-			profile.progression.level,
+			ShopLogic.levelOf(profile),
 			profile.personal.cash,
 			if c.t ~= nil then TERM_CFG else CONTRACT_CFG
 		)
@@ -1312,7 +1312,7 @@ local function startCampaign(player: Player, id: string)
 	local shop = profile.shop
 	local now = os.time()
 	local ok, err, cost =
-		CampaignLogic.canStart(shop, id, profile.progression.level, profile.personal.cash, now)
+		CampaignLogic.canStart(shop, id, ShopLogic.levelOf(profile), profile.personal.cash, now)
 	if not ok then
 		notify(player, `notify.campaign.{err}`, { amount = cost })
 		return
@@ -1494,12 +1494,44 @@ local function tablePoint(
 end
 
 -- Pontos por onde os clientes andam (porta, prateleiras, caixas).
+-- Layout que os clientes podem usar: tira caixas com o lado de atendimento
+-- todo fechado por parede (QA do PC: cliente pagava do lado de fora de um
+-- caixa cercado). Sem caixa fechado, devolve a mesma tabela.
+local function isDoor(itemId: string): boolean
+	return Store.DOORS[itemId] == true
+end
+
+function ShopService.servableLayout(profile: any): { [string]: any }
+	local layout = layoutOf(profile)
+	local ctx: any = nil
+	local occ = nil
+	local walled: { string }? = nil
+	for pid, entry in layout do
+		if type(entry) == "table" and Store.CHECKOUTS[entry.i] then
+			ctx = ctx or BuildService.ctxFor(profile.estate)
+			occ = occ or BuildLogic.occupancy(layout, ctx)
+			if BuildLogic.frontBlocked(layout, ctx, pid, isDoor, occ) then
+				walled = walled or {}
+				table.insert(walled :: { string }, pid)
+			end
+		end
+	end
+	if not walled then
+		return layout
+	end
+	local out = table.clone(layout)
+	for _, pid in walled do
+		out[pid] = nil
+	end
+	return out
+end
+
 local function computePoints(player: Player, profile: any): CustomerVisuals.Points?
 	local territory = territoryEntry(player)
 	if not territory then
 		return nil
 	end
-	local layout = layoutOf(profile)
+	local layout = ShopService.servableLayout(profile)
 	local function cframe(pid: string): (CFrame?, number)
 		local entry = layout[pid]
 		local item = entry and Catalog.get(entry.i)
@@ -2305,7 +2337,7 @@ local function simulate(player: Player, dt: number)
 	local events = ShopLogic.step(
 		rt.sim,
 		shop,
-		layout,
+		ShopService.servableLayout(profile),
 		dt,
 		rt.rng,
 		Products,
@@ -2661,7 +2693,7 @@ function ShopService.init()
 			capacity = capacity,
 			hasDock = dock,
 			pending = pending,
-			level = profile.progression.level,
+			level = ShopLogic.levelOf(profile),
 			contracts = table.clone(shop.contracts or {}),
 			campaigns = table.clone(shop.campaigns or {}),
 			boost = CampaignLogic.boost(shop, layout, os.time()),

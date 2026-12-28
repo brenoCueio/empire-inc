@@ -164,7 +164,20 @@ local function drawCity(frame: Frame, detailed: boolean): MapView
 		end
 		if detailed then
 			-- Nome da rua no meio do trecho.
+			-- Escolhe o ponto do trecho mais longe dos prédios públicos, para o
+			-- nome da rua não cair em cima do nome deles.
 			local mid = path[math.max(1, math.floor(#path / 2))]
+			local bestGap = -1
+			for _, frac in { 0.5, 0.35, 0.65, 0.25, 0.75 } do
+				local pt = path[math.clamp(math.floor(#path * frac), 1, #path)]
+				local gap = math.huge
+				for _, l in City.LANDMARKS do
+					gap = math.min(gap, math.max(math.abs(pt[1] - l.x), math.abs(pt[2] - l.z)))
+				end
+				if gap > bestGap + 60 then
+					mid, bestGap = pt, gap
+				end
+			end
 			local label = Instance.new("TextLabel")
 			label.Name = "RoadName"
 			label.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -176,7 +189,7 @@ local function drawCity(frame: Frame, detailed: boolean): MapView
 			label.TextColor3 = Color3.new(1, 1, 1)
 			label.TextStrokeTransparency = 0.4
 			label.Text = road.name
-			label.ZIndex = 4
+			label.ZIndex = 3
 			label.Parent = roads
 		end
 	end
@@ -197,7 +210,7 @@ local function drawCity(frame: Frame, detailed: boolean): MapView
 	-- Nomes dos bairros (só no mapa grande), discretos, por baixo do resto.
 	if detailed then
 		for _, n in City.NEIGHBORHOODS do
-			local f = box(frame, `N_{n.id}`, n.x, n.z, 520, 90, COLORS.landmark)
+			local f = box(frame, `N_{n.id}`, n.x, n.z, 900, 150, COLORS.landmark)
 			f.BackgroundTransparency = 1
 			f.ZIndex = 1
 			local label = Instance.new("TextLabel")
@@ -207,8 +220,8 @@ local function drawCity(frame: Frame, detailed: boolean): MapView
 			label.Font = Theme.fonts.bold
 			label.TextScaled = true
 			label.TextColor3 = Color3.new(1, 1, 1)
-			label.TextTransparency = 0.45
-			label.TextStrokeTransparency = 0.8
+			label.TextTransparency = 0.25
+			label.TextStrokeTransparency = 0.6
 			label.ZIndex = 1
 			label.Text = n.name
 			label.Parent = f
@@ -218,7 +231,7 @@ local function drawCity(frame: Frame, detailed: boolean): MapView
 
 	for _, l in City.LANDMARKS do
 		local f = box(frame, `L_{l.id}`, l.x, l.z, l.w, l.d, COLORS.landmark)
-		f.ZIndex = 2
+		f.ZIndex = 3 -- acima dos terrenos (2), para o nome não ficar por baixo
 		f:SetAttribute("Target", `landmark:{l.id}`)
 		if detailed then
 			local label = Instance.new("TextLabel")
@@ -241,7 +254,11 @@ local function drawCity(frame: Frame, detailed: boolean): MapView
 			label.TextSize = 11
 			label.TextColor3 = Color3.new(1, 1, 1)
 			label.TextStrokeTransparency = 0.3
-			label.ZIndex = 4
+			-- Fundo escuro e acima dos terrenos: o nome não some atrás deles.
+			label.BackgroundColor3 = Color3.fromRGB(20, 24, 34)
+			label.BackgroundTransparency = 0.35
+			label.AutomaticSize = Enum.AutomaticSize.Y
+			label.ZIndex = 7
 			label.Parent = f
 			view.landmarkLabels[l.id] = label
 		end

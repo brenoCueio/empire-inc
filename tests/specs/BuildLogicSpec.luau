@@ -32,6 +32,47 @@ local function newEstate()
 end
 
 return function(t)
+	t.describe("BuildLogic caixa cercado", function()
+		t.it("frente toda fechada por parede bloqueia; porta ou parede só atrás não", function()
+			for r = 0, 3 do
+				local e = newEstate()
+				local ctx = ctxFor(e)
+				local function door(id: string): boolean
+					return id == "wall_door"
+				end
+				local till = BuildLogic.place(e, "checkout", C + 4, C + 4, 0, r, 0, 3, nil)
+				local item = Catalog.get("checkout")
+				local cells = BuildLogic.cells(item :: any, C + 4, C + 4, r)
+				local inside = {}
+				for _, c in cells do
+					inside[`{c[1]},{c[2]}`] = true
+				end
+				local step = ({ [0] = { 0, 1 }, [1] = { -1, 0 }, [2] = { 0, -1 }, [3] = { 1, 0 } })[r]
+				local frontR = ({ [0] = 2, [1] = 3, [2] = 0, [3] = 1 })[r]
+				local backR = (frontR + 2) % 4
+				-- Parede atrás (lado do operador) não bloqueia.
+				for _, c in cells do
+					if not inside[`{c[1] - step[1]},{c[2] - step[2]}`] then
+						BuildLogic.place(e, "wall", c[1], c[2], 0, backR, 0, 3, nil)
+					end
+				end
+				t.falsy(BuildLogic.frontBlocked(e.layout, ctx, till, door), `r={r} só atrás`)
+				local last
+				for _, c in cells do
+					if not inside[`{c[1] + step[1]},{c[2] + step[2]}`] then
+						last = BuildLogic.place(e, "wall", c[1], c[2], 0, frontR, 0, 3, nil)
+					end
+				end
+				t.truthy(BuildLogic.frontBlocked(e.layout, ctx, till, door), `r={r} frente fechada`)
+				local w = e.layout[last]
+				e.layout[last] = nil
+				t.falsy(BuildLogic.frontBlocked(e.layout, ctx, till, door), `r={r} um vão aberto`)
+				BuildLogic.place(e, "wall_door", w.x, w.z, 0, w.r, 0, 3, nil)
+				t.falsy(BuildLogic.frontBlocked(e.layout, ctx, till, door), `r={r} porta na frente`)
+			end
+		end)
+	end)
+
 	t.describe("BuildLogic mover em grupo", function()
 		t.it("grupo vai inteiro ou nada muda", function()
 			local e = newEstate()

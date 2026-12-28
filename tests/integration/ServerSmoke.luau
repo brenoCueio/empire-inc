@@ -1488,8 +1488,8 @@ end, 3, "descarregar de novo não duplica")
 check((bobShop.dock.soda_can or 0) == stockBeforeLoad + 2, "doca não duplicou")
 
 print("Frota: comprar van, trocar de veículo, compra única")
-local levelBefore = bobProfile.progression.level
-bobProfile.progression.level = 1
+local levelBefore = bobShop.level
+bobShop.level = 1
 A:fire(p2, "BuyVehicle", "van")
 waitFor(function()
 	return lastNotify(A, p2)[1] == "notify.fleet.locked"
@@ -1497,7 +1497,7 @@ end, 3, "van bloqueada no nível 1")
 A:fire(p2, "BuyVehicle", { "van" })
 -- Espera o limite de chamadas (2 por vez, 1 a cada 2 s) recarregar.
 task.wait(4.2)
-bobProfile.progression.level = math.max(levelBefore, 5)
+bobShop.level = math.max(levelBefore, 5)
 A:fire(p2, "DevCommand", "addCash", 100000)
 task.wait(0.3)
 local cashBeforeVan = bobProfile.personal.cash
@@ -1526,7 +1526,7 @@ bobShop.cargo.soda_can = 20
 Vehicle._select(p2, "pickup")
 check(bobShop.fleet.active == "van", "carga maior que a picape impede a troca")
 bobShop.cargo = {}
-bobProfile.progression.level = levelBefore
+bobShop.level = levelBefore
 
 print("Marca: nome filtrado, letreiro e placa do terreno")
 local Brand = A:service("BrandService")
@@ -1580,6 +1580,15 @@ ShopService._startCampaign(p2, "flyers")
 check(lastNotify(A, p2)[1] == "notify.campaign.active", "não cobra de novo com a campanha no ar")
 check(bobProfile.personal.cash == cashCampaign - 300, "cobrada uma vez só")
 check(bobShop.campaignSeq == seqCampaign + 1, "número da campanha avançou")
+-- Desbloqueio pelo nível da empresa (o mesmo do HUD), não um campo parado.
+local levelRadio = bobShop.level
+bobShop.level = 1
+ShopService._startCampaign(p2, "radio")
+check(bobShop.campaigns.radio == nil, "rádio bloqueado com a empresa no nível 1")
+bobShop.level = 3
+ShopService._startCampaign(p2, "radio")
+check(bobShop.campaigns.radio ~= nil, "rádio liberado com a empresa no nível 3")
+bobShop.level = levelRadio
 local lastBucket = bobProfile.finance and bobProfile.finance.b[#bobProfile.finance.b]
 check(lastBucket ~= nil and lastBucket.e >= 300, "gráfico de finanças registrou a saída")
 waitFor(function()
@@ -1646,6 +1655,74 @@ A:fire(p2, "SetLocale", "fr")
 task.wait(0.3)
 check(bobProfile.settings.locale == "en", "idioma sem suporte recusado")
 bobProfile.settings.locale = localeBefore
+
+print("Caixa cercado por paredes não vende (cliente não paga através da parede)")
+do
+	local BuildLogicT = require("../../src/shared/Logic/BuildLogic")
+	local CatalogT = require("../../src/shared/Config/Catalog")
+	local layoutB = bobProfile.estate.layout
+	local tills = {}
+	for pid, e in layoutB do
+		if type(e) == "table" and (e.i == "checkout" or e.i == "counter") then
+			table.insert(tills, pid)
+		end
+	end
+	check(#tills > 0, "Bob tem caixa")
+	local front = { [0] = 2, [1] = 3, [2] = 0, [3] = 1 }
+	local stepFront = { [0] = { 0, 1 }, [1] = { -1, 0 }, [2] = { 0, -1 }, [3] = { 1, 0 } }
+	local before = bobProfile.estate.seq
+	local entries = {}
+	for _, pid in tills do
+		local e = layoutB[pid]
+		local item = CatalogT.get(e.i)
+		local inside = {}
+		local cells = BuildLogicT.cells(item, e.x, e.z, e.r)
+		for _, c in cells do
+			inside[`{c[1]},{c[2]}`] = true
+		end
+		local st = stepFront[e.r % 4]
+		for _, c in cells do
+			if not inside[`{c[1] + st[1]},{c[2] + st[2]}`] then
+				table.insert(
+					entries,
+					{ i = "wall", x = c[1], z = c[2], f = e.f or 0, r = front[e.r % 4] }
+				)
+			end
+		end
+	end
+	local built = BuildServiceA.devBuild(p2, entries)
+	check(built == #entries, `paredes na frente de todos os caixas ({built}/{#entries})`)
+	local servable = ShopService.servableLayout(bobProfile)
+	local open = 0
+	for _, pid in tills do
+		if servable[pid] then
+			open += 1
+		end
+	end
+	check(open == 0, "caixas cercados saem do layout dos clientes")
+	local salesWalled = bobShop.stats.sales
+	local wasOpen = bobShop.open
+	bobShop.open = true
+	for _ = 1, 90 do
+		ShopService._simulate(p2, 1)
+	end
+	check(bobShop.stats.sales == salesWalled, "nenhuma venda com todos os caixas cercados")
+	-- Tira as paredes de teste: os caixas voltam a atender.
+	local newPids = {}
+	for pid, e in layoutB do
+		if type(e) == "table" and e.i == "wall" and tonumber(string.sub(pid, 2)) > before then
+			table.insert(newPids, pid)
+		end
+	end
+	for _, pid in newPids do
+		layoutB[pid] = nil
+	end
+	check(
+		ShopService.servableLayout(bobProfile)[tills[1]] ~= nil,
+		"sem parede o caixa volta a atender"
+	)
+	bobShop.open = wasOpen
+end
 
 print("Multijogador: um jogador não mexe no terreno nem na empresa do outro")
 local anaPids = {}

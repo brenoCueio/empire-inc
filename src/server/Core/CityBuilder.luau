@@ -862,7 +862,11 @@ function CityBuilder.build(
 				local nx, nz = -dz / len, dx / len
 				if i == 1 or walked % 480 + len >= 480 then
 					local off = City.ROAD_WIDTH / 2 + 6
-					local x, z = a[1] + nx * off, a[2] + nz * off
+					-- 12 studs adiante no traçado: os postes ficam no início do
+					-- trecho e a placa ficava escondida atrás deles.
+					local ahead = math.min(12, len / 2)
+					local x = a[1] + dx / len * ahead + nx * off
+					local z = a[2] + dz / len * ahead + nz * off
 					if isFree(x, z, 1) then
 						streetSign(x, z, -nx, -nz, "sign.street", road.name, 16)
 					end
