@@ -41,6 +41,25 @@ return function(t)
 			end
 		end)
 
+		t.it("cada doca extra acelera a entrega (até metade do tempo)", function()
+			local one = { d1 = { i = "dock_door" } }
+			local three =
+				{ d1 = { i = "dock_door" }, d2 = { i = "dock_door" }, d3 = { i = "loading_dock" } }
+			local many = {}
+			for n = 1, 9 do
+				many[`d{n}`] = { i = "dock_door" }
+			end
+			t.eq(StockLogic.deliverySeconds(one, Products), Products.DELIVERY_SECONDS)
+			t.eq(
+				StockLogic.deliverySeconds(three, Products),
+				math.floor(Products.DELIVERY_SECONDS * 0.7 + 0.5)
+			)
+			t.eq(StockLogic.deliverySeconds(many, Products), Products.DELIVERY_SECONDS // 2)
+			local shop = StockLogic.newShop()
+			StockLogic.placeOrder(shop, "pasta", 1, 10, 1000, Products, 120)
+			t.eq(shop.deliveries.L1.due, 1120)
+		end)
+
 		t.it("validador de lotes aprova todos os SKUs e aponta lote com erro", function()
 			local displays = {}
 			for _, kinds in Store.ACCEPTS do

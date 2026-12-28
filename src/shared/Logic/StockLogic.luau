@@ -126,6 +126,20 @@ function StockLogic.validateOrder(
 	return true, nil, cost
 end
 
+-- Tempo de entrega: cada porta de doca a mais descarrega em paralelo
+-- (-15% por doca extra, até metade do tempo).
+function StockLogic.deliverySeconds(layout: { [string]: any }, config: any): number
+	local docks = 0
+	for _, entry in layout do
+		local id = type(entry) == "table" and entry.i
+		if type(id) == "string" and config.DOCK_ITEMS[id] then
+			docks += 1
+		end
+	end
+	local k = math.max(0.5, 1 - 0.15 * math.max(0, docks - 1))
+	return math.floor(config.DELIVERY_SECONDS * k + 0.5)
+end
+
 -- Registra o lote (chamar só DEPOIS de o pagamento ser aceito). Devolve o id.
 function StockLogic.placeOrder(
 	shop: Shop,
@@ -133,12 +147,17 @@ function StockLogic.placeOrder(
 	boxes: number,
 	cost: number,
 	now: number,
-	config: any
+	config: any,
+	seconds: number?
 ): string
 	shop.lotSeq += 1
 	local lotId = `L{shop.lotSeq}`
-	shop.deliveries[lotId] =
-		{ p = productId, b = boxes, due = now + config.DELIVERY_SECONDS, cost = cost }
+	shop.deliveries[lotId] = {
+		p = productId,
+		b = boxes,
+		due = now + (seconds or config.DELIVERY_SECONDS),
+		cost = cost,
+	}
 	return lotId
 end
 

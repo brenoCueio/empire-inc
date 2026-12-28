@@ -238,12 +238,13 @@ local function order(player: Player, productId: string, boxes: number)
 		notify(player, "notify.supply.no_funds", { amount = cost })
 		return
 	end
-	StockLogic.placeOrder(shop, productId, boxes, cost :: number, os.time(), Products)
+	local seconds = StockLogic.deliverySeconds(layoutOf(profile), Products)
+	StockLogic.placeOrder(shop, productId, boxes, cost :: number, os.time(), Products, seconds)
 	notify(player, "notify.supply.ordered", {
 		boxes = boxes,
 		name = productName(productId),
 		amount = cost,
-		min = Products.DELIVERY_SECONDS // 60,
+		min = math.max(1, math.ceil(seconds / 60)),
 	})
 	StateService.markDirty(player)
 end
@@ -1256,7 +1257,15 @@ contractTick = function(player: Player, profile: any)
 				category = "expense",
 			})
 			if placed then
-				StockLogic.placeOrder(shop, productId, c.b, cost :: number, now, Products)
+				StockLogic.placeOrder(
+					shop,
+					productId,
+					c.b,
+					cost :: number,
+					now,
+					Products,
+					StockLogic.deliverySeconds(layoutOf(profile), Products)
+				)
 				notify(player, "notify.contract.ordered", {
 					boxes = c.b,
 					name = productName(productId),
