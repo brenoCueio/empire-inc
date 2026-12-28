@@ -245,6 +245,47 @@ function CustomerVisuals.setPoints(ctx: Context, points: Points?)
 	ctx.points = points
 end
 
+-- Folga do caminho: tenta primeiro a maior (o corpo do R15 passa raspando
+-- em vãos de 3 studs), e cai para a menor só se não houver outra rota, para
+-- portas simples continuarem valendo. attempt > 1 = replanejamento após travar.
+local PATH_RADII = { 2.2, 1.6 }
+local REPLAN_RADII = { 2.6, 3 }
+
+local function planPath(from: Vector3, target: Vector3, attempt: number): ({ Vector3 }, boolean)
+	if not PathfindingService then
+		return { target }, false
+	end
+	local radii = if attempt <= 1
+		then PATH_RADII
+		else { REPLAN_RADII[math.min(attempt - 1, #REPLAN_RADII)] }
+	for _, radius in radii do
+		local points: { Vector3 }? = nil
+		local ok = pcall(function()
+			local path = (PathfindingService :: PathfindingService):CreatePath({
+				AgentRadius = radius,
+				AgentHeight = 5,
+				AgentCanJump = false,
+			})
+			path:ComputeAsync(from, target)
+			if path.Status == Enum.PathStatus.Success then
+				local list = {}
+				for _, w in path:GetWaypoints() do
+					table.insert(list, w.Position)
+				end
+				points = list
+			end
+		end)
+		if points then
+			return points, false
+		end
+		if not ok then
+			-- Serviço indisponível (servidor de teste): vai reto, sem marcar bloqueio.
+			return { target }, false
+		end
+	end
+	return { target }, true
+end
+
 local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?)
 	npc.token += 1
 	npc.walking = true
@@ -264,30 +305,12 @@ local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?)
 				end
 				return
 			end
-			local waypoints: { Vector3 } = { target }
-			local pathless = false
-			if PathfindingService then
-				local ok = pcall(function()
-					local path = (PathfindingService :: PathfindingService):CreatePath({
-						AgentRadius = 1.6,
-						AgentHeight = 5,
-						AgentCanJump = false,
-					})
-					path:ComputeAsync(root.Position, target)
-					if path.Status == Enum.PathStatus.Success then
-						waypoints = {}
-						for _, w in path:GetWaypoints() do
-							table.insert(waypoints, w.Position)
-						end
-					else
-						pathless = true
-					end
-				end)
-				if not ok then
-					waypoints = { target }
-				end
-			end
-			for _, point in waypoints do
+			local waypoints, pathless = planPath(root.Position, target, 1)
+			local replans = 0
+			local index = 0
+			while index < #waypoints do
+				index += 1
+				local point = waypoints[index]
 				if npc.token ~= token or not npc.model.Parent then
 					return
 				end
@@ -324,6 +347,17 @@ local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?)
 				-- Sem caminho (parede no meio), chegar "perto" não vale: o
 				-- boneco parou encostado na parede do outro lado.
 				local gap = (root.Position - point).Magnitude
+				-- Travou no meio do caminho (passagem que a malha aceita mas o
+				-- corpo não, ex.: letreiro perto da quina): recalcula daqui com
+				-- folga maior, no máximo duas vezes, antes de desistir.
+				if not reached and gap > 5 and not pathless and replans < 2 then
+					replans += 1
+					local again, none = planPath(root.Position, target, replans + 1)
+					if not none then
+						waypoints, index = again, 0
+						continue
+					end
+				end
 				if not reached and (gap > 5 or (pathless and gap > 2)) then
 					npc.walking = false
 					npc.reached = false
@@ -664,6 +698,13 @@ function CustomerVisuals.stalledFor(ctx: Context, key: any): number
 		return math.huge
 	end
 	return os.clock() - (npc.lastProgress or npc.lastWalk)
+end
+
+-- Onde o boneco está agora (nil se não existe).
+function CustomerVisuals.positionOf(ctx: Context, key: any): Vector3?
+	local npc = ctx.npcs[key]
+	local root = npc and npc.model.PrimaryPart
+	return root and root.Position
 end
 
 function CustomerVisuals.isWalking(ctx: Context, key: any): boolean

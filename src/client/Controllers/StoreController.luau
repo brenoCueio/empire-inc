@@ -16,6 +16,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local PromptText = require(ReplicatedStorage.Shared.Logic.PromptText)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local Store = require(ReplicatedStorage.Shared.Config.Store)
 local ShopLogic = require(ReplicatedStorage.Shared.Logic.ShopLogic)
@@ -269,8 +270,7 @@ function decorate(model: Instance)
 		if type(pid) == "string" and anchor and not anchor:FindFirstChild("Storage") then
 			local prompt = Instance.new("ProximityPrompt")
 			prompt.Name = "Storage"
-			prompt.ActionText = t("store.storageAction")
-			prompt.ObjectText = t("store.storage")
+			PromptText.set(prompt, "store.storageAction", "store.storage")
 			prompt.KeyboardKeyCode = Enum.KeyCode.E
 			prompt.MaxActivationDistance = 10
 			prompt.RequiresLineOfSight = false
@@ -341,8 +341,11 @@ function decorate(model: Instance)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "Restock"
 	local function promptText()
-		prompt.ActionText = t("store.restock")
-		prompt.ObjectText = if isStation then t("store.station") else t("store.display")
+		PromptText.set(
+			prompt,
+			"store.restock",
+			if isStation then "store.station" else "store.display"
+		)
 	end
 	promptText()
 	promptRefreshers[prompt] = promptText
@@ -960,8 +963,6 @@ function StoreController.start()
 		end)
 	game:GetService("ProximityPromptService").PromptShown:Connect(function(prompt: ProximityPrompt)
 		if prompt.Name == "EmpireDock" then
-			prompt.ActionText = t("store.takeBox")
-			prompt.ObjectText = t("store.receiving")
 			if prompt:GetAttribute("Owner") ~= player.UserId then
 				prompt.Enabled = false
 			end

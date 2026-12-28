@@ -1035,6 +1035,40 @@ local function saleFx(params: any)
 	debris:AddItem(anchor, 1.6)
 end
 
+-- Marca no mundo onde um funcionário travou (some em 20 s).
+local function markBlocked(point: Vector3)
+	local beacon = Instance.new("Part")
+	beacon.Name = "BlockedMarker"
+	beacon.Anchored = true
+	beacon.CanCollide = false
+	beacon.CanTouch = false
+	beacon.CanQuery = false
+	beacon.Material = Enum.Material.Neon
+	beacon.Color = Color3.fromRGB(235, 70, 60)
+	beacon.Transparency = 0.35
+	beacon.Size = Vector3.new(0.6, 10, 0.6)
+	beacon.Position = point + Vector3.new(0, 5, 0)
+	beacon.Parent = workspace
+	local sign = Instance.new("BillboardGui")
+	sign.Size = UDim2.fromOffset(44, 44)
+	sign.StudsOffsetWorldSpace = Vector3.new(0, 6.5, 0)
+	sign.AlwaysOnTop = true
+	sign.Adornee = beacon
+	sign.Parent = beacon
+	local mark = Theme.label(sign, "Mark", 30, Theme.fonts.bold, Color3.fromRGB(255, 255, 255))
+	mark.Size = UDim2.fromScale(1, 1)
+	mark.BackgroundTransparency = 0
+	mark.BackgroundColor3 = Color3.fromRGB(235, 70, 60)
+	mark.Text = "!"
+	Theme.corner(mark, 22)
+	TweenService:Create(
+		beacon,
+		TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Transparency = 0.8 }
+	):Play()
+	game:GetService("Debris"):AddItem(beacon, 20)
+end
+
 -- Comemoração ao subir de nível: confete em volta do personagem.
 local function celebrate()
 	local character = player.Character
@@ -1079,6 +1113,13 @@ function HudController.start()
 			SoundController.notify(key)
 			if key == "notify.shop.levelUp" or key == "notify.mission.done" then
 				celebrate()
+			end
+			if
+				string.sub(key, 1, 21) == "notify.staff.blocked."
+				and params
+				and typeof(params.point) == "Vector3"
+			then
+				markBlocked(params.point)
 			end
 		end
 	end)

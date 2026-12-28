@@ -162,6 +162,19 @@ return function(t)
 				local _, wanted =
 					ShopLogic.restockPlan(shop, layout, Products, Store, nil, { [other] = 2 })
 				t.eq(wanted, other)
+				-- Peça que ordem aberta espera fica no depósito.
+				t.eq(
+					ShopLogic.restockPlan(
+						shop,
+						layout,
+						Products,
+						Store,
+						nil,
+						nil,
+						{ pasta = 1, rice_bag = 1 }
+					),
+					nil
+				)
 			end
 		)
 
