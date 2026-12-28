@@ -1829,6 +1829,850 @@ function ItemModel.build(
 		glow.Parent = box
 		part("Roof", 2.2, 0.5, 2.2, 0, 3.85, 0, c, "Slate")
 		part("Cap", 0.6, 0.5, 0.6, 0, 4.35, 0, c, "Slate")
+	elseif shape == "globeStand" then
+		part("Base", 1.4, 0.3, 1.4, 0, 0.15, 0, { 110, 75, 45 }, "WoodPlanks")
+		part("Stem", 0.25, 1.6, 0.25, 0, 1.1, 0, { 110, 75, 45 }, "WoodPlanks")
+		local globe = part("Globe", 2, 2, 2, 0, 2.9, 0, c, nil, { Shape = rbx.Enum.PartType.Ball })
+		globe.CFrame = globe.CFrame * rbx.CFrame.Angles(0, 0, 0.4)
+		part("Land", 1.1, 0.9, 0.6, 0.35, 3.1, 0.7, { 80, 160, 80 }, "SmoothPlastic")
+		part("Meridian", 0.15, 2.4, 0.15, 0, 2.9, -1.05, { 200, 170, 80 }, "Metal")
+	elseif shape == "telescope" then
+		for k = 0, 2 do
+			local a = k * 2 * math.pi / 3
+			local leg = part("Leg", 0.15, 3.4, 0.15, 0, 0, 0, dark, "Metal")
+			leg.CFrame = base
+				* rbx.CFrame.new(math.cos(a) * 0.6, 1.6, math.sin(a) * 0.6)
+				* rbx.CFrame.Angles(math.sin(a) * 0.3, 0, -math.cos(a) * 0.3)
+		end
+		local tube = part("Tube", 0.6, 0.6, 3.2, 0, 0, 0, c, "Metal")
+		tube.CFrame = base * rbx.CFrame.new(0, 3.6, 0.4) * rbx.CFrame.Angles(0.35, 0, 0)
+		local lens = part("Lens", 0.75, 0.75, 0.3, 0, 0, 0, dark, "Metal")
+		lens.CFrame = tube.CFrame * rbx.CFrame.new(0, 0, 1.6)
+	elseif shape == "drumKit" then
+		local kick =
+			part("Kick", 1.4, 2.2, 2.2, 0, 1.1, 0, c, nil, { Shape = rbx.Enum.PartType.Cylinder })
+		kick.CFrame = base * rbx.CFrame.new(0, 1.1, 0) * rbx.CFrame.Angles(0, math.pi / 2, 0)
+		for _, x in { -1.6, 1.6 } do
+			local drum =
+				part("Tom", 0.7, 1.3, 1.3, 0, 0, 0, c, nil, { Shape = rbx.Enum.PartType.Cylinder })
+			drum.CFrame = base * rbx.CFrame.new(x, 2.4, 0.4) * rbx.CFrame.Angles(0, 0, math.pi / 2)
+			part("Stand", 0.15, 3.2, 0.15, x * 1.5, 1.6, -0.4, dark, "Metal")
+			local cymbal = part(
+				"Cymbal",
+				0.08,
+				1.8,
+				1.8,
+				0,
+				0,
+				0,
+				{ 210, 180, 80 },
+				"Metal",
+				{ Shape = rbx.Enum.PartType.Cylinder }
+			)
+			cymbal.CFrame = base
+				* rbx.CFrame.new(x * 1.5, 3.3, -0.4)
+				* rbx.CFrame.Angles(0, 0, math.pi / 2 - 0.15)
+		end
+		part("Stool", 1.2, 1.4, 1.2, 0, 0.7, -1.4, dark, "Fabric")
+	elseif shape == "guitarStand" then
+		part("Base", 1.4, 0.2, 1, 0, 0.1, 0, dark, "Metal")
+		local body = part("Body", 1.5, 1.9, 0.4, 0, 1.3, 0.1, c, "WoodPlanks")
+		body.CFrame = body.CFrame * rbx.CFrame.Angles(-0.12, 0, 0)
+		part(
+			"Hole",
+			0.5,
+			0.5,
+			0.05,
+			0,
+			1.5,
+			0.35,
+			{ 30, 20, 15 },
+			"SmoothPlastic",
+			{ Shape = rbx.Enum.PartType.Ball }
+		)
+		local neck = part("Neck", 0.3, 1.8, 0.2, 0, 3.1, -0.1, { 60, 40, 25 }, "WoodPlanks")
+		neck.CFrame = neck.CFrame * rbx.CFrame.Angles(-0.12, 0, 0)
+		part("Rest", 0.2, 3.4, 0.2, 0, 1.8, -0.5, dark, "Metal")
+	elseif shape == "jukebox" then
+		part("Body", W - 1, h - 1.6, D - 1.6, 0, (h - 1.6) / 2, -0.2, c, "SmoothPlastic")
+		local arch = part(
+			"Arch",
+			h - 4.4,
+			W - 1,
+			D - 1.6,
+			0,
+			0,
+			0,
+			c,
+			"SmoothPlastic",
+			{ Shape = rbx.Enum.PartType.Cylinder }
+		)
+		arch.Size = rbx.Vector3.new(D - 1.6, W - 1, W - 1)
+		arch.CFrame = base * rbx.CFrame.new(0, h - 1.6, -0.2) * rbx.CFrame.Angles(0, math.pi / 2, 0)
+		part("Glass", W - 1.6, 1.4, 0.1, 0, h - 2.6, D / 2 - 0.95, { 255, 210, 120 }, "Neon")
+		part("Grille", W - 1.6, 1.2, 0.1, 0, 1.2, D / 2 - 0.95, dark, "Metal")
+		for _, x in { -1, 1 } do
+			part(
+				"Tube",
+				0.2,
+				h - 2.4,
+				0.15,
+				x * (W / 2 - 0.6),
+				(h - 2.4) / 2 + 0.4,
+				D / 2 - 0.95,
+				{ 80, 200, 255 },
+				"Neon"
+			)
+		end
+	elseif shape == "popcornCart" then
+		part("Cart", W - 0.8, 2.6, D - 1.2, 0, 1.6, 0, c, "SmoothPlastic")
+		part(
+			"Case",
+			W - 1,
+			2,
+			D - 1.4,
+			0,
+			3.9,
+			0,
+			{ 230, 240, 245 },
+			"Glass",
+			{ Transparency = 0.5 }
+		)
+		part("Popcorn", W - 1.4, 0.8, D - 1.8, 0, 3.3, 0, { 250, 240, 200 }, "SmoothPlastic")
+		part("Roof", W - 0.6, 0.4, D - 1, 0, 5.1, 0, c, "SmoothPlastic")
+		for _, x in { -1, 1 } do
+			part(
+				"Wheel",
+				0.3,
+				1,
+				1,
+				x * (W / 2 - 0.3),
+				0.5,
+				0,
+				dark,
+				"SmoothPlastic",
+				{ Shape = rbx.Enum.PartType.Cylinder }
+			)
+		end
+	elseif shape == "hotDogCart" then
+		part("Cart", W - 1, 2.4, D - 1.4, 0, 1.6, 0, c, "Metal")
+		part("Grill", W - 2, 0.2, D - 1.8, 0, 2.9, 0, dark, "Metal")
+		for k = -2, 2 do
+			part("Sausage", 0.25, 0.25, 1, k * 0.45, 3.1, 0, { 180, 80, 50 }, "SmoothPlastic")
+		end
+		part("Pole", 0.15, h - 2.8, 0.15, 0, 2.8 + (h - 2.8) / 2, 0, dark, "Metal")
+		part(
+			"Parasol",
+			5,
+			0.3,
+			5,
+			0,
+			h - 0.15,
+			0,
+			{ 220, 60, 60 },
+			"Fabric",
+			{ Shape = rbx.Enum.PartType.Cylinder, Size = rbx.Vector3.new(0.3, 5, 5) }
+		).CFrame = base
+			* rbx.CFrame.new(0, h - 0.15, 0)
+			* rbx.CFrame.Angles(0, 0, math.pi / 2)
+		for _, x in { -1, 1 } do
+			part(
+				"Wheel",
+				0.3,
+				1.2,
+				1.2,
+				x * (W / 2 - 0.4),
+				0.6,
+				0,
+				dark,
+				"SmoothPlastic",
+				{ Shape = rbx.Enum.PartType.Cylinder }
+			)
+		end
+	elseif shape == "balloonBunch" then
+		part("Weight", 0.8, 0.5, 0.8, 0, 0.25, 0, dark, "Metal")
+		for k, rgb in
+			{
+				{ 240, 80, 120 },
+				{ 80, 170, 240 },
+				{ 250, 210, 60 },
+				{ 120, 220, 120 },
+				{ 200, 120, 240 },
+			}
+		do
+			local a = k * 1.25
+			local top =
+				rbx.Vector3.new(math.cos(a) * 0.9, h - 1.2 - (k % 2) * 0.7, math.sin(a) * 0.9)
+			local mid = top / 2 + rbx.Vector3.new(0, 0.25, 0)
+			local cord = part(
+				"String",
+				0.05,
+				top.Magnitude,
+				0.05,
+				0,
+				0,
+				0,
+				{ 240, 240, 240 },
+				"SmoothPlastic"
+			)
+			cord.CFrame = base * rbx.CFrame.lookAt(mid, top) * rbx.CFrame.Angles(math.pi / 2, 0, 0)
+			part(
+				"Balloon",
+				1.2,
+				1.4,
+				1.2,
+				top.X,
+				top.Y + 0.5,
+				top.Z,
+				rgb,
+				"SmoothPlastic",
+				{ Shape = rbx.Enum.PartType.Ball }
+			)
+		end
+	elseif shape == "giftPile" then
+		for k, spec in
+			{
+				{ -0.8, 1.6, 1.4, c },
+				{ 0.9, 1.2, 1.1, { 60, 120, 200 } },
+				{ 0, 1, 0.9, { 240, 200, 60 } },
+			}
+		do
+			local y = if k == 3 then 1.6 + spec[3] / 2 else spec[3] / 2
+			part("Box", spec[2], spec[3], spec[2], spec[1], y, 0, spec[4], "SmoothPlastic")
+			part(
+				"Ribbon",
+				spec[2] + 0.04,
+				spec[3] + 0.04,
+				0.2,
+				spec[1],
+				y,
+				0,
+				{ 250, 250, 250 },
+				"Fabric"
+			)
+		end
+	elseif shape == "trafficCone" then
+		part("Base", 1.4, 0.15, 1.4, 0, 0.08, 0, c, "SmoothPlastic")
+		for k = 0, 3 do
+			local size = 1.1 - k * 0.22
+			local rgb = if k == 2 then { 245, 245, 245 } else c
+			part(
+				"Ring",
+				size,
+				0.45,
+				size,
+				0,
+				0.38 + k * 0.45,
+				0,
+				rgb,
+				if k == 2 then "Neon" else "SmoothPlastic"
+			)
+		end
+	elseif shape == "roadBarrier" then
+		for _, x in { -1, 1 } do
+			local legA = part("Leg", 0.25, h, 0.25, 0, 0, 0, dark, "Metal")
+			legA.CFrame = base
+				* rbx.CFrame.new(x * (W / 2 - 0.6), h / 2, 0)
+				* rbx.CFrame.Angles(0.25, 0, 0)
+			local legB = part("Leg", 0.25, h, 0.25, 0, 0, 0, dark, "Metal")
+			legB.CFrame = base
+				* rbx.CFrame.new(x * (W / 2 - 0.6), h / 2, 0)
+				* rbx.CFrame.Angles(-0.25, 0, 0)
+		end
+		for k = 0, 5 do
+			part(
+				"Stripe",
+				(W - 0.6) / 6,
+				0.9,
+				0.12,
+				-W / 2 + 0.3 + (k + 0.5) * (W - 0.6) / 6,
+				h - 0.6,
+				0.35,
+				if k % 2 == 0 then { 230, 50, 40 } else c,
+				"SmoothPlastic"
+			)
+		end
+		local lamp =
+			part("Lamp", 0.4, 0.4, 0.4, W / 2 - 0.6, h + 0.2, 0.35, { 255, 170, 40 }, "Neon")
+		lamp:SetAttribute("NightGlow", true)
+	elseif shape == "tireStack" then
+		for k = 0, 3 do
+			local tire = part(
+				"Tire",
+				0.7,
+				2.6,
+				2.6,
+				0,
+				0,
+				0,
+				c,
+				"Fabric",
+				{ Shape = rbx.Enum.PartType.Cylinder }
+			)
+			tire.CFrame = base
+				* rbx.CFrame.new((k % 2) * 0.15, 0.35 + k * 0.7, 0)
+				* rbx.CFrame.Angles(0, 0, math.pi / 2)
+			local hub = part(
+				"Rim",
+				0.72,
+				1.2,
+				1.2,
+				0,
+				0,
+				0,
+				{ 150, 150, 155 },
+				"Metal",
+				{ Shape = rbx.Enum.PartType.Cylinder }
+			)
+			hub.CFrame = tire.CFrame
+		end
+	elseif shape == "toolCart" then
+		part("Body", W - 1, h - 1.2, D - 1.6, 0, (h - 1.2) / 2 + 0.6, 0, c, "Metal")
+		for k = 1, 4 do
+			part(
+				"Drawer",
+				W - 1.3,
+				0.05,
+				0.05,
+				0,
+				0.6 + k * (h - 1.2) / 5,
+				D / 2 - 0.78,
+				dark,
+				"Metal"
+			)
+		end
+		part("Wrench", 0.2, 0.1, 1.4, -0.4, h - 0.55, 0, { 190, 190, 195 }, "Metal")
+		part("Hammer", 0.2, 0.2, 1.2, 0.4, h - 0.5, 0, { 120, 80, 50 }, "WoodPlanks")
+		for _, x in { -1, 1 } do
+			for _, z in { -1, 1 } do
+				part(
+					"Caster",
+					0.4,
+					0.5,
+					0.4,
+					x * (W / 2 - 0.7),
+					0.25,
+					z * (D / 2 - 1),
+					dark,
+					"SmoothPlastic"
+				)
+			end
+		end
+	elseif shape == "stepLadder" then
+		for _, z in { -1, 1 } do
+			for _, x in { -1, 1 } do
+				local rail = part("Rail", 0.2, h, 0.2, 0, 0, 0, c, "Metal")
+				rail.CFrame = base
+					* rbx.CFrame.new(x * 0.8, h / 2, z * 0.5)
+					* rbx.CFrame.Angles(z * 0.17, 0, 0)
+			end
+		end
+		for k = 1, 4 do
+			part("Step", 1.8, 0.15, 0.6, 0, k * (h / 5), 0.5 - k * 0.1, c, "Metal")
+		end
+		part("Top", 1.9, 0.2, 0.8, 0, h, 0, dark, "SmoothPlastic")
+	elseif shape == "wheelbarrow" then
+		local tub = part("Tub", W - 1.2, 1.2, 2.6, 0, 1.5, 0.6, c, "Metal")
+		tub.CFrame = tub.CFrame * rbx.CFrame.Angles(0.08, 0, 0)
+		part("Soil", W - 1.5, 0.2, 2.3, 0, 2, 0.6, { 90, 60, 40 }, "Ground")
+		local wheel = part(
+			"Wheel",
+			0.4,
+			1.2,
+			1.2,
+			0,
+			0.6,
+			D / 2 - 0.9,
+			dark,
+			"SmoothPlastic",
+			{ Shape = rbx.Enum.PartType.Cylinder }
+		)
+		wheel.CFrame = base * rbx.CFrame.new(0, 0.6, D / 2 - 0.9)
+		for _, x in { -1, 1 } do
+			part("Handle", 0.2, 0.2, 3.4, x * 1, 1.4, -D / 2 + 2, dark, "Metal")
+			part("Foot", 0.2, 1, 0.2, x * 1, 0.5, -0.6, dark, "Metal")
+		end
+	elseif shape == "dogHouse" then
+		part("Box", W - 0.8, 2.4, D - 0.8, 0, 1.2, 0, c, "WoodPlanks")
+		part("Door", 1.2, 1.6, 0.1, 0, 0.8, D / 2 - 0.38, { 30, 20, 15 }, "SmoothPlastic")
+		for _, s in { -1, 1 } do
+			local roof = part(
+				"Roof",
+				(W - 0.4) / 2 + 0.6,
+				0.25,
+				D - 0.2,
+				0,
+				0,
+				0,
+				{ 170, 60, 50 },
+				"WoodPlanks"
+			)
+			roof.CFrame = base
+				* rbx.CFrame.new(s * (W - 0.4) / 4.4, 2.9, 0)
+				* rbx.CFrame.Angles(0, 0, -s * 0.6)
+		end
+		part("Bowl", 0.8, 0.3, 0.8, 1, 0.15, D / 2 + 0.6, { 60, 120, 200 }, "SmoothPlastic")
+	elseif shape == "birdhousePost" then
+		part("Post", 0.4, h - 1.6, 0.4, 0, (h - 1.6) / 2, 0, { 110, 80, 55 }, "WoodPlanks")
+		part("House", 1.3, 1.4, 1.3, 0, h - 1, 0, c, "WoodPlanks")
+		part(
+			"Hole",
+			0.4,
+			0.4,
+			0.05,
+			0,
+			h - 0.9,
+			0.66,
+			{ 20, 15, 10 },
+			"SmoothPlastic",
+			{ Shape = rbx.Enum.PartType.Ball }
+		)
+		for _, s in { -1, 1 } do
+			local roof = part("Roof", 1.1, 0.15, 1.6, 0, 0, 0, { 170, 60, 50 }, "WoodPlanks")
+			roof.CFrame = base
+				* rbx.CFrame.new(s * 0.4, h - 0.05, 0)
+				* rbx.CFrame.Angles(0, 0, -s * 0.7)
+		end
+	elseif shape == "bustStatue" then
+		part("Pedestal", 1.6, 3, 1.6, 0, 1.5, 0, c, "Marble")
+		part("Cap", 2, 0.3, 2, 0, 3.15, 0, c, "Marble")
+		part("Shoulders", 1.8, 0.9, 1, 0, 3.75, 0, c, "Marble")
+		part("Neck", 0.5, 0.5, 0.5, 0, 4.4, 0, c, "Marble")
+		part("Head", 1, 1.2, 1, 0, 5.15, 0, c, "Marble", { Shape = rbx.Enum.PartType.Ball })
+	elseif shape == "plantStand" then
+		for k = 1, 3 do
+			local y = k * 1.3
+			local z = 0.6 - k * 0.45
+			part("Shelf", W - 1, 0.15, 0.9, 0, y, z, c, "WoodPlanks")
+			for _, x in { -0.8, 0.8 } do
+				part("Pot", 0.6, 0.6, 0.6, x, y + 0.38, z, { 170, 95, 60 }, "SmoothPlastic")
+				part(
+					"Leaves",
+					0.9,
+					0.9,
+					0.9,
+					x,
+					y + 0.95,
+					z,
+					{ 70, 150, 70 },
+					"Grass",
+					{ Shape = rbx.Enum.PartType.Ball }
+				)
+			end
+		end
+		for _, x in { -1, 1 } do
+			local side = part("Side", 0.15, h - 1, 0.15, 0, 0, 0, c, "WoodPlanks")
+			side.CFrame = base
+				* rbx.CFrame.new(x * (W / 2 - 0.5), (h - 1) / 2, 0)
+				* rbx.CFrame.Angles(0.3, 0, 0)
+		end
+	elseif shape == "neonArrow" then
+		part("Post", 0.3, h - 2, 0.3, 0, (h - 2) / 2, -0.4, dark, "Metal")
+		part("Base", 1.4, 0.2, 1.4, 0, 0.1, -0.4, dark, "Metal")
+		local shaft = part("Shaft", 2.4, 0.5, 0.3, -0.3, h - 1.2, 0, c, "Neon")
+		shaft:SetAttribute("NightGlow", true)
+		for _, s in { -1, 1 } do
+			local head = part("Head", 1.2, 0.45, 0.3, 0, 0, 0, c, "Neon")
+			head.CFrame = base
+				* rbx.CFrame.new(0.95, h - 1.2 + s * 0.35, 0)
+				* rbx.CFrame.Angles(0, 0, s * 0.7)
+		end
+		local glow = rbx.Instance.new("PointLight")
+		glow.Range = 10
+		glow.Brightness = 1
+		glow.Color = rbx.Color3.fromRGB(c[1], c[2], c[3])
+		glow.Parent = shaft
+	elseif shape == "chalkboardSign" then
+		for _, s in { -1, 1 } do
+			local board = part("Board", 2.2, h - 0.2, 0.15, 0, 0, 0, c, "SmoothPlastic")
+			board.CFrame = base
+				* rbx.CFrame.new(0, (h - 0.2) / 2, s * 0.45)
+				* rbx.CFrame.Angles(s * 0.22, 0, 0)
+			local frame = part("Frame", 2.4, 0.15, 0.2, 0, 0, 0, { 140, 95, 60 }, "WoodPlanks")
+			frame.CFrame = board.CFrame * rbx.CFrame.new(0, (h - 0.2) / 2, 0)
+			local chalk =
+				part("Chalk", 1.6, 0.08, 0.02, 0, 0, 0, { 245, 245, 240 }, "SmoothPlastic")
+			chalk.CFrame = board.CFrame * rbx.CFrame.new(0, 0.4, s * 0.09)
+		end
+	elseif shape == "infoBoard" then
+		for _, x in { -1, 1 } do
+			part("Leg", 0.3, h, 0.3, x * (W / 2 - 0.6), h / 2, 0, c, "WoodPlanks")
+		end
+		part("Cork", W - 1.4, 3, 0.2, 0, h - 2, 0, { 190, 150, 100 }, "Fabric")
+		part("Roof", W - 0.6, 0.3, 1, 0, h + 0.1, 0, c, "WoodPlanks")
+		for k, rgb in { { 245, 245, 240 }, { 250, 220, 90 }, { 140, 200, 240 }, { 245, 160, 160 } } do
+			part(
+				"Poster",
+				1,
+				1.2,
+				0.05,
+				-W / 2 + 1.4 + (k - 1) * ((W - 2.8) / 3),
+				h - 2 + (k % 2) * 0.5 - 0.2,
+				0.13,
+				rgb,
+				"SmoothPlastic"
+			)
+		end
+	elseif shape == "cashSafe" then
+		part("Body", W - 1, h - 0.4, D - 1, 0, (h - 0.4) / 2 + 0.2, 0, c, "Metal")
+		part(
+			"Door",
+			W - 1.4,
+			h - 0.8,
+			0.1,
+			0,
+			(h - 0.4) / 2 + 0.2,
+			D / 2 - 0.45,
+			shade(c, 1.15),
+			"Metal"
+		)
+		local dial = part(
+			"Dial",
+			0.15,
+			0.7,
+			0.7,
+			0,
+			0,
+			0,
+			{ 200, 200, 205 },
+			"Metal",
+			{ Shape = rbx.Enum.PartType.Cylinder }
+		)
+		dial.CFrame = base
+			* rbx.CFrame.new(0, h / 2 + 0.3, D / 2 - 0.35)
+			* rbx.CFrame.Angles(0, math.pi / 2, 0)
+		part("Handle", 0.15, 0.8, 0.15, 0.7, h / 2 - 0.4, D / 2 - 0.35, { 200, 200, 205 }, "Metal")
+	elseif shape == "coinRide" then
+		part("Base", W - 0.6, 0.8, D - 0.8, 0, 0.4, 0, { 60, 60, 70 }, "SmoothPlastic")
+		part("Car", W - 1, 1.4, D - 2.4, 0, 1.5, 0.2, c, "SmoothPlastic")
+		part("Hood", W - 1.2, 0.8, 1.6, 0, 1.8, D / 2 - 1.6, c, "SmoothPlastic")
+		part("Seat", W - 1.6, 0.6, 1.2, 0, 2.4, -0.6, { 30, 30, 34 }, "Fabric")
+		part(
+			"Wheel",
+			0.2,
+			0.9,
+			0.9,
+			0,
+			3,
+			0.6,
+			dark,
+			"SmoothPlastic",
+			{ Shape = rbx.Enum.PartType.Cylinder }
+		).CFrame = base
+			* rbx.CFrame.new(0, 3, 0.6)
+			* rbx.CFrame.Angles(0, math.pi / 2, 0.6)
+		part("CoinBox", 0.8, 1.6, 0.8, W / 2 - 0.6, 1.6, -D / 2 + 0.8, { 250, 200, 60 }, "Metal")
+	elseif shape == "photoBooth" then
+		part("Booth", W - 0.6, h - 0.4, D - 2.6, 0, (h - 0.4) / 2, -1, c, "SmoothPlastic")
+		part("Roof", W - 0.4, 0.4, D - 1, 0, h - 0.2, -0.2, c, "SmoothPlastic")
+		part(
+			"Curtain",
+			W - 1,
+			h - 1.4,
+			0.15,
+			0,
+			(h - 1.4) / 2 + 0.6,
+			D / 2 - 1.5,
+			{ 170, 30, 40 },
+			"Fabric"
+		)
+		part("Sign", W - 1, 0.8, 0.1, 0, h - 0.9, D / 2 - 1.35, { 255, 220, 120 }, "Neon")
+		part("Slot", 0.6, 1, 0.1, W / 2 - 0.4, 3, -1, dark, "Metal")
+	elseif shape == "selfKiosk" then
+		part("Base", 1.8, 0.3, 1.4, 0, 0.15, 0, dark, "Metal")
+		part("Column", 1.2, h - 2.8, 0.6, 0, (h - 2.8) / 2 + 0.3, -0.2, c, "SmoothPlastic")
+		local head = part("Head", 1.8, 2.6, 0.6, 0, h - 1.3, 0, c, "SmoothPlastic")
+		head.CFrame = head.CFrame * rbx.CFrame.Angles(-0.2, 0, 0)
+		local screen = part("Screen", 1.5, 2, 0.05, 0, 0, 0, { 70, 160, 230 }, "Neon")
+		screen.CFrame = head.CFrame * rbx.CFrame.new(0, 0.1, 0.32)
+	elseif shape == "phoneCharger" then
+		part("Cabinet", W - 1.2, h - 0.4, D - 1.6, 0, (h - 0.4) / 2 + 0.2, 0, c, "SmoothPlastic")
+		for row = 0, 2 do
+			for col = -1, 1 do
+				part(
+					"Door",
+					0.8,
+					0.8,
+					0.08,
+					col * 0.9,
+					1.4 + row * 1,
+					D / 2 - 0.78,
+					{ 220, 240, 235 },
+					"Glass",
+					{ Transparency = 0.3 }
+				)
+			end
+		end
+		part("Logo", W - 1.6, 0.4, 0.05, 0, h - 0.6, D / 2 - 0.78, { 255, 255, 255 }, "Neon")
+	elseif shape == "evCharger" then
+		part("Base", 1.4, 0.3, 1, 0, 0.15, 0, dark, "Concrete")
+		part("Body", 1.2, h - 0.6, 0.7, 0, (h - 0.6) / 2 + 0.3, 0, c, "SmoothPlastic")
+		part("Screen", 0.8, 0.8, 0.05, 0, h - 1.4, 0.37, { 60, 220, 140 }, "Neon")
+		part("Holster", 0.4, 0.6, 0.3, 0.4, h / 2, 0.45, dark, "SmoothPlastic")
+		part("Cable", 0.15, h / 2, 0.15, 0.5, h / 4 + 0.3, 0.6, { 30, 30, 30 }, "SmoothPlastic")
+	elseif shape == "parkedBike" then
+		for _, z in { -1.6, 1.6 } do
+			part(
+				"Wheel",
+				0.15,
+				2.4,
+				2.4,
+				0,
+				1.2,
+				z,
+				{ 30, 30, 32 },
+				"SmoothPlastic",
+				{ Shape = rbx.Enum.PartType.Cylinder }
+			)
+		end
+		local tube = part("Frame", 0.2, 0.2, 3.4, 0, 2.2, 0, c, "Metal")
+		tube.CFrame = tube.CFrame * rbx.CFrame.Angles(0.15, 0, 0)
+		part("Down", 0.2, 1.5, 0.2, 0, 1.6, -0.4, c, "Metal")
+		part("Seat", 0.5, 0.2, 0.9, 0, 3, -0.7, dark, "Fabric")
+		part("Bars", 1.6, 0.15, 0.15, 0, 3.1, 1.4, dark, "Metal")
+		part("Stand", 0.1, 1.1, 0.1, 0.4, 0.55, -0.2, dark, "Metal")
+	elseif shape == "scooter" then
+		part("Deck", 0.8, 0.2, 2.6, 0, 0.45, 0, c, "Metal")
+		for _, z in { -1.3, 1.3 } do
+			part(
+				"Wheel",
+				0.2,
+				0.8,
+				0.8,
+				0,
+				0.4,
+				z,
+				dark,
+				"SmoothPlastic",
+				{ Shape = rbx.Enum.PartType.Cylinder }
+			)
+		end
+		part("Stem", 0.2, h - 0.6, 0.2, 0, (h - 0.6) / 2 + 0.5, 1.3, c, "Metal")
+		part("Bars", 1.6, 0.15, 0.15, 0, h - 0.1, 1.3, dark, "Metal")
+		local light = part("Light", 0.3, 0.3, 0.1, 0, h - 0.6, 1.42, { 255, 250, 220 }, "Neon")
+		light:SetAttribute("NightGlow", true)
+	elseif shape == "parkedMotorcycle" then
+		for _, z in { -2.2, 2.2 } do
+			part(
+				"Wheel",
+				0.5,
+				2.2,
+				2.2,
+				0,
+				1.1,
+				z,
+				{ 25, 25, 28 },
+				"SmoothPlastic",
+				{ Shape = rbx.Enum.PartType.Cylinder }
+			)
+		end
+		part("Body", 1, 1.4, 3, 0, 2.2, 0, c, "SmoothPlastic")
+		part("Seat", 0.9, 0.3, 1.8, 0, 3.05, -0.6, dark, "Fabric")
+		part("Box", 1.8, 1.6, 1.6, 0, 3.6, -2, { 240, 240, 240 }, "SmoothPlastic")
+		part("Bars", 2, 0.15, 0.15, 0, 3.6, 1.7, dark, "Metal")
+		local lamp = part("Lamp", 0.5, 0.5, 0.2, 0, 3, 2, { 255, 250, 220 }, "Neon")
+		lamp:SetAttribute("NightGlow", true)
+	elseif shape == "busShelter" then
+		for _, x in { -1, 1 } do
+			part("Post", 0.3, h, 0.3, x * (W / 2 - 0.5), h / 2, -D / 2 + 0.6, c, "Metal")
+			part("Post", 0.3, h, 0.3, x * (W / 2 - 0.5), h / 2, D / 2 - 0.6, c, "Metal")
+			part(
+				"SideGlass",
+				0.1,
+				h - 2,
+				D - 1.4,
+				x * (W / 2 - 0.5),
+				h / 2 + 0.6,
+				0,
+				{ 200, 225, 240 },
+				"Glass",
+				{ Transparency = 0.6 }
+			)
+		end
+		part(
+			"BackGlass",
+			W - 1.2,
+			h - 2,
+			0.1,
+			0,
+			h / 2 + 0.6,
+			-D / 2 + 0.6,
+			{ 200, 225, 240 },
+			"Glass",
+			{ Transparency = 0.6 }
+		)
+		part("Roof", W, 0.3, D + 0.4, 0, h + 0.15, 0, c, "Metal")
+		part("Bench", W - 3, 0.3, 1, 0, 1.6, -D / 2 + 1.3, { 150, 110, 70 }, "WoodPlanks")
+		part("Map", 2, 2.6, 0.12, W / 2 - 2, 4, -D / 2 + 0.72, { 240, 245, 250 }, "Neon")
+	elseif shape == "bulkBins" then
+		part("Rack", W - 0.6, h - 0.4, 1.2, 0, (h - 0.4) / 2, -D / 2 + 1, c, "Metal")
+		for k = -1, 1 do
+			local x = k * (W - 1.6) / 3
+			part(
+				"Bin",
+				1.8,
+				3,
+				1.4,
+				x,
+				h - 2.2,
+				-D / 2 + 1.9,
+				{ 220, 235, 240 },
+				"Glass",
+				{ Transparency = 0.4 }
+			)
+			part(
+				"Grain",
+				1.6,
+				1.8,
+				1.2,
+				x,
+				h - 2.7,
+				-D / 2 + 1.9,
+				({ { 210, 170, 90 }, { 120, 70, 40 }, { 240, 230, 200 } })[k + 2],
+				"Sand"
+			)
+			part("Lever", 0.2, 0.6, 0.5, x, h - 4, -D / 2 + 2.6, dark, "Metal")
+		end
+	elseif shape == "fruitStand" then
+		local tray = part("Tray", W - 0.8, 0.3, D - 0.6, 0, 2.6, 0.2, c, "WoodPlanks")
+		tray.CFrame = tray.CFrame * rbx.CFrame.Angles(0.25, 0, 0)
+		for k, rgb in { { 220, 40, 40 }, { 250, 170, 40 }, { 250, 230, 70 }, { 110, 190, 60 } } do
+			local pile = part("Fruit", (W - 1.4) / 4, 0.6, D - 1.4, 0, 0, 0, rgb, "SmoothPlastic")
+			pile.CFrame = tray.CFrame
+				* rbx.CFrame.new(-W / 2 + 0.7 + (k - 0.5) * (W - 1.4) / 4, 0.45, 0)
+		end
+		for _, x in { -1, 1 } do
+			part("Leg", 0.3, 2.4, 0.3, x * (W / 2 - 0.6), 1.2, D / 2 - 0.5, c, "WoodPlanks")
+			part("Post", 0.25, h, 0.25, x * (W / 2 - 0.6), h / 2, -D / 2 + 0.5, c, "WoodPlanks")
+		end
+		local awning = part("Awning", W, 0.15, D + 0.4, 0, h, 0.2, { 40, 150, 90 }, "Fabric")
+		awning.CFrame = awning.CFrame * rbx.CFrame.Angles(-0.2, 0, 0)
+	elseif shape == "trophyCase" then
+		part("Cabinet", W - 0.8, h - 0.2, D - 1.6, 0, (h - 0.2) / 2, -0.2, c, "WoodPlanks")
+		part(
+			"Glass",
+			W - 1.2,
+			h - 1.6,
+			0.1,
+			0,
+			h / 2 + 0.3,
+			D / 2 - 0.95,
+			{ 220, 235, 245 },
+			"Glass",
+			{ Transparency = 0.6 }
+		)
+		for k = 1, 3 do
+			part(
+				"Shelf",
+				W - 1.2,
+				0.1,
+				D - 2,
+				0,
+				k * (h - 1) / 3.6 + 0.6,
+				-0.2,
+				shade(c, 1.2),
+				"WoodPlanks"
+			)
+			part(
+				"Cup",
+				0.6,
+				0.8,
+				0.6,
+				-0.5 + (k % 2),
+				k * (h - 1) / 3.6 + 1.05,
+				0,
+				{ 220, 180, 60 },
+				"Metal"
+			)
+			part(
+				"CupB",
+				0.4,
+				0.5,
+				0.4,
+				0.6 - (k % 2),
+				k * (h - 1) / 3.6 + 0.9,
+				0,
+				{ 190, 190, 200 },
+				"Metal"
+			)
+		end
+	elseif shape == "securityGate" then
+		for _, x in { -1.1, 1.1 } do
+			part("Base", 0.9, 0.4, 0.9, x, 0.2, 0, dark, "SmoothPlastic")
+			part(
+				"Panel",
+				0.3,
+				h - 0.6,
+				1,
+				x,
+				(h - 0.6) / 2 + 0.4,
+				0,
+				c,
+				"SmoothPlastic",
+				{ Transparency = 0.2 }
+			)
+			local led = part("Led", 0.32, 0.3, 0.3, x, h - 0.4, 0, { 80, 200, 255 }, "Neon")
+			led:SetAttribute("NightGlow", true)
+		end
+	elseif shape == "queueStanchion" then
+		for _, x in { -1, 1 } do
+			part("Foot", 1, 0.2, 1, x * (W / 2 - 0.6), 0.1, 0, dark, "Metal")
+			part("Post", 0.25, h - 0.2, 0.25, x * (W / 2 - 0.6), (h - 0.2) / 2, 0, c, "Metal")
+			part("Cap", 0.35, 0.2, 0.35, x * (W / 2 - 0.6), h, 0, c, "Metal")
+		end
+		part("Belt", W - 1.4, 0.35, 0.05, 0, h - 0.4, 0, { 180, 30, 40 }, "Fabric")
+	elseif shape == "wetFloorSign" then
+		for _, s in { -1, 1 } do
+			local panel = part("Panel", 1.4, h - 0.1, 0.1, 0, 0, 0, c, "SmoothPlastic")
+			panel.CFrame = base
+				* rbx.CFrame.new(0, (h - 0.1) / 2, s * 0.3)
+				* rbx.CFrame.Angles(s * 0.25, 0, 0)
+			local mark = part("Mark", 0.5, 0.5, 0.02, 0, 0, 0, { 30, 30, 30 }, "SmoothPlastic")
+			mark.CFrame = panel.CFrame
+				* rbx.CFrame.new(0, 0.1, s * 0.06)
+				* rbx.CFrame.Angles(0, 0, math.pi / 4)
+		end
+	elseif shape == "cardboardDisplay" then
+		part("Base", W - 1.2, 1, D - 1.4, 0, 0.5, 0, c, "Cardboard")
+		for k = 1, 3 do
+			part("Tier", W - 1.2 - k * 0.2, 0.15, D - 1.6, 0, 0.6 + k * 1, 0.1, c, "Cardboard")
+			for m = -1, 1 do
+				part(
+					"Pack",
+					0.6,
+					0.8,
+					0.4,
+					m * 0.75,
+					1.1 + k * 1,
+					0.3,
+					({ { 220, 60, 50 }, { 250, 200, 60 }, { 70, 140, 220 } })[m + 2],
+					"SmoothPlastic"
+				)
+			end
+		end
+		part("Header", W - 1, 1, 0.1, 0, h - 0.5, -D / 2 + 0.75, { 240, 60, 60 }, "Cardboard")
+	elseif shape == "iceChest" then
+		part("Body", W - 1, 1.4, D - 1.6, 0, 0.7, 0, c, "SmoothPlastic")
+		part("Rim", W - 0.9, 0.2, D - 1.5, 0, 1.45, 0, { 245, 245, 245 }, "SmoothPlastic")
+		part("Ice", W - 1.3, 0.2, D - 1.9, 0, 1.4, 0, { 220, 240, 250 }, "Ice")
+		for k = -1, 1 do
+			part(
+				"Can",
+				0.35,
+				0.6,
+				0.35,
+				k * 0.6,
+				1.6,
+				(k % 2) * 0.3,
+				({ { 220, 40, 40 }, { 60, 160, 70 }, { 60, 110, 210 } })[k + 2],
+				"Metal"
+			)
+		end
+		local lid = part("Lid", W - 0.9, 0.25, D - 1.5, 0, 0, 0, c, "SmoothPlastic")
+		lid.CFrame = base
+			* rbx.CFrame.new(0, 2.1, -D / 2 + 0.6)
+			* rbx.CFrame.Angles(-1.2, 0, 0)
+			* rbx.CFrame.new(0, 0, (D - 1.5) / 2)
 	else
 		part("Block", W - 0.2, h, D - 0.2, 0, h / 2, 0, c)
 	end
