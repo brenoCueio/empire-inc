@@ -15,6 +15,8 @@ Atualizado em 2026-12-21.
 - Fila 15: andares sem escada ficam fora da venda (a9eec91); elevador com cabine, fila, portas e desembarque validado (A12) feito.
 - Decisão (reversível): visitante pode usar o elevador do território onde está; a cabine e a fila são do dono. Edição continua só do dono.
 - Fila 16: lotes de SKUs (Config/ProductLots, 144 gerados, 160 no total) com validador; fornecedor com busca. Meta de 5.000 SKUs: acrescentar lotes L02+ com novas famílias.
+- Pendente de ver no Studio/app (tela do PC da empresa bloqueada): reteste v50-a/b, v50-c (desempenho), v50-d (restaurante e banco).
+- Fila 26: SKUs em lotes (L01, L02) = 280. Meta 5.000: seguir com L03+ (eletrônicos, moda, farmácia, papelaria, casa).
 - Fila 20 parte 1: banco (BankLogic, terminal, guichê, tarifas, reabastecer). Falta: bonecos indo ao terminal/guichê, senha e espera sentada, equipe do banco (caixa, tesoureiro, transporte de valores).
 - Fila 19 parte 1: restaurante com fogão, 4 pratos, mesa (4 lugares), mesa suja e limpar (E).
 - Fila 17: medidor 📊 no painel de teste e régua de peças do demo (587). Falta a medição real no celular (PC/QA) antes de ampliar a biblioteca.

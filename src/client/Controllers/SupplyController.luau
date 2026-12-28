@@ -381,11 +381,17 @@ local function build()
 	searchBox:GetPropertyChangedSignal("Text"):Connect(function()
 		render()
 	end)
-	local tabs = Instance.new("Frame")
+	-- Abas roláveis na horizontal (muitas categorias; celular arrasta).
+	local tabs = Instance.new("ScrollingFrame")
 	tabs.Name = "Categories"
 	tabs.Position = UDim2.fromOffset(0, 122)
-	tabs.Size = UDim2.new(0.62, -8, 0, 30)
+	tabs.Size = UDim2.new(0.62, -8, 0, 34)
 	tabs.BackgroundTransparency = 1
+	tabs.BorderSizePixel = 0
+	tabs.ScrollBarThickness = 3
+	tabs.ScrollingDirection = Enum.ScrollingDirection.X
+	tabs.AutomaticCanvasSize = Enum.AutomaticSize.X
+	tabs.CanvasSize = UDim2.new()
 	tabs.Parent = panel
 	local tabList = Instance.new("UIListLayout")
 	tabList.FillDirection = Enum.FillDirection.Horizontal
@@ -399,7 +405,7 @@ local function build()
 	for n, c in cats do
 		local b = Theme.button(tabs, c, Theme.colors.panelLight)
 		b.LayoutOrder = n
-		b.Size = UDim2.new(1 / #cats, -4, 1, 0)
+		b.Size = UDim2.fromOffset(104, 30)
 		b.TextSize = 13
 		b.TextScaled = false
 		b.TextTruncate = Enum.TextTruncate.AtEnd

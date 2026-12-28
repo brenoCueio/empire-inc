@@ -43,6 +43,11 @@ local B = {
 	brisamar = { key = "brisamar", label = "Brisamar", factor = 1.1 },
 	nortense = { key = "nortense", label = "Nortense", factor = 1 },
 	ocaviva = { key = "ocaviva", label = "Oca Viva", factor = 1.3 },
+	limpax = { key = "limpax", label = "Limpáx", factor = 1 },
+	aurel = { key = "aurel", label = "Aurel", factor = 1.35 },
+	brisol = { key = "brisol", label = "Brisol", factor = 0.85 },
+	petuxa = { key = "petuxa", label = "Petuxa", factor = 1.1 },
+	fornalha = { key = "fornalha", label = "Fornalha", factor = 1.15 },
 }
 
 local function sizes(list: { { any } }): { Size }
@@ -51,6 +56,32 @@ local function sizes(list: { { any } }): { Size }
 		table.insert(out, { key = s[1], label = s[2], mult = s[3], units = s[4] })
 	end
 	return out
+end
+
+-- Família compacta: (id, categoria, expositor, ícone, unidades, preço base,
+-- tamanhos, marcas, perecível em minutos).
+local function fam(
+	family: string,
+	category: string,
+	display: string,
+	icon: string,
+	units: number,
+	base: number,
+	sz: { { any } },
+	brands: { Brand },
+	perish: number?
+): Family
+	return {
+		family = family,
+		category = category,
+		display = display,
+		icon = icon,
+		units = units,
+		base = base,
+		sizes = sizes(sz),
+		brands = brands,
+		perishMinutes = perish,
+	}
 end
 
 ProductLots.LOTS = table.freeze({
@@ -396,6 +427,358 @@ ProductLots.LOTS = table.freeze({
 			},
 		},
 	},
+	{
+		-- Limpeza, higiene, padaria, pet e mercearia extra.
+		id = "L02",
+		families = {
+			fam(
+				"detergent",
+				"household",
+				"shelf",
+				"🧴",
+				24,
+				3,
+				{ { "500ml", "500 ml", 1 } },
+				{ B.limpax, B.brisol, B.aurel }
+			),
+			fam(
+				"laundry_soap",
+				"household",
+				"shelf",
+				"🧺",
+				6,
+				18,
+				{ { "1kg", "1 kg", 1 }, { "3kg", "3 kg", 2.6 } },
+				{ B.limpax, B.aurel, B.brisol }
+			),
+			fam(
+				"softener",
+				"household",
+				"shelf",
+				"🧺",
+				6,
+				12,
+				{ { "2l", "2 L", 1 }, { "5l", "5 L", 2.2, 4 } },
+				{ B.limpax, B.aurel }
+			),
+			fam(
+				"bleach",
+				"household",
+				"shelf",
+				"🧴",
+				12,
+				5,
+				{ { "1l", "1 L", 1 }, { "2l", "2 L", 1.8, 6 } },
+				{ B.limpax, B.brisol }
+			),
+			fam(
+				"sponge",
+				"household",
+				"shelf",
+				"🧽",
+				24,
+				4,
+				{ { "3un", "3 un.", 1 } },
+				{ B.limpax, B.brisol }
+			),
+			fam(
+				"trash_bags",
+				"household",
+				"shelf",
+				"🗑️",
+				12,
+				9,
+				{ { "30l", "30 L", 1 }, { "100l", "100 L", 1.6 } },
+				{ B.limpax, B.brisol }
+			),
+			fam(
+				"toilet_paper",
+				"household",
+				"shelf",
+				"🧻",
+				8,
+				14,
+				{ { "4un", "4 rolos", 1 }, { "12un", "12 rolos", 2.7, 4 } },
+				{ B.aurel, B.brisol, B.limpax }
+			),
+			fam(
+				"paper_towel",
+				"household",
+				"shelf",
+				"🧻",
+				12,
+				7,
+				{ { "2un", "2 rolos", 1 } },
+				{ B.aurel, B.brisol }
+			),
+			fam(
+				"shampoo",
+				"personal",
+				"shelf",
+				"🧴",
+				12,
+				16,
+				{ { "350ml", "350 ml", 1 }, { "1l", "1 L", 2.4, 6 } },
+				{ B.aurel, B.brisamar, B.brisol }
+			),
+			fam(
+				"conditioner",
+				"personal",
+				"shelf",
+				"🧴",
+				12,
+				17,
+				{ { "350ml", "350 ml", 1 } },
+				{ B.aurel, B.brisamar, B.brisol }
+			),
+			fam(
+				"bar_soap",
+				"personal",
+				"shelf",
+				"🧼",
+				24,
+				3,
+				{ { "90g", "90 g", 1 }, { "6un", "6 un.", 5.2, 8 } },
+				{ B.aurel, B.brisamar, B.brisol }
+			),
+			fam(
+				"toothpaste",
+				"personal",
+				"shelf",
+				"🪥",
+				24,
+				6,
+				{ { "90g", "90 g", 1 } },
+				{ B.aurel, B.brisol, B.lumare }
+			),
+			fam(
+				"toothbrush",
+				"personal",
+				"shelf",
+				"🪥",
+				24,
+				8,
+				{ { "1un", "1 un.", 1 } },
+				{ B.aurel, B.brisol }
+			),
+			fam(
+				"deodorant",
+				"personal",
+				"shelf",
+				"🧴",
+				12,
+				14,
+				{ { "150ml", "150 ml", 1 } },
+				{ B.aurel, B.brisamar }
+			),
+			fam(
+				"diapers",
+				"personal",
+				"shelf",
+				"🍼",
+				6,
+				45,
+				{ { "p", "P (40 un.)", 1 }, { "m", "M (34 un.)", 1 }, { "g", "G (28 un.)", 1 } },
+				{ B.aurel, B.brisol }
+			),
+			fam(
+				"bread_loaf",
+				"grocery",
+				"shelf",
+				"🍞",
+				12,
+				8,
+				{ { "500g", "500 g", 1 } },
+				{ B.fornalha, B.celia, B.quintal },
+				40
+			),
+			fam(
+				"french_bread",
+				"grocery",
+				"shelf",
+				"🥖",
+				20,
+				1,
+				{ { "1un", "1 un.", 2 } },
+				{ B.fornalha, B.celia },
+				20
+			),
+			fam(
+				"cake",
+				"grocery",
+				"shelf",
+				"🍰",
+				6,
+				18,
+				{ { "400g", "400 g", 1 } },
+				{ B.fornalha, B.celia },
+				40
+			),
+			fam(
+				"toast",
+				"grocery",
+				"shelf",
+				"🍞",
+				20,
+				6,
+				{ { "160g", "160 g", 1 } },
+				{ B.fornalha, B.quintal }
+			),
+			fam(
+				"dog_food",
+				"pet",
+				"shelf",
+				"🐶",
+				4,
+				40,
+				{ { "3kg", "3 kg", 1 }, { "10kg", "10 kg", 2.9, 2 } },
+				{ B.petuxa, B.nortense }
+			),
+			fam(
+				"cat_food",
+				"pet",
+				"shelf",
+				"🐱",
+				6,
+				30,
+				{ { "1kg", "1 kg", 1 }, { "3kg", "3 kg", 2.6, 4 } },
+				{ B.petuxa, B.nortense }
+			),
+			fam(
+				"cat_litter",
+				"pet",
+				"shelf",
+				"🐱",
+				6,
+				15,
+				{ { "4kg", "4 kg", 1 } },
+				{ B.petuxa, B.brisol }
+			),
+			fam(
+				"pet_snack",
+				"pet",
+				"shelf",
+				"🦴",
+				20,
+				7,
+				{ { "65g", "65 g", 1 } },
+				{ B.petuxa, B.nortense }
+			),
+			fam(
+				"corn_flakes",
+				"grocery",
+				"shelf",
+				"🌽",
+				12,
+				10,
+				{ { "500g", "500 g", 1 } },
+				{ B.pratavio, B.quintal }
+			),
+			fam(
+				"popcorn",
+				"grocery",
+				"shelf",
+				"🍿",
+				24,
+				4,
+				{ { "500g", "500 g", 1 }, { "micro", "micro-ondas", 1.2 } },
+				{ B.bravana, B.quintal }
+			),
+			fam(
+				"chocolate",
+				"grocery",
+				"shelf",
+				"🍫",
+				24,
+				6,
+				{ { "90g", "90 g", 1 }, { "200g", "200 g", 2 } },
+				{ B.bravana, B.celia, B.ocaviva }
+			),
+			fam(
+				"candy",
+				"grocery",
+				"shelf",
+				"🍬",
+				24,
+				3,
+				{ { "100g", "100 g", 1 } },
+				{ B.bravana, B.quintal }
+			),
+			fam(
+				"chips",
+				"grocery",
+				"shelf",
+				"🥔",
+				24,
+				7,
+				{ { "90g", "90 g", 1 }, { "200g", "200 g", 1.9 } },
+				{ B.bravana, B.quintal, B.nortense }
+			),
+			fam(
+				"ketchup",
+				"grocery",
+				"shelf",
+				"🍅",
+				24,
+				7,
+				{ { "390g", "390 g", 1 } },
+				{ B.celia, B.pratavio }
+			),
+			fam(
+				"mayo",
+				"grocery",
+				"shelf",
+				"🥚",
+				24,
+				8,
+				{ { "500g", "500 g", 1 } },
+				{ B.celia, B.pratavio }
+			),
+			fam(
+				"eggs",
+				"produce",
+				"shelf",
+				"🥚",
+				10,
+				12,
+				{ { "12un", "12 un.", 1 }, { "30un", "30 un.", 2.3, 5 } },
+				{ B.quintal, B.nortense },
+				60
+			),
+			fam(
+				"cheese",
+				"dairy",
+				"fridge",
+				"🧀",
+				12,
+				14,
+				{ { "150g", "150 g", 1 }, { "500g", "500 g", 3 } },
+				{ B.celia, B.lumare },
+				60
+			),
+			fam(
+				"ham",
+				"dairy",
+				"fridge",
+				"🥓",
+				12,
+				9,
+				{ { "200g", "200 g", 1 } },
+				{ B.celia, B.nortense },
+				40
+			),
+			fam(
+				"butter",
+				"dairy",
+				"fridge",
+				"🧈",
+				12,
+				10,
+				{ { "200g", "200 g", 1 } },
+				{ B.celia, B.lumare }
+			),
+		},
+	},
 } :: { Lot })
 
 local function round(x: number): number
@@ -406,24 +789,24 @@ end
 function ProductLots.expand(): { any }
 	local out = {}
 	for _, lot in ProductLots.LOTS do
-		for _, fam in lot.families do
-			for _, size in fam.sizes do
-				for _, brand in fam.brands do
-					local units = size.units or fam.units
-					local price = math.max(2, round(fam.base * size.mult * brand.factor))
+		for _, f in lot.families do
+			for _, size in f.sizes do
+				for _, brand in f.brands do
+					local units = size.units or f.units
+					local price = math.max(2, round(f.base * size.mult * brand.factor))
 					table.insert(out, {
-						id = `{fam.family}_{size.key}_{brand.key}`,
-						category = fam.category,
-						icon = fam.icon,
+						id = `{f.family}_{size.key}_{brand.key}`,
+						category = f.category,
+						icon = f.icon,
 						unitsPerBox = units,
 						boxCost = math.max(1, round(price * units * (1 - ProductLots.MARGIN))),
 						refPrice = price,
-						display = fam.display,
-						perishMinutes = fam.perishMinutes,
-						unlockLevel = fam.unlockLevel or 1,
-						segment = fam.segment,
+						display = f.display,
+						perishMinutes = f.perishMinutes,
+						unlockLevel = f.unlockLevel or 1,
+						segment = f.segment,
 						lot = lot.id,
-						family = fam.family,
+						family = f.family,
 						brand = brand.label,
 						size = size.label,
 					})
@@ -438,9 +821,9 @@ end
 function ProductLots.names(families: { [string]: string }): { [string]: string }
 	local out = {}
 	for _, p in ProductLots.expand() do
-		local fam = families[`family.{p.family}`]
-		if fam then
-			out[`product.{p.id}`] = `{fam} {p.brand} {p.size}`
+		local f = families[`family.{p.family}`]
+		if f then
+			out[`product.{p.id}`] = `{f} {p.brand} {p.size}`
 		end
 	end
 	return out
