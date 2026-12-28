@@ -26,7 +26,7 @@ local ShopLogic = {}
 export type BasketLine = { p: string, u: number, price: number, shelf: string }
 export type Customer = {
 	id: number,
-	state: "walkIn" | "shopping" | "queue" | "paying" | "walkOut",
+	state: "walkIn" | "shopping" | "queue" | "paying" | "dining" | "walkOut",
 	t: number,
 	wants: { string },
 	basket: { BasketLine },
@@ -37,6 +37,7 @@ export type Customer = {
 	lane: number?,
 	hold: boolean?,
 	holdTag: any?, -- marca da espera atual (ShopService)
+	seat: string?, -- mesa onde está comendo (restaurante)
 }
 export type Sim = {
 	customers: { Customer },
@@ -45,10 +46,14 @@ export type Sim = {
 	reserved: { [string]: number },
 	seq: number,
 	acc: number,
+	-- Restaurante: lugares ocupados e mesas sujas (só nesta sessão).
+	seated: { [string]: number }?,
+	dirty: { [string]: boolean }?,
 }
 export type Event = {
 	lane: number?,
-	kind: "arrive" | "shop" | "queue" | "pay" | "sale" | "abandon" | "leave",
+	kind: "arrive" | "shop" | "queue" | "pay" | "sale" | "abandon" | "leave" | "dine" | "dirty",
+	table: string?,
 	id: number,
 	amount: number?,
 	units: number?,
@@ -608,7 +613,16 @@ end
 -- ----------------------------------------------------------------- clientes
 
 function ShopLogic.newSim(): Sim
-	return { customers = {}, queue = {}, lanes = {}, reserved = {}, seq = 0, acc = 0 }
+	return {
+		customers = {},
+		queue = {},
+		lanes = {},
+		reserved = {},
+		seq = 0,
+		acc = 0,
+		seated = {},
+		dirty = {},
+	}
 end
 
 -- Produtos diferentes expostos agora (com unidades).
@@ -879,12 +893,34 @@ function ShopLogic.step(
 					table.insert(events, { kind = "queue", id = c.id })
 				end
 			elseif c.state == "paying" then
+				-- Antes do checkout: o cesto some no pagamento.
+				local dines = false
+				for _, line in c.basket do
+					local product = products.get(line.p)
+					if product and product.dine then
+						dines = true
+					end
+				end
 				local units, amount, byProduct = checkout(sim, shop, c)
 				c.stars = starsFor(c, config)
 				if c.lane then
 					sim.lanes[c.lane] = nil
 				end
 				c.state, c.t = "walkOut", config.WALK_OUT
+				local seat: string? = nil
+				if dines and units > 0 then
+					local hadTables
+					seat, hadTables = ShopLogic.freeSeat(sim, layout, config)
+					if seat then
+						sim.seated = sim.seated or {}
+						local seated = sim.seated :: { [string]: number }
+						seated[seat] = (seated[seat] or 0) + 1
+						c.state, c.t, c.seat = "dining", config.EAT_TIME or 20, seat
+					elseif hadTables then
+						-- Só mesas sujas ou cheias: leva para viagem e reclama.
+						c.stars = math.max(1, (c.stars or 3) - 1)
+					end
+				end
 				table.insert(events, {
 					kind = "sale",
 					id = c.id,
@@ -894,6 +930,21 @@ function ShopLogic.step(
 					byProduct = byProduct,
 					stars = c.stars,
 				})
+				if seat then
+					table.insert(events, { kind = "dine", id = c.id, table = seat })
+				end
+			elseif c.state == "dining" then
+				-- Terminou de comer: a mesa fica suja até alguém limpar.
+				local seat = c.seat
+				c.state, c.t, c.seat = "walkOut", config.WALK_OUT, nil
+				if seat then
+					sim.seated = sim.seated or {}
+					sim.dirty = sim.dirty or {}
+					local seated = sim.seated :: { [string]: number }
+					seated[seat] = math.max(0, (seated[seat] or 1) - 1);
+					(sim.dirty :: { [string]: boolean })[seat] = true
+					table.insert(events, { kind = "dirty", id = c.id, table = seat })
+				end
 			elseif c.state == "walkOut" then
 				local i = table.find(sim.customers, c)
 				if i then
@@ -917,7 +968,8 @@ function ShopLogic.step(
 					for _, line in c.basket do
 						local product = products.get(line.p)
 						if product and product.prep then
-							prepared += line.u
+							-- Prato de restaurante demora 3x um café.
+							prepared += line.u * (if product.dine then 3 else 1)
 						end
 					end
 					c.t = config.PAY_BASE
@@ -939,10 +991,41 @@ function ShopLogic.step(
 	return events
 end
 
+-- Mesa limpa com lugar livre (a de menor pid). hadTables: o salão tem
+-- alguma mesa (para saber se o cliente ficou sem lugar ou se é só balcão).
+function ShopLogic.freeSeat(sim: Sim, layout: { [string]: any }, config: any): (string?, boolean)
+	local tables = config.TABLES or {}
+	local seated = sim.seated or {}
+	local dirty = sim.dirty or {}
+	local had = false
+	for _, pid in sortedPids(layout) do
+		local entry = layout[pid]
+		local seats = type(entry) == "table" and tables[entry.i]
+		if seats then
+			had = true
+			if not dirty[pid] and (seated[pid] or 0) < seats then
+				return pid, true
+			end
+		end
+	end
+	return nil, had
+end
+
+-- Limpa uma mesa suja; devolve true se estava suja.
+function ShopLogic.clean(sim: Sim, pid: string): boolean
+	local dirty = sim.dirty
+	if dirty and dirty[pid] then
+		dirty[pid] = nil
+		return true
+	end
+	return false
+end
+
 -- O dono saiu: a simulação é descartada. Nada a devolver, porque o perfil
 -- só muda no pagamento.
 function ShopLogic.closeAll(sim: Sim)
 	sim.customers, sim.queue, sim.lanes, sim.reserved = {}, {}, {}, {}
+	sim.seated, sim.dirty = {}, {}
 end
 
 -- Unidades livres de uma prateleira (para a interface e os testes).

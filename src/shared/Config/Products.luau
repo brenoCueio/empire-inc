@@ -12,8 +12,8 @@
 	Todos os números ficam aqui para ajustar sem mexer em código.
 ]]
 
-export type Category = "drinks" | "grocery" | "produce" | "frozen" | "cafe"
-export type Display = "shelf" | "fridge" | "freezer" | "barista" | "bakery"
+export type Category = "drinks" | "grocery" | "produce" | "frozen" | "cafe" | "meals"
+export type Display = "shelf" | "fridge" | "freezer" | "barista" | "bakery" | "kitchen"
 
 export type Product = {
 	id: string,
@@ -29,6 +29,8 @@ export type Product = {
 	segment: string?,
 	-- Preparado na hora no balcão (café): o atendimento demora mais.
 	prep: boolean?,
+	-- Prato do restaurante: o cliente come sentado numa mesa, se houver.
+	dine: boolean?,
 	-- SKUs gerados por lote (ProductLots): família, marca e tamanho.
 	lot: string?,
 	family: string?,
@@ -66,13 +68,14 @@ Products.STORAGE = table.freeze({
 	pallet = 6,
 })
 
-Products.CATEGORIES = table.freeze({ "drinks", "grocery", "produce", "frozen", "cafe" })
+Products.CATEGORIES = table.freeze({ "drinks", "grocery", "produce", "frozen", "cafe", "meals" })
 
 -- Negócios que dividem o mesmo terreno e o mesmo saldo, cada um com seu
 -- relatório (business:<id> no livro-caixa). Produto sem segment = varejo.
 Products.SEGMENTS = table.freeze({
 	retail = "minimarket",
 	cafe = "cafe",
+	restaurant = "restaurant",
 })
 
 Products.LIST = table.freeze({
@@ -201,6 +204,64 @@ Products.LIST = table.freeze({
 		boxCost = 98,
 		refPrice = 14,
 		display = "freezer",
+		unlockLevel = 1,
+	},
+	-- Restaurante (segmento próprio): kits de porções preparadas no fogão.
+	-- O cliente pede no balcão, espera o preparo e come numa mesa do salão.
+	{
+		id = "meal_pf",
+		category = "meals",
+		icon = "🍛",
+		unitsPerBox = 10,
+		boxCost = 150,
+		refPrice = 22,
+		display = "kitchen",
+		segment = "restaurant",
+		prep = true,
+		dine = true,
+		perishMinutes = 20,
+		unlockLevel = 1,
+	},
+	{
+		id = "meal_burger",
+		category = "meals",
+		icon = "🍔",
+		unitsPerBox = 10,
+		boxCost = 180,
+		refPrice = 26,
+		display = "kitchen",
+		segment = "restaurant",
+		prep = true,
+		dine = true,
+		perishMinutes = 20,
+		unlockLevel = 1,
+	},
+	{
+		id = "meal_pasta",
+		category = "meals",
+		icon = "🍝",
+		unitsPerBox = 10,
+		boxCost = 140,
+		refPrice = 20,
+		display = "kitchen",
+		segment = "restaurant",
+		prep = true,
+		dine = true,
+		perishMinutes = 20,
+		unlockLevel = 1,
+	},
+	{
+		id = "meal_salad",
+		category = "meals",
+		icon = "🥗",
+		unitsPerBox = 10,
+		boxCost = 112,
+		refPrice = 16,
+		display = "kitchen",
+		segment = "restaurant",
+		prep = true,
+		dine = true,
+		perishMinutes = 15,
 		unlockLevel = 1,
 	},
 	-- Cafeteria (segmento próprio): doses de café e salgados de vitrine.

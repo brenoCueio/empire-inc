@@ -1071,6 +1071,18 @@ local ITEMS: { Item } = {
 		material = "Metal",
 	},
 	{
+		id = "stove",
+		category = "store",
+		layer = "object",
+		shape = "stove",
+		w = 2,
+		d = 1,
+		h = 3.6,
+		price = 1_800,
+		color = { 196, 200, 206 },
+		material = "DiamondPlate",
+	},
+	{
 		id = "pastry_case",
 		category = "store",
 		layer = "object",

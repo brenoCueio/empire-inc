@@ -202,6 +202,44 @@ return function(t)
 			t.eq(next(sim.lanes), nil)
 		end)
 
+		t.it(
+			"restaurante: come na mesa, mesa fica suja, limpar libera; sem mesa leva para viagem",
+			function()
+				local shop = newShop()
+				shop.open = true
+				local layout = {
+					door = { i = "wall_door", x = 1, z = 0, r = 0, t = 1 },
+					till = { i = "checkout", x = 2, z = 2, r = 0, t = 1 },
+					k1 = { i = "stove", x = 3, z = 3, r = 0, t = 1 },
+					m1 = { i = "table", x = 8, z = 8, r = 0, t = 1 },
+				}
+				shop.shelves.k1 = { p = "meal_pf", u = 30 }
+				local sim = ShopLogic.newSim()
+				local events = run(sim, shop, layout, 240, rngFrom(7))
+				local dine, dirty, sales = 0, 0, 0
+				for _, e in events do
+					if e.kind == "dine" then
+						dine += 1
+						t.eq(e.table, "m1")
+					elseif e.kind == "dirty" then
+						dirty += 1
+					elseif e.kind == "sale" and (e.amount or 0) > 0 then
+						sales += 1
+					end
+				end
+				t.truthy(dine >= 1, `comeram {dine}`)
+				t.truthy(dirty >= 1, `sujaram {dirty}`)
+				-- Mesa suja não recebe ninguém até limpar (4 lugares, uma mesa).
+				t.truthy(dine <= 4 * (dirty + 1), `{dine} refeições para {dirty} sujeiras`)
+				t.truthy(sales > dine, "depois da mesa suja, os outros levam para viagem")
+				t.truthy(sim.dirty and sim.dirty.m1, "mesa continua suja")
+				t.truthy(ShopLogic.clean(sim, "m1"))
+				t.falsy(ShopLogic.clean(sim, "m1"))
+				t.eq((ShopLogic.freeSeat(sim, layout, Store)), "m1")
+				t.eq(Products.businessOf("meal_pf"), "restaurant")
+			end
+		)
+
 		t.it("expositor em andar sem escada não vende nem recebe reposição", function()
 			local shop = newShop()
 			shop.open = true
