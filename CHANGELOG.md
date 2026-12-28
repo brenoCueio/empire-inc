@@ -29,6 +29,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Um painel grande por vez; correções do bloco 5 (estoquista prioriza peças, prazo exato, idioma nas placas, mapa com nomes curtos).
 - Academia: alunos visíveis indo e voltando dos aparelhos.
 - 17 decorações novas com modelo próprio.
+- Gestos dos funcionários (passar item, abastecer, limpar) e poeira com som na entrega da doca.
 - Hóspedes do hotel, visitantes do shopping e interessados da concessionária visíveis; caixa eletrônico na fachada sem atravessar a loja.
 - Mais 40 decorações com modelo próprio (153 no total).
 - 40 decorações novas com modelo próprio (113 no total).

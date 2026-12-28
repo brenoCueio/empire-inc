@@ -761,6 +761,19 @@ function CustomerVisuals.carry(ctx: Context, key: any, on: boolean)
 	end
 end
 
+-- Gesto curto (o cliente anima os braços por ~1 s): "scan" (caixa passa
+-- item), "stock" (repositor alcança a prateleira), "wipe" (faxineiro limpa).
+function CustomerVisuals.gesture(ctx: Context, key: any, name: string)
+	local npc = ctx.npcs[key]
+	if npc and npc.model.Parent then
+		-- Só visual: nunca derruba o passo da loja (pcall).
+		pcall(function()
+			npc.model:SetAttribute("Gesture", name)
+			npc.model:SetAttribute("GestureAt", workspace:GetServerTimeNow())
+		end)
+	end
+end
+
 function CustomerVisuals.destroy(ctx: Context)
 	for id in ctx.cars do
 		release(ctx, id)

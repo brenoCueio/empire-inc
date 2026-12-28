@@ -36,6 +36,30 @@ local function apply()
 end
 
 local ARMS = CFrame.Angles(math.rad(75), 0, 0)
+
+-- Gestos dos funcionários (atributo Gesture + GestureAt, ver CustomerVisuals.gesture).
+local GESTURE_TIME = 1.1
+local function gestureArms(gesture: string, age: number): (CFrame?, CFrame?)
+	local wave = math.sin(age * math.pi * 4)
+	if gesture == "scan" then
+		-- Passa o item no leitor: braço direito vai e volta na altura do balcão.
+		return CFrame.Angles(math.rad(70), 0, math.rad(20 * wave)),
+			CFrame.Angles(math.rad(40), 0, 0)
+	elseif gesture == "stock" then
+		-- Alcança a prateleira com os dois braços.
+		local lift = math.rad(110 + 15 * wave)
+		return CFrame.Angles(lift, 0, 0), CFrame.Angles(lift, 0, 0)
+	elseif gesture == "wipe" then
+		-- Pano em círculos sobre a mesa.
+		return CFrame.Angles(
+			math.rad(60 + 10 * wave),
+			0,
+			math.rad(25 * math.cos(age * math.pi * 4))
+		),
+			nil
+	end
+	return nil, nil
+end
 local function pose()
 	local models: { Instance } = {}
 	for _, p in Players:GetPlayers() do
@@ -49,8 +73,25 @@ local function pose()
 			table.insert(models, root.Parent)
 		end
 	end
+	local now = workspace:GetServerTimeNow()
 	for _, character in models do
-		if character:GetAttribute("Carrying") == true then
+		local gesture = character:GetAttribute("Gesture")
+		local at = character:GetAttribute("GestureAt")
+		local age = if type(at) == "number" then now - at else math.huge
+		if type(gesture) == "string" and age >= 0 and age < GESTURE_TIME then
+			local right, left = gestureArms(gesture, age)
+			local arms: { [string]: CFrame? } = { RightUpperArm = right, LeftUpperArm = left }
+			for name, angle in arms do
+				local arm = character:FindFirstChild(name)
+				local joint = arm
+					and arm:FindFirstChild(
+						if name == "RightUpperArm" then "RightShoulder" else "LeftShoulder"
+					) :: Motor6D?
+				if joint and angle then
+					joint.Transform = angle
+				end
+			end
+		elseif character:GetAttribute("Carrying") == true then
 			for _, name in { "RightUpperArm", "LeftUpperArm" } do
 				local arm = character:FindFirstChild(name)
 				local joint = arm
