@@ -76,6 +76,7 @@ Products.SEGMENTS = table.freeze({
 	retail = "minimarket",
 	cafe = "cafe",
 	restaurant = "restaurant",
+	bank = "bank",
 })
 
 Products.LIST = table.freeze({

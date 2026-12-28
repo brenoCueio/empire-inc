@@ -16,6 +16,11 @@
 	O lucro de uma empresa é revenue - expenses; nunca é guardado, sempre calculado.
 ]]
 
+-- No Roblox, pelo ReplicatedStorage; no Lune (testes), pelo caminho relativo.
+local BankLogic = if script ~= nil
+	then require(game:GetService("ReplicatedStorage").Shared.Logic.BankLogic)
+	else (require :: any)("../../shared/Logic/BankLogic")
+
 local ProfileSchema = {}
 
 ProfileSchema.CURRENT_VERSION = 10
@@ -521,6 +526,10 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 		if type(k) ~= "string" or type(v) ~= "number" or v < 0 or math.floor(v) ~= v then
 			return false, "shop.staff entry"
 		end
+	end
+	-- Banco fictício (opcional): custódia sempre fechada com as obrigações.
+	if shop.bank ~= nil and not BankLogic.isValid(shop.bank) then
+		return false, "shop.bank"
 	end
 	if
 		shop.hand ~= nil

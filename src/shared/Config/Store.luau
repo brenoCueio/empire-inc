@@ -28,6 +28,14 @@ Store.ACCEPTS = table.freeze({
 -- sentado EAT_TIME segundos; depois a mesa fica suja até alguém limpar.
 Store.TABLES = table.freeze({ table = 4 })
 Store.EAT_TIME = 20
+-- Banco fictício: terminais e guichês; um cliente do banco a cada
+-- BANK_VISIT_SECONDS (com a empresa aberta). Valores em $ inteiros.
+Store.ATMS = table.freeze({ atm = true })
+Store.TELLERS = table.freeze({ bank_teller = true })
+Store.BANK_VISIT_SECONDS = 12
+Store.BANK_DEPOSIT_MIN = 100
+Store.BANK_DEPOSIT_MAX = 1500
+Store.BANK_REFILL = 5000
 -- Segundos a mais no balcão por item preparado na hora (café).
 Store.PREP_PER_UNIT = 2
 

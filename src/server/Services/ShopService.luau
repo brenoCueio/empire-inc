@@ -33,6 +33,8 @@ local Store = require(ReplicatedStorage.Shared.Config.Store)
 local Parking = require(ReplicatedStorage.Shared.Logic.Parking)
 local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
 local ShopLogic = require(ReplicatedStorage.Shared.Logic.ShopLogic)
+local Format = require(ReplicatedStorage.Shared.Logic.Format)
+local BankLogic = require(ReplicatedStorage.Shared.Logic.BankLogic)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
 local BuildService = require(script.Parent.BuildService)
@@ -49,6 +51,7 @@ local ShopService = {}
 
 -- Saldo único: o dinheiro da loja é o do jogador; relatórios por empresa.
 local ACCOUNT = "personal"
+local bankTick: (Player, any, any, number) -> ()
 local BUSINESS = Products.BUSINESS_ID
 local VISUAL_INTERVAL = 2
 
@@ -256,14 +259,17 @@ local function syncDirty(player: Player, rt: any, layout: { [string]: any })
 			prompt.MaxActivationDistance = 8
 			prompt.RequiresLineOfSight = false
 			prompt.Parent = dishes
-			prompt.Triggered:Connect(function(who: Player)
-				if who ~= player then
-					return
-				end
-				if ShopLogic.clean(rt.sim, pid) then
-					dishes:Destroy()
-					notify(player, "notify.shop.tableClean")
-				end
+			-- No Lune (testes) o aviso não tem evento.
+			pcall(function()
+				prompt.Triggered:Connect(function(who: Player)
+					if who ~= player then
+						return
+					end
+					if ShopLogic.clean(rt.sim, pid) then
+						dishes:Destroy()
+						notify(player, "notify.shop.tableClean")
+					end
+				end)
 			end)
 			dishes.Parent = m
 		end
@@ -277,6 +283,153 @@ local function syncDirty(player: Player, rt: any, layout: { [string]: any })
 				d:Destroy()
 			end
 		end
+	end
+end
+
+-- ------------------------------------------------------------ banco
+
+-- Tela do terminal: o que ainda funciona (servidor escreve, todos veem).
+local function atmScreen(player: Player, bank: BankLogic.Bank, pid: string)
+	local m = tableModel(player, pid)
+	local screen = m and m:FindFirstChild("Screen")
+	if not screen or not screen:IsA("BasePart") then
+		return
+	end
+	local st = BankLogic.atmStatus(bank, pid)
+	local a = bank.atms[pid]
+	local key = if st.withdraw and st.deposit
+		then "bank.atmOk"
+		elseif not st.deposit then "bank.atmFull"
+		elseif a and a.paper < 1 then "bank.atmNoPaper"
+		else "bank.atmNoCash"
+	local gui = screen:FindFirstChild("Status") :: SurfaceGui?
+	if not gui then
+		local g = Instance.new("SurfaceGui")
+		g.Name = "Status"
+		g.Face = Enum.NormalId.Front
+		g.CanvasSize = Vector2.new(200, 100)
+		local l = Instance.new("TextLabel")
+		l.Name = "Text"
+		l.BackgroundTransparency = 1
+		l.Size = UDim2.fromScale(1, 1)
+		l.TextScaled = true
+		l.TextColor3 = Color3.new(1, 1, 1)
+		l.Parent = g
+		g.Parent = screen
+		gui = g
+	end
+	local profile = DataService.getProfile(player)
+	local loc = profile and profile.settings and profile.settings.locale or player.LocaleId
+	local label = (gui :: SurfaceGui):FindFirstChild("Text") :: TextLabel?
+	if label then
+		label.Text = Strings.get(key, loc)
+	end
+	-- Aviso "Reabastecer" para o dono (segurar E perto do terminal).
+	if m and not screen:FindFirstChild("Refill") then
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "Refill"
+		prompt.ActionText = Strings.get("bank.refill", loc)
+		prompt.ObjectText = Strings.get("item.atm", loc)
+		prompt.KeyboardKeyCode = Enum.KeyCode.E
+		prompt.HoldDuration = 1
+		prompt.MaxActivationDistance = 8
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = screen
+		-- No Lune (testes) o aviso não tem evento.
+		pcall(function()
+			prompt.Triggered:Connect(function(who: Player)
+				if who ~= player then
+					return
+				end
+				local p = DataService.getProfile(player)
+				local b = p and p.shop.bank
+				if not b then
+					return
+				end
+				local moved = BankLogic.refill(b, pid, Store.BANK_REFILL)
+				if moved > 0 then
+					notify(player, "notify.bank.refilled", { amount = Format.money(moved, loc) })
+				elseif b.vault <= 0 then
+					notify(player, "notify.bank.vaultEmpty")
+				end
+				atmScreen(player, b, pid)
+				StateService.markDirty(player)
+			end)
+		end)
+	end
+end
+
+-- Clientes do banco: depositam ou sacam no terminal (ou no guichê). Só a
+-- tarifa vira receita (pelo livro-caixa); a custódia fica em shop.bank.
+bankTick = function(player: Player, profile: any, rt: any, dt: number)
+	local shop = profile.shop
+	local layout = layoutOf(profile)
+	local atms: { [string]: boolean } = {}
+	local tellers = 0
+	for pid, entry in layout do
+		if type(entry) == "table" then
+			if Store.ATMS[entry.i] then
+				atms[pid] = true
+			elseif Store.TELLERS[entry.i] then
+				tellers += 1
+			end
+		end
+	end
+	if next(atms) == nil and tellers == 0 and shop.bank == nil then
+		return
+	end
+	shop.bank = shop.bank or BankLogic.new()
+	local bank = shop.bank :: BankLogic.Bank
+	BankLogic.reconcile(bank, atms)
+	rt.bankAcc = (rt.bankAcc or 0) + dt
+	if shop.open and rt.bankAcc >= Store.BANK_VISIT_SECONDS then
+		rt.bankAcc = 0
+		local ids = {}
+		for pid in atms do
+			table.insert(ids, pid)
+		end
+		table.sort(ids)
+		local useAtm = #ids > 0 and (tellers == 0 or rt.rng() < 0.6)
+		local atm = if useAtm then ids[1 + math.floor(rt.rng() * #ids) % #ids] else nil
+		local deposit = bank.obligations < Store.BANK_DEPOSIT_MIN or rt.rng() < 0.55
+		local amount = Store.BANK_DEPOSIT_MIN
+			+ math.floor(rt.rng() * (Store.BANK_DEPOSIT_MAX - Store.BANK_DEPOSIT_MIN) / 10) * 10
+		local fee = 0
+		if deposit then
+			local ok = BankLogic.deposit(bank, amount, atm)
+			if not ok and atm then
+				ok = BankLogic.deposit(bank, amount, nil) and tellers > 0
+			end
+			fee = if ok then BankLogic.FEE_DEPOSIT else 0
+		else
+			amount = math.min(amount, bank.obligations)
+			local id = BankLogic.beginWithdraw(bank, amount, atm)
+			if not id and atm and tellers > 0 then
+				id = BankLogic.beginWithdraw(bank, amount, nil)
+			end
+			if id then
+				BankLogic.commit(bank, id)
+				fee = BankLogic.FEE_WITHDRAW
+			end
+		end
+		if fee > 0 then
+			if not profile.businesses.bank then
+				profile.businesses.bank = ProfileSchema.defaultBusiness()
+			end
+			bank.seq += 1
+			EconomyService.transact(player, {
+				id = `bankfee_{player.UserId}_{bank.seq}`,
+				to = ACCOUNT,
+				business = "bank",
+				amount = fee,
+				reason = "bank.fee",
+				category = "revenue",
+			})
+		end
+		StateService.markDirty(player)
+	end
+	for pid in atms do
+		atmScreen(player, bank, pid)
 	end
 end
 
@@ -1072,6 +1225,7 @@ local function simulate(player: Player, dt: number)
 		end
 	end
 	workStaff(player, profile, rt, dt)
+	bankTick(player, profile, rt, dt)
 	if not shop.open and #rt.sim.customers == 0 then
 		return
 	end

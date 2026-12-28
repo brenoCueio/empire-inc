@@ -1057,6 +1057,36 @@ waitFor(function()
 	local st = lastState(A, p2)
 	return st ~= nil and st.store ~= nil and st.store.open == true and st.store.staff.cashier == 1
 end, 3, "estado da empresa no cliente")
+print("Banco fictício: terminal, clientes, tarifa e custódia separada")
+local BuildServiceA = A:service("BuildService")
+local atmPlaced = 0
+for _, spot in { { 56, 30 }, { 57, 33 }, { 41, 30 }, { 55, 36 } } do
+	if atmPlaced == 0 then
+		atmPlaced =
+			BuildServiceA.devBuild(p2, { { i = "atm", x = spot[1], z = spot[2], f = 0, r = 0 } })
+	end
+end
+check(atmPlaced == 1, "caixa eletrônico construído")
+local bankCashBefore = bobProfile.personal.cash
+for _ = 1, 200 do
+	ShopService._simulate(p2, 1)
+end
+local bank = bobShop.bank
+check(bank ~= nil and bank.obligations > 0, "clientes depositaram no banco")
+local bankBiz = bobProfile.businesses.bank
+check(bankBiz ~= nil and bankBiz.revenue > 0, "tarifas no relatório do Banco")
+check(bank ~= nil and bank.vault + (function()
+	local n = 0
+	for _, a in bank.atms do
+		n += a.cash
+	end
+	return n
+end)() == bank.obligations, "custódia fecha com as obrigações")
+check(
+	bobProfile.personal.cash - bankCashBefore
+		<= (bankBiz and bankBiz.revenue or 0) + (bobBiz.revenue - 0),
+	"depósitos não viram saldo do dono"
+)
 A:fire(p2, "ShopOpen", false)
 waitFor(function()
 	return bobShop.open == false
