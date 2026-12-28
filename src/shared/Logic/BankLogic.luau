@@ -1,0 +1,210 @@
+--!strict
+--[[
+	BankLogic: banco fictício do jogador, puro e testável.
+
+	Custódia separada do saldo do dono (o dinheiro dos depositantes nunca vira
+	saldo pessoal nem paga obra). Contas:
+	  vault        numerário no cofre
+	  atms[pid]    { cash, paper } em cada caixa eletrônico
+	  pending      saques confirmando (reservados, ainda não entregues)
+	  obligations  quanto o banco deve aos depositantes
+	Invariante: vault + Σ atms.cash + pending == obligations.
+	Tarifas são receita do negócio e pagas À PARTE (o servidor credita pelo
+	livro-caixa); nunca saem da custódia. Valores inteiros, controle do servidor.
+]]
+
+local BankLogic = {}
+
+BankLogic.ATM_CASH_MAX = 20_000
+BankLogic.ATM_PAPER_MAX = 200
+BankLogic.FEE_DEPOSIT = 5
+BankLogic.FEE_WITHDRAW = 3
+
+export type Atm = { cash: number, paper: number }
+export type Bank = {
+	vault: number,
+	atms: { [string]: Atm },
+	pending: { [string]: { amount: number, atm: string? } },
+	obligations: number,
+	seq: number,
+}
+
+function BankLogic.new(): Bank
+	return { vault = 0, atms = {}, pending = {}, obligations = 0, seq = 0 }
+end
+
+local function int(n: any): boolean
+	return type(n) == "number" and n == n and n % 1 == 0 and n >= 0 and n < 1e12
+end
+
+function BankLogic.isValid(bank: any): boolean
+	if
+		type(bank) ~= "table"
+		or not int(bank.vault)
+		or not int(bank.obligations)
+		or not int(bank.seq)
+	then
+		return false
+	end
+	if type(bank.atms) ~= "table" or type(bank.pending) ~= "table" then
+		return false
+	end
+	for pid, a in bank.atms do
+		if type(pid) ~= "string" or type(a) ~= "table" or not int(a.cash) or not int(a.paper) then
+			return false
+		end
+	end
+	for id, p in bank.pending do
+		if type(id) ~= "string" or type(p) ~= "table" or not int(p.amount) then
+			return false
+		end
+	end
+	return BankLogic.balanced(bank)
+end
+
+function BankLogic.custody(bank: Bank): number
+	local total = bank.vault
+	for _, a in bank.atms do
+		total += a.cash
+	end
+	for _, p in bank.pending do
+		total += p.amount
+	end
+	return total
+end
+
+function BankLogic.balanced(bank: Bank): boolean
+	return BankLogic.custody(bank) == bank.obligations
+end
+
+-- Caixas eletrônicos que existem na planta (novos começam vazios; removidos
+-- devolvem o numerário ao cofre, sem sumir nem duplicar).
+function BankLogic.reconcile(bank: Bank, atmPids: { [string]: boolean })
+	for pid, a in bank.atms do
+		if not atmPids[pid] then
+			bank.vault += a.cash
+			bank.atms[pid] = nil
+		end
+	end
+	for pid in atmPids do
+		if not bank.atms[pid] then
+			bank.atms[pid] = { cash = 0, paper = 0 }
+		end
+	end
+	for _, p in bank.pending do
+		if p.atm and not bank.atms[p.atm] then
+			-- Terminal sumiu no meio da confirmação: se cancelar, volta ao cofre.
+			p.atm = nil
+		end
+	end
+end
+
+-- Depósito no guichê (ou no terminal): custódia e obrigação sobem juntas.
+function BankLogic.deposit(bank: Bank, amount: number, atm: string?): (boolean, string?)
+	if not int(amount) or amount < 1 then
+		return false, "bad_amount"
+	end
+	if atm then
+		local a = bank.atms[atm]
+		if not a then
+			return false, "no_atm"
+		end
+		if a.cash + amount > BankLogic.ATM_CASH_MAX then
+			return false, "atm_full"
+		end
+		a.cash += amount
+	else
+		bank.vault += amount
+	end
+	bank.obligations += amount
+	return true, nil
+end
+
+-- Saque em duas fases: begin reserva (o dinheiro sai do terminal ou do
+-- cofre), commit entrega, cancel devolve. Cada id fecha uma única vez.
+function BankLogic.beginWithdraw(bank: Bank, amount: number, atm: string?): (string?, string?)
+	if not int(amount) or amount < 1 then
+		return nil, "bad_amount"
+	end
+	if amount > bank.obligations then
+		return nil, "no_funds"
+	end
+	if atm then
+		local a = bank.atms[atm]
+		if not a then
+			return nil, "no_atm"
+		end
+		if a.paper < 1 then
+			return nil, "no_paper"
+		end
+		if a.cash < amount then
+			return nil, "atm_empty"
+		end
+		a.cash -= amount
+		a.paper -= 1
+	else
+		if bank.vault < amount then
+			return nil, "vault_empty"
+		end
+		bank.vault -= amount
+	end
+	bank.seq += 1
+	local id = `w{bank.seq}`
+	bank.pending[id] = { amount = amount, atm = atm }
+	return id, nil
+end
+
+function BankLogic.commit(bank: Bank, id: string): boolean
+	local p = bank.pending[id]
+	if not p then
+		return false
+	end
+	bank.pending[id] = nil
+	bank.obligations -= p.amount
+	return true
+end
+
+function BankLogic.cancel(bank: Bank, id: string): boolean
+	local p = bank.pending[id]
+	if not p then
+		return false
+	end
+	bank.pending[id] = nil
+	local a = p.atm and bank.atms[p.atm]
+	if a then
+		a.cash += p.amount
+	else
+		bank.vault += p.amount
+	end
+	return true
+end
+
+-- Tesoureiro/dono leva numerário do cofre ao terminal (e repõe papel).
+function BankLogic.refill(bank: Bank, atm: string, amount: number): (number, string?)
+	local a = bank.atms[atm]
+	if not a then
+		return 0, "no_atm"
+	end
+	local move = math.min(amount, bank.vault, BankLogic.ATM_CASH_MAX - a.cash)
+	if move < 0 then
+		move = 0
+	end
+	bank.vault -= move
+	a.cash += move
+	a.paper = BankLogic.ATM_PAPER_MAX
+	return move, nil
+end
+
+-- O que ainda funciona num terminal (para avisar o cliente e a interface).
+function BankLogic.atmStatus(bank: Bank, atm: string): { deposit: boolean, withdraw: boolean }
+	local a = bank.atms[atm]
+	if not a then
+		return { deposit = false, withdraw = false }
+	end
+	return {
+		deposit = a.cash < BankLogic.ATM_CASH_MAX,
+		withdraw = a.cash > 0 and a.paper > 0,
+	}
+end
+
+return BankLogic

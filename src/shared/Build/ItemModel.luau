@@ -348,6 +348,22 @@ function ItemModel.build(
 				"SmoothPlastic"
 			)
 		end
+	elseif shape == "atm" then
+		-- Caixa eletrônico: gabinete, tela (o servidor escreve o estado),
+		-- teclado e boca de notas.
+		part("Cabinet", W - 0.6, 5.6, D * 0.7, 0, 2.8, -D * 0.1, c, "Metal")
+		part("Screen", W - 1.4, 1.2, 0.1, 0, 4.4, D * 0.26, { 20, 40, 60 }, "Neon")
+		part("Keypad", W - 1.8, 0.2, 0.6, 0, 3.2, D * 0.3, dark, "Metal")
+		part("Slot", W - 2, 0.15, 0.1, 0, 3.7, D * 0.26, { 20, 20, 22 }, "Metal")
+		part("Sign", W - 0.6, 0.6, D * 0.7, 0, 5.9, -D * 0.1, { 40, 140, 90 }, "Neon")
+	elseif shape == "tellerCounter" then
+		-- Guichê: balcão de madeira, vidro de proteção e plaqueta.
+		part("Counter", W - 0.2, 3.6, D * 0.8, 0, 1.8, 0, c)
+		part("Top", W, 0.2, D, 0, 3.7, 0, { 230, 226, 218 }, "Marble")
+		part("Glass", W - 0.4, 2.4, 0.12, 0, 5, 0, { 200, 226, 240 }, "Glass", {
+			Transparency = 0.6,
+		})
+		part("Plate", 1.2, 0.4, 0.1, 0, 6.4, 0, { 255, 214, 120 }, "Neon")
 	elseif shape == "stove" then
 		-- Fogão industrial com chapa, quatro bocas, panela e coifa.
 		part("Body", W - 0.2, 3.2, D * 0.85, 0, 1.6, 0, c, "Metal")
