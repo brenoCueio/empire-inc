@@ -891,7 +891,116 @@ function ItemModel.build(
 		light.Range = 16
 		light.Brightness = 1.5
 		light.Color = rbx.Color3.fromRGB(c[1], c[2], c[3])
+		light:SetAttribute("Night", true)
 		light.Parent = head
+		head:SetAttribute("NightGlow", true)
+	elseif shape == "stringLights" then
+		-- Varal de luzes entre dois postes (acende ao entardecer).
+		for _, s in { -1, 1 } do
+			part("Post", 0.3, h, 0.3, s * (W / 2 - 0.3), h / 2, 0, dark, "Metal")
+		end
+		part("Wire", W - 0.6, 0.08, 0.08, 0, h - 0.6, 0, { 30, 30, 30 }, "SmoothPlastic")
+		local bulbs = math.max(3, math.floor(W * 1.5))
+		for k = 1, bulbs do
+			local x = -W / 2 + 0.3 + (W - 0.6) * k / (bulbs + 1)
+			local sag = math.sin(math.pi * k / (bulbs + 1)) * 0.5
+			local bulb = part("Bulb", 0.35, 0.45, 0.35, x, h - 0.9 - sag, 0, c, "Neon")
+			bulb:SetAttribute("NightGlow", true)
+			if k % 3 == 2 then
+				local light = rbx.Instance.new("PointLight")
+				light.Range = 8
+				light.Brightness = 0.8
+				light.Color = rbx.Color3.fromRGB(c[1], c[2], c[3])
+				light:SetAttribute("Night", true)
+				light.Parent = bulb
+			end
+		end
+	elseif shape == "groundSpot" then
+		-- Refletor de chão: ilumina a fachada de baixo para cima.
+		part("Base", W - 0.4, 0.3, D - 0.4, 0, 0.15, 0, dark, "Metal")
+		local lens = part("Lens", 0.8, 0.5, 0.8, 0, 0.55, 0, c, "Neon")
+		lens:SetAttribute("NightGlow", true)
+		local light = rbx.Instance.new("SpotLight")
+		light.Face = rbx.Enum.NormalId.Top
+		light.Angle = 50
+		light.Range = 18
+		light.Brightness = 2.5
+		light.Color = rbx.Color3.fromRGB(c[1], c[2], c[3])
+		light:SetAttribute("Night", true)
+		light.Parent = lens
+	elseif shape == "flowerBed" then
+		part("Edge", W, 0.6, D, 0, 0.3, 0, { 150, 140, 130 }, "Concrete")
+		part("Soil", W - 0.4, 0.2, D - 0.4, 0, 0.65, 0, { 92, 64, 44 }, "Ground")
+		local colors = { c, { 250, 220, 80 }, { 240, 240, 250 }, { 220, 90, 160 } }
+		for k = 0, math.floor(W * 2) - 1 do
+			local x = -W / 2 + 0.5 + k * 0.5
+			local flower = part(
+				"Flower",
+				0.4,
+				0.4,
+				0.4,
+				x,
+				1 + (k % 2) * 0.2,
+				(k % 3 - 1) * 0.25,
+				colors[k % 4 + 1],
+				"SmoothPlastic",
+				{
+					Shape = rbx.Enum.PartType.Ball,
+				}
+			)
+			flower.CanCollide = false
+		end
+	elseif shape == "hedge" then
+		part("Hedge", W - 0.1, h, D - 0.3, 0, h / 2, 0, c, "Grass")
+	elseif shape == "palm" then
+		for k = 0, 4 do
+			part(
+				"Trunk",
+				0.9 - k * 0.08,
+				h / 5,
+				0.9 - k * 0.08,
+				k * 0.12,
+				h / 10 + k * h / 5,
+				0,
+				{ 140, 110, 80 },
+				"Wood"
+			)
+		end
+		for k = 0, 5 do
+			local a = k * math.pi / 3
+			local frond = part(
+				"Frond",
+				0.4,
+				0.2,
+				3.6,
+				math.cos(a) * 1.6 + 0.6,
+				h + 0.1,
+				math.sin(a) * 1.6,
+				c,
+				"Grass"
+			)
+			frond.CFrame = base
+				* rbx.CFrame.new(math.cos(a) * 1.6 + 0.6, h + 0.1, math.sin(a) * 1.6)
+				* rbx.CFrame.Angles(0, -a + math.pi / 2, 0)
+				* rbx.CFrame.Angles(math.rad(-20), 0, 0)
+			frond.CanCollide = false
+		end
+	elseif shape == "fountain" then
+		part("Basin", W - 0.2, 1.2, D - 0.2, 0, 0.6, 0, c, "Marble")
+		local water = part("Water", W - 1, 0.2, D - 1, 0, 1.15, 0, { 90, 176, 232 }, "Glass")
+		water.Transparency = 0.25
+		part("Column", 0.8, 2.6, 0.8, 0, 1.6, 0, c, "Marble")
+		part("Bowl", 2.2, 0.4, 2.2, 0, 3, 0, c, "Marble")
+		local jet = part("Jet", 0.3, 1.2, 0.3, 0, 3.8, 0, { 200, 230, 255 }, "Glass")
+		jet.Transparency = 0.4
+		jet.CanCollide = false
+	elseif shape == "neonSign" then
+		-- Placa de neon "ABERTO" (o texto vem do idioma do cliente pela SignController).
+		part("Back", W, h - 0.6, 0.2, 0, (h - 0.6) / 2 + 0.6, -0.2, { 20, 20, 26 }, "SmoothPlastic")
+		local tube = part("Tube", W - 0.4, h - 1, 0.1, 0, (h - 0.6) / 2 + 0.6, -0.05, c, "Neon")
+		tube.Transparency = 0.6
+		tube:SetAttribute("NightGlow", true)
+		part("Stand", 0.3, 0.6, 0.6, 0, 0.3, -0.2, dark, "Metal")
 	elseif shape == "bench" then
 		part("Seat", W - 0.4, 0.4, 1.8, 0, 1.6, 0, c)
 		part("LegL", 0.5, 1.4, 1.4, -W / 2 + 0.8, 0.7, 0, dark)

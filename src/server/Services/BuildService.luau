@@ -35,6 +35,7 @@ local NetService = require(script.Parent.NetService)
 local SecurityService = require(script.Parent.SecurityService)
 local StateService = require(script.Parent.StateService)
 local TutorialService = require(script.Parent.TutorialService)
+local WorldService = require(script.Parent.WorldService)
 
 local BuildService = {}
 
@@ -113,6 +114,7 @@ local function render(folder: Instance, territory: any, estate: any, pid: string
 		assets = assetModel,
 	})
 	model.Name = pid
+	WorldService.applyNight(model)
 	model:SetAttribute("Pid", pid)
 	model:SetAttribute("ItemId", entry.i)
 	model:SetAttribute("X", entry.x)

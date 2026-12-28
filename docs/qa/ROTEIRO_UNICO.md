@@ -34,6 +34,8 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
 
 20. Aba Marca > Divulgação: comprar Panfletos. O saldo cai $300 uma vez; o botão fica dourado com os minutos restantes; o título mostra +20%. Tocar de novo não cobra. Construir um Outdoor: aparece com a marca e luzes; o percentual sobe.
 
+21. Construir > Decoração: varal de luzes, refletor de chão, canteiro, cerca viva, palmeira, chafariz, neon. De dia as luzes ficam apagadas; ao entardecer acendem junto com os postes (combina com o passo 2 da cena).
+
 ## 3. Segmentos novos (detalhe em docs/qa/v50-e/ROTEIRO.md)
 
 12. Açaí, sorvete, lanches, concessionária, oficina, moda (provador), joalheria (kits), eletrônicos (lacrado vem do depósito), cinema, hotel, academia.
