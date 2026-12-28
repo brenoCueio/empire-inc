@@ -2296,6 +2296,11 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 					if job.phase == "arrived" then
 						rt.jobs[key] = nil
 						CustomerVisuals.carry(rt.visuals, key, false)
+						CustomerVisuals.gesture(
+							rt.visuals,
+							key,
+							if job.role == "cleaner" then "wipe" else "stock"
+						)
 						local ok = if job.role == "cleaner"
 							then cleanSpot(rt, shop, job.pid :: string)
 							elseif job.role == "stocker" then StockLogic.stockerApply(
@@ -2771,6 +2776,8 @@ local function simulate(player: Player, dt: number)
 						amount = amount,
 						point = points and points.lanes[e.lane or 1],
 					})
+					-- Funcionário do caixa passa o item (gesto curto).
+					CustomerVisuals.gesture(rt.visuals, `staff_cashier_{e.lane or 1}`, "scan")
 					shop.stats.units += e.units or 0
 					local ups = ShopLogic.addXp(
 						shop,
@@ -2823,7 +2830,11 @@ function ShopService.deliver(player: Player): number
 	end
 	local delivered = StockLogic.deliverDue(profile.shop, os.time())
 	for _, d in delivered do
-		notify(player, "notify.supply.delivered", { boxes = d.b, name = productName(d.p) })
+		notify(player, "notify.supply.delivered", {
+			boxes = d.b,
+			name = productName(d.p),
+			point = receivingPoints(player, profile)[1],
+		})
 	end
 	if #delivered > 0 then
 		StateService.markDirty(player)

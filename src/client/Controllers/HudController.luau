@@ -1074,6 +1074,34 @@ local function markBlocked(point: Vector3)
 	game:GetService("Debris"):AddItem(beacon, 20)
 end
 
+-- Entrega na doca: poeira no chão e a porta faz barulho no lugar certo.
+local function deliveryFx(point: Vector3)
+	SoundController.play("shutter", point)
+	local anchor = Instance.new("Part")
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanTouch = false
+	anchor.CanQuery = false
+	anchor.Transparency = 1
+	anchor.Size = Vector3.new(6, 0.2, 6)
+	anchor.Position = point + Vector3.new(0, 0.3, 0)
+	anchor.Parent = workspace
+	local dust = Instance.new("ParticleEmitter")
+	dust.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	dust.Color = ColorSequence.new(Color3.fromRGB(200, 185, 160))
+	dust.Transparency =
+		NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1) })
+	dust.Size =
+		NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 3) })
+	dust.Lifetime = NumberRange.new(0.8, 1.4)
+	dust.Speed = NumberRange.new(2, 4)
+	dust.SpreadAngle = Vector2.new(80, 80)
+	dust.Rate = 0
+	dust.Parent = anchor
+	dust:Emit(14)
+	game:GetService("Debris"):AddItem(anchor, 2)
+end
+
 -- Comemoração ao subir de nível: confete em volta do personagem.
 local function celebrate()
 	local character = player.Character
@@ -1118,6 +1146,13 @@ function HudController.start()
 			SoundController.notify(key)
 			if key == "notify.shop.levelUp" or key == "notify.mission.done" then
 				celebrate()
+			end
+			if
+				key == "notify.supply.delivered"
+				and params
+				and typeof(params.point) == "Vector3"
+			then
+				deliveryFx(params.point)
 			end
 			if
 				string.sub(key, 1, 21) == "notify.staff.blocked."
