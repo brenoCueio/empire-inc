@@ -2250,6 +2250,8 @@ local function managerTick(player: Player, profile: any, rt: Runtime, dt: number
 		rt.sim,
 		staffedLanes(player, profile)
 	)
+	-- As saídas contam por janela: zera a cada olhada do gerente.
+	rt.sim.exits = nil
 	local top = findings[1]
 	if not top then
 		rt.managerLast = nil
@@ -2841,6 +2843,9 @@ local function simulate(player: Player, dt: number)
 		elseif e.kind == "abandon" then
 			shop.stats.lost += 1
 			ShopLogic.addRating(shop, e.stars or 1, Store)
+			if e.cause then
+				CustomerVisuals.say(rt.visuals, e.id, `exit.{e.cause}`, e.product)
+			end
 			CustomerVisuals.leave(rt.visuals, e.id)
 			changed = true
 		elseif e.kind == "leave" and rt.visuals.cars[e.id] then

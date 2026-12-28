@@ -10,7 +10,11 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local BuildCamera = require(script.Parent.Parent.UI.BuildCamera)
+local ClientState = require(script.Parent.Parent.ClientState)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
 local CharacterController = {}
@@ -106,6 +110,60 @@ local function pose()
 	end
 end
 
+-- Falas dos NPCs (atributos Say/SayProduct/SayAt, ver CustomerVisuals.say):
+-- balão sobre a cabeça por SAY_TIME, no idioma de quem olha.
+local SAY_TIME = 4
+local bubbles: { [Instance]: number } = {}
+local function sayBubbles()
+	local now = workspace:GetServerTimeNow()
+	for _, root in CollectionService:GetTagged("EmpireWalker") do
+		local model = root.Parent
+		local at = model and model:GetAttribute("SayAt")
+		if model and type(at) == "number" and bubbles[model] ~= at and now - at < SAY_TIME then
+			bubbles[model] = at
+			local head = model:FindFirstChild("Head") :: BasePart?
+			local key = model:GetAttribute("Say")
+			if head and type(key) == "string" then
+				local old = head:FindFirstChild("EmpireSay")
+				if old then
+					old:Destroy()
+				end
+				local product = model:GetAttribute("SayProduct")
+				local locale = ClientState.locale()
+				local name = if type(product) == "string" and product ~= ""
+					then Strings.get(`product.{product}`, locale)
+					else ""
+				local gui = Instance.new("BillboardGui")
+				gui.Name = "EmpireSay"
+				gui.Size = UDim2.fromOffset(190, 40)
+				gui.StudsOffset = Vector3.new(0, 2.4, 0)
+				gui.MaxDistance = 60
+				gui.AlwaysOnTop = false
+				local label = Theme.label(gui, "Text", 14, Theme.fonts.bold)
+				label.Size = UDim2.fromScale(1, 1)
+				label.BackgroundTransparency = 0.15
+				label.BackgroundColor3 = Color3.new(1, 1, 1)
+				label.TextColor3 = Color3.fromRGB(30, 30, 36)
+				label.TextWrapped = true
+				label.TextXAlignment = Enum.TextXAlignment.Center
+				label.Text = Strings.get(key, locale, { name = name })
+				Theme.corner(label, 10)
+				gui.Parent = head
+				task.delay(SAY_TIME, function()
+					if gui.Parent then
+						gui:Destroy()
+					end
+				end)
+			end
+		end
+	end
+	for model in bubbles do
+		if not model.Parent then
+			bubbles[model] = nil
+		end
+	end
+end
+
 local function touchButton()
 	if not UserInputService.TouchEnabled then
 		return
@@ -153,6 +211,7 @@ function CharacterController.start()
 		while true do
 			task.wait(0.3)
 			apply()
+			sayBubbles()
 		end
 	end)
 	touchButton()
