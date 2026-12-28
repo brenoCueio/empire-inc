@@ -472,6 +472,32 @@ function ItemModel.build(
 			part(`Device{n}`, 0.55, 0.9, 0.08, x, 3.75, 0, { 20, 20, 24 }, "Glass")
 		end
 		part("Sign", W * 0.5, 0.6, 0.1, 0, 4.6, -D / 2 + 0.2, { 30, 120, 220 }, "Neon")
+	elseif shape == "cinemaScreen" then
+		-- Tela branca com moldura preta, caixas de som e painel de sessões.
+		part("Frame", W, h - 1, 0.3, 0, (h - 1) / 2 + 1, -D / 2 + 0.15, c)
+		part(
+			"Screen",
+			W - 1,
+			h - 3,
+			0.1,
+			0,
+			(h - 3) / 2 + 2,
+			-D / 2 + 0.35,
+			{ 244, 244, 246 },
+			"SmoothPlastic"
+		)
+		part("SpeakerL", 0.8, 2, 0.6, -W / 2 + 0.4, 1, 0, { 30, 30, 34 }, "SmoothPlastic")
+		part("SpeakerR", 0.8, 2, 0.6, W / 2 - 0.4, 1, 0, { 30, 30, 34 }, "SmoothPlastic")
+		part("Sign", W * 0.4, 1, 0.1, 0, 0.9, D / 2 - 0.2, { 250, 220, 120 }, "Neon")
+	elseif shape == "cinemaSeats" then
+		-- Fileira de 6 poltronas numeradas com degrau.
+		part("Step", W, 0.4, D, 0, 0.2, 0, { 40, 40, 46 }, "Carpet")
+		local seatW = W / 6
+		for n = 0, 5 do
+			local x = -W / 2 + seatW * (n + 0.5)
+			part(`Seat{n + 1}`, seatW - 0.3, 0.6, D * 0.6, x, 1.4, 0.2, c)
+			part(`Back{n + 1}`, seatW - 0.3, 2, 0.3, x, 2.3, -D / 2 + 0.3, c)
+		end
 	elseif shape == "serviceBay" then
 		-- Box de serviço: piso com faixas, elevador de duas colunas, carro
 		-- no elevador (o servidor esconde as peças Car* sem ordem no box),

@@ -86,6 +86,11 @@ Store.FIT_TIME = 15
 Store.FIT_KEEP_CHANCE = 0.7
 -- Eletrônicos: chance de levar cada acessório junto (película, capa).
 Store.ADDON_CHANCE = 0.4
+-- Cinema: tela e fileiras de cadeiras (cadeiras por fileira); um grupo
+-- chega a cada CINEMA_GROUP_SECONDS durante a venda.
+Store.CINEMA_SCREENS = table.freeze({ cinema_screen = true })
+Store.CINEMA_ROWS = table.freeze({ cinema_seats = 6 })
+Store.CINEMA_GROUP_SECONDS = 8
 -- Oficina: boxes de serviço e ritmo dos clientes com carro.
 Store.WORKSHOP_BAYS = table.freeze({ service_bay = true })
 Store.WORKSHOP_VISIT_SECONDS = 30

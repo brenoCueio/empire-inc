@@ -1271,6 +1271,26 @@ local function partUnits()
 	return n
 end
 check(partUnits() < 2 * (6 + 10 + 6 + 4 + 2 + 10), "peças saíram do depósito para os serviços")
+print("Cinema: tela, fileiras, ingressos pagos e sessões")
+local function placeAnywhere(itemId: string): number
+	for z = 22, 62, 2 do
+		for x = 20, 78, 2 do
+			if BuildServiceA.devBuild(p2, { { i = itemId, x = x, z = z, f = 0, r = 0 } }) == 1 then
+				return 1
+			end
+		end
+	end
+	return 0
+end
+check(placeAnywhere("cinema_screen") == 1, "tela de cinema construída")
+check(placeAnywhere("cinema_seats") == 1, "fileira de poltronas construída")
+local cineBefore = bobProfile.businesses.cinema and bobProfile.businesses.cinema.revenue or 0
+for _ = 1, 150 do
+	ShopService._simulate(p2, 1)
+end
+local cineBiz = bobProfile.businesses.cinema
+check(cineBiz ~= nil and cineBiz.revenue > cineBefore, "ingressos no relatório do Cinema")
+check(cineBiz ~= nil and cineBiz.revenue % 18 == 0, "receita em múltiplos do ingresso ($18)")
 A:fire(p2, "ShopOpen", false)
 waitFor(function()
 	return bobShop.open == false
