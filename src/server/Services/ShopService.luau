@@ -69,6 +69,8 @@ local hotelTick: (Player, any, any, number) -> ()
 local gymTick: (Player, any, any, number) -> ()
 local gymVisuals: (Player, any, any) -> ()
 local cinemaVisuals: (Player, any, any, any) -> ()
+local tablePoint: (Player, { [string]: any }, string, number) -> Vector3?
+local crowdVisuals: (Player, { [string]: any }, any, string, { [string]: string }) -> ()
 local contractTick: (Player, any) -> ()
 
 -- Faxina: mesa suja do salão ou quarto de hotel sujo.
@@ -476,7 +478,8 @@ bankTick = function(player: Player, profile: any, rt: any, dt: number)
 			CustomerVisuals.walkTo(
 				rt.visuals,
 				key,
-				{ points.outside, points.inside, front },
+				-- O caminho escolhe a rota: terminal na fachada não passa pela loja.
+				{ points.outside, front },
 				function()
 					task.delay(4, function()
 						CustomerVisuals.walkTo(
@@ -640,6 +643,93 @@ function ShopService.leaseUnit(player: Player, pid: string): boolean
 	return ok
 end
 
+-- Visitantes do shopping: passeiam por até duas lojas alugadas (param 3 s
+-- na frente de cada) e vão embora. Só visual; o aluguel não depende deles.
+local MALL_VISIT_SECONDS = 12
+local MALL_MAX_VISITORS = 6
+local function mallVisitors(
+	player: Player,
+	layout: any,
+	rt: any,
+	mall: any,
+	units: { [string]: boolean },
+	dt: number
+)
+	local points = rt.visuals and rt.visuals.points
+	if not points then
+		return
+	end
+	local rented = {}
+	for pid in units do
+		if mall.contracts[pid] then
+			table.insert(rented, pid)
+		end
+	end
+	table.sort(rented)
+	rt.mallVisitAcc = (rt.mallVisitAcc or 0) + dt
+	rt.mallWalking = rt.mallWalking or 0
+	if
+		#rented == 0
+		or rt.mallVisitAcc < MALL_VISIT_SECONDS
+		or rt.mallWalking >= MALL_MAX_VISITORS
+	then
+		return
+	end
+	rt.mallVisitAcc = 0
+	local stops: { Vector3 } = {}
+	local first = 1 + math.floor(rt.rng() * #rented)
+	for k = 0, math.min(1, #rented - 1) do
+		local spot = (tablePoint :: any)(player, layout, rented[(first + k - 1) % #rented + 1], 1)
+		if spot then
+			table.insert(stops, spot)
+		end
+	end
+	if #stops == 0 then
+		return
+	end
+	rt.mallSeq = (rt.mallSeq or 0) + 1
+	local key = `mall_{rt.mallSeq}`
+	rt.mallWalking += 1
+	local gone = false
+	local function leave()
+		if gone then
+			return
+		end
+		gone = true
+		rt.mallWalking = math.max(0, rt.mallWalking - 1)
+		if CustomerVisuals.has(rt.visuals, key) then
+			CustomerVisuals.walkTo(rt.visuals, key, { points.outside, points.street }, function()
+				CustomerVisuals.remove(rt.visuals, key)
+			end)
+		end
+	end
+	CustomerVisuals.spawnWorker(rt.visuals, key, "visitor", "", points.street)
+	local function visit(i: number)
+		if i > #stops then
+			leave()
+			return
+		end
+		CustomerVisuals.walkTo(rt.visuals, key, { stops[i] }, function()
+			task.delay(3, function()
+				visit(i + 1)
+			end)
+		end)
+	end
+	CustomerVisuals.walkTo(rt.visuals, key, { points.outside }, function()
+		visit(1)
+	end)
+	-- Travou no caminho: some depois de um tempo e libera a vaga.
+	task.delay(120, function()
+		if not gone then
+			gone = true
+			rt.mallWalking = math.max(0, rt.mallWalking - 1)
+		end
+		if CustomerVisuals.has(rt.visuals, key) then
+			CustomerVisuals.remove(rt.visuals, key)
+		end
+	end)
+end
+
 mallTick = function(player: Player, profile: any, rt: any, dt: number)
 	local shop = profile.shop
 	local layout = layoutOf(profile)
@@ -686,6 +776,7 @@ mallTick = function(player: Player, profile: any, rt: any, dt: number)
 	if #ended > 0 then
 		StateService.markDirty(player)
 	end
+	mallVisitors(player, layout, rt, mall, units, dt)
 	-- Letreiros, avisos e totens (refeitos se o modelo for redesenhado).
 	local loc = localeOf(player)
 	for pid in units do
@@ -932,6 +1023,12 @@ dealerTick = function(player: Player, profile: any, rt: any, dt: number)
 			StateService.markDirty(player)
 		end
 	end
+	-- Interessados visíveis: um boneco ao lado do carro enquanto olha e testa.
+	local lookers: { [string]: string } = {}
+	for id, b in rt.dealerBuyers do
+		lookers[`dealer_{id}`] = b.pid
+	end
+	crowdVisuals(player, layoutOf(profile), rt, "dealerNpcs", lookers)
 	-- Placa e carro de cada vaga (o modelo mostra o carro só se houver).
 	local loc = localeOf(player)
 	for _, pid in spots do
@@ -1216,6 +1313,14 @@ hotelTick = function(player: Player, profile: any, rt: any, dt: number)
 			StateService.markDirty(player)
 		end
 	end
+	-- Hóspedes visíveis: um boneco por quarto ocupado, junto da cama.
+	local guests: { [string]: string } = {}
+	for pid, r in h.rooms do
+		if r.status == "occupied" and rooms[pid] then
+			guests[`hotel_{pid}`] = pid
+		end
+	end
+	crowdVisuals(player, layout, rt, "hotelNpcs", guests)
 	-- Placa de cada quarto e aviso "Arrumar quarto" quando está sujo.
 	local loc = localeOf(player)
 	for pid, r in h.rooms do
@@ -1500,12 +1605,7 @@ gymTick = function(player: Player, profile: any, rt: any, dt: number)
 end
 
 -- Lugar ao lado de uma mesa do salão (o boneco para ali para comer).
-local function tablePoint(
-	player: Player,
-	layout: { [string]: any },
-	pid: string,
-	n: number
-): Vector3?
+tablePoint = function(player: Player, layout: { [string]: any }, pid: string, n: number): Vector3?
 	local territory = territoryEntry(player)
 	local entry = layout[pid]
 	local item = entry and Catalog.get(entry.i)
@@ -1526,7 +1626,7 @@ end
 -- Público visível dos segmentos (parte 2): cada chave de `wanted` vira um
 -- boneco que vem da rua até o item `pid` e vai embora quando a chave some.
 -- Só visual; dinheiro e regras ficam na lógica de cada segmento.
-local function crowdVisuals(
+crowdVisuals = function(
 	player: Player,
 	layout: { [string]: any },
 	rt: any,
