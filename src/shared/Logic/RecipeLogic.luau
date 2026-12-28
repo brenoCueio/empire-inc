@@ -1,0 +1,163 @@
+--!strict
+--[[
+	RecipeLogic: montagem por receita (açaiteria, sorveteria, lanchonete).
+
+	Estoque da estação em unidades de medida (ml, g, un.). Uma receita tem
+	tamanho (copo), base fixa em ml e complementos em gramas com limite de
+	porção. Montar é atômico: confere tudo antes, inclusive o copo, e só então
+	baixa. Duas estações disputando a última porção: só uma monta; a outra
+	recebe uma alternativa (outro tamanho que ainda dá).
+
+	Custo da montagem = Σ quantidade × custo por unidade de medida, para mostrar
+	a margem de cada pedido e o efeito dos adicionais.
+]]
+
+local RecipeLogic = {}
+
+export type Stock = { [string]: number }
+export type Size = {
+	id: string,
+	cup: string,
+	base: { [string]: number }, -- ingrediente -> quantidade
+	extrasMax: number, -- gramas de complementos permitidos
+	price: number, -- preço de venda (sem adicionais)
+}
+export type Order = { size: string, extras: { [string]: number }?, remove: { [string]: boolean }? }
+
+-- Açaí no copo (ml de açaí e creme; complementos em g). Custos em $ por unidade.
+RecipeLogic.ACAI = table.freeze({
+	sizes = {
+		{
+			id = "acai_300",
+			cup = "cup_300",
+			base = { acai = 220, cream = 60 },
+			extrasMax = 40,
+			price = 14,
+		},
+		{
+			id = "acai_500",
+			cup = "cup_500",
+			base = { acai = 350, cream = 100 },
+			extrasMax = 60,
+			price = 22,
+		},
+		{
+			id = "acai_700",
+			cup = "cup_700",
+			base = { acai = 500, cream = 140 },
+			extrasMax = 80,
+			price = 29,
+		},
+	} :: { Size },
+	extras = { granola = 0.04, banana = 0.03, condensed = 0.05, pacoca = 0.06 },
+	extraPrice = 0.1, -- $ por grama de adicional cobrado do cliente
+	cost = {
+		acai = 0.018,
+		cream = 0.02,
+		cup_300 = 0.4,
+		cup_500 = 0.5,
+		cup_700 = 0.6,
+		granola = 0.04,
+		banana = 0.03,
+		condensed = 0.05,
+		pacoca = 0.06,
+	},
+})
+
+local function sizeOf(menu: any, id: string): Size?
+	for _, s in menu.sizes do
+		if s.id == id then
+			return s
+		end
+	end
+	return nil
+end
+
+-- Quantidades que a montagem consome (sem baixar nada).
+function RecipeLogic.needs(menu: any, order: Order): ({ [string]: number }?, string?)
+	local size = sizeOf(menu, order.size)
+	if not size then
+		return nil, "bad_size"
+	end
+	local need: { [string]: number } = { [size.cup] = 1 }
+	for k, q in size.base do
+		if not (order.remove and order.remove[k]) then
+			need[k] = (need[k] or 0) + q
+		end
+	end
+	local extrasTotal = 0
+	for k, g in order.extras or {} do
+		if menu.extras[k] == nil or type(g) ~= "number" or g < 0 or g % 1 ~= 0 then
+			return nil, "bad_extra"
+		end
+		extrasTotal += g
+		need[k] = (need[k] or 0) + g
+	end
+	if extrasTotal > size.extrasMax then
+		return nil, "too_much"
+	end
+	return need, nil
+end
+
+-- Confere sem baixar: o que falta (copo primeiro, para avisar antes de pagar).
+function RecipeLogic.check(stock: Stock, menu: any, order: Order): (boolean, string?)
+	local need, err = RecipeLogic.needs(menu, order)
+	if not need then
+		return false, err
+	end
+	local size = sizeOf(menu, order.size) :: Size
+	if (stock[size.cup] or 0) < 1 then
+		return false, "no_cup"
+	end
+	-- Ordem fixa: o motivo é sempre o mesmo para o mesmo estoque.
+	local keys = {}
+	for k in need do
+		table.insert(keys, k)
+	end
+	table.sort(keys)
+	for _, k in keys do
+		if (stock[k] or 0) < need[k] then
+			return false, `no_{k}`
+		end
+	end
+	return true, nil
+end
+
+-- Monta (atômico). Devolve custo, preço e nil; ou nil, motivo, alternativa.
+function RecipeLogic.assemble(stock: Stock, menu: any, order: Order): (any?, string?, string?)
+	local ok, why = RecipeLogic.check(stock, menu, order)
+	if not ok then
+		-- Alternativa: o maior tamanho menor que ainda dá, sem adicionais.
+		local alt: string? = nil
+		for _, s in menu.sizes do
+			if s.id ~= order.size and RecipeLogic.check(stock, menu, { size = s.id }) then
+				local cur = sizeOf(menu, order.size)
+				if not cur or s.price <= cur.price then
+					alt = s.id
+				end
+			end
+		end
+		return nil, why, alt
+	end
+	local need = RecipeLogic.needs(menu, order) :: { [string]: number }
+	local cost = 0
+	local extrasG = 0
+	for k, q in need do
+		stock[k] -= q
+		cost += q * (menu.cost[k] or 0)
+		if menu.extras[k] then
+			extrasG += q
+		end
+	end
+	local size = sizeOf(menu, order.size) :: Size
+	local price = size.price + math.floor(extrasG * menu.extraPrice + 0.5)
+	return {
+		cost = math.floor(cost * 100 + 0.5) / 100,
+		price = price,
+		margin = price - cost,
+	},
+		nil,
+		nil
+end
+
+return RecipeLogic

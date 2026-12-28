@@ -361,7 +361,8 @@ local function atmScreen(player: Player, bank: BankLogic.Bank, pid: string)
 	end
 end
 
--- Clientes do banco: depositam ou sacam no terminal (ou no guichê). Só a
+-- Clientes do banco: depositam ou sacam no terminal (ou no guichê), com ou
+-- sem a loja aberta (o banco pode atender depois que o resto fecha). Só a
 -- tarifa vira receita (pelo livro-caixa); a custódia fica em shop.bank.
 bankTick = function(player: Player, profile: any, rt: any, dt: number)
 	local shop = profile.shop
@@ -384,7 +385,8 @@ bankTick = function(player: Player, profile: any, rt: any, dt: number)
 	local bank = shop.bank :: BankLogic.Bank
 	BankLogic.reconcile(bank, atms)
 	rt.bankAcc = (rt.bankAcc or 0) + dt
-	if shop.open and rt.bankAcc >= Store.BANK_VISIT_SECONDS then
+	-- O banco tem horário próprio: atende mesmo com a loja fechada.
+	if rt.bankAcc >= Store.BANK_VISIT_SECONDS then
 		rt.bankAcc = 0
 		local ids = {}
 		for pid in atms do
