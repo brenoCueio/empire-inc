@@ -919,6 +919,23 @@ local selection: { [string]: Highlight } = {}
 local boxStart: Vector2? = nil
 local boxFrame: Frame? = nil
 local nudgePad: Frame? = nil
+-- Seleção por toque (fila 12): com o botão ligado, tocar/clicar num item
+-- marca ou desmarca em vez de pegar. Serve no celular, onde não há Shift.
+local multiSelect = false
+local multiButton: TextButton? = nil
+local function refreshMulti()
+	local b = multiButton
+	if b then
+		b.Visible = tool == "move"
+		b.BackgroundColor3 = if multiSelect
+			then Color3.fromRGB(70, 140, 230)
+			else Theme.colors.panelLight
+		b.Text = Strings.get(
+			if multiSelect then "build.multiOn" else "build.multiOff",
+			ClientState.locale()
+		)
+	end
+end
 
 local function highlightPid(pid: string)
 	local items = Territory.items()
@@ -1555,8 +1572,10 @@ end
 function setTool(newTool: Tool)
 	if newTool ~= "move" then
 		clearSelection()
+		multiSelect = false
 	end
 	tool = newTool
+	refreshMulti()
 	carrying = nil
 	setHovered(nil)
 	applyFloorFade()
@@ -2118,6 +2137,19 @@ local function buildGui(parent: Instance)
 	copyButton.Text = Strings.get("build.copyGroup", ClientState.locale())
 	copyButton.Activated:Connect(copySelection)
 	nudgePad = pad
+	local mb = Theme.button(gui, "MultiSelect", Theme.colors.panelLight)
+	mb.AnchorPoint = Vector2.new(1, 1)
+	mb.Position = UDim2.new(1, -96, 1, -(PANEL_H + 160))
+	mb.Size = UDim2.fromOffset(132, 40)
+	mb.TextSize = 13
+	mb.TextWrapped = true
+	mb.Visible = false
+	mb.Activated:Connect(function()
+		multiSelect = not multiSelect
+		refreshMulti()
+	end)
+	multiButton = mb
+	refreshMulti()
 
 	-- Botão grande de confirmar (celular)
 	placeButton = Theme.button(gui, "PlaceNow", Theme.colors.action)
@@ -2241,7 +2273,8 @@ local function enter()
 				elseif
 					tool == "move"
 					and (
-						UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
+						multiSelect
+						or UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
 						or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
 					)
 				then
@@ -2267,7 +2300,14 @@ local function enter()
 				pointer = Vector2.new(input.Position.X, input.Position.Y)
 				if tool ~= "place" and not carrying then
 					setHovered(itemUnder(pointer))
-					actOnHovered()
+					local pid = hovered and hovered:GetAttribute("Pid")
+					if tool == "move" and multiSelect then
+						if type(pid) == "string" then
+							toggleSelect(pid)
+						end
+					else
+						actOnHovered()
+					end
 				end
 			elseif
 				input.KeyCode == Enum.KeyCode.Z
