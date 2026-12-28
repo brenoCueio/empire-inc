@@ -31,6 +31,48 @@ function MissionLogic.measure(profile: any, metric: string, businessId: string):
 		return if b then b.revenue else 0
 	elseif metric == "goodRating" then
 		return if shop.rating.n >= 20 and shop.rating.avg >= 4.5 then 1 else 0
+	elseif metric == "brand" then
+		return if profile.brand then 1 else 0
+	elseif metric == "campaigns" then
+		return shop.campaignSeq or 0
+	elseif metric == "staff" then
+		local n = 0
+		for _, count in shop.staff or {} do
+			n += count
+		end
+		return n
+	elseif metric == "contracts" then
+		local n = 0
+		for _ in shop.contracts or {} do
+			n += 1
+		end
+		return math.max(n, shop.contractSeq or 0)
+	elseif metric == "segments" then
+		local n = 0
+		for _, b in profile.businesses do
+			if b.revenue > 0 then
+				n += 1
+			end
+		end
+		return n
+	elseif metric == "profit" then
+		local total = 0
+		for _, b in profile.businesses do
+			total += b.revenue - b.expenses
+		end
+		return math.max(0, total)
+	elseif metric == "fleet" then
+		local n = 0
+		for _ in (shop.fleet and shop.fleet.owned) or { pickup = true } do
+			n += 1
+		end
+		return n
+	elseif metric == "items" then
+		local n = 0
+		for _ in (profile.estate and profile.estate.layout) or {} do
+			n += 1
+		end
+		return n
 	end
 	return 0
 end
