@@ -50,7 +50,9 @@ function MallLogic.new(): Mall
 end
 
 -- Propostas determinísticas para uma unidade (mesma unidade + seq = mesmas).
-function MallLogic.offers(mall: Mall, pid: string, area: number): { any }
+-- comfort (0..1, áreas comuns): lojista paga de 90% a 110% do aluguel base.
+function MallLogic.offers(mall: Mall, pid: string, area: number, comfort: number?): { any }
+	local rentK = 0.9 + 0.2 * math.clamp(comfort or 0.5, 0, 1)
 	local used: { [string]: boolean } = {}
 	for _, c in mall.contracts do
 		used[c.tenant] = true
@@ -70,7 +72,7 @@ function MallLogic.offers(mall: Mall, pid: string, area: number): { any }
 				name = t.name,
 				segment = t.segment,
 				area = area,
-				rent = math.max(1, area * MallLogic.RENT_PER_CELL),
+				rent = math.max(1, math.floor(area * MallLogic.RENT_PER_CELL * rentK + 0.5)),
 				shareBp = MallLogic.SHARE_BP[tier],
 				minutes = MallLogic.TERM_MINUTES[tier],
 			})
@@ -134,8 +136,11 @@ function MallLogic.tick(
 	units: { [string]: boolean },
 	traffic: number,
 	dt: number,
-	now: number
+	now: number,
+	comfort: number?
 ): (number, number, { string })
+	-- Áreas comuns boas trazem mais movimento: 80% a 120% das vendas.
+	local salesK = 0.8 + 0.4 * math.clamp(comfort or 0.5, 0, 1)
 	local pay, tenantSales = 0, 0
 	local ended = {}
 	for pid, c in mall.contracts do
@@ -143,7 +148,7 @@ function MallLogic.tick(
 			table.insert(ended, pid)
 			continue
 		end
-		local sales = c.area * MallLogic.TENANT_SALES_PER_CELL * (0.5 + traffic) * dt / 60
+		local sales = c.area * MallLogic.TENANT_SALES_PER_CELL * (0.5 + traffic) * salesK * dt / 60
 		c.sales += sales
 		tenantSales += sales
 		c.acc += c.rent * dt / 60 + sales * c.shareBp / 10000
@@ -170,6 +175,63 @@ function MallLogic.directory(mall: Mall): { { pid: string, name: string, segment
 		return a.name < b.name
 	end)
 	return out
+end
+
+--[[
+	Áreas comuns (fila 21): bancos, lixeiras, plantas, água, banheiro e
+	totem. Para n unidades (lojas e quiosques) o shopping precisa de:
+	assentos ceil(n/2), lixeiras ceil(n/3), plantas ceil(n/2), banheiro 1 a
+	partir de 3 unidades, totem 1 a partir de 2 e água (bebedouro, chafariz)
+	1 a partir de 4. Conforto = média de min(1, tem/precisa) dos exigidos;
+	sem exigência nenhuma, conforto 1. Cada peça comum tem manutenção por
+	minuto (custo comum), cobrada do saldo.
+]]
+MallLogic.COMMON_KINDS = table.freeze({ "seat", "bin", "green", "restroom", "info", "water" })
+local UPKEEP: { [string]: number } =
+	{ seat = 0, bin = 1, green = 1, restroom = 6, info = 1, water = 3 }
+MallLogic.COMMON_UPKEEP = UPKEEP
+
+export type Common = {
+	comfort: number,
+	missing: { string },
+	upkeep: number,
+	need: { [string]: number },
+}
+
+function MallLogic.need(units: number): { [string]: number }
+	local need: { [string]: number } = {
+		seat = math.ceil(units / 2),
+		bin = math.ceil(units / 3),
+		green = math.ceil(units / 2),
+		restroom = if units >= 3 then 1 else 0,
+		info = if units >= 2 then 1 else 0,
+		water = if units >= 4 then 1 else 0,
+	}
+	return need
+end
+
+function MallLogic.common(counts: { [string]: number }, units: number): Common
+	local need = MallLogic.need(units)
+	local sum, n = 0, 0
+	local missing = {}
+	local upkeep = 0
+	for _, kind in MallLogic.COMMON_KINDS do
+		local have = counts[kind] or 0
+		upkeep += have * MallLogic.COMMON_UPKEEP[kind]
+		if need[kind] > 0 then
+			n += 1
+			sum += math.min(1, have / need[kind])
+			if have < need[kind] then
+				table.insert(missing, kind)
+			end
+		end
+	end
+	return {
+		comfort = if n > 0 then sum / n else 1,
+		missing = missing,
+		upkeep = upkeep,
+		need = need,
+	}
 end
 
 function MallLogic.isValid(mall: any): boolean
