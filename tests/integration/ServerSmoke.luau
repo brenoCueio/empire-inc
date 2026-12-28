@@ -1161,6 +1161,31 @@ check(
 	contract ~= nil and mallBiz.revenue < contract.sales,
 	"dono recebe menos que o faturamento do lojista"
 )
+print("Shopping: áreas comuns têm manutenção e entram no conforto")
+local binPlaced = 0
+for _, spot in { { 40, 30 }, { 42, 38 }, { 56, 38 }, { 38, 32 }, { 60, 34 } } do
+	if binPlaced == 0 then
+		binPlaced = BuildServiceA.devBuild(
+			p2,
+			{ { i = "trash_bin", x = spot[1], z = spot[2], f = 0, r = 0 } }
+		)
+	end
+end
+check(binPlaced == 1, "lixeira construída")
+local function commonCharges(): number
+	local n = 0
+	for _, e in bobProfile.ledger.log do
+		if e.reason == "mall.common" then
+			n += 1
+		end
+	end
+	return n
+end
+local commonBefore = commonCharges()
+for _ = 1, 125 do
+	ShopService._simulate(p2, 1)
+end
+check(commonCharges() > commonBefore, "manutenção das áreas comuns cobrada")
 print("Açaiteria: estação, repositor abastece e clientes pedem copos")
 local acaiPlaced = 0
 for _, spot in { { 46, 36 }, { 52, 30 }, { 43, 34 }, { 58, 31 }, { 40, 36 } } do
@@ -1318,6 +1343,12 @@ for id in
 	}
 do
 	bobShop.dock[id] = nil
+	-- Lotes de peças a caminho também entrariam no meio da conta.
+	for lot, d in bobShop.deliveries do
+		if d.p == id then
+			bobShop.deliveries[lot] = nil
+		end
+	end
 end
 local partsBefore = partUnits()
 local wsBefore = bobProfile.businesses.workshop and bobProfile.businesses.workshop.revenue or 0

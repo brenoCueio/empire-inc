@@ -3551,6 +3551,58 @@ function ItemModel.build(
 		end
 		part("Handle", 0.2, 0.2, 2.2, W / 2 - 1.2, 1.9, -D / 2 - 0.2, dark, "WoodPlanks")
 		part("Leg", 0.25, 1.1, 0.25, -W / 2 + 1.2, 0.55, -D / 2 + 0.9, dark, "WoodPlanks")
+	elseif shape == "restroom" then
+		-- Banheiros acessíveis do shopping: duas portas na frente (+Z) com placas.
+		local t = 0.4
+		part("Floor", W - 0.2, 0.2, D - 0.2, 0, 0.1, 0, { 200, 205, 210 }, "Slate")
+		part("BackWall", W - 0.2, h, t, 0, h / 2, -D / 2 + 0.3, c)
+		for _, x in { -1, 1 } do
+			part("SideWall", t, h, D - 0.6, x * (W / 2 - 0.3), h / 2, 0, c)
+		end
+		part("Divider", t, h, D - 1, 0, h / 2, -0.2, c)
+		part("Roof", W, 0.4, D, 0, h + 0.2, 0, dark)
+		local fz = D / 2 - 0.3
+		part("Lintel", W - 0.2, h - 7.5, t, 0, 7.5 + (h - 7.5) / 2, fz, c)
+		for _, x in { -1, 1 } do
+			local cx = x * W / 4
+			part("Jamb", 0.6, 7.5, t, x * (W / 2 - 0.6), 3.75, fz, c)
+			part("Jamb", 0.6, 7.5, t, x * 0.5, 3.75, fz, c)
+			part("Door", W / 2 - 2.2, 7, 0.2, cx, 3.6, fz, { 80, 110, 150 }, "SmoothPlastic")
+			part("Knob", 0.2, 0.2, 0.2, cx + x * -0.8, 3.6, fz + 0.2, { 200, 200, 205 }, "Metal")
+			part("Sign", 1.4, 1.4, 0.08, cx, 8.6, fz + 0.24, { 40, 90, 170 }, "SmoothPlastic")
+			-- Figura simples (cabeça e corpo) em branco na placa.
+			part("Icon", 0.3, 0.3, 0.05, cx, 9, fz + 0.3, { 250, 250, 250 }, "SmoothPlastic", {
+				Shape = rbx.Enum.PartType.Ball,
+			})
+			part(
+				"Icon",
+				if x < 0 then 0.35 else 0.7,
+				0.7,
+				0.05,
+				cx,
+				8.4,
+				fz + 0.3,
+				{ 250, 250, 250 },
+				"SmoothPlastic"
+			)
+		end
+		part("Accessible", 1, 1, 0.08, 0, 8.6, fz + 0.24, { 30, 110, 200 }, "SmoothPlastic")
+		part(
+			"AccessibleIcon",
+			0.5,
+			0.5,
+			0.05,
+			0,
+			8.6,
+			fz + 0.3,
+			{ 250, 250, 250 },
+			"SmoothPlastic",
+			{
+				Shape = rbx.Enum.PartType.Cylinder,
+			}
+		).CFrame = base
+			* rbx.CFrame.new(0, 8.6, fz + 0.3)
+			* rbx.CFrame.Angles(0, math.rad(90), 0)
 	elseif shape == "newspaperStand" then
 		-- Caixa de jornais: vitrine e moedeiro voltados para +Z.
 		local bw, bd = W - 1, D - 1.6
