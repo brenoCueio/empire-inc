@@ -723,6 +723,202 @@ function CityBuilder.build(
 				base * rbx.CFrame.new(0, G + 5, front + 2),
 				"place.park"
 			)
+		elseif l.kind == "hospital" then
+			p("Body", W - 20, 26, D - 30, 0, 13, 8, { 244, 246, 248 })
+			p("Wing", 40, 16, D - 40, -W / 2 + 30, 8, 8, { 232, 236, 240 })
+			p("Band", W - 19, 2, D - 29, 0, 18, 8, { 200, 40, 50 })
+			p("Canopy", 36, 1, 14, 0, 9, front + 14, { 244, 246, 248 })
+			p("Door", 12, 8, 0.4, 0, 4, front + 15.2, PALETTE.glass, Mat.Glass).Transparency = 0.3
+			p("CrossV", 2.5, 9, 0.6, W / 2 - 22, 22, front + 14.6, { 200, 40, 50 }, Mat.Neon)
+			p("CrossH", 9, 2.5, 0.6, W / 2 - 22, 22, front + 14.6, { 200, 40, 50 }, Mat.Neon)
+			p("Ambulance", 7, 6, 14, W / 2 - 20, 3, front + 6, { 250, 250, 250 })
+			sign(
+				model,
+				"Sign",
+				v3(36, 5, 0.6),
+				base * rbx.CFrame.new(0, G + 28, front + 14.6),
+				"place.hospital"
+			)
+		elseif l.kind == "school" then
+			p("Body", W - 20, 18, D - 36, 0, 9, 10, { 246, 214, 160 })
+			p("Roof", W - 16, 1.5, D - 32, 0, 18.5, 10, { 190, 92, 72 })
+			for k = -3, 3 do
+				p("Window", 8, 5, 0.3, k * 18, 11, front + 18.1, PALETTE.glass, Mat.Glass)
+			end
+			p("Door", 10, 9, 0.4, 0, 4.5, front + 18.1, { 120, 80, 50 }, Mat.Wood)
+			p("Court", 50, 0.2, 24, -W / 2 + 40, 0.7, front + 4, { 70, 140, 200 })
+			p("FlagPole", 0.6, 22, 0.6, W / 2 - 12, 11, front + 6, PALETTE.lampPost, Mat.Metal)
+			sign(
+				model,
+				"Sign",
+				v3(32, 5, 0.6),
+				base * rbx.CFrame.new(0, G + 22, front + 17.7),
+				"place.school"
+			)
+		elseif l.kind == "police" then
+			p("Body", W - 20, 18, D - 26, 0, 9, 6, { 220, 226, 236 })
+			p("Band", W - 19, 3, D - 25, 0, 16, 6, { 30, 60, 140 })
+			p("Door", 10, 9, 0.4, 0, 4.5, front + 13.2, PALETTE.glass, Mat.Glass).Transparency = 0.3
+			for k = -1, 1, 2 do
+				p("Car", 7, 4, 14, k * 22, 2, front + 5, { 30, 60, 140 })
+				p("Siren", 3, 0.8, 1, k * 22, 4.4, front + 5, { 220, 40, 40 }, Mat.Neon)
+			end
+			sign(
+				model,
+				"Sign",
+				v3(30, 5, 0.6),
+				base * rbx.CFrame.new(0, G + 21, front + 12.7),
+				"place.police"
+			)
+		elseif l.kind == "firestation" then
+			p("Body", W - 20, 22, D - 26, 0, 11, 6, { 196, 60, 52 })
+			for k = -1, 1 do
+				p("Bay", 22, 16, 0.4, k * 30, 8, front + 13.2, { 230, 230, 230 }, Mat.Metal)
+			end
+			p("Tower", 14, 36, 14, W / 2 - 17, 18, 10, { 196, 60, 52 })
+			p("Truck", 8, 7, 18, 0, 3.5, front + 4, { 210, 40, 40 })
+			sign(
+				model,
+				"Sign",
+				v3(34, 5, 0.6),
+				base * rbx.CFrame.new(0, G + 26, front + 12.7),
+				"place.firestation"
+			)
+		elseif l.kind == "market" then
+			p("Roof", W - 16, 1.5, D - 20, 0, 16, 4, { 120, 150, 90 }, Mat.Metal)
+			for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 }, { 0, -1 }, { 0, 1 } } do
+				p(
+					"Pillar",
+					1.5,
+					15,
+					1.5,
+					c[1] * (W / 2 - 12),
+					7.5,
+					4 + c[2] * (D / 2 - 14),
+					PALETTE.lampPost,
+					Mat.Metal
+				)
+			end
+			local stall = { { 230, 80, 60 }, { 250, 200, 60 }, { 90, 170, 90 }, { 240, 140, 40 } }
+			for k = 0, 7 do
+				local sx = -W / 2 + 22 + (k % 4) * (W - 44) / 3
+				local sz = if k < 4 then -12 else 18
+				p("Stall", 14, 3.5, 7, sx, 1.75, sz, PALETTE.wood, Mat.Wood)
+				p("Produce", 12, 1, 5, sx, 4, sz, stall[k % 4 + 1])
+			end
+			sign(
+				model,
+				"Sign",
+				v3(32, 5, 0.6),
+				base * rbx.CFrame.new(0, G + 19, front + 10),
+				"place.market"
+			)
+		end
+		-- Placa de endereço junto à calçada (rua + número), igual nos idiomas.
+		local plate = sign(
+			model,
+			"AddressPlate",
+			v3(14, 2.4, 0.3),
+			base * rbx.CFrame.new(W / 2 - 10, G + 4, front - 0.5),
+			"sign.street",
+			City.landmarkAddress(l)
+		)
+		plate:SetAttribute("Address", true)
+		p("PlatePost", 0.4, 2.8, 0.4, W / 2 - 10, 1.4, front - 0.5, PALETTE.signPost, Mat.Metal)
+	end
+
+	-- ------------------------------------------------------------- placas de rua e bairros
+	-- Nome da rua a cada ~480 studs e na entrada, dos dois lados do traçado.
+	local signs = folder("StreetSigns", root)
+	local function streetSign(
+		x: number,
+		z: number,
+		lookX: number,
+		lookZ: number,
+		key: string,
+		arg: string,
+		w: number
+	)
+		local pos = v3(x, top, z)
+		part(signs, "Post", v3(0.5, 9, 0.5), at(x, top + 4.5, z), PALETTE.signPost, Mat.Metal)
+		sign(
+			signs,
+			"StreetSign",
+			v3(w, 2.2, 0.3),
+			rbx.CFrame.lookAt(pos + v3(0, 9.6, 0), pos + v3(lookX, 9.6, lookZ)),
+			key,
+			arg,
+			{ 30, 90, 60 }
+		)
+	end
+	for _, road in City.ROADS do
+		local path = City.roadPath(road)
+		local walked = 0
+		for i = 1, #path - 1 do
+			local a, b = path[i], path[i + 1]
+			local dx, dz = b[1] - a[1], b[2] - a[2]
+			local len = math.sqrt(dx * dx + dz * dz)
+			if len > 0 then
+				local nx, nz = -dz / len, dx / len
+				if i == 1 or walked % 480 + len >= 480 then
+					local off = City.ROAD_WIDTH / 2 + 6
+					local x, z = a[1] + nx * off, a[2] + nz * off
+					if isFree(x, z, 1) then
+						streetSign(x, z, -nx, -nz, "sign.street", road.name, 16)
+					end
+				end
+				walked += len
+			end
+		end
+	end
+	-- Boas-vindas de cada bairro, na rua mais perto do centro dele.
+	for _, n in City.NEIGHBORHOODS do
+		local road = City.nearestRoad(n.x, n.z)
+		local path = City.roadPath(road)
+		local best, bi = math.huge, 1
+		for i, q in path do
+			local d = (q[1] - n.x) ^ 2 + (q[2] - n.z) ^ 2
+			if d < best then
+				best, bi = d, i
+			end
+		end
+		-- Procura um lugar livre perto do ponto mais próximo (anda pelo traçado).
+		local done = false
+		for step = 0, 24 do
+			local j = bi + (if step % 2 == 0 then step // 2 else -(step + 1) // 2)
+			if done or j < 1 or j > #path then
+				continue
+			end
+			local a, b = path[math.max(1, j - 1)], path[math.min(#path, j + 1)]
+			local dx, dz = b[1] - a[1], b[2] - a[2]
+			local len = math.max(0.001, math.sqrt(dx * dx + dz * dz))
+			local nx, nz = -dz / len, dx / len
+			for _, s in { 1, -1 } do
+				local off = City.ROAD_WIDTH / 2 + 7
+				local x, z = path[j][1] + nx * off * s, path[j][2] + nz * off * s
+				if not done and isFree(x, z, 1) then
+					local pos = v3(x, top, z)
+					for _, k in { -1, 1 } do
+						part(
+							signs,
+							"DistrictPost",
+							v3(0.6, 7, 0.6),
+							at(x + dx / len * 6 * k, top + 3.5, z + dz / len * 6 * k),
+							PALETTE.signPost,
+							Mat.Metal
+						)
+					end
+					sign(
+						signs,
+						"DistrictSign",
+						v3(16, 5, 0.4),
+						rbx.CFrame.lookAt(pos + v3(0, 9.5, 0), pos + v3(-nx * s, 9.5, -nz * s)),
+						"sign.district",
+						n.name
+					)
+					done = true
+				end
+			end
 		end
 	end
 
@@ -738,6 +934,7 @@ function CityBuilder.build(
 		model:SetAttribute("Number", t.number)
 		model:SetAttribute("District", t.district)
 		model:SetAttribute("Address", City.address(t))
+		model:SetAttribute("Neighborhood", City.neighborhoodAt(t.x, t.z).name)
 		model:SetAttribute("OwnerUserId", 0)
 		model:SetAttribute("OwnerName", "")
 		model.Parent = territoriesFolder
