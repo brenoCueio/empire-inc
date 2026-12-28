@@ -46,7 +46,7 @@ local devDusk: TextButton
 local devToggle: TextButton
 local devOpen = false
 local renderMode: (mode: Mode.Name) -> ()
-local financePanel: Frame
+local financePanel: ScrollingFrame
 local financeRows: { [string]: TextLabel } = {}
 local financeNames: { [string]: TextLabel } = {}
 local financeTitle: TextLabel
@@ -375,12 +375,18 @@ local function buildCard()
 end
 
 local function buildFinancePanel()
-	financePanel = Instance.new("Frame")
+	-- Painel com rolagem e altura limitada à tela (com muitos negócios o
+	-- topo e os botões saíam da tela; a roda do mouse rola o painel).
+	financePanel = Instance.new("ScrollingFrame")
 	financePanel.Name = "FinancePanel"
 	financePanel.AnchorPoint = Vector2.new(0.5, 0.5)
 	financePanel.Position = UDim2.fromScale(0.5, 0.5)
-	financePanel.Size = UDim2.fromScale(0.9, 0)
-	financePanel.AutomaticSize = Enum.AutomaticSize.Y
+	financePanel.Size = UDim2.fromScale(0.9, 0.86)
+	financePanel.BorderSizePixel = 0
+	financePanel.ScrollBarThickness = 6
+	financePanel.ScrollingDirection = Enum.ScrollingDirection.Y
+	financePanel.CanvasSize = UDim2.new()
+	financePanel.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	financePanel.BackgroundColor3 = Theme.colors.background
 	financePanel.Visible = false
 	financePanel.ZIndex = 5

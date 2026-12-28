@@ -51,7 +51,7 @@ local priceList: ScrollingFrame
 local showPrices = false
 local showBrand = false
 local brandTab: TextButton
-local brandPane: Frame
+local brandPane: ScrollingFrame
 local brandTitle: TextLabel
 local brandHint: TextLabel
 local brandBox: TextBox
@@ -738,8 +738,12 @@ local function buildGui(parent: Instance)
 	end)
 
 	-- Marca: nome (filtrado no servidor) e cor do letreiro.
-	brandPane = Instance.new("Frame")
+	-- Rolagem: em telas baixas os botões de divulgação passavam da borda.
+	brandPane = Instance.new("ScrollingFrame")
 	brandPane.Name = "Brand"
+	brandPane.BorderSizePixel = 0
+	brandPane.ScrollBarThickness = 6
+	brandPane.ScrollingDirection = Enum.ScrollingDirection.Y
 	brandPane.Position = UDim2.fromOffset(0, 262)
 	brandPane.Size = UDim2.new(1, 0, 1, -262)
 	brandPane.BackgroundTransparency = 1
@@ -802,6 +806,7 @@ local function buildGui(parent: Instance)
 		end)
 		campaignButtons[c.id] = b
 	end
+	brandPane.CanvasSize = UDim2.fromOffset(0, y + 26 + 52 + 12)
 
 	priceList = shelfList:Clone()
 	priceList.Name = "Prices"

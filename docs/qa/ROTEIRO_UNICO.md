@@ -11,6 +11,7 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
 
 ## 1. Cena da loja de esquina ao entardecer (prioridade máxima)
 
+0b. Reteste dos blocos 2 e 3: com a empresa no nível 5, comprar a van; no nível 3, rádio; produto com nível exigido aparece liberado. Finanças com muitos negócios rola com a roda do mouse e mostra "Pegar empréstimo" e "Fechar"; a aba Marca rola até os 3 botões de divulgação. Letreiro, totem e outdoor da marca mostram o nome do lado da rua. Caixa único cercado por 4 paredes: nenhum cliente paga; abrir uma porta na frente volta a vender. Mapa grande: nomes de Hospital, Bombeiros, Mercado Municipal e Centro de Distribuição legíveis e por cima dos terrenos; nomes de bairro maiores. Placa "Rua das Montanhas" visível ao lado do poste.
 0. Reteste das correções do bloco 1: letreiros da loja e do quiosque do shopping, totem (texto claro na tela escura), tela do caixa eletrônico e placa da vaga da concessionária mostram o texto pelo lado do cliente (rotação 0 e 90); o cliente do banco não tem nome sobre a cabeça; o feijão mostra um ícone de lata no fornecedor; às 17h30-18h30 a luz fica quente e dourada e a fachada continua visível, e a noite só fecha por volta das 20h30, com as fachadas ainda legíveis sob os postes.
 
 1. Ajustar o horário para o entardecer. Em uma loja com fachada pronta, escolher uma vitrine e passar o mouse sobre uma parede: o holograma mostra o vidro, o custo e o aviso de móvel no caminho. Confirmar: a moldura combina e as paredes vizinhas continuam encaixadas.

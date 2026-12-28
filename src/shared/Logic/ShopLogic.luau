@@ -786,6 +786,14 @@ function ShopLogic.buyChance(pct: number, config: any): number
 	return math.max(config.MIN_BUY_CHANCE, 1 - pct * config.PRICE_SENSITIVITY / 100)
 end
 
+-- Nível da empresa (shop.level), o que o jogador vê no HUD. Todo desbloqueio
+-- por nível (produtos, veículos, campanhas) usa este valor; o antigo
+-- profile.progression.level nunca subia e travava tudo no nível 1.
+function ShopLogic.levelOf(profile: any): number
+	local shop = profile and profile.shop
+	return if shop and type(shop.level) == "number" then shop.level else 1
+end
+
 -- XP necessário para sair do nível n (GDD: 100 * n^1,6).
 function ShopLogic.xpForLevel(n: number): number
 	return math.floor(100 * n ^ 1.6)

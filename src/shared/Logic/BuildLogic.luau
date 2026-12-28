@@ -121,6 +121,48 @@ function BuildLogic.edgeOf(x: number, z: number, r: number): (string, number)
 	return `v{x}`, z
 end
 
+-- Borda da frente de um objeto (lado +Z do modelo, onde ficam o cliente e
+-- a fila). A frente gira com o item: r = 0 olha para +Z, 1 para -X, 2 para
+-- -Z, 3 para +X (mesmo sentido de BuildService.itemCFrame).
+local FRONT_EDGE = { [0] = 2, [1] = 3, [2] = 0, [3] = 1 }
+local FRONT_STEP = { [0] = { 0, 1 }, [1] = { -1, 0 }, [2] = { 0, -1 }, [3] = { 1, 0 } }
+
+-- O lado de atendimento do objeto está todo fechado por paredes (porta não
+-- fecha)? Usado para o caixa: cliente não paga através da parede.
+function BuildLogic.frontBlocked(
+	layout: { [string]: Entry },
+	ctx: Ctx,
+	pid: string,
+	passable: (string) -> boolean,
+	occ: { [string]: { [string]: string } }?
+): boolean
+	local entry = layout[pid]
+	local item = entry and ctx.getItem(entry.i)
+	if not entry or not item then
+		return false
+	end
+	local r = entry.r % 4
+	local f = entry.f or 0
+	local edges = (occ or BuildLogic.occupancy(layout, ctx)).edge
+	local inside: { [string]: boolean } = {}
+	local cells = BuildLogic.cells(item, entry.x, entry.z, r)
+	for _, c in cells do
+		inside[`{c[1]},{c[2]}`] = true
+	end
+	local step = FRONT_STEP[r]
+	for _, c in cells do
+		if not inside[`{c[1] + step[1]},{c[2] + step[2]}`] then
+			local ex, ez = BuildLogic.edgeOf(c[1], c[2], FRONT_EDGE[r])
+			local wall = edges[BuildLogic.cellKey(ex :: any, ez, f)]
+			local wallEntry = wall and layout[wall]
+			if not wallEntry or passable(wallEntry.i) then
+				return false
+			end
+		end
+	end
+	return true
+end
+
 -- Reservas que um item faz: lista de { camada, x, z, andar }.
 -- Paredes (layer "edge") reservam bordas: x vira "h<x>"/"v<x>".
 function BuildLogic.claims(item: ItemLike, e: Entry, maxFloors: number): { { any } }
