@@ -15,7 +15,8 @@ Atualizado em 2026-12-21.
 - Fila 15: andares sem escada ficam fora da venda (a9eec91); elevador com cabine, fila, portas e desembarque validado (A12) feito.
 - Decisão (reversível): visitante pode usar o elevador do território onde está; a cabine e a fila são do dono. Edição continua só do dono.
 - Fila 16: lotes de SKUs (Config/ProductLots, 144 gerados, 160 no total) com validador; fornecedor com busca. Meta de 5.000 SKUs: acrescentar lotes L02+ com novas famílias.
-- Retomada (primeira ação): ler docs/qa/v50-a e v50-b (reteste das correções desta rodada); depois 17 conjunto visual piloto + orçamento mobile, 19 restaurante, mais lotes de SKUs.
+- Fila 17: medidor 📊 no painel de teste e régua de peças do demo (587). Falta a medição real no celular (PC/QA) antes de ampliar a biblioteca.
+- Retomada (primeira ação): ler docs/qa/v50-a e v50-b (reteste das correções desta rodada) e a medição [Perf] do celular; depois 17 conjunto visual piloto (loja de esquina ao entardecer), 19 restaurante, mais lotes de SKUs.
 
 ## Acesso e efeitos no TESTE
 

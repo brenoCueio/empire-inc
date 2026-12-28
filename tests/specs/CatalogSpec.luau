@@ -4,6 +4,7 @@ local Catalog = require("../../src/shared/Config/Catalog")
 local Estate = require("../../src/shared/Config/Estate")
 local Strings = require("../../src/shared/Localization/Strings")
 local ItemModel = require("../../src/shared/Build/ItemModel")
+local DemoStore = require("../../src/shared/Config/DemoStore")
 
 local rbx = {
 	Instance = roblox.Instance,
@@ -139,6 +140,32 @@ return function(t)
 			-- Índices antigos ficam onde estavam (salvos no layout).
 			t.eq(Build.MATERIALS[12], "Glass")
 			t.eq(#Build.PALETTE >= 32, true)
+		end)
+
+		t.it("orçamento de peças: supermercado demo cabe no limite do celular", function()
+			-- Régua da fila 17: o demo (191 itens, 2 andares) é a loja pequena de
+			-- referência. Medido no celular pela thread do PC; aqui só garantimos
+			-- que o número de peças não cresce sem ninguém perceber.
+			local total, items = 0, 0
+			local worst, worstId = 0, ""
+			for _, e in DemoStore.entries() do
+				local item = Catalog.get(e.i)
+				if item then
+					local model =
+						ItemModel.build(rbx, item, Estate.CELL, roblox.CFrame.new(0, 0, 0), {
+							floors = DemoStore.FLOORS,
+							floorHeight = Estate.FLOOR_HEIGHT,
+						})
+					local n = countParts(model)
+					total += n
+					items += 1
+					if n > worst then
+						worst, worstId = n, e.i
+					end
+				end
+			end
+			print(`    demo: {items} itens, {total} peças (maior: {worstId} com {worst})`)
+			t.truthy(total <= 1200, `demo com {total} peças (régua: 587 em 12/2026)`)
 		end)
 
 		t.it("todo item vira modelo com Root invisível, peças ancoradas e leves", function()

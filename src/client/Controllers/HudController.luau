@@ -23,6 +23,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local ClientState = require(script.Parent.Parent.ClientState)
 local Mode = require(script.Parent.Parent.Mode)
 local Net = require(script.Parent.Parent.Net)
+local PerfController = require(script.Parent.PerfController)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
 local HudController = {}
@@ -40,6 +41,7 @@ local devCash: TextButton
 local devPremium: TextButton
 local devDemo: TextButton
 local devRush: TextButton
+local devPerf: TextButton
 local devToggle: TextButton
 local devOpen = false
 local renderMode: (mode: Mode.Name) -> ()
@@ -330,6 +332,15 @@ local function buildCard()
 	devRush.Activated:Connect(function()
 		Net.fire("DevCommand", "rushDeliveries")
 	end)
+
+	devPerf = Theme.button(dev, "DevPerf", Theme.colors.actionDark)
+	devPerf.LayoutOrder = 5
+	devPerf.Size = UDim2.new(1, 0, 0, 32)
+	devPerf.TextSize = 13
+	devPerf.Visible = false
+	devPerf.Activated:Connect(function()
+		PerfController.toggle()
+	end)
 end
 
 local function buildFinancePanel()
@@ -583,6 +594,7 @@ local function render(state: Types.ClientState)
 	devPremium.Text = t("dev.unlockPremium")
 	devDemo.Text = t("dev.buildDemo")
 	devRush.Text = t("dev.rushDeliveries")
+	devPerf.Text = t("dev.perf")
 
 	financeTitle.Text = t("finance.title")
 	financeClose.Text = t("common.close")
@@ -661,6 +673,7 @@ function renderMode(mode: Mode.Name)
 	devPremium.Visible = devCash.Visible
 	devDemo.Visible = devCash.Visible
 	devRush.Visible = devCash.Visible
+	devPerf.Visible = devCash.Visible
 	for name, b in buttons do
 		local on = (name == "finance" and financePanel.Visible)
 		b.BackgroundColor3 = if on then Theme.colors.gold else Theme.colors.panelLight
