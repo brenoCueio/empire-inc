@@ -28,6 +28,7 @@ export type Category =
 	| "snack"
 	| "autoparts"
 	| "fashion"
+	| "jewelry"
 export type Display =
 	"shelf"
 	| "fridge"
@@ -37,6 +38,7 @@ export type Display =
 	| "kitchen"
 	| "station"
 	| "rack"
+	| "jewel"
 
 export type Product = {
 	id: string,
@@ -66,6 +68,8 @@ export type Product = {
 	recipe: string?,
 	-- Roupa/calçado: o cliente experimenta no provador antes de pagar.
 	fit: boolean?,
+	-- Kit (joalheria): componentes expostos que saem juntos, uma vez cada.
+	kit: { [string]: number }?,
 }
 
 -- No Roblox, pelo script; no Lune (testes), pelo caminho relativo.
@@ -114,6 +118,7 @@ Products.CATEGORIES = table.freeze({
 	"snack",
 	"autoparts",
 	"fashion",
+	"jewelry",
 })
 
 -- Negócios que dividem o mesmo terreno e o mesmo saldo, cada um com seu
@@ -128,6 +133,7 @@ Products.SEGMENTS = table.freeze({
 	snack = "snack",
 	workshop = "workshop",
 	fashion = "fashion",
+	jewelry = "jewelry",
 })
 
 Products.LIST = table.freeze({
@@ -711,6 +717,65 @@ do
 	Products.LIST = table.freeze(list)
 end
 
+-- Joalheria: peças nas vitrines (avulsas) e embalagem de presente.
+do
+	local list = table.clone(Products.LIST) :: { Product }
+	for _, r in
+		{
+			{ "jewel_chain", "📿", 6, 540, 120 },
+			{ "jewel_pendant", "💎", 6, 360, 80 },
+			{ "jewel_earrings", "✨", 6, 450, 100 },
+			{ "jewel_ring", "💍", 6, 600, 130 },
+			{ "jewel_watch", "⌚", 4, 1200, 390 },
+			{ "jewel_giftbox", "🎁", 20, 80, 5 },
+		} :: { any }
+	do
+		table.insert(
+			list,
+			{
+				id = r[1],
+				category = "jewelry",
+				icon = r[2],
+				unitsPerBox = r[3],
+				boxCost = r[4],
+				refPrice = r[5],
+				display = "jewel",
+				segment = "jewelry",
+				unlockLevel = 1,
+			} :: any
+		)
+	end
+	Products.LIST = table.freeze(list)
+end
+
+-- Kits montados no balcão com peças das vitrines (não vêm do fornecedor).
+Products.KITS = table.freeze({
+	{
+		id = "kit_gift",
+		category = "jewelry",
+		icon = "🎁",
+		unitsPerBox = 1,
+		boxCost = 0,
+		refPrice = 310,
+		display = "jewel",
+		segment = "jewelry",
+		kit = { jewel_chain = 1, jewel_pendant = 1, jewel_earrings = 1, jewel_giftbox = 1 },
+		unlockLevel = 1,
+	},
+	{
+		id = "kit_watch",
+		category = "jewelry",
+		icon = "⌚",
+		unitsPerBox = 1,
+		boxCost = 0,
+		refPrice = 405,
+		display = "jewel",
+		segment = "jewelry",
+		kit = { jewel_watch = 1, jewel_giftbox = 1 },
+		unlockLevel = 1,
+	},
+} :: { Product })
+
 -- Lotes de SKUs (família × tamanho × marca), depois dos produtos base.
 do
 	local list = table.clone(Products.LIST) :: { Product }
@@ -725,6 +790,9 @@ for _, p in Products.LIST do
 	byId[p.id] = p
 end
 for _, p in Products.RECIPES do
+	byId[p.id] = p
+end
+for _, p in Products.KITS do
 	byId[p.id] = p
 end
 

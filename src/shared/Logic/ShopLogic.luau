@@ -39,6 +39,8 @@ export type BasketLine = {
 	menu: string?,
 	extras: { [string]: number }?,
 	remove: { [string]: boolean }?,
+	-- Kit (joalheria): componentes reservados, cada um em sua vitrine.
+	parts: { { shelf: string, p: string, u: number } }?,
 }
 export type Customer = {
 	id: number,
@@ -913,6 +915,18 @@ local function pickWants(
 			table.insert(offered, sh.p)
 		end
 	end
+	-- Kits (joalheria) com todos os componentes expostos.
+	for _, kit in products.KITS or {} do
+		local all = true
+		for id in kit.kit do
+			if not seen[id] then
+				all = false
+			end
+		end
+		if all then
+			table.insert(offered, kit.id)
+		end
+	end
 	-- Copos que alguma estação ainda monta entram no cardápio do dia.
 	for _, st in ShopLogic.stations(layout, config) do
 		for _, s in ShopLogic.servable(shop, st.pid, st.menu) do
@@ -950,6 +964,45 @@ local function findShelf(sim: Sim, shop: any, layout: { [string]: any }, product
 		end
 	end
 	return best
+end
+
+-- Kit: reserva todos os componentes ou nenhum (cada um na vitrine de
+-- menor pid com unidades livres). Devolve as vitrines visitadas.
+local function reserveKit(
+	sim: Sim,
+	shop: any,
+	layout: { [string]: any },
+	c: Customer,
+	product: any
+): { string }?
+	local ids = {}
+	for id in product.kit do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	local plan = {}
+	for _, id in ids do
+		local n = product.kit[id]
+		local best: string? = nil
+		for pid, s in shop.shelves do
+			if s.p == id and layout[pid] ~= nil and available(sim, shop, pid) >= n then
+				if best == nil or pid < best then
+					best = pid
+				end
+			end
+		end
+		if not best then
+			return nil
+		end
+		table.insert(plan, { shelf = best, p = id, u = n })
+	end
+	local shelves = {}
+	for _, part in plan do
+		sim.reserved[part.shelf] = (sim.reserved[part.shelf] or 0) + part.u
+		table.insert(shelves, part.shelf)
+	end
+	table.insert(c.basket, { p = product.id, u = 1, price = product.refPrice, parts = plan })
+	return shelves
 end
 
 local function take(
@@ -1053,6 +1106,10 @@ local function release(sim: Sim, c: Customer)
 			local r = (sim.reserved[shelf] or 0) - line.u
 			sim.reserved[shelf] = if r > 0 then r else nil
 		end
+		for _, part in line.parts or {} do
+			local r = (sim.reserved[part.shelf] or 0) - part.u
+			sim.reserved[part.shelf] = if r > 0 then r else nil
+		end
 	end
 end
 
@@ -1072,7 +1129,26 @@ local function checkout(sim: Sim, shop: any, c: Customer): (number, number, { [s
 	local byProduct: { [string]: number } = {}
 	for _, line in c.basket do
 		local s = if line.shelf then shop.shelves[line.shelf] else nil
-		if line.station then
+		if line.parts then
+			-- Kit: confere todos os componentes e baixa cada um uma única vez.
+			local ok = true
+			for _, part in line.parts do
+				local ps = shop.shelves[part.shelf]
+				if not (ps and ps.p == part.p and ps.u >= part.u) then
+					ok = false
+				end
+			end
+			if ok then
+				for _, part in line.parts do
+					shop.shelves[part.shelf].u -= part.u
+				end
+				units += 1
+				amount += line.price
+				byProduct[line.p] = (byProduct[line.p] or 0) + line.price
+			else
+				c.missing += 1
+			end
+		elseif line.station then
 			-- Montagem atômica na estação; sem ingrediente, oferece o tamanho
 			-- menor que ainda dá; sem nada, o pedido conta como "faltou".
 			local stock = shop.station and shop.station[line.station]
@@ -1312,10 +1388,19 @@ function ShopLogic.step(
 					local station = if product and product.recipe
 						then findStation(shop, layout, productId, config)
 						else nil
-					local pid = if product and product.recipe
+					local pid = if product and (product.recipe or product.kit)
 						then nil
 						else findShelf(sim, shop, layout, productId)
-					if station then
+					if product and product.kit then
+						local shelves = reserveKit(sim, shop, layout, c, product)
+						if shelves then
+							for _, s in shelves do
+								table.insert(visited, s)
+							end
+						else
+							c.missing += 1
+						end
+					elseif station then
 						orderRecipe(shop, c, station, productId, rng, config)
 						table.insert(visited, station.pid)
 					elseif pid then

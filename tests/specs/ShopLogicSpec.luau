@@ -528,6 +528,82 @@ return function(t)
 			end
 		)
 
+		t.it(
+			"joalheria: kit baixa cada componente uma vez; desistência devolve tudo sem cópia",
+			function()
+				local shop = newShop()
+				shop.open = true
+				local layout = {
+					door = { i = "wall_door", x = 1, z = 0, r = 0, t = 1 },
+					till = { i = "checkout", x = 2, z = 2, r = 0, t = 1 },
+					j1 = { i = "jewel_case", x = 5, z = 3, r = 0, t = 1 },
+					j2 = { i = "jewel_case", x = 7, z = 3, r = 0, t = 1 },
+					j3 = { i = "jewel_case", x = 9, z = 3, r = 0, t = 1 },
+					j4 = { i = "jewel_case", x = 11, z = 3, r = 0, t = 1 },
+				}
+				shop.shelves.j1 = { p = "jewel_chain", u = 1 }
+				shop.shelves.j2 = { p = "jewel_pendant", u = 1 }
+				shop.shelves.j3 = { p = "jewel_earrings", u = 1 }
+				shop.shelves.j4 = { p = "jewel_giftbox", u = 1 }
+				local sim = ShopLogic.newSim()
+				-- Dois clientes querem o último kit: só um reserva.
+				for id = 1, 2 do
+					table.insert(sim.customers, {
+						id = id,
+						state = "walkIn",
+						t = 0,
+						wants = { "kit_gift" },
+						basket = {},
+						missing = 0,
+						waited = 0,
+						expensive = 0,
+					})
+				end
+				local cfg = setmetatable({ IMPULSE_CHANCE = 0 }, { __index = Store })
+				ShopLogic.step(sim, shop, layout, 0.1, rngFrom(2), Products, cfg)
+				local a, b = sim.customers[1], sim.customers[2]
+				t.eq(#a.basket, 1)
+				t.eq(#b.basket, 0)
+				t.eq(b.missing, 1)
+				for _, pid in { "j1", "j2", "j3", "j4" } do
+					t.eq(ShopLogic.available(sim, shop, pid), 0, pid)
+				end
+				-- O primeiro desiste: tudo volta, nenhum kit novo aparece.
+				t.truthy(ShopLogic.giveUp(sim, 1, Store))
+				for _, pid in { "j1", "j2", "j3", "j4" } do
+					t.eq(ShopLogic.available(sim, shop, pid), 1, pid)
+					t.eq(shop.shelves[pid].u, 1, pid)
+				end
+				t.eq(next(sim.reserved), nil)
+				-- Outro compra de verdade: cada peça sai exatamente uma vez.
+				sim = ShopLogic.newSim()
+				table.insert(sim.customers, {
+					id = 9,
+					state = "walkIn",
+					t = 0,
+					wants = { "kit_gift" },
+					basket = {},
+					missing = 0,
+					waited = 0,
+					expensive = 0,
+				})
+				local sale
+				for _ = 1, 200 do
+					for _, e in ShopLogic.step(sim, shop, layout, 0.5, rngFrom(4), Products, cfg) do
+						if e.kind == "sale" and e.id == 9 then
+							sale = e
+						end
+					end
+				end
+				t.truthy(sale)
+				t.eq(sale.amount, 310)
+				t.eq(sale.byProduct.kit_gift, 310)
+				for _, pid in { "j1", "j2", "j3", "j4" } do
+					t.eq(shop.shelves[pid].u, 0, pid)
+				end
+			end
+		)
+
 		t.it("com centenas de SKUs no catálogo, clientes procuram o que está exposto", function()
 			local shop = newShop()
 			shop.open = true

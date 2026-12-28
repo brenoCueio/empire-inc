@@ -18,6 +18,7 @@ Store.DISPLAYS = table.freeze({
 	stove = { kind = "kitchen", units = 30 },
 	clothes_rack = { kind = "rack", units = 36 },
 	shoe_shelf = { kind = "rack", units = 24 },
+	jewel_case = { kind = "jewel", units = 20 },
 })
 Store.ACCEPTS = table.freeze({
 	shelf = { shelf = true },
@@ -26,6 +27,7 @@ Store.ACCEPTS = table.freeze({
 	bakery = { bakery = true },
 	kitchen = { kitchen = true },
 	rack = { rack = true },
+	jewel = { jewel = true },
 	-- Ingredientes só entram em estação de receita (nenhum expositor é desse tipo).
 	station = { station = true },
 })
