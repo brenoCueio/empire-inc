@@ -43,7 +43,7 @@ local LAYOUT = {
 	s3 = { i = "shelf_wide", x = 7, z = 3, r = 0, t = 1 },
 	f1 = { i = "fridge", x = 10, z = 3, r = 0, t = 1 },
 }
-local ASSIGN = { s1 = "pasta", s2 = "rice_5kg", s3 = "cookies", f1 = "soda_can" }
+local ASSIGN = { s1 = "pasta", s2 = "rice_bag", s3 = "cookies", f1 = "soda_can" }
 
 -- Joga `seconds` segundos; devolve caixa final, vendas e o estado.
 local function play(seconds: number, boost: number, seed: number)
@@ -55,6 +55,7 @@ local function play(seconds: number, boost: number, seed: number)
 	local revenue, spent, sales = 0, 0, 0
 	local negative = false
 	for pid, productId in ASSIGN do
+		assert(Products.get(productId), productId)
 		shop.shelves[pid] = { p = productId, u = 0 }
 	end
 	local minute = 0
@@ -135,6 +136,47 @@ return function(t: any)
 			local hours = need / xpPerHour
 			print(`    nível máximo nesse ritmo: {math.floor(hours)} h de loja aberta`)
 			t.truthy(hours > 150, `nível máximo em {hours} h`)
+		end)
+
+		t.it("carga: 10 lojas cheias de clientes cabem no orçamento de CPU", function()
+			local shops, sims = {}, {}
+			for i = 1, 10 do
+				local shop = newShop()
+				for pid, productId in ASSIGN do
+					shop.shelves[pid] = { p = productId, u = 1000 }
+				end
+				shops[i] = shop
+				sims[i] = ShopLogic.newSim()
+				sims[i].boost = 2
+			end
+			local rng = rngFrom(5)
+			-- Aquece até as lojas encherem, depois mede 60 s de jogo.
+			for _ = 1, 120 do
+				for i = 1, 10 do
+					ShopLogic.step(sims[i], shops[i], LAYOUT, 0.5, rng, Products, Store)
+				end
+			end
+			local started = os.clock()
+			local events = 0
+			for _ = 1, 120 do
+				for i = 1, 10 do
+					events += #ShopLogic.step(sims[i], shops[i], LAYOUT, 0.5, rng, Products, Store)
+				end
+			end
+			local perSecond = (os.clock() - started) / 60 * 1000
+			local inside = 0
+			for i = 1, 10 do
+				inside += #sims[i].customers
+			end
+			print(
+				`    10 lojas, {inside} clientes dentro, {events} eventos: {string.format(
+					"%.2f",
+					perSecond
+				)} ms de CPU por segundo de jogo`
+			)
+			t.truthy(inside >= 30, `só {inside} clientes`)
+			-- Orçamento: 5% de um núcleo (50 ms por segundo) para a lógica das lojas.
+			t.truthy(perSecond < 50, `{perSecond} ms/s`)
 		end)
 
 		t.it("divulgação aumenta vendas sem dobrar o lucro", function()
