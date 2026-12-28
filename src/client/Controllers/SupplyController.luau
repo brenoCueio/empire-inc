@@ -55,6 +55,7 @@ type Card = {
 	cost: TextLabel,
 	buttons: { TextButton },
 	contract: TextButton,
+	term: TextButton,
 }
 local cards: { [string]: Card } = {}
 local MAX_CARDS = 40
@@ -265,7 +266,14 @@ local function render()
 		card.contract.BackgroundColor3 = if active
 			then Theme.colors.gold
 			else Theme.colors.panelLight
-		card.contract.Visible = not pickupMode
+		card.contract.Visible = not pickupMode and not (active and active.t ~= nil)
+		card.term.Visible = not pickupMode and not (active and active.t == nil)
+		card.term.Text = if active and active.t ~= nil
+			then t("supply.contractLeft", { n = active.t })
+			else t("supply.contractTerm", { n = 12 })
+		card.term.BackgroundColor3 = if active and active.t ~= nil
+			then Theme.colors.gold
+			else Theme.colors.panelLight
 		for n, b in card.buttons do
 			b.Text = t(if pickupMode then "supply.load" else "supply.buy", { boxes = BUY_STEPS[n] })
 			b.BackgroundColor3 = if pickupMode then Theme.colors.actionDark else Theme.colors.action
@@ -321,7 +329,25 @@ makeCard = function(p: any, index: number): Card
 		local active = shop and shop.contracts and shop.contracts[p.id]
 		Net.fire("SetContract", p.id, if active then 0 else 1, 600)
 	end)
+	-- Contrato com prazo: 12 entregas por +2% (cancelar antes tem multa).
+	local term = Theme.button(card, "Term", Theme.colors.panelLight)
+	term.AnchorPoint = Vector2.new(1, 0)
+	term.Position = UDim2.new(1, 0, 0, 26)
+	term.Size = UDim2.fromOffset(84, 22)
+	term.TextSize = 12
+	term.Activated:Connect(function()
+		local state = ClientState.get()
+		local shop = state and (state :: any).shop
+		local active = shop and shop.contracts and shop.contracts[p.id]
+		if active then
+			Net.fire("SetContract", p.id, 0, 600)
+		else
+			Net.fire("SetContract", p.id, 1, 600, 12)
+		end
+	end)
 	name.Size = UDim2.new(1, -88, 0, 22)
+	info.Size = UDim2.new(1, -88, 0, 16)
+	cost.Size = UDim2.new(1, -88, 0, 18)
 	local entry = {
 		frame = card,
 		name = name,
@@ -329,6 +355,7 @@ makeCard = function(p: any, index: number): Card
 		cost = cost,
 		buttons = buttons,
 		contract = contract,
+		term = term,
 	}
 	cards[p.id] = entry
 	return entry
