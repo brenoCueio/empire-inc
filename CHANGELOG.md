@@ -8,6 +8,9 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ### V50 — fila 04, 05, 09, 13, 14 (2026-12-25)
 
+- QA visual v50-a e v50-b (28/12/2026) com prints em docs/qa.
+- Relatório do roteiro único (28/12/2026): Studio até 629d94f e app nas revisões 61 e 62, com prints, em docs/qa/RELATORIO_UNICO.md.
+- Creator Store, leva 1 (28/12/2026): freezer, caixa eletrônico, porta-palete, palete com caixas, baia de carrinhos, toldo e vaso de planta com modelos gratuitos auditados. O vaso passou a ser usado em Planta e Planta grande; a Árvore em vaso voltou ao modelo próprio.
 - Nome oficial **Empire Tycoon Inc.** no jogo e nos documentos. Chaves de dados, IDs e nomes das experiências publicadas não mudam.
 - O canto do HUD mostra nome, ambiente e revisão publicada (`rev.` = versão do lugar), para conferir se o TESTE é o mais novo.
 - Cliente só paga quando chega ao balcão (o dinheiro não entra antes).

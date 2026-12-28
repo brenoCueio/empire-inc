@@ -119,4 +119,14 @@ id em `src/shared/Config/Sounds.luau`, na seção `ANIMATIONS`.
 
 | Chave | Id | Autor | Estado (candidato / em uso) | Peças | Scripts removidos | Data |
 | --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | |
+| `furniture.freezer` | 10784955262 | pretztailz | em uso | 94 | 0 | 2026-12-28 |
+| `furniture.atm` | 16392449897 | two_blacktea | em uso | 20 | 0 | 2026-12-28 |
+| `furniture.rack` | 75551392146474 | JEFFY19245 | em uso | 40 | 0 | 2026-12-28 |
+| `props.cart` | 440060223 | UltimatDragon4 | em uso (2 carrinhos e baia) | 60 | 0 | 2026-12-28 |
+| `props.awning` | 6198115651 | Abnextro | em uso (postes próprios) | 4 | 0 | 2026-12-28 |
+| `props.pallet` | 123396936487456 | RustyPeanuts3 | em uso | 28 | 0 | 2026-12-28 |
+| caixas do palete e do porta-palete | 12084344112 | NickiBreeki | em uso | 1 | 0 | 2026-12-28 |
+| `nature.pottedPlant` | 15415467 | farinhimlich | em uso (Planta e Planta grande) | 5 | 0 | 2026-12-28 |
+| `furniture.counter` | 116873106188757 | cube3D | recusado: só funciona com scripts | - | - | 2026-12-28 |
+
+Prints da leva 1, com o modelo antigo atrás e o novo na frente: `docs/qa/roteiro-unico/assets-leva1-dia.jpg` e `assets-leva1-noite.jpg`.

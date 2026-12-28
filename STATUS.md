@@ -10,6 +10,7 @@ Atualizado em 2026-12-28.
 - Funcionários: dois repositores nunca vão ao mesmo expositor e dois estoquistas não planejam a mesma caixa (reserva de destino, 12.8); produto que clientes procuraram e não acharam é reposto primeiro (sim.demand); repositor e faxineiro sem tarefa fazem ronda pelos expositores. Efeitos: brilho dourado na venda e confete ao subir de nível ou concluir missão.
 - QA bloco 6: caminho com folga 2,2 (cai para 1,6 só se não houver outra rota, então portas simples continuam valendo) e replanejamento com folga maior quando trava; após 3 desistências seguidas, aviso "caminho bloqueado" com marca vermelha no ponto (intervalo de 2 min). Letreiro da oficina diz quais peças faltam; repositor não leva ao expositor peça que ordem aberta espera. Avisos de interação traduzidos no cliente de quem olha (Logic/PromptText + PromptController; PromptTextSpec barra texto fixo).
 - QA bloco 7: espectadores do cinema na sessão em exibição (CinemaLogic.showing); alunos vão ao aparelho do pátio pela rota do caminho (sem forçar a porta da loja); menu lateral não volta com outro painel aberto (setFocus respeita Modal.anyOpen); nome de rua longe dos rótulos dos prédios públicos; contador Played_<chave> no SoundService para o QA conferir sons.
+- Creator Store, leva 1: 7 modelos em uso (registro em `docs/qa/ROTEIRO_ASSETS.md`, seção 7). Vistos no Studio em modo de edição, de dia e de noite; falta ver em jogo. A seguir: geladeira, gôndola, cesta, carros e sons.
 - Próximo: funcionários mais espertos (prioridades, pausas, reação a fila), estabelecimentos dos segmentos funcionando de ponta a ponta, animações e efeitos visuais (partículas na venda, nível, entrega), depois decorações novas até 400.
 
 ## V50 em andamento (guia: docs/prompts/PROMPT_MESTRE_V50.txt)
@@ -23,6 +24,8 @@ Atualizado em 2026-12-28.
 - Verificado: 167 testes de unidade, fumaça 126 ok. Visual **ainda não visto no Studio**.
 - Fila 18: cafeteria junto do varejo feita (Products.SEGMENTS, byProduct na venda, relatório por negócio no painel). QA v50-a corrigido em d62dc5b.
 - Fila 15: andares sem escada ficam fora da venda (a9eec91); elevador com cabine, fila, portas e desembarque validado (A12) feito.
+- Roteiro único testado no PC em 28/12 (6c9ff9e a 629d94f, app rev. 61 e 62): docs/qa/RELATORIO_UNICO.md. A retestar na tela: bloco 5 (10cca32). Aberto: painéis se empilham pelos atalhos. Pendente: 2 jogadores, celular, demo em perfil novo.
+- QA visual de 28/12 (ca570db a 8fc48ba, app na rev. 25): docs/qa/v50-a e docs/qa/v50-b. Correções dos defeitos em 0cb931f, reteste visual a fazer. Pendente: 2 jogadores e demo em perfil novo.
 - Decisão (reversível): visitante pode usar o elevador do território onde está; a cabine e a fila são do dono. Edição continua só do dono.
 - Fila 16: lotes de SKUs (Config/ProductLots, 144 gerados, 160 no total) com validador; fornecedor com busca. Meta de 5.000 SKUs: acrescentar lotes L02+ com novas famílias.
 - Pendente de ver no Studio/app (tela do PC da empresa bloqueada): reteste v50-a/b, v50-c (desempenho), v50-d (restaurante e banco).
