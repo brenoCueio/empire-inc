@@ -565,6 +565,70 @@ local function updateGhost()
 	placeButton.Visible = isTouch and ok
 end
 
+-- ------------------------------------------------------------------ desfazer / refazer
+-- Cada ação guarda como voltar e como repetir. Tudo passa pelo servidor com
+-- as mesmas regras (preço, espaço, posse): desfazer não cria dinheiro.
+type Step = { undo: () -> (), redo: () -> () }
+local undoStack: { Step } = {}
+local redoStack: { Step } = {}
+local HISTORY_MAX = 50
+
+local function remember(step: Step)
+	table.insert(undoStack, step)
+	if #undoStack > HISTORY_MAX then
+		table.remove(undoStack, 1)
+	end
+	table.clear(redoStack)
+end
+
+-- Acha o pid de um item colocado (o servidor escolhe o id).
+local function pidAt(itemId: string, x: number, z: number, f: number): string?
+	for pid, e in Territory.layout() do
+		if e.i == itemId and e.x == x and e.z == z and (e.f or 0) == f then
+			return pid
+		end
+	end
+	return nil
+end
+
+local function rememberPlace(
+	itemId: string,
+	x: number,
+	z: number,
+	f: number,
+	r: number,
+	c: number?,
+	m: number?
+)
+	remember({
+		undo = function()
+			local pid = pidAt(itemId, x, z, f)
+			if pid then
+				Net.fire("RemoveItem", pid)
+			end
+		end,
+		redo = function()
+			Net.fire("PlaceItem", itemId, x, z, f, r, c, m)
+		end,
+	})
+end
+
+local function undo()
+	local step = table.remove(undoStack)
+	if step then
+		step.undo()
+		table.insert(redoStack, step)
+	end
+end
+
+local function redo()
+	local step = table.remove(redoStack)
+	if step then
+		step.redo()
+		table.insert(undoStack, step)
+	end
+end
+
 local function placeNow()
 	local item = currentItem()
 	if not item or not ghostCell or not ghostValid then
@@ -576,7 +640,25 @@ local function placeNow()
 	end
 	lastPlaced = now
 	if carrying then
-		Net.fire("MoveItem", carrying.pid, ghostCell.x, ghostCell.z, floor, rotation)
+		local pid = carrying.pid
+		local model = carrying.model
+		local x0, z0, f0, r0 =
+			model:GetAttribute("X"),
+			model:GetAttribute("Z"),
+			model:GetAttribute("F"),
+			model:GetAttribute("R")
+		local x1, z1, f1, r1 = ghostCell.x, ghostCell.z, floor, rotation
+		if type(x0) == "number" and type(z0) == "number" then
+			remember({
+				undo = function()
+					Net.fire("MoveItem", pid, x0, z0, f0 or 0, r0 or 0)
+				end,
+				redo = function()
+					Net.fire("MoveItem", pid, x1, z1, f1, r1)
+				end,
+			})
+		end
+		Net.fire("MoveItem", pid, x1, z1, f1, r1)
 		carrying = nil
 		clearGhost()
 		applyFloorFade()
@@ -593,6 +675,7 @@ local function placeNow()
 		styleColor,
 		styleMaterial
 	)
+	rememberPlace(item.id, ghostCell.x, ghostCell.z, floor, rotation, styleColor, styleMaterial)
 	ghostValid = false -- evita duplo clique na mesma célula antes da resposta
 end
 
@@ -625,6 +708,7 @@ local function fillDrag(from: { x: number, z: number }, to: { x: number, z: numb
 				-- Reserva local para não repetir a célula antes da resposta.
 				layout[`drag{key}`] = { i = item.id, x = x, z = z, f = floor, r = rotation, t = 0 }
 				Net.fire("PlaceItem", item.id, x, z, floor, rotation, styleColor, styleMaterial)
+				rememberPlace(item.id, x, z, floor, rotation, styleColor, styleMaterial)
 			end
 		end
 	end
@@ -686,9 +770,36 @@ local function actOnHovered()
 	if not model or type(pid) ~= "string" or type(itemId) ~= "string" then
 		return
 	end
+	local entry = Territory.layout()[pid]
 	if tool == "sell" then
+		if entry then
+			local e = table.clone(entry)
+			local newPid: string? = nil
+			remember({
+				undo = function()
+					Net.fire("PlaceItem", e.i, e.x, e.z, e.f or 0, e.r or 0, e.c, e.m)
+				end,
+				redo = function()
+					newPid = pidAt(e.i, e.x, e.z, e.f or 0)
+					if newPid then
+						Net.fire("RemoveItem", newPid)
+					end
+				end,
+			})
+		end
 		Net.fire("RemoveItem", pid)
 	elseif tool == "paint" then
+		if entry then
+			local c0, m0, c1, m1 = entry.c, entry.m, styleColor, styleMaterial
+			remember({
+				undo = function()
+					Net.fire("PaintItem", pid, c0, m0)
+				end,
+				redo = function()
+					Net.fire("PaintItem", pid, c1, m1)
+				end,
+			})
+		end
 		Net.fire("PaintItem", pid, styleColor, styleMaterial)
 	elseif tool == "move" then
 		local r = model:GetAttribute("R")
@@ -1075,6 +1186,19 @@ local function buildTopBar()
 	countLabel.Position = UDim2.fromOffset(478, 0)
 	countLabel.Size = UDim2.fromOffset(70, 48)
 	countLabel.TextXAlignment = Enum.TextXAlignment.Center
+	top.Size = UDim2.fromOffset(720, 48)
+	local function historyButton(name: string, icon: string, n: number, action: () -> ())
+		local b = Theme.button(top, name, Theme.colors.panelLight)
+		b.Position = UDim2.fromOffset(556 + (n - 1) * 48, 6)
+		b.Size = UDim2.fromOffset(42, 36)
+		b.Text = icon
+		b.TextSize = 20
+		b.Activated:Connect(function()
+			action()
+		end)
+	end
+	historyButton("Undo", "↶", 1, undo)
+	historyButton("Redo", "↷", 2, redo)
 	exitButton = Theme.button(top, "Exit", Theme.colors.negative)
 	exitButton.AnchorPoint = Vector2.new(1, 0.5)
 	exitButton.Position = UDim2.new(1, -6, 0.5, 0)
@@ -1548,6 +1672,20 @@ local function enter()
 					setHovered(itemUnder(pointer))
 					actOnHovered()
 				end
+			elseif
+				input.KeyCode == Enum.KeyCode.Z
+				and UserInputService:IsKeyDown(Enum.KeyCode.LeftControl)
+			then
+				if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then
+					redo()
+				else
+					undo()
+				end
+			elseif
+				input.KeyCode == Enum.KeyCode.Y
+				and UserInputService:IsKeyDown(Enum.KeyCode.LeftControl)
+			then
+				redo()
 			elseif input.KeyCode == Enum.KeyCode.R then
 				rotate()
 			elseif input.KeyCode == Enum.KeyCode.One then
