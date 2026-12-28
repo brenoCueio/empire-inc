@@ -69,15 +69,34 @@ local function sortedPids(layout: { [string]: any }): { string }
 end
 
 -- Expositores da planta: lista ordenada de { pid, kind, units }.
+-- Andares que clientes e funcionários alcançam a pé: o térreo e cada andar
+-- com uma escada saindo do andar de baixo (que também precisa ser alcançável).
+function ShopLogic.reachableFloors(layout: { [string]: any }, config: any): { [number]: boolean }
+	local stairsFrom: { [number]: boolean } = {}
+	for _, entry in layout do
+		if type(entry) == "table" and config.STAIRS and config.STAIRS[entry.i] then
+			stairsFrom[entry.f or 0] = true
+		end
+	end
+	local ok: { [number]: boolean } = { [0] = true }
+	local f = 0
+	while stairsFrom[f] do
+		f += 1
+		ok[f] = true
+	end
+	return ok
+end
+
 function ShopLogic.displays(
 	layout: { [string]: any },
 	config: any
 ): { { pid: string, kind: string, units: number } }
 	local out = {}
+	local reach = ShopLogic.reachableFloors(layout, config)
 	for _, pid in sortedPids(layout) do
 		local entry = layout[pid]
 		local d = type(entry) == "table" and config.DISPLAYS[entry.i]
-		if d then
+		if d and reach[entry.f or 0] then
 			table.insert(out, { pid = pid, kind = d.kind, units = d.units })
 		end
 	end
@@ -763,6 +782,24 @@ function ShopLogic.step(
 	staffedLanes: number?
 ): { Event }
 	local events: { Event } = {}
+	-- Clientes só usam o que alcançam a pé (andar sem escada fica de fora).
+	local reach = ShopLogic.reachableFloors(layout, config)
+	local cut = false
+	for _, entry in layout do
+		if type(entry) == "table" and not reach[entry.f or 0] then
+			cut = true
+			break
+		end
+	end
+	if cut then
+		local walkable = {}
+		for pid, entry in layout do
+			if type(entry) == "table" and reach[entry.f or 0] then
+				walkable[pid] = entry
+			end
+		end
+		layout = walkable
+	end
 
 	-- Chegadas (só com a loja aberta e dentro do limite).
 	if shop.open then
