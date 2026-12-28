@@ -482,7 +482,7 @@ bankTick = function(player: Player, profile: any, rt: any, dt: number)
 						CustomerVisuals.walkTo(
 							rt.visuals,
 							key,
-							{ points.inside, points.outside, points.street },
+							{ points.outside, points.street },
 							function()
 								CustomerVisuals.remove(rt.visuals, key)
 							end
@@ -1087,7 +1087,8 @@ cinemaTick = function(player: Player, profile: any, rt: any, dt: number)
 	local now = rt.cinemaClock
 	local s = CinemaLogic.current(c, now)
 	CinemaLogic.tick(c, now)
-	cinemaVisuals(player, layout, rt, CinemaLogic.current(c, now))
+	-- Espectadores ficam na sessão em exibição, não na que está vendendo.
+	cinemaVisuals(player, layout, rt, CinemaLogic.showing(c))
 	local function pay(amount: number, reason: string, category: string)
 		if not profile.businesses.cinema then
 			profile.businesses.cinema = ProfileSchema.defaultBusiness()
@@ -1542,7 +1543,8 @@ local function crowdVisuals(
 				if spot then
 					shown[key] = true
 					CustomerVisuals.spawnWorker(rt.visuals, key, "visitor", "", points.street)
-					CustomerVisuals.walkTo(rt.visuals, key, { points.outside, points.inside, spot })
+					-- O caminho escolhe a rota: aparelho no pátio não passa pela loja.
+					CustomerVisuals.walkTo(rt.visuals, key, { points.outside, spot })
 				end
 			end
 		end

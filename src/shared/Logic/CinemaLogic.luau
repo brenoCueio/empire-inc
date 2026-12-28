@@ -67,6 +67,16 @@ local function sessionOf(c: Cinema, id: number): Session?
 end
 
 -- Sessão à venda (abre uma nova se não houver nenhuma por vir).
+-- Sessão em exibição agora (espectadores sentados), se houver.
+function CinemaLogic.showing(c: Cinema): Session?
+	for _, s in c.sessions do
+		if s.state == "showing" then
+			return s
+		end
+	end
+	return nil
+end
+
 function CinemaLogic.current(c: Cinema, now: number): Session
 	for _, s in c.sessions do
 		if s.state == "selling" then
