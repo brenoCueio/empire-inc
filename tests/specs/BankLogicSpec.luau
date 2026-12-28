@@ -79,5 +79,29 @@ return function(t)
 				t.eq((BankLogic.deposit(bank, 1.5)), false)
 			end
 		)
+
+		t.it("carro-forte: só terminais baixos, limitado ao cofre, custódia fecha", function()
+			local bank = BankLogic.new()
+			BankLogic.reconcile(bank, { a1 = true, a2 = true, a3 = true })
+			bank.vault, bank.obligations = 10_000, 10_000
+			bank.atms.a1.cash, bank.atms.a1.paper = 0, BankLogic.ATM_PAPER_MAX
+			bank.atms.a2.cash, bank.atms.a2.paper = 15_000, BankLogic.ATM_PAPER_MAX
+			bank.atms.a3.cash, bank.atms.a3.paper = 0, 5
+			bank.obligations += 15_000
+			local plan = BankLogic.transportPlan(bank)
+			t.eq(#plan, 2) -- a2 está cheio o bastante
+			t.eq(plan[1].atm, "a1")
+			t.eq(plan[1].amount, 10_000) -- todo o cofre
+			t.eq(plan[2].atm, "a3")
+			t.eq(plan[2].amount, 0) -- cofre vazio: só o papel
+			t.eq(bank.vault, 10_000) -- o plano não mexe em nada
+			for _, step in plan do
+				BankLogic.refill(bank, step.atm, step.amount)
+			end
+			t.eq(bank.vault, 0)
+			t.eq(bank.atms.a3.paper, BankLogic.ATM_PAPER_MAX)
+			t.truthy(BankLogic.balanced(bank))
+			t.eq(#BankLogic.transportPlan(bank), 0) -- cofre vazio: viagem inútil não é planejada (nem cobrada)
+		end)
 	end)
 end

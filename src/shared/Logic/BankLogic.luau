@@ -195,6 +195,32 @@ function BankLogic.refill(bank: Bank, atm: string, amount: number): (number, str
 	return move, nil
 end
 
+-- Transporte de valores (carro-forte): terminais com pouco dinheiro ou sem
+-- papel, em ordem de pid, com quanto cada um recebe do cofre. Não mexe em
+-- nada (o servidor cobra a taxa antes e só então aplica com refill).
+BankLogic.CIT_LOW_CASH = 4_000
+BankLogic.CIT_LOW_PAPER = 20
+function BankLogic.transportPlan(bank: Bank): { { atm: string, amount: number } }
+	local ids = {}
+	for pid in bank.atms do
+		table.insert(ids, pid)
+	end
+	table.sort(ids)
+	local vault = bank.vault
+	local out = {}
+	for _, pid in ids do
+		local a = bank.atms[pid]
+		if a.cash < BankLogic.CIT_LOW_CASH or a.paper < BankLogic.CIT_LOW_PAPER then
+			local amount = math.max(0, math.min(vault, BankLogic.ATM_CASH_MAX - a.cash))
+			vault -= amount
+			if amount > 0 or a.paper < BankLogic.CIT_LOW_PAPER then
+				table.insert(out, { atm = pid, amount = amount })
+			end
+		end
+	end
+	return out
+end
+
 -- O que ainda funciona num terminal (para avisar o cliente e a interface).
 function BankLogic.atmStatus(bank: Bank, atm: string): { deposit: boolean, withdraw: boolean }
 	local a = bank.atms[atm]

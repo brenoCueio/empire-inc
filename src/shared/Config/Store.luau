@@ -120,6 +120,11 @@ Store.BANK_VISIT_SECONDS = 12
 Store.BANK_DEPOSIT_MIN = 100
 Store.BANK_DEPOSIT_MAX = 1500
 Store.BANK_REFILL = 5000
+-- Carro-forte: a cada BANK_CIT_SECONDS repõe sozinho os terminais baixos
+-- (BankLogic.transportPlan) com dinheiro do cofre, cobrando BANK_CIT_FEE da
+-- empresa "bank" antes. Sem saldo para a taxa, não passa.
+Store.BANK_CIT_SECONDS = 180
+Store.BANK_CIT_FEE = 150
 -- Segundos a mais no balcão por item preparado na hora (café).
 Store.PREP_PER_UNIT = 2
 
