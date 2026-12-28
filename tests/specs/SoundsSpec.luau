@@ -13,7 +13,8 @@ return function(t)
 			"cada som tem volume, grupo e, se for efeito curto com id 0, um som embutido",
 			function()
 				for key, s in Sounds.LIST do
-					t.truthy(s.volume > 0 and s.volume <= 1, `{key}: volume`)
+					-- Áudios gravados baixos precisam de ganho (o Roblox aceita até 10); acima de 5 é erro de digitação.
+					t.truthy(s.volume > 0 and s.volume <= 5, `{key}: volume`)
 					t.truthy(s.group == "Sfx" or s.group == "Ambient", `{key}: grupo`)
 					t.truthy(s.id >= 0 and s.id == math.floor(s.id), `{key}: id`)
 					if s.id > 0 then
