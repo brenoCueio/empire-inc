@@ -23,6 +23,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local PromptText = require(ReplicatedStorage.Shared.Logic.PromptText)
+local AssetLibrary = require(ReplicatedStorage.Shared.Build.AssetLibrary)
+local ItemModel = require(ReplicatedStorage.Shared.Build.ItemModel)
+local RBX =
+	{ Instance = Instance, Vector3 = Vector3, CFrame = CFrame, Color3 = Color3, Enum = Enum }
 local City = require(ReplicatedStorage.Shared.Config.City)
 local ProfileSchema = require(script.Parent.Parent.Core.ProfileSchema)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
@@ -293,6 +297,53 @@ local function buildPickup(owner: Player, base: CFrame, PICKUP: Vehicles.Vehicle
 		angular.MaxTorque = MAX_TORQUE
 	end)
 	angular.Parent = chassis
+
+	-- Carroceria da Creator Store (auditada, sem scripts) por cima do chassi
+	-- físico: só enfeite. Direção, carga, descarga e colisão continuam nas
+	-- peças próprias, que ficam invisíveis. Frente do asset é -Z, como aqui.
+	local body = AssetLibrary.get(`vehicles.{PICKUP.id}`)
+	if body and body:IsA("Model") then
+		local ok = pcall(function()
+			for _, d in body:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Anchored = true
+				end
+			end
+			ItemModel.fitAsset(RBX, body, at(0, 0, 0), {
+				height = PICKUP.size.h,
+				maxW = W + 0.4,
+				maxD = L + 0.4,
+			})
+			for _, d in body:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Anchored = false
+					d.CanCollide = false
+					d.CanQuery = false
+					d.CanTouch = false
+					d.Massless = true
+					weld(chassis, d)
+				end
+			end
+		end)
+		if ok then
+			body.Name = "Body"
+			body.Parent = model
+			for _, name in
+				{ "Hood", "Cab", "Windshield", "Headlight", "Wheel", "BedSide", "Tailgate", "Bed" }
+			do
+				for _, d in model:GetChildren() do
+					if d.Name == name and d:IsA("BasePart") then
+						d.Transparency = 1
+					end
+				end
+			end
+			model:SetAttribute("AssetBody", true)
+		else
+			body:Destroy()
+		end
+	elseif body then
+		body:Destroy()
+	end
 
 	model.Parent = folder
 	return {
