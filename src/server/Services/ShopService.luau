@@ -67,6 +67,7 @@ local cinemaTick: (Player, any, any, number) -> ()
 local hotelTick: (Player, any, any, number) -> ()
 local gymTick: (Player, any, any, number) -> ()
 local gymVisuals: (Player, any, any) -> ()
+local cinemaVisuals: (Player, any, any, any) -> ()
 local contractTick: (Player, any) -> ()
 
 -- Faxina: mesa suja do salão ou quarto de hotel sujo.
@@ -1054,6 +1055,9 @@ cinemaTick = function(player: Player, profile: any, rt: any, dt: number)
 	end
 	if #screens == 0 or next(rows) == nil then
 		rt.cinema = nil
+		if rt.cineNpcs then
+			cinemaVisuals(player, layout, rt, nil)
+		end
 		return
 	end
 	rt.cinema = rt.cinema or CinemaLogic.new(rows)
@@ -1064,6 +1068,7 @@ cinemaTick = function(player: Player, profile: any, rt: any, dt: number)
 	local now = rt.cinemaClock
 	local s = CinemaLogic.current(c, now)
 	CinemaLogic.tick(c, now)
+	cinemaVisuals(player, layout, rt, CinemaLogic.current(c, now))
 	local function pay(amount: number, reason: string, category: string)
 		if not profile.businesses.cinema then
 			profile.businesses.cinema = ProfileSchema.defaultBusiness()
@@ -1501,37 +1506,34 @@ local function tablePoint(
 	return (cf * sides[1 + (n - 1) % #sides]).Position
 end
 
--- Frequentadores da academia aparecem (parte 2 dos segmentos): cada aluno
--- treinando vira um boneco que vem da rua até o aparelho e vai embora ao
--- terminar. Só visual; a cobrança continua na entrada (gymTick).
-gymVisuals = function(player: Player, layout: { [string]: any }, rt: any)
-	local g = rt.gym
+-- Público visível dos segmentos (parte 2): cada chave de `wanted` vira um
+-- boneco que vem da rua até o item `pid` e vai embora quando a chave some.
+-- Só visual; dinheiro e regras ficam na lógica de cada segmento.
+local function crowdVisuals(
+	player: Player,
+	layout: { [string]: any },
+	rt: any,
+	bucket: string,
+	wanted: { [string]: string }
+)
 	local points = rt.visuals and rt.visuals.points
-	rt.gymNpcs = rt.gymNpcs or {}
-	local present: { [string]: boolean } = {}
-	if g and points then
-		for _, m in g.members do
-			if m.phase == "training" and m.machine then
-				local key = `gym_{m.id}`
-				present[key] = true
-				if not rt.gymNpcs[key] then
-					local spot = tablePoint(player, layout, m.machine, 1)
-					if spot then
-						rt.gymNpcs[key] = true
-						CustomerVisuals.spawnWorker(rt.visuals, key, "visitor", "", points.street)
-						CustomerVisuals.walkTo(
-							rt.visuals,
-							key,
-							{ points.outside, points.inside, spot }
-						)
-					end
+	rt[bucket] = rt[bucket] or {}
+	local shown = rt[bucket]
+	if points then
+		for key, pid in wanted do
+			if not shown[key] then
+				local spot = tablePoint(player, layout, pid, 1)
+				if spot then
+					shown[key] = true
+					CustomerVisuals.spawnWorker(rt.visuals, key, "visitor", "", points.street)
+					CustomerVisuals.walkTo(rt.visuals, key, { points.outside, points.inside, spot })
 				end
 			end
 		end
 	end
-	for key in rt.gymNpcs do
-		if not present[key] then
-			rt.gymNpcs[key] = nil
+	for key in shown do
+		if not wanted[key] then
+			shown[key] = nil
 			if points and CustomerVisuals.has(rt.visuals, key) then
 				CustomerVisuals.walkTo(
 					rt.visuals,
@@ -1546,6 +1548,39 @@ gymVisuals = function(player: Player, layout: { [string]: any }, rt: any)
 			end
 		end
 	end
+end
+
+-- Alunos da academia treinando aparecem nos aparelhos.
+gymVisuals = function(player: Player, layout: { [string]: any }, rt: any)
+	local wanted: { [string]: string } = {}
+	for _, m in rt.gym and rt.gym.members or {} do
+		if m.phase == "training" and m.machine then
+			wanted[`gym_{m.id}`] = m.machine
+		end
+	end
+	crowdVisuals(player, layout, rt, "gymNpcs", wanted)
+end
+
+-- Espectadores do cinema: quem entrou na sessão em exibição senta na fileira
+-- (até 12 bonecos por sala, para não pesar).
+cinemaVisuals = function(player: Player, layout: { [string]: any }, rt: any, session: any)
+	local wanted: { [string]: string } = {}
+	local c = rt.cinema
+	if c and session and session.state == "showing" then
+		local n = 0
+		for id, tk in c.tickets do
+			if
+				tk.session == session.id
+				and (tk.status == "paid" or tk.status == "used")
+				and layout[tk.row]
+				and n < 12
+			then
+				n += 1
+				wanted[`cine_{id}`] = tk.row
+			end
+		end
+	end
+	crowdVisuals(player, layout, rt, "cineNpcs", wanted)
 end
 
 -- Pontos por onde os clientes andam (porta, prateleiras, caixas).
