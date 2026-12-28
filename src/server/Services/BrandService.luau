@@ -55,7 +55,8 @@ local function paintSign(part: Instance?, text: string, rgb: { number })
 	if not gui then
 		local g = Instance.new("SurfaceGui")
 		g.Name = "Brand"
-		g.Face = Enum.NormalId.Front
+		-- A frente dos itens é +Z (lado do cliente), que é a face Back da peça.
+		g.Face = Enum.NormalId.Back
 		g.CanvasSize = Vector2.new(600, 120)
 		local l = Instance.new("TextLabel")
 		l.Name = "Label"

@@ -11,6 +11,8 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
 
 ## 1. Cena da loja de esquina ao entardecer (prioridade máxima)
 
+0. Reteste das correções do bloco 1: letreiros da loja e do quiosque do shopping, totem (texto claro na tela escura), tela do caixa eletrônico e placa da vaga da concessionária mostram o texto pelo lado do cliente (rotação 0 e 90); o cliente do banco não tem nome sobre a cabeça; o feijão mostra um ícone de lata no fornecedor; às 17h30-18h30 a luz fica quente e dourada e a fachada continua visível, e a noite só fecha por volta das 20h30, com as fachadas ainda legíveis sob os postes.
+
 1. Ajustar o horário para o entardecer. Em uma loja com fachada pronta, escolher uma vitrine e passar o mouse sobre uma parede: o holograma mostra o vidro, o custo e o aviso de móvel no caminho. Confirmar: a moldura combina e as paredes vizinhas continuam encaixadas.
 2. Os postes acendem. Clientes chegam, a porta de vidro automática abre.
 3. Um cliente pega um item da geladeira: o item some daquela fileira. Ele espera na fila, paga no balcão, aparece o valor sobre o balcão e o saldo muda uma vez só.

@@ -607,7 +607,11 @@ function CustomerVisuals.spawnWorker(
 	end
 	local humanoid = npcModel:FindFirstChildOfClass("Humanoid") :: Humanoid
 	humanoid.DisplayName = label
-	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
+	-- Sem rótulo (cliente comum): nada sobre a cabeça. Nome vazio faria o
+	-- Roblox mostrar o nome interno do modelo (bank_1...).
+	humanoid.DisplayDistanceType = if label == ""
+		then Enum.HumanoidDisplayDistanceType.None
+		else Enum.HumanoidDisplayDistanceType.Viewer
 	humanoid.NameDisplayDistance = 40
 	humanoid.WalkSpeed = 12
 	npcModel:PivotTo(CFrame.new(at + Vector3.new(0, 3, 0)))
