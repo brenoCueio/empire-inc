@@ -89,6 +89,7 @@ type Runtime = {
 	unpaid: boolean,
 	timers: { [string]: number },
 	jobs: { [string]: any },
+	idle: { [string]: number }, -- rodadas sem tarefa por funcionário (ronda)
 	sim: ShopLogic.Sim,
 	visuals: CustomerVisuals.Context,
 	rng: () -> number,
@@ -1728,6 +1729,7 @@ local function runtimeOf(player: Player): Runtime?
 		unpaid = false,
 		timers = {},
 		jobs = {},
+		idle = {},
 		sim = ShopLogic.newSim(),
 		visuals = CustomerVisuals.new(model),
 		rng = newRng(),
@@ -2150,6 +2152,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 				end
 				rt.timers[key] = nil
 				rt.jobs[key] = nil
+				rt.idle[key] = nil
 			else
 				-- Nasce na calçada, em posição distinta para cada função e índice.
 				local wx, wz = City.staffSpawn(territory, roleIndex, i)
@@ -2188,6 +2191,9 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 							)
 						if ok then
 							changed = true
+							if job.role == "restocker" and rt.sim.demand then
+								rt.sim.demand[job.product] = nil
+							end
 						end
 					elseif
 						ShopLogic.staffGiveUp(
@@ -2208,11 +2214,18 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 						local visible = CustomerVisuals.has(rt.visuals, key)
 						local from: Vector3?, to: Vector3?, plan: any = nil, nil, nil
 						if role == "stocker" then
+							local carrying: { [string]: number } = {}
+							for _, other in rt.jobs do
+								if other.role == "stocker" and other.product then
+									carrying[other.product] = (carrying[other.product] or 0) + 1
+								end
+							end
 							local id = StockLogic.stockerPlan(
 								shop,
 								layout,
 								Products,
-								WorkshopLogic.neededParts(shop.workshop)
+								WorkshopLogic.neededParts(shop.workshop),
+								carrying
 							)
 							if id then
 								plan = { role = role, product = id }
@@ -2256,14 +2269,46 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 								from, to = spot, spot
 							end
 						elseif role == "restocker" then
-							local pid, id = ShopLogic.restockPlan(shop, layout, Products, Store)
+							local busy: { [string]: boolean } = {}
+							for _, other in rt.jobs do
+								if other.role == "restocker" and other.pid then
+									busy[other.pid] = true
+								end
+							end
+							local pid, id = ShopLogic.restockPlan(
+								shop,
+								layout,
+								Products,
+								Store,
+								busy,
+								rt.sim.demand
+							)
 							if pid and id then
 								plan = { role = role, product = id, pid = pid }
 								from, to = storagePos, points and points.shelves[pid]
 							end
 						end
 						if not plan then
-							CustomerVisuals.ensureAt(rt.visuals, key, home or waiting)
+							-- Sem tarefa: a cada três rodadas confere um expositor
+							-- (anda até ele) em vez de ficar parado no posto.
+							rt.idle[key] = (rt.idle[key] or 0) + 1
+							local round = rt.idle[key]
+							local check: Vector3? = nil
+							if role ~= "stocker" and round % 3 == 0 and points then
+								local pids = {}
+								for spid in points.shelves do
+									table.insert(pids, spid)
+								end
+								table.sort(pids)
+								if #pids > 0 then
+									check = points.shelves[pids[1 + (round // 3 + i) % #pids]]
+								end
+							end
+							if check then
+								CustomerVisuals.walkTo(rt.visuals, key, { check })
+							else
+								CustomerVisuals.ensureAt(rt.visuals, key, home or waiting)
+							end
 						elseif visible and from and to then
 							plan.phase = "toSource"
 							plan.started = os.clock()

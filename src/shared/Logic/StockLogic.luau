@@ -494,8 +494,10 @@ function StockLogic.stockerPlan(
 	shop: any,
 	layout: { [string]: any },
 	config: any,
-	urgent: { [string]: number }?
+	urgent: { [string]: number }?,
+	inFlight: { [string]: number }?
 ): string?
+	-- inFlight: caixas que outro estoquista já carrega (não planeja a mesma).
 	if StockLogic.stored(shop) + 1 > StockLogic.capacity(layout, config) then
 		return nil
 	end
@@ -513,8 +515,15 @@ function StockLogic.stockerPlan(
 	end
 	local best: string? = nil
 	local bestScore = -math.huge
+	local carrying = 0
+	for _, n in inFlight or {} do
+		carrying += n
+	end
+	if StockLogic.stored(shop) + carrying + 1 > StockLogic.capacity(layout, config) then
+		return nil
+	end
 	for id, n in shop.dock do
-		if n > 0 then
+		if n - (if inFlight then inFlight[id] or 0 else 0) > 0 then
 			local stored = shop.stock[id] or 0
 			local score = -stored
 			if urgent and (urgent[id] or 0) > 0 then

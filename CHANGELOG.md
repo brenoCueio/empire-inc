@@ -26,6 +26,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Um painel grande por vez; correções do bloco 5 (estoquista prioriza peças, prazo exato, idioma nas placas, mapa com nomes curtos).
 - Academia: alunos visíveis indo e voltando dos aparelhos.
 - 17 decorações novas com modelo próprio.
+- Funcionários com reserva de destino (sem dois no mesmo expositor ou caixa), prioridade para produto procurado, ronda quando ociosos; brilho na venda e confete ao subir de nível.
 - Sons do jogo por chave (Config/Sounds) com reserva embutida, liga e desliga nas Configurações; lista de assets da Creator Store (docs/qa/ROTEIRO_ASSETS.md); painéis sem onHide voltam a fechar (reteste 0g).
 - Lote L06: 1.636 SKUs no total.
 - Lote L05: 1.277 SKUs no total.
