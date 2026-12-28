@@ -675,6 +675,33 @@ check(
 	"paredes antigas somem do mundo"
 )
 
+print("Mover em grupo")
+task.wait(1.1)
+A:fire(p1, "PlaceItem", "wall", C + 3, Z + 14, 0, 0)
+A:fire(p1, "PlaceItem", "wall", C + 4, Z + 14, 0, 0)
+task.wait(0.1)
+local g1, g2 = pidAt(C + 3, Z + 14, "wall"), pidAt(C + 4, Z + 14, "wall")
+check(g1 ~= nil and g2 ~= nil, "duas paredes para mover juntas")
+local cashBeforeGroup = profile.personal.cash
+A:fire(p1, "MoveItems", { g1, g2 }, 0, 1)
+task.wait(0.1)
+check(
+	estate.layout[g1 :: string].z == Z + 15 and estate.layout[g2 :: string].z == Z + 15,
+	"grupo movido junto"
+)
+check(profile.personal.cash == cashBeforeGroup, "mover grupo é grátis")
+A:fire(p1, "MoveItems", { g1, g2 }, 0, -3)
+task.wait(0.1)
+check(
+	lastNotify(A, p1)[1] == "notify.build.blocked"
+		and estate.layout[g1 :: string].z == Z + 15
+		and estate.layout[g2 :: string].z == Z + 15,
+	"grupo em cima da janela: nada se move"
+)
+A:fire(p1, "MoveItems", { g1, "p9999" }, 1, 0)
+task.wait(0.1)
+check(estate.layout[g1 :: string].x == C + 3, "grupo com peça inexistente: recusado")
+
 print("Elevador")
 task.wait(1.1)
 A:fire(p1, "PlaceItem", "elevator", C + 10, Z + 10, 0, 0)

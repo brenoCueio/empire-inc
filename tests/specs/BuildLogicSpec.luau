@@ -32,6 +32,28 @@ local function newEstate()
 end
 
 return function(t)
+	t.describe("BuildLogic mover em grupo", function()
+		t.it("grupo vai inteiro ou nada muda", function()
+			local e = newEstate()
+			local ctx = ctxFor(e)
+			local a = BuildLogic.place(e, "wall", C, C, 0, 0, 0, 3, nil)
+			local b = BuildLogic.place(e, "wall", C + 1, C, 0, 0, 0, 3, nil)
+			local blocker = BuildLogic.place(e, "wall", C + 3, C, 0, 0, 0, 3, nil)
+			-- Andar 2 casas: b cairia em cima do bloqueio (C+3): recusa tudo.
+			t.falsy(BuildLogic.validateMoveGroup(e.layout, ctx, { a, b }, 2, 0))
+			-- Andar 1 casa: a vai para onde b estava (b também anda): pode.
+			t.truthy(BuildLogic.validateMoveGroup(e.layout, ctx, { a, b }, 1, 0))
+			-- Sem deslocamento, repetido ou desconhecido: recusa.
+			t.falsy(BuildLogic.validateMoveGroup(e.layout, ctx, { a, b }, 0, 0))
+			t.falsy(BuildLogic.validateMoveGroup(e.layout, ctx, { a, a }, 0, 1))
+			t.falsy(BuildLogic.validateMoveGroup(e.layout, ctx, { "nada" }, 0, 1))
+			t.falsy(BuildLogic.validateMoveGroup(e.layout, ctx, { a }, 0.5, 0))
+			-- Para fora do terreno: recusa.
+			t.falsy(BuildLogic.validateMoveGroup(e.layout, ctx, { a, b }, 0, -60))
+			t.truthy(blocker ~= nil)
+		end)
+	end)
+
 	t.describe("BuildLogic troca de parede por janela/porta", function()
 		t.it("5 segmentos: janela dupla em 2-3, porta em 4, demais intactos", function()
 			local e = newEstate()

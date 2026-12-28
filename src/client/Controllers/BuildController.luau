@@ -799,6 +799,134 @@ local function setHovered(model: Model?)
 	end
 end
 
+-- ------------------------------------------------------------------ seleção em grupo
+-- Mover: Shift+clique marca peças, Shift+arrastar marca uma área; as setas
+-- (ou os botões no celular) movem o grupo inteiro pelo servidor.
+local selection: { [string]: Highlight } = {}
+local boxStart: Vector2? = nil
+local boxFrame: Frame? = nil
+local nudgePad: Frame? = nil
+
+local function highlightPid(pid: string)
+	local items = Territory.items()
+	local model = items and items:FindFirstChild(pid)
+	local old = selection[pid]
+	if old and old.Parent == model then
+		return
+	end
+	if old then
+		old:Destroy()
+	end
+	if model then
+		local h = Instance.new("Highlight")
+		h.Name = "Selected"
+		h.FillColor = BLUE
+		h.OutlineColor = Color3.new(1, 1, 1)
+		h.FillTransparency = 0.6
+		h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		h.Parent = model
+		selection[pid] = h
+	end
+end
+
+local function refreshNudge()
+	if nudgePad then
+		nudgePad.Visible = next(selection) ~= nil
+	end
+end
+
+local function clearSelection()
+	for _, h in selection do
+		h:Destroy()
+	end
+	table.clear(selection)
+	refreshNudge()
+end
+
+local function selectedCount(): number
+	local count = 0
+	for _ in selection do
+		count += 1
+	end
+	return count
+end
+
+local function toggleSelect(pid: string)
+	if selection[pid] then
+		selection[pid]:Destroy()
+		selection[pid] = nil
+	elseif selectedCount() < BuildLogic.GROUP_MAX then
+		highlightPid(pid)
+	end
+	refreshNudge()
+end
+
+local function selectBox(a: Vector2, b: Vector2)
+	local items = Territory.items()
+	local camera = Workspace.CurrentCamera
+	if not items or not camera then
+		return
+	end
+	local x0, x1 = math.min(a.X, b.X), math.max(a.X, b.X)
+	local y0, y1 = math.min(a.Y, b.Y), math.max(a.Y, b.Y)
+	local count = selectedCount()
+	for _, model in items:GetChildren() do
+		local pid = model:GetAttribute("Pid")
+		local f = model:GetAttribute("F")
+		local root = model:IsA("Model") and model.PrimaryPart
+		if type(pid) == "string" and (f or 0) == floor and root and not selection[pid] then
+			local p, onScreen = camera:WorldToScreenPoint(root.Position)
+			if onScreen and p.X >= x0 and p.X <= x1 and p.Y >= y0 and p.Y <= y1 then
+				if count >= BuildLogic.GROUP_MAX then
+					break
+				end
+				count += 1
+				highlightPid(pid)
+			end
+		end
+	end
+	refreshNudge()
+end
+
+-- Seta na tela → passo na grade, de acordo com para onde a câmera olha.
+local function nudge(screenDir: Vector2)
+	local pids = {}
+	for pid in selection do
+		table.insert(pids, pid)
+	end
+	local camera = Workspace.CurrentCamera
+	local o, ax, az =
+		Territory.frameAt(0, 0, 0), Territory.frameAt(1, 0, 0), Territory.frameAt(0, 1, 0)
+	if #pids == 0 or not camera or not o or not ax or not az then
+		return
+	end
+	local look = Vector3.new(camera.CFrame.LookVector.X, 0, camera.CFrame.LookVector.Z)
+	local right = Vector3.new(camera.CFrame.RightVector.X, 0, camera.CFrame.RightVector.Z)
+	if look.Magnitude < 0.01 then
+		look = Vector3.new(camera.CFrame.UpVector.X, 0, camera.CFrame.UpVector.Z)
+	end
+	local world = right.Unit * screenDir.X + look.Unit * screenDir.Y
+	local gx = (ax.Position - o.Position).Unit
+	local gz = (az.Position - o.Position).Unit
+	local dotX, dotZ = world:Dot(gx), world:Dot(gz)
+	local dx, dz = 0, 0
+	if math.abs(dotX) >= math.abs(dotZ) then
+		dx = if dotX > 0 then 1 else -1
+	else
+		dz = if dotZ > 0 then 1 else -1
+	end
+	table.sort(pids)
+	remember({
+		undo = function()
+			Net.fire("MoveItems", pids, -dx, -dz)
+		end,
+		redo = function()
+			Net.fire("MoveItems", pids, dx, dz)
+		end,
+	})
+	Net.fire("MoveItems", pids, dx, dz)
+end
+
 local setTool: (Tool) -> ()
 
 local function actOnHovered()
@@ -1164,6 +1292,9 @@ function BuildController.refresh()
 end
 
 function setTool(newTool: Tool)
+	if newTool ~= "move" then
+		clearSelection()
+	end
 	tool = newTool
 	carrying = nil
 	setHovered(nil)
@@ -1602,6 +1733,48 @@ local function buildGui(parent: Instance)
 	buildPanel()
 	buildFinishPanel()
 
+	-- Retângulo de seleção (Shift+arrastar) e setas do grupo (celular).
+	-- Fica numa tela à parte, sem UIScale, porque usa pixels da tela.
+	local overlay = Instance.new("ScreenGui")
+	overlay.Name = "EmpireBuildSelect"
+	overlay.ResetOnSpawn = false
+	overlay.IgnoreGuiInset = false
+	overlay.Parent = parent
+	local box = Instance.new("Frame")
+	box.Name = "SelectBox"
+	box.BackgroundColor3 = BLUE
+	box.BackgroundTransparency = 0.8
+	box.BorderSizePixel = 0
+	box.Visible = false
+	Theme.stroke(box, BLUE, 2)
+	box.Parent = overlay
+	boxFrame = box
+	local pad = frame(gui, "Nudge", Theme.colors.background, 0.1)
+	pad.AnchorPoint = Vector2.new(1, 1)
+	pad.Position = UDim2.new(1, -96, 1, -(PANEL_H + 20))
+	pad.Size = UDim2.fromOffset(132, 132)
+	pad.Visible = false
+	Theme.corner(pad, 14)
+	for _, d in
+		{
+			{ "↑", 0, 1, 44, 2 },
+			{ "↓", 0, -1, 44, 86 },
+			{ "←", -1, 0, 2, 44 },
+			{ "→", 1, 0, 86, 44 },
+		}
+	do
+		local b = Theme.button(pad, d[1] :: string, Theme.colors.panelLight)
+		b.Position = UDim2.fromOffset(d[4] :: number, d[5] :: number)
+		b.Size = UDim2.fromOffset(44, 44)
+		b.Text = d[1] :: string
+		b.TextSize = 22
+		local dir = Vector2.new(d[2] :: number, d[3] :: number)
+		b.Activated:Connect(function()
+			nudge(dir)
+		end)
+	end
+	nudgePad = pad
+
 	-- Botão grande de confirmar (celular)
 	placeButton = Theme.button(gui, "PlaceNow", Theme.colors.action)
 	placeButton.AnchorPoint = Vector2.new(0.5, 1)
@@ -1682,6 +1855,12 @@ local function enter()
 				end
 			elseif pointer then
 				setHovered(itemUnder(pointer))
+				if boxStart and boxFrame then
+					local a, b = boxStart :: Vector2, pointer :: Vector2
+					boxFrame.Visible = true
+					boxFrame.Position = UDim2.fromOffset(math.min(a.X, b.X), math.min(a.Y, b.Y))
+					boxFrame.Size = UDim2.fromOffset(math.abs(a.X - b.X), math.abs(a.Y - b.Y))
+				end
 				-- Pincel: segurar e arrastar pinta ou vende várias peças seguidas.
 				if dragging and (tool == "paint" or tool == "sell") and hovered then
 					local pid = hovered:GetAttribute("Pid")
@@ -1711,6 +1890,19 @@ local function enter()
 						placedThisDrag[`{ghostCell.x},{ghostCell.z}`] = true
 					end
 					placeNow()
+				elseif
+					tool == "move"
+					and (
+						UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
+						or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
+					)
+				then
+					local pid = hovered and hovered:GetAttribute("Pid")
+					if type(pid) == "string" then
+						toggleSelect(pid)
+					elseif pointer then
+						boxStart = pointer
+					end
 				else
 					table.clear(brushed)
 					local pid = hovered and hovered:GetAttribute("Pid")
@@ -1761,6 +1953,15 @@ local function enter()
 				setFloor(floor - 1)
 			elseif input.KeyCode == Enum.KeyCode.Escape then
 				cancelCarry()
+				clearSelection()
+			elseif next(selection) and input.KeyCode == Enum.KeyCode.Up then
+				nudge(Vector2.new(0, 1))
+			elseif next(selection) and input.KeyCode == Enum.KeyCode.Down then
+				nudge(Vector2.new(0, -1))
+			elseif next(selection) and input.KeyCode == Enum.KeyCode.Left then
+				nudge(Vector2.new(-1, 0))
+			elseif next(selection) and input.KeyCode == Enum.KeyCode.Right then
+				nudge(Vector2.new(1, 0))
 			end
 		end)
 	)
@@ -1769,6 +1970,13 @@ local function enter()
 		UserInputService.InputEnded:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 then
 				dragging = false
+				if boxStart and pointer then
+					selectBox(boxStart, pointer)
+				end
+				boxStart = nil
+				if boxFrame then
+					boxFrame.Visible = false
+				end
 			end
 		end)
 	)
@@ -1777,8 +1985,12 @@ local function enter()
 	if items then
 		table.insert(
 			connections,
-			items.ChildAdded:Connect(function()
+			items.ChildAdded:Connect(function(child)
 				task.defer(applyFloorFade)
+				local pid = child:GetAttribute("Pid")
+				if type(pid) == "string" and selection[pid] then
+					task.defer(highlightPid, pid)
+				end
 			end)
 		)
 	end
@@ -1787,6 +1999,8 @@ end
 
 local function exit()
 	ProximityPromptService.Enabled = true
+	clearSelection()
+	boxStart = nil
 	if finishPanel then
 		finishPanel.Visible = false
 	end

@@ -6,6 +6,7 @@
 	- RemoveItem(pid)              vende (ou desfaz, se for logo depois)
 	- PaintItem(pid, cor?, material?) muda cor/material (grátis)
 	- MoveItem(pid, x, z, andar, giro) muda o item de lugar (grátis)
+	- MoveItems({pid}, dx, dz) move um grupo junto (tudo ou nada, grátis)
 	- UseElevator(pid, andar)      leva o dono até o andar escolhido
 
 	O servidor revalida tudo com BuildLogic: posse da parcela, andar liberado,
@@ -301,6 +302,28 @@ local function move(player: Player, pid: string, x: number, z: number, f: number
 	StateService.markDirty(player)
 end
 
+local function moveGroup(player: Player, pids: { string }, dx: number, dz: number)
+	local profile, territory, folder = context(player)
+	if not profile then
+		return
+	end
+	local estate = profile.estate
+	local ok, err =
+		BuildLogic.validateMoveGroup(estate.layout, BuildService.ctxFor(estate), pids, dx, dz)
+	if not ok then
+		notify(player, `notify.build.{err}`)
+		return
+	end
+	for _, pid in pids do
+		local e = estate.layout[pid]
+		BuildLogic.move(estate, pid, e.x + dx, e.z + dz, e.f or 0, e.r)
+	end
+	for _, pid in pids do
+		render(folder :: Instance, territory, estate, pid)
+	end
+	StateService.markDirty(player)
+end
+
 local function useElevator(player: Player, pid: string, floor: number)
 	local profile, territory = context(player)
 	if not profile then
@@ -435,6 +458,28 @@ function BuildService.start()
 				and Validate.integer(r, 0, 3)
 		end,
 	}, move)
+
+	SecurityService.listen("MoveItems", {
+		capacity = 8,
+		perSecond = 4,
+		validate = function(pids: any, dx: any, dz: any, ...)
+			if select("#", ...) ~= 0 or type(pids) ~= "table" then
+				return false
+			end
+			local n = 0
+			for k, v in pids do
+				n += 1
+				if type(k) ~= "number" or not isPid(v) then
+					return false
+				end
+			end
+			return n >= 1
+				and n <= BuildLogic.GROUP_MAX
+				and n == #pids
+				and Validate.integer(dx, -grid, grid)
+				and Validate.integer(dz, -grid, grid)
+		end,
+	}, moveGroup)
 
 	SecurityService.listen("UseElevator", {
 		capacity = 3,
