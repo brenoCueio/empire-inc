@@ -68,6 +68,9 @@ function Territory.layout(): { [string]: any }
 				z = model:GetAttribute("Z"),
 				f = model:GetAttribute("F"),
 				r = model:GetAttribute("R"),
+				c = model:GetAttribute("C"),
+				m = model:GetAttribute("M"),
+				a = model:GetAttribute("A"),
 				t = 0,
 			}
 		end

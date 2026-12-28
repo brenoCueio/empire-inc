@@ -101,9 +101,11 @@ local function render(folder: Instance, territory: any, estate: any, pid: string
 	end
 	local color = entry.c and Build.PALETTE[entry.c]
 	local material = entry.m and Build.MATERIALS[entry.m]
+	local accent = entry.a and Build.PALETTE[entry.a]
 	local model = ItemModel.build(RBX, item, Estate.CELL, base, {
 		color = color,
 		material = material,
+		accent = accent,
 		floors = EstateLogic.topFloor(estate, Estate) + 1,
 		floorHeight = Estate.FLOOR_HEIGHT,
 		assets = assetModel,
@@ -114,6 +116,10 @@ local function render(folder: Instance, territory: any, estate: any, pid: string
 	model:SetAttribute("X", entry.x)
 	model:SetAttribute("Z", entry.z)
 	model:SetAttribute("F", entry.f or 0)
+	-- Estilo salvo (o cliente usa para desfazer pintura e vender).
+	model:SetAttribute("C", entry.c)
+	model:SetAttribute("M", entry.m)
+	model:SetAttribute("A", entry.a)
 	model:SetAttribute("R", entry.r)
 	model:SetAttribute("C", entry.c)
 	model:SetAttribute("M", entry.m)
@@ -283,6 +289,23 @@ local function paint(player: Player, pid: string, c: number?, m: number?)
 	end
 	entry.c, entry.m = c, m
 	render(folder :: Instance, territory, estate, pid)
+	StateService.markDirty(player)
+end
+
+-- Cor só dos detalhes (pés, molduras, bases). nil volta ao tom automático.
+local function paintAccent(player: Player, pid: string, a: number?)
+	local profile, territory, folder = context(player)
+	if not profile then
+		return
+	end
+	local estate = profile.estate
+	local entry = estate.layout[pid]
+	if not entry then
+		return
+	end
+	entry.a = a
+	render(folder :: Instance, territory, estate, pid)
+	StateService.markDirty(player)
 end
 
 local function move(player: Player, pid: string, x: number, z: number, f: number, r: number)
@@ -445,6 +468,14 @@ function BuildService.start()
 				and isStyle(m, #Build.MATERIALS)
 		end,
 	}, paint)
+
+	SecurityService.listen("PaintAccent", {
+		capacity = 12,
+		perSecond = 6,
+		validate = function(pid: any, a: any, ...)
+			return select("#", ...) == 0 and isPid(pid) and isStyle(a, #Build.PALETTE)
+		end,
+	}, paintAccent)
 
 	SecurityService.listen("MoveItem", {
 		capacity = 12,

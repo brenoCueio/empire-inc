@@ -8,6 +8,7 @@
 	- r = 0 olha para -Z: paredes ficam na borda de trás da célula.
 	- PrimaryPart "Root": peça invisível do tamanho da área ocupada.
 	- opts.floors / opts.floorHeight: altura do poço do elevador.
+	- opts.accent ({r,g,b}): cor só das peças de detalhe (pés, molduras, bases).
 	- opts.color ({r,g,b}) / opts.material (nome): personalização do jogador,
 	  aplicada às peças principais do item.
 	- opts.assets (key -> Model?): quando o item tem `asset` no catálogo e a
@@ -124,6 +125,9 @@ function ItemModel.build(
 	local model = rbx.Instance.new("Model")
 	model.Name = item.id
 
+	-- Canal de detalhe: peças desenhadas com a cor `dark` (pés, molduras,
+	-- bases) podem ganhar outra cor sem mudar o corpo (opts.accent).
+	local accentKey: any = nil
 	local function part(
 		name: string,
 		sx: number,
@@ -141,7 +145,13 @@ function ItemModel.build(
 		p.Anchored = true
 		p.Size = rbx.Vector3.new(sx, sy, sz)
 		p.CFrame = base * rbx.CFrame.new(ox, oy, oz)
-		p.Color = rbx.Color3.fromRGB(color[1], color[2], color[3])
+		local rgb = if accentKey ~= nil
+				and color == accentKey
+				and opts
+				and opts.accent
+			then opts.accent
+			else color
+		p.Color = rbx.Color3.fromRGB(rgb[1], rgb[2], rgb[3])
 		p.Material = (rbx.Enum.Material :: any)[material or mainMaterial]
 		p.TopSurface = rbx.Enum.SurfaceType.Smooth
 		p.BottomSurface = rbx.Enum.SurfaceType.Smooth
@@ -169,6 +179,7 @@ function ItemModel.build(
 
 	local c = (opts and opts.color) or item.color
 	local dark = shade(c, 0.6)
+	accentKey = dark
 
 	-- Modelo da biblioteca de assets (Creator Store auditado), se houver.
 	local getAsset: any = opts and opts.assets

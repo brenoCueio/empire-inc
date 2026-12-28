@@ -89,6 +89,33 @@ return function(t)
 			end
 		)
 
+		t.it("cor de detalhe muda só pés/moldura, não o corpo (A11)", function()
+			local item = Catalog.get("table") :: any
+			local base = roblox.CFrame.new(0, 0, 0)
+			local plain = ItemModel.build(rbx, item, Estate.CELL, base, { color = { 10, 20, 30 } })
+			local accented = ItemModel.build(
+				rbx,
+				item,
+				Estate.CELL,
+				base,
+				{ color = { 10, 20, 30 }, accent = { 200, 0, 0 } }
+			)
+			local changed, same = 0, 0
+			for _, p in accented:GetDescendants() do
+				if p:IsA("BasePart") and p.Name ~= "Root" then
+					local q = plain:FindFirstChild(p.Name, true)
+					if q and q.Color == p.Color then
+						same += 1
+					elseif q then
+						changed += 1
+						t.eq(p.Color, roblox.Color3.fromRGB(200, 0, 0))
+					end
+				end
+			end
+			t.truthy(changed > 0, "nenhuma peça de detalhe mudou")
+			t.truthy(same > 0, "o corpo também mudou")
+		end)
+
 		t.it("V50: pelo menos 50 módulos estruturais (pisos, paredes, circulação)", function()
 			local n = #Catalog.byCategory("floors")
 				+ #Catalog.byCategory("walls")
