@@ -567,6 +567,9 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	if shop.contracts ~= nil and not ContractLogic.isValid(shop.contracts) then
 		return false, "shop.contracts"
 	end
+	if shop.contractSeq ~= nil and (type(shop.contractSeq) ~= "number" or shop.contractSeq < 0) then
+		return false, "shop.contractSeq"
+	end
 	if shop.fleet ~= nil and not FleetLogic.isValid(shop.fleet, Vehicles) then
 		return false, "shop.fleet"
 	end

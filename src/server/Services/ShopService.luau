@@ -1222,6 +1222,10 @@ local CONTRACT_CFG = setmetatable(
 	{ DELIVERY_MARKUP_BP = ContractLogic.MARKUP_BP },
 	{ __index = Products }
 )
+local TERM_CFG = setmetatable(
+	{ DELIVERY_MARKUP_BP = ContractLogic.TERM_MARKUP_BP },
+	{ __index = Products }
+)
 
 -- Ciclos vencidos viram pedidos normais (cobrados e entregues pela doca).
 -- Sem saldo ou espaço: pula o ciclo sem cobrar; 3 falhas suspendem.
@@ -1240,7 +1244,7 @@ contractTick = function(player: Player, profile: any)
 			c.b,
 			profile.progression.level,
 			profile.personal.cash,
-			CONTRACT_CFG
+			if c.t ~= nil then TERM_CFG else CONTRACT_CFG
 		)
 		local placed = false
 		if ok then
@@ -1281,29 +1285,67 @@ contractTick = function(player: Player, profile: any)
 				}),
 			})
 		end
-		if ContractLogic.advance(shop, productId, placed, now) == "paused" then
+		local result = ContractLogic.advance(shop, productId, placed, now)
+		if result == "paused" then
 			notify(player, "notify.contract.paused", { name = productName(productId) })
+		elseif result == "finished" then
+			notify(player, "notify.contract.finished", { name = productName(productId) })
 		end
 		StateService.markDirty(player)
 	end
 end
 
-local function setContract(player: Player, productId: string, boxes: number, every: number)
+local function setContract(
+	player: Player,
+	productId: string,
+	boxes: number,
+	every: number,
+	term: number?
+)
 	local profile = DataService.getProfile(player)
 	if not profile then
 		return
 	end
+	local shop = profile.shop
 	if boxes == 0 then
-		if ContractLogic.cancel(profile.shop, productId) then
-			notify(player, "notify.contract.cancelled", { name = productName(productId) })
+		local c = shop.contracts and shop.contracts[productId]
+		local product = Products.get(productId)
+		local fee = if c and product then ContractLogic.fee(c, product) else 0
+		if fee > 0 then
+			-- Multa de rescisão: id pela assinatura, cobrada uma vez só.
+			local buyer = Products.businessOf(productId)
+			if not profile.businesses[buyer] then
+				profile.businesses[buyer] = ProfileSchema.defaultBusiness()
+			end
+			local paid = EconomyService.transact(player, {
+				id = `contract_fee_{player.UserId}_{c.s}`,
+				from = ACCOUNT,
+				business = buyer,
+				amount = fee,
+				reason = "supply.contractFee",
+				category = "expense",
+			})
+			if not paid then
+				notify(player, "notify.contract.fee_funds", { amount = fee })
+				return
+			end
+		end
+		if ContractLogic.cancel(shop, productId) then
+			notify(
+				player,
+				if fee > 0 then "notify.contract.cancelledFee" else "notify.contract.cancelled",
+				{ name = productName(productId), amount = fee }
+			)
 		end
 	else
-		local ok, err =
-			ContractLogic.set(profile.shop, productId, boxes, every, os.time(), Products)
+		local ok, err = ContractLogic.set(shop, productId, boxes, every, os.time(), Products, term)
 		notify(
 			player,
-			if ok then "notify.contract.set" else `notify.contract.{err}`,
-			{ name = productName(productId), boxes = boxes, min = every // 60 }
+			if not ok
+				then `notify.contract.{err}`
+				elseif term == ContractLogic.TERM then "notify.contract.setTerm"
+				else "notify.contract.set",
+			{ name = productName(productId), boxes = boxes, min = every // 60, n = term }
 		)
 	end
 	StateService.markDirty(player)
@@ -2574,11 +2616,12 @@ function ShopService.start()
 	SecurityService.listen("SetContract", {
 		capacity = 4,
 		perSecond = 1,
-		validate = function(productId: any, boxes: any, every: any, ...)
+		validate = function(productId: any, boxes: any, every: any, term: any, ...)
 			return select("#", ...) == 0
 				and Validate.identifier(productId, 32)
 				and Validate.integer(boxes, 0, Products.MAX_ORDER_BOXES)
 				and Validate.integer(every, 60, 7200)
+				and (term == nil or Validate.integer(term, 0, 100))
 		end,
 	}, setContract)
 	SecurityService.listen("SupplyBuy", {

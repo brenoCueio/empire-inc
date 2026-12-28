@@ -1351,6 +1351,28 @@ end
 check(bobShop.lotSeq == lotsBefore + 1, "um pedido por ciclo")
 ShopService._setContract(p2, "pasta", 0, 600)
 check(bobShop.contracts.pasta == nil, "contrato cancelado")
+print("Contrato com prazo: +2%, multa única ao rescindir")
+local lotsTerm = bobShop.lotSeq
+local cashTerm = bobProfile.personal.cash
+ShopService._setContract(p2, "pasta", 1, 600, 12)
+ShopService._simulate(p2, 1)
+check(
+	bobShop.lotSeq == lotsTerm + 1 and bobShop.contracts.pasta.t == 11,
+	"primeira entrega do prazo"
+)
+check(
+	cashTerm - bobProfile.personal.cash == (pastaBox * 10200 + 9999) // 10000,
+	"cobrou caixa + 2% no prazo"
+)
+local feeTerm = (pastaBox * 11 * 1000 + 9999) // 10000
+local cashFee = bobProfile.personal.cash
+ShopService._setContract(p2, "pasta", 1, 600)
+check(bobShop.contracts.pasta.t == 11, "prazo não muda sem rescindir")
+ShopService._setContract(p2, "pasta", 0, 600)
+check(bobShop.contracts.pasta == nil, "contrato com prazo rescindido")
+check(cashFee - bobProfile.personal.cash == feeTerm, "multa de 10% do que faltava")
+ShopService._setContract(p2, "pasta", 0, 600)
+check(cashFee - bobProfile.personal.cash == feeTerm, "multa cobrada uma vez")
 print("Academia: armários, aparelho e entradas pagas")
 check(placeAnywhere("locker_bank") == 1, "armários construídos")
 check(placeAnywhere("treadmill") == 1, "esteira construída")
