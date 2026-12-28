@@ -83,6 +83,9 @@ local function newDataStoreService()
 		end
 		function store:UpdateAsync(key, transform)
 			service.calls += 1
+			if service.latency then
+				task.wait(service.latency) -- DataStore lento (servidor real)
+			end
 			local raw = data[key]
 			local old = raw and serde.decode("json", raw) or nil
 			local new = transform(old)
@@ -768,18 +771,21 @@ check(elevatorPid ~= nil, "elevador construído")
 local base = A:service("BuildService")
 	.itemCFrame(A:service("EstateService").territoryOf(p1), estate.layout[elevatorPid])
 p1.Character.root.CFrame = base + roblox.Vector3.new(0, 3, 0)
-A:fire(p1, "UseElevator", elevatorPid, 1)
+A:fire(p1, "UseElevator", EstateService.territoryId(p1), elevatorPid, 1)
 task.wait(0.1)
 check(
 	p1.Character.root.Position.Y < base.Position.Y + 5,
 	"elevador espera a cabine (não teleporta na hora)"
 )
 waitFor(function()
-	return math.abs(p1.Character.root.Position.Y - (base.Position.Y + 12 + 3.5)) < 0.01
-end, 10, "elevador leva ao andar 2")
-check(lastNotify(A, p1)[1] == "elevator.arrived", "aviso de chegada ao andar")
+	return lastNotify(A, p1)[1] == "elevator.arrived"
+end, 10, "aviso de chegada ao andar")
+check(
+	math.abs(p1.Character.root.Position.Y - (base.Position.Y + 12 + 3.5)) < 0.01,
+	"elevador leva ao andar 2"
+)
 task.wait(1.1)
-A:fire(p1, "UseElevator", elevatorPid, 5)
+A:fire(p1, "UseElevator", EstateService.territoryId(p1), elevatorPid, 5)
 task.wait(0.1)
 check(lastNotify(A, p1)[1] == "notify.build.floor_locked", "andar bloqueado: elevador recusa")
 local layoutCount = 0
@@ -801,9 +807,20 @@ A:fire(p2, "MoveItem", "p1", C + 8, Z + 8, 0, 0)
 task.wait(0.1)
 check(estate.layout.p1.x == C, "Bob não move os itens de Ana")
 check(estate.layout.p1 ~= nil and estate.layout.p1.c == 11, "Bob não mexe nos itens de Ana")
-A:fire(p2, "UseElevator", elevatorPid, 1)
+A:fire(p2, "UseElevator", EstateService.territoryId(p1), elevatorPid, 1)
 task.wait(0.1)
-check(p2.Character.root.Position.Y < 50, "Bob não usa o elevador de Ana")
+check(p2.Character.root.Position.Y < 50, "Bob longe do elevador de Ana não é levado")
+-- Visitante perto do elevador entra na fila da cabine da Ana e sobe.
+p2.Character.root.CFrame = base + roblox.Vector3.new(0, 3, 0)
+A:fire(p2, "UseElevator", EstateService.territoryId(p1), elevatorPid, 1)
+waitFor(function()
+	return lastNotify(A, p2)[1] == "elevator.arrived"
+end, 12, "visitante usa o elevador da Ana")
+check(
+	math.abs(p2.Character.root.Position.Y - (base.Position.Y + 12 + 3.5)) < 0.01,
+	"visitante chega ao andar 2"
+)
+check(estate.layout[elevatorPid] ~= nil, "elevador continua sendo da Ana")
 
 print("Supermercado de demonstração (DEV)")
 A:fire(p2, "DevCommand", "buildDemo")
@@ -954,7 +971,10 @@ task.wait(0.3)
 check(bobShop.prices.soda_can == 40, "pedido de alteração de preço recusado")
 waitFor(function()
 	local st = lastState(A, p2)
-	return st ~= nil and st.store ~= nil and st.store.prices.soda_can.price == 6
+	return st ~= nil
+		and st.store ~= nil
+		and st.store.prices.soda_can ~= nil
+		and st.store.prices.soda_can.price == 6
 end, 3, "preço tabelado no cliente apesar do ajuste legado")
 
 print("Funcionários: estoquista e repositor")
@@ -1211,12 +1231,17 @@ local savedB = dataStores:peek("dev_Profiles_v1", "user_101")
 check(savedB and savedB.meta.lock == nil, "trava liberada no desligamento")
 check(savedB and savedB.data.estate.premiumFloors == true, "premium salvo")
 
-print("Bob sai do servidor A")
+print("Bob sai e o servidor A desliga logo depois (DataStore lento)")
+local profileBob = DataService.getProfile(p2)
+profileBob.personal.cash += 7
+local marker = profileBob.personal.cash
+dataStores.latency = 0.6
 A.players:remove(p2)
-waitFor(function()
-	local s2 = dataStores:peek("dev_Profiles_v1", "user_202")
-	return s2 ~= nil and s2.meta.lock == nil
-end, 5, "perfil de Bob salvo")
+A:shutdown()
+dataStores.latency = nil
+local s2 = dataStores:peek("dev_Profiles_v1", "user_202")
+check(s2 ~= nil and s2.meta.lock == nil, "perfil de Bob salvo e trava liberada")
+check(s2 ~= nil and s2.data.personal.cash == marker, "saldo da saída salvo antes de desligar")
 
 local unexpected = {}
 for _, server in { A, B } do

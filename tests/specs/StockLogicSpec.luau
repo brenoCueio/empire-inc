@@ -3,6 +3,8 @@ local Products = require("../../src/shared/Config/Products")
 local Catalog = require("../../src/shared/Config/Catalog")
 local Strings = require("../../src/shared/Localization/Strings")
 local StockLogic = require("../../src/shared/Logic/StockLogic")
+local ProductLots = require("../../src/shared/Config/ProductLots")
+local Store = require("../../src/shared/Config/Store")
 
 local function layout(items: { string }): { [string]: any }
 	local l = {}
@@ -37,6 +39,46 @@ return function(t)
 					t.truthy(Strings.TABLES[locale][`product.cat.{c}`], `{locale} cat {c}`)
 				end
 			end
+		end)
+
+		t.it("validador de lotes aprova todos os SKUs e aponta lote com erro", function()
+			local displays = {}
+			for _, kinds in Store.ACCEPTS do
+				for k in kinds do
+					displays[k] = true
+				end
+			end
+			local cfg = {
+				categories = Products.CATEGORIES,
+				displays = displays,
+				segments = Products.SEGMENTS,
+			}
+			local problems = ProductLots.validate(Products.LIST, cfg)
+			t.eq(#problems, 0, table.concat(problems, "; "))
+			local skus = #ProductLots.expand()
+			print(`    SKUs: {#Products.LIST} no total, {skus} gerados em lotes`)
+			t.truthy(skus >= 140, tostring(skus))
+			local bad = ProductLots.validate({
+				{
+					id = "x",
+					category = "drinks",
+					display = "fridge",
+					icon = "a",
+					unitsPerBox = 10,
+					boxCost = 1,
+					refPrice = 5,
+				},
+				{
+					id = "x",
+					category = "toys",
+					display = "rack",
+					icon = "",
+					unitsPerBox = 0,
+					boxCost = 1,
+					refPrice = 1,
+				},
+			}, cfg)
+			t.truthy(#bad >= 5, table.concat(bad, "; "))
 		end)
 
 		t.it("itens de armazenamento e doca existem no catálogo de construção", function()

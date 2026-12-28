@@ -29,7 +29,17 @@ export type Product = {
 	segment: string?,
 	-- Preparado na hora no balcão (café): o atendimento demora mais.
 	prep: boolean?,
+	-- SKUs gerados por lote (ProductLots): família, marca e tamanho.
+	lot: string?,
+	family: string?,
+	brand: string?,
+	size: string?,
 }
+
+-- No Roblox, pelo script; no Lune (testes), pelo caminho relativo.
+local ProductLots = if script ~= nil
+	then require(script.Parent.ProductLots)
+	else (require :: any)("./ProductLots")
 
 local Products = {}
 
@@ -244,6 +254,15 @@ Products.LIST = table.freeze({
 	},
 } :: { Product })
 
+-- Lotes de SKUs (família × tamanho × marca), depois dos produtos base.
+do
+	local list = table.clone(Products.LIST) :: { Product }
+	for _, p in ProductLots.expand() do
+		table.insert(list, p :: Product)
+	end
+	Products.LIST = table.freeze(list)
+end
+
 local byId: { [string]: Product } = {}
 for _, p in Products.LIST do
 	byId[p.id] = p
@@ -251,6 +270,12 @@ end
 
 function Products.get(id: string): Product?
 	return byId[id]
+end
+
+-- Negócio que paga a compra e recebe a venda deste produto (relatórios).
+function Products.businessOf(id: string): string
+	local p = byId[id]
+	return Products.SEGMENTS[(p and p.segment) or "retail"] or Products.BUSINESS_ID
 end
 
 return table.freeze(Products)

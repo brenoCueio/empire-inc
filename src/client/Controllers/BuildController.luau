@@ -76,7 +76,7 @@ local TOOL_INFO: { { id: Tool | "rotate", icon: string, key: string, label: stri
 	{ id = "rotate", icon = "🔄", key = "R", label = "build.rotate" },
 	{ id = "copy", icon = "📄", key = "F", label = "build.copy" },
 	{ id = "paint", icon = "🎨", key = "C", label = "build.paint" },
-	{ id = "sell", icon = "💲", key = "X", label = "build.sell" },
+	{ id = "sell", icon = "💰", key = "X", label = "build.sell" },
 }
 local CATEGORY_ICON: { [string]: string } = {
 	floors = "🟫",
@@ -121,6 +121,7 @@ local exitButton: TextButton
 local placeButton: TextButton
 local materialButton: TextButton
 local finishPanel: Frame? = nil
+local finishLocale: string? = nil
 local buildFinishPanel: () -> ()
 -- Pintar a peça inteira ou só os detalhes (pés, molduras, bases).
 local paintChannel: "main" | "accent" = "main"
@@ -417,6 +418,30 @@ local function updateZones(cf: CFrame): boolean
 			blockedRole = z.role
 		end
 		blocked = blocked or hit
+	end
+	-- Objeto novo na frente de um elevador existente (neste andar) também
+	-- bloqueia o desembarque.
+	local item = currentItem()
+	if not blocked and ghost and items and item and item.layer == "object" then
+		local gcf, gsize = ghost:GetBoundingBox()
+		local reach = math.min(gsize.X, gsize.Z) / 2
+		for _, m in items:GetChildren() do
+			local l0 = m:GetAttribute("ItemId") == "elevator" and m:FindFirstChild("Landing0")
+			if l0 and l0:IsA("BasePart") and m ~= ghost then
+				local W, D = l0.Size.X + 0.4, l0.Size.Z + 0.4
+				local at = l0.CFrame * CFrame.new(0, floor * Estate.FLOOR_HEIGHT + 2.6, D / 2 + 1.8)
+				local p = at:PointToObjectSpace(gcf.Position)
+				if
+					math.abs(p.X) < (W - 1) / 2 + reach
+					and math.abs(p.Z) < 1.5 + reach
+					and math.abs(p.Y) < 1.5 + gsize.Y / 2
+				then
+					blocked = true
+					blockedRole = "landing"
+					break
+				end
+			end
+		end
 	end
 	if zoneHint then
 		if blocked then
@@ -1778,9 +1803,15 @@ local function buildPanel()
 	materialButton.Size = UDim2.new(1, -78, 0, 28)
 	materialButton.TextSize = 12
 	materialButton.Activated:Connect(function()
-		-- Montado na primeira vez que abre: aí o idioma do jogador já chegou.
+		-- Montado ao abrir: aí o idioma do jogador já chegou. Se o idioma
+		-- mudou desde a montagem, monta de novo.
+		if finishPanel and finishLocale ~= ClientState.locale() then
+			finishPanel:Destroy()
+			finishPanel = nil
+		end
 		if not finishPanel then
 			buildFinishPanel()
+			finishLocale = ClientState.locale()
 		end
 		local fp = finishPanel :: Frame
 		fp.Visible = not fp.Visible
@@ -1976,7 +2007,6 @@ local function buildGui(parent: Instance)
 	buildToolRail()
 	buildFloorRail()
 	buildPanel()
-	buildFinishPanel()
 
 	-- Retângulo de seleção (Shift+arrastar) e setas do grupo (celular).
 	-- Fica numa tela à parte, sem UIScale, porque usa pixels da tela.
@@ -2033,7 +2063,11 @@ local function buildGui(parent: Instance)
 	local hint = Theme.label(gui, "AccessHint", 16, Theme.fonts.bold, Theme.colors.negative)
 	hint.AnchorPoint = Vector2.new(0.5, 1)
 	hint.Position = UDim2.new(0.5, 0, 1, -(PANEL_H + 80))
-	hint.Size = UDim2.fromOffset(460, 30)
+	-- Altura automática: mensagens longas quebram linha em vez de cortar.
+	hint.Size = UDim2.fromOffset(520, 0)
+	hint.AutomaticSize = Enum.AutomaticSize.Y
+	hint.TextWrapped = true
+	Theme.padding(hint, 6)
 	hint.BackgroundColor3 = Theme.colors.background
 	hint.BackgroundTransparency = 0.2
 	hint.TextXAlignment = Enum.TextXAlignment.Center

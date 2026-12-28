@@ -23,6 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local City = require(ReplicatedStorage.Shared.Config.City)
+local ProfileSchema = require(script.Parent.Parent.Core.ProfileSchema)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
@@ -392,10 +393,14 @@ local function loadCargo(player: Player, productId: string, boxes: number)
 		notify(player, key, { amount = cost })
 		return
 	end
+	local buyer = Products.businessOf(productId)
+	if not profile.businesses[buyer] then
+		profile.businesses[buyer] = ProfileSchema.defaultBusiness()
+	end
 	local paid = EconomyService.transact(player, {
 		id = `cargo_{player.UserId}_{shop.cargoSeq + 1}`,
 		from = ACCOUNT,
-		business = Products.BUSINESS_ID,
+		business = Products.businessOf(productId),
 		amount = cost :: number,
 		reason = "supply.pickup",
 		category = "expense",

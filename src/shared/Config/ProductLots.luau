@@ -1,0 +1,505 @@
+--!strict
+--[[
+	ProductLots: lotes de SKUs gerados por família × tamanho × marca.
+
+	Cada combinação é um SKU com identidade comercial real (volume, embalagem
+	ou marca diferentes mudam preço, caixa e exposição). Marcas são fictícias.
+	O nome sai de "family.<id>" (pt-br/en) + marca + tamanho, então um lote
+	novo só precisa da família traduzida.
+
+	Preço: base é o preço de uma unidade do tamanho de referência (mult 1) na
+	marca padrão (factor 1). A caixa custa 70% da venda (margem 30%).
+	ProductLots.validate confere o lote inteiro (rodado nos testes e no CI).
+]]
+
+local ProductLots = {}
+
+export type Size = { key: string, label: string, mult: number, units: number? }
+export type Brand = { key: string, label: string, factor: number }
+export type Family = {
+	family: string,
+	category: string,
+	display: string,
+	icon: string,
+	units: number,
+	base: number,
+	sizes: { Size },
+	brands: { Brand },
+	perishMinutes: number?,
+	unlockLevel: number?,
+	segment: string?,
+}
+export type Lot = { id: string, families: { Family } }
+
+ProductLots.MARGIN = 0.30
+
+-- Marcas fictícias (nomes inventados; não usar marcas reais).
+local B = {
+	lumare = { key = "lumare", label = "Lumarê", factor = 1 },
+	bravana = { key = "bravana", label = "Bravana", factor = 1.25 },
+	celia = { key = "celia", label = "Dona Célia", factor = 1.15 },
+	quintal = { key = "quintal", label = "Quintalzinho", factor = 0.85 },
+	pratavio = { key = "pratavio", label = "Pratávio", factor = 0.9 },
+	brisamar = { key = "brisamar", label = "Brisamar", factor = 1.1 },
+	nortense = { key = "nortense", label = "Nortense", factor = 1 },
+	ocaviva = { key = "ocaviva", label = "Oca Viva", factor = 1.3 },
+}
+
+local function sizes(list: { { any } }): { Size }
+	local out = {}
+	for _, s in list do
+		table.insert(out, { key = s[1], label = s[2], mult = s[3], units = s[4] })
+	end
+	return out
+end
+
+ProductLots.LOTS = table.freeze({
+	{
+		id = "L01",
+		families = {
+			-- Bebidas (geladeira)
+			{
+				family = "mineral",
+				category = "drinks",
+				display = "fridge",
+				icon = "💧",
+				units = 12,
+				base = 3,
+				sizes = sizes({
+					{ "500ml", "500 ml", 1 },
+					{ "1l5", "1,5 L", 2, 6 },
+					{ "5l", "5 L", 4.5, 4 },
+				}),
+				brands = { B.lumare, B.brisamar, B.quintal },
+			},
+			{
+				family = "sparkling",
+				category = "drinks",
+				display = "fridge",
+				icon = "💧",
+				units = 12,
+				base = 4,
+				sizes = sizes({ { "500ml", "500 ml", 1 }, { "1l5", "1,5 L", 2, 6 } }),
+				brands = { B.lumare, B.brisamar },
+			},
+			{
+				family = "cola",
+				category = "drinks",
+				display = "fridge",
+				icon = "🥤",
+				units = 12,
+				base = 6,
+				sizes = sizes({
+					{ "lata", "350 ml", 1 },
+					{ "600ml", "600 ml", 1.5 },
+					{ "2l", "2 L", 2.5, 6 },
+				}),
+				brands = { B.bravana, B.nortense, B.quintal },
+			},
+			{
+				family = "guarana",
+				category = "drinks",
+				display = "fridge",
+				icon = "🥤",
+				units = 12,
+				base = 5,
+				sizes = sizes({ { "lata", "350 ml", 1 }, { "2l", "2 L", 2.4, 6 } }),
+				brands = { B.ocaviva, B.nortense, B.quintal },
+			},
+			{
+				family = "orange_juice",
+				category = "drinks",
+				display = "fridge",
+				icon = "🧃",
+				units = 12,
+				base = 4,
+				sizes = sizes({ { "200ml", "200 ml", 1, 24 }, { "1l", "1 L", 3.5 } }),
+				brands = { B.celia, B.ocaviva, B.quintal },
+			},
+			{
+				family = "grape_juice",
+				category = "drinks",
+				display = "fridge",
+				icon = "🧃",
+				units = 12,
+				base = 5,
+				sizes = sizes({ { "200ml", "200 ml", 1, 24 }, { "1l", "1 L", 3.5 } }),
+				brands = { B.celia, B.pratavio },
+			},
+			{
+				family = "iced_tea",
+				category = "drinks",
+				display = "fridge",
+				icon = "🍵",
+				units = 12,
+				base = 5,
+				sizes = sizes({ { "lata", "350 ml", 1 }, { "1l5", "1,5 L", 2.6, 6 } }),
+				brands = { B.brisamar, B.nortense },
+			},
+			{
+				family = "energy",
+				category = "drinks",
+				display = "fridge",
+				icon = "⚡",
+				units = 12,
+				base = 9,
+				sizes = sizes({ { "lata", "250 ml", 1 }, { "473ml", "473 ml", 1.6 } }),
+				brands = { B.bravana, B.ocaviva },
+			},
+			{
+				family = "yogurt",
+				category = "drinks",
+				display = "fridge",
+				icon = "🥛",
+				units = 12,
+				base = 4,
+				sizes = sizes({ { "170g", "170 g", 1, 24 }, { "900g", "900 g", 3.8 } }),
+				brands = { B.celia, B.lumare, B.quintal },
+				perishMinutes = 40,
+			},
+			{
+				family = "choco_milk",
+				category = "drinks",
+				display = "fridge",
+				icon = "🥛",
+				units = 12,
+				base = 3,
+				sizes = sizes({ { "200ml", "200 ml", 1, 24 }, { "1l", "1 L", 3.2 } }),
+				brands = { B.celia, B.nortense },
+			},
+			-- Mercearia (prateleira)
+			{
+				family = "rice",
+				category = "grocery",
+				display = "shelf",
+				icon = "🍚",
+				units = 10,
+				base = 7,
+				sizes = sizes({ { "1kg", "1 kg", 1, 20 }, { "5kg", "5 kg", 4.6 } }),
+				brands = { B.pratavio, B.nortense, B.celia },
+			},
+			{
+				family = "beans",
+				category = "grocery",
+				display = "shelf",
+				icon = "🫘",
+				units = 20,
+				base = 9,
+				sizes = sizes({ { "1kg", "1 kg", 1 }, { "2kg", "2 kg", 1.9, 10 } }),
+				brands = { B.pratavio, B.nortense, B.quintal },
+			},
+			{
+				family = "spaghetti",
+				category = "grocery",
+				display = "shelf",
+				icon = "🍝",
+				units = 20,
+				base = 5,
+				sizes = sizes({ { "500g", "500 g", 1 }, { "1kg", "1 kg", 1.8, 10 } }),
+				brands = { B.bravana, B.celia, B.quintal },
+			},
+			{
+				family = "oil",
+				category = "grocery",
+				display = "shelf",
+				icon = "🫒",
+				units = 12,
+				base = 8,
+				sizes = sizes({ { "900ml", "900 ml", 1 }, { "2l", "2 L", 2.1, 6 } }),
+				brands = { B.pratavio, B.ocaviva },
+			},
+			{
+				family = "sugar",
+				category = "grocery",
+				display = "shelf",
+				icon = "🧂",
+				units = 10,
+				base = 5,
+				sizes = sizes({ { "1kg", "1 kg", 1, 20 }, { "5kg", "5 kg", 4.5 } }),
+				brands = { B.nortense, B.quintal },
+			},
+			{
+				family = "coffee_ground",
+				category = "grocery",
+				display = "shelf",
+				icon = "☕",
+				units = 20,
+				base = 14,
+				sizes = sizes({ { "250g", "250 g", 1 }, { "500g", "500 g", 1.9, 10 } }),
+				brands = { B.bravana, B.celia, B.nortense },
+			},
+			{
+				family = "flour",
+				category = "grocery",
+				display = "shelf",
+				icon = "🌾",
+				units = 10,
+				base = 5,
+				sizes = sizes({ { "1kg", "1 kg", 1 } }),
+				brands = { B.pratavio, B.celia },
+			},
+			{
+				family = "salt",
+				category = "grocery",
+				display = "shelf",
+				icon = "🧂",
+				units = 20,
+				base = 3,
+				sizes = sizes({ { "1kg", "1 kg", 1 } }),
+				brands = { B.brisamar, B.quintal },
+			},
+			{
+				family = "cookies",
+				category = "grocery",
+				display = "shelf",
+				icon = "🍪",
+				units = 24,
+				base = 4,
+				sizes = sizes({ { "130g", "130 g", 1 }, { "400g", "400 g", 2.6, 12 } }),
+				brands = { B.bravana, B.celia, B.quintal },
+			},
+			{
+				family = "tomato_sauce",
+				category = "grocery",
+				display = "shelf",
+				icon = "🍅",
+				units = 24,
+				base = 3,
+				sizes = sizes({ { "340g", "340 g", 1 } }),
+				brands = { B.celia, B.pratavio, B.quintal },
+			},
+			{
+				family = "uht_milk",
+				category = "grocery",
+				display = "shelf",
+				icon = "🥛",
+				units = 12,
+				base = 5,
+				sizes = sizes({ { "1l", "1 L", 1 } }),
+				brands = { B.celia, B.lumare, B.nortense, B.quintal },
+			},
+			{
+				family = "cereal",
+				category = "grocery",
+				display = "shelf",
+				icon = "🥣",
+				units = 12,
+				base = 12,
+				sizes = sizes({ { "300g", "300 g", 1 }, { "700g", "700 g", 2.1, 6 } }),
+				brands = { B.bravana, B.ocaviva },
+			},
+			-- Hortifrúti (prateleira, perecível)
+			{
+				family = "tomato",
+				category = "produce",
+				display = "shelf",
+				icon = "🍅",
+				units = 20,
+				base = 4,
+				sizes = sizes({ { "500g", "bandeja 500 g", 1 } }),
+				brands = { B.quintal, B.ocaviva },
+				perishMinutes = 12,
+			},
+			{
+				family = "potato",
+				category = "produce",
+				display = "shelf",
+				icon = "🥔",
+				units = 10,
+				base = 6,
+				sizes = sizes({ { "1kg", "1 kg", 1 }, { "2kg", "2 kg", 1.9 } }),
+				brands = { B.quintal, B.nortense },
+				perishMinutes = 30,
+			},
+			{
+				family = "onion",
+				category = "produce",
+				display = "shelf",
+				icon = "🧅",
+				units = 10,
+				base = 5,
+				sizes = sizes({ { "1kg", "1 kg", 1 } }),
+				brands = { B.quintal, B.nortense },
+				perishMinutes = 30,
+			},
+			{
+				family = "orange",
+				category = "produce",
+				display = "shelf",
+				icon = "🍊",
+				units = 10,
+				base = 6,
+				sizes = sizes({ { "1kg", "1 kg", 1 }, { "3kg", "saco 3 kg", 2.7, 6 } }),
+				brands = { B.ocaviva, B.quintal },
+				perishMinutes = 15,
+			},
+			-- Congelados (freezer)
+			{
+				family = "ice_cream",
+				category = "frozen",
+				display = "freezer",
+				icon = "🍨",
+				units = 6,
+				base = 18,
+				sizes = sizes({ { "1l5", "1,5 L", 1 }, { "2l", "2 L", 1.3 } }),
+				brands = { B.brisamar, B.bravana, B.celia },
+			},
+			{
+				family = "pizza",
+				category = "frozen",
+				display = "freezer",
+				icon = "🍕",
+				units = 8,
+				base = 16,
+				sizes = sizes({ { "460g", "460 g", 1 } }),
+				brands = { B.bravana, B.celia, B.quintal },
+			},
+			{
+				family = "lasagna",
+				category = "frozen",
+				display = "freezer",
+				icon = "🍝",
+				units = 8,
+				base = 15,
+				sizes = sizes({ { "600g", "600 g", 1 } }),
+				brands = { B.celia, B.pratavio },
+			},
+			{
+				family = "burger",
+				category = "frozen",
+				display = "freezer",
+				icon = "🍔",
+				units = 12,
+				base = 10,
+				sizes = sizes({ { "4un", "4 un.", 1 }, { "12un", "12 un.", 2.8, 6 } }),
+				brands = { B.bravana, B.nortense },
+			},
+			{
+				family = "fries",
+				category = "frozen",
+				display = "freezer",
+				icon = "🍟",
+				units = 10,
+				base = 11,
+				sizes = sizes({ { "400g", "400 g", 1 }, { "1kg", "1 kg", 2.2, 6 } }),
+				brands = { B.quintal, B.bravana },
+			},
+			{
+				family = "pdq_frozen",
+				category = "frozen",
+				display = "freezer",
+				icon = "🧀",
+				units = 10,
+				base = 13,
+				sizes = sizes({ { "400g", "400 g", 1 }, { "1kg", "1 kg", 2.2, 6 } }),
+				brands = { B.celia, B.ocaviva },
+			},
+		},
+	},
+} :: { Lot })
+
+local function round(x: number): number
+	return math.floor(x + 0.5)
+end
+
+-- Todos os SKUs dos lotes, prontos para Products.LIST.
+function ProductLots.expand(): { any }
+	local out = {}
+	for _, lot in ProductLots.LOTS do
+		for _, fam in lot.families do
+			for _, size in fam.sizes do
+				for _, brand in fam.brands do
+					local units = size.units or fam.units
+					local price = math.max(2, round(fam.base * size.mult * brand.factor))
+					table.insert(out, {
+						id = `{fam.family}_{size.key}_{brand.key}`,
+						category = fam.category,
+						icon = fam.icon,
+						unitsPerBox = units,
+						boxCost = math.max(1, round(price * units * (1 - ProductLots.MARGIN))),
+						refPrice = price,
+						display = fam.display,
+						perishMinutes = fam.perishMinutes,
+						unlockLevel = fam.unlockLevel or 1,
+						segment = fam.segment,
+						lot = lot.id,
+						family = fam.family,
+						brand = brand.label,
+						size = size.label,
+					})
+				end
+			end
+		end
+	end
+	return out
+end
+
+-- Nome de cada SKU num idioma: família traduzida + marca + tamanho.
+function ProductLots.names(families: { [string]: string }): { [string]: string }
+	local out = {}
+	for _, p in ProductLots.expand() do
+		local fam = families[`family.{p.family}`]
+		if fam then
+			out[`product.{p.id}`] = `{fam} {p.brand} {p.size}`
+		end
+	end
+	return out
+end
+
+-- Validador de lote: devolve a lista de problemas (vazia = lote aprovado).
+function ProductLots.validate(
+	products: { any },
+	cfg: {
+		categories: { string },
+		displays: { [string]: boolean },
+		segments: { [string]: string },
+	}
+): { string }
+	local problems = {}
+	local seen: { [string]: boolean } = {}
+	for _, p in products do
+		local id = p.id
+		if type(id) ~= "string" or not string.match(id, "^[%w_]+$") or #id > 32 then
+			table.insert(problems, `id inválido: {tostring(id)}`)
+			continue
+		end
+		if seen[id] then
+			table.insert(problems, `id repetido: {id}`)
+		end
+		seen[id] = true
+		if not table.find(cfg.categories, p.category) then
+			table.insert(problems, `{id}: categoria {tostring(p.category)}`)
+		end
+		if not cfg.displays[p.display] then
+			table.insert(problems, `{id}: expositor {tostring(p.display)}`)
+		end
+		if p.segment ~= nil and cfg.segments[p.segment] == nil then
+			table.insert(problems, `{id}: segmento {tostring(p.segment)}`)
+		end
+		local u, c, r = p.unitsPerBox, p.boxCost, p.refPrice
+		if type(u) ~= "number" or u < 1 or u > 48 or u % 1 ~= 0 then
+			table.insert(problems, `{id}: unidades por caixa`)
+		elseif
+			type(c) ~= "number"
+			or c < 1
+			or c % 1 ~= 0
+			or type(r) ~= "number"
+			or r < 1
+			or r % 1 ~= 0
+		then
+			table.insert(problems, `{id}: preço`)
+		else
+			local revenue = r * u
+			local margin = (revenue - c) / revenue
+			if margin < 0.2 or margin > 0.45 then
+				table.insert(problems, `{id}: margem {margin}`)
+			end
+		end
+		if type(p.icon) ~= "string" or p.icon == "" then
+			table.insert(problems, `{id}: ícone`)
+		end
+	end
+	return problems
+end
+
+return table.freeze(ProductLots)

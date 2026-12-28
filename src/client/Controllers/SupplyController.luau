@@ -46,8 +46,21 @@ local navigateButton: TextButton
 local unloadButton: TextButton
 local pickupMode = false
 local closeButton: TextButton
-local cards: { [string]: { name: TextLabel, info: TextLabel, cost: TextLabel, buttons: { TextButton } } } =
-	{}
+type Card = {
+	frame: Frame,
+	name: TextLabel,
+	info: TextLabel,
+	cost: TextLabel,
+	buttons: { TextButton },
+}
+local cards: { [string]: Card } = {}
+local MAX_CARDS = 40
+local productsFrame: ScrollingFrame
+local searchBox: TextBox
+local moreLabel: TextLabel
+local category: string? = nil
+local categoryButtons: { [string]: TextButton } = {}
+local makeCard: (p: any, index: number) -> Card
 local pendingTitle: TextLabel
 local pendingList: Frame
 local stockTitle: TextLabel
@@ -169,8 +182,49 @@ local function render()
 		warningLabel.Text = warning
 		warningLabel.Visible = warning ~= ""
 	end
+	-- Filtro por categoria e busca; só os primeiros MAX_CARDS viram cartão
+	-- (centenas de SKUs). Cartões são criados na primeira vez que aparecem.
+	local query = Format.searchKey(searchBox.Text)
+	local shown = 0
+	local hidden = 0
+	local visible: { [string]: boolean } = {}
 	for _, p in Products.LIST do
-		local card = cards[p.id]
+		local match = (category == nil or p.category == category)
+		if match and query ~= "" then
+			local key = Format.searchKey(
+				`{p.id} {Strings.get(`product.{p.id}`, "pt-br")} {Strings.get(
+					`product.{p.id}`,
+					"en"
+				)}`
+			)
+			match = string.find(key, query, 1, true) ~= nil
+		end
+		if match then
+			if shown < MAX_CARDS then
+				shown += 1
+				visible[p.id] = true
+			else
+				hidden += 1
+			end
+		end
+	end
+	for id, card in cards do
+		card.frame.Visible = visible[id] == true
+	end
+	moreLabel.Text = if hidden > 0 then t("supply.more", { n = hidden }) else ""
+	moreLabel.Visible = hidden > 0
+	searchBox.PlaceholderText = t("supply.search")
+	for c, b in categoryButtons do
+		b.Text = if c == "all" then t("supply.all") else t(`product.cat.{c}`)
+		b.BackgroundColor3 = if (category or "all") == c
+			then Theme.colors.action
+			else Theme.colors.panelLight
+	end
+	for index, p in Products.LIST do
+		if not visible[p.id] then
+			continue
+		end
+		local card = cards[p.id] or makeCard(p, index)
 		card.name.Text = `{p.icon} {t(`product.{p.id}`)}`
 		card.info.Text =
 			`{t(`product.cat.{p.category}`)} · {t("supply.box", { units = p.unitsPerBox })}`
@@ -184,6 +238,46 @@ local function render()
 		end
 	end
 	renderLists()
+end
+
+makeCard = function(p: any, index: number): Card
+	local products = productsFrame
+	local card = Instance.new("Frame")
+	card.Name = p.id
+	card.LayoutOrder = index
+	card.BackgroundColor3 = Theme.colors.panel
+	Theme.corner(card, 10)
+	Theme.padding(card, 8)
+	card.Parent = products
+	local name = Theme.label(card, "Name", 16, Theme.fonts.bold)
+	name.Size = UDim2.new(1, 0, 0, 22)
+	name.TextTruncate = Enum.TextTruncate.AtEnd
+	name.TextWrapped = false
+	local info = Theme.label(card, "Info", 12, Theme.fonts.body, Theme.colors.textMuted)
+	info.Position = UDim2.fromOffset(0, 22)
+	info.Size = UDim2.new(1, 0, 0, 16)
+	local cost = Theme.label(card, "Cost", 14, Theme.fonts.bold, Theme.colors.positive)
+	cost.Position = UDim2.fromOffset(0, 40)
+	cost.Size = UDim2.new(1, 0, 0, 18)
+	local buttons = {}
+	for n, boxes in BUY_STEPS do
+		local b = Theme.button(card, `Buy{boxes}`, Theme.colors.action)
+		b.AnchorPoint = Vector2.new(0, 1)
+		b.Position = UDim2.new((n - 1) * 0.5, if n > 1 then 4 else 0, 1, 0)
+		b.Size = UDim2.new(0.5, -4, 0, 36)
+		b.TextSize = 16
+		b.Activated:Connect(function()
+			if pickupMode then
+				Net.fire("LoadCargo", p.id, boxes)
+			else
+				Net.fire("SupplyBuy", p.id, boxes)
+			end
+		end)
+		table.insert(buttons, b)
+	end
+	local entry = { frame = card, name = name, info = info, cost = cost, buttons = buttons }
+	cards[p.id] = entry
+	return entry
 end
 
 local function section(parent: Instance, name: string, order: number): Frame
@@ -268,11 +362,58 @@ local function build()
 		render()
 	end)
 
-	-- Coluna da esquerda: mercadorias.
+	-- Coluna da esquerda: busca, categorias e mercadorias.
+	searchBox = Instance.new("TextBox")
+	searchBox.Name = "Search"
+	searchBox.Position = UDim2.fromOffset(0, 86)
+	searchBox.Size = UDim2.new(0.62, -8, 0, 32)
+	searchBox.BackgroundColor3 = Theme.colors.panel
+	searchBox.TextColor3 = Theme.colors.text
+	searchBox.PlaceholderColor3 = Theme.colors.textMuted
+	searchBox.Font = Theme.fonts.body
+	searchBox.TextSize = 15
+	searchBox.Text = ""
+	searchBox.ClearTextOnFocus = false
+	searchBox.TextXAlignment = Enum.TextXAlignment.Left
+	Theme.corner(searchBox, 8)
+	Theme.padding(searchBox, 6)
+	searchBox.Parent = panel
+	searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+		render()
+	end)
+	local tabs = Instance.new("Frame")
+	tabs.Name = "Categories"
+	tabs.Position = UDim2.fromOffset(0, 122)
+	tabs.Size = UDim2.new(0.62, -8, 0, 30)
+	tabs.BackgroundTransparency = 1
+	tabs.Parent = panel
+	local tabList = Instance.new("UIListLayout")
+	tabList.FillDirection = Enum.FillDirection.Horizontal
+	tabList.Padding = UDim.new(0, 4)
+	tabList.SortOrder = Enum.SortOrder.LayoutOrder
+	tabList.Parent = tabs
+	local cats = { "all" }
+	for _, c in Products.CATEGORIES do
+		table.insert(cats, c)
+	end
+	for n, c in cats do
+		local b = Theme.button(tabs, c, Theme.colors.panelLight)
+		b.LayoutOrder = n
+		b.Size = UDim2.new(1 / #cats, -4, 1, 0)
+		b.TextSize = 13
+		b.TextScaled = false
+		b.TextTruncate = Enum.TextTruncate.AtEnd
+		b.Activated:Connect(function()
+			category = if c == "all" then nil else c
+			render()
+		end)
+		categoryButtons[c] = b
+	end
 	local products = Instance.new("ScrollingFrame")
+	productsFrame = products
 	products.Name = "Products"
-	products.Position = UDim2.fromOffset(0, 86)
-	products.Size = UDim2.new(0.62, -8, 1, -86)
+	products.Position = UDim2.fromOffset(0, 158)
+	products.Size = UDim2.new(0.62, -8, 1, -158)
 	products.BackgroundTransparency = 1
 	products.BorderSizePixel = 0
 	products.ScrollBarThickness = 5
@@ -284,43 +425,9 @@ local function build()
 	grid.CellPadding = UDim2.fromOffset(8, 8)
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = products
-
-	for index, p in Products.LIST do
-		local card = Instance.new("Frame")
-		card.Name = p.id
-		card.LayoutOrder = index
-		card.BackgroundColor3 = Theme.colors.panel
-		Theme.corner(card, 10)
-		Theme.padding(card, 8)
-		card.Parent = products
-		local name = Theme.label(card, "Name", 16, Theme.fonts.bold)
-		name.Size = UDim2.new(1, 0, 0, 22)
-		name.TextTruncate = Enum.TextTruncate.AtEnd
-		name.TextWrapped = false
-		local info = Theme.label(card, "Info", 12, Theme.fonts.body, Theme.colors.textMuted)
-		info.Position = UDim2.fromOffset(0, 22)
-		info.Size = UDim2.new(1, 0, 0, 16)
-		local cost = Theme.label(card, "Cost", 14, Theme.fonts.bold, Theme.colors.positive)
-		cost.Position = UDim2.fromOffset(0, 40)
-		cost.Size = UDim2.new(1, 0, 0, 18)
-		local buttons = {}
-		for n, boxes in BUY_STEPS do
-			local b = Theme.button(card, `Buy{boxes}`, Theme.colors.action)
-			b.AnchorPoint = Vector2.new(0, 1)
-			b.Position = UDim2.new((n - 1) * 0.5, if n > 1 then 4 else 0, 1, 0)
-			b.Size = UDim2.new(0.5, -4, 0, 36)
-			b.TextSize = 16
-			b.Activated:Connect(function()
-				if pickupMode then
-					Net.fire("LoadCargo", p.id, boxes)
-				else
-					Net.fire("SupplyBuy", p.id, boxes)
-				end
-			end)
-			table.insert(buttons, b)
-		end
-		cards[p.id] = { name = name, info = info, cost = cost, buttons = buttons }
-	end
+	moreLabel = Theme.label(products, "More", 13, Theme.fonts.body, Theme.colors.textMuted)
+	moreLabel.LayoutOrder = 1_000_000
+	moreLabel.Visible = false
 
 	-- Coluna da direita: caixa da loja, depósito, pedidos e estoque.
 	local side = Instance.new("ScrollingFrame")

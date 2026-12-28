@@ -56,6 +56,7 @@ type Npc = {
 	token: number,
 	walking: boolean,
 	lastWalk: number,
+	reached: boolean?,
 }
 
 export type Context = {
@@ -138,6 +139,7 @@ end
 local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?)
 	npc.token += 1
 	npc.walking = true
+	npc.reached = nil
 	npc.lastWalk = os.clock()
 	local token = npc.token
 	task.spawn(function()
@@ -153,6 +155,7 @@ local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?)
 				return
 			end
 			local waypoints: { Vector3 } = { target }
+			local pathless = false
 			if PathfindingService then
 				local ok = pcall(function()
 					local path = (PathfindingService :: PathfindingService):CreatePath({
@@ -166,6 +169,8 @@ local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?)
 						for _, w in path:GetWaypoints() do
 							table.insert(waypoints, w.Position)
 						end
+					else
+						pathless = true
 					end
 				end)
 				if not ok then
@@ -191,8 +196,12 @@ local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?)
 				if npc.token ~= token then
 					return
 				end
-				if not reached and (root.Position - point).Magnitude > 5 then
+				-- Sem caminho (parede no meio), chegar "perto" não vale: o
+				-- boneco parou encostado na parede do outro lado.
+				local gap = (root.Position - point).Magnitude
+				if not reached and (gap > 5 or (pathless and gap > 2)) then
 					npc.walking = false
+					npc.reached = false
 					-- Não deixa o funcionário andando eternamente para um ponto bloqueado.
 					local box = npc.model:FindFirstChild("CarriedBox")
 					if box then
@@ -208,6 +217,7 @@ local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?)
 		end
 		if npc.token == token then
 			npc.walking = false
+			npc.reached = true
 			if onDone then
 				onDone()
 			end
@@ -396,6 +406,13 @@ function CustomerVisuals.pay(ctx: Context, id: number, lane: number, onArrive: (
 	end
 	walk(npc, { points.lanes[1 + (lane - 1) % #points.lanes] }, onArrive)
 	return true
+end
+
+-- O último trajeto do boneco chegou ao destino? false = caminho bloqueado
+-- (parede no meio); nil = sem boneco ou ainda andando.
+function CustomerVisuals.reached(ctx: Context, id: number): boolean?
+	local npc = ctx.npcs[id]
+	return npc and npc.reached
 end
 
 -- Distância (studs, no plano) do boneco até o balcão da pista; nil sem boneco.
