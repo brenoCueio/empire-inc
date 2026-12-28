@@ -21,7 +21,14 @@ Store.ACCEPTS = table.freeze({
 
 -- Itens que contam como caixa (pista de atendimento) e como porta de entrada.
 Store.CHECKOUTS = table.freeze({ checkout = true, counter = true })
-Store.DOORS = table.freeze({ wall_door = true, wall_door_double = true })
+Store.DOORS = table.freeze({
+	wall_door = true,
+	wall_door_double = true,
+	wall_door_triple = true,
+	wall_door_brick = true,
+	wall_arch = true,
+	wall_arch_wide = true,
+})
 
 -- Clientes por minuto: base + por produto diferente exposto, vezes a nota.
 Store.BASE_ARRIVALS_PER_MIN = 3

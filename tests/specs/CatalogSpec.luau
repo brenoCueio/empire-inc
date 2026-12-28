@@ -89,6 +89,14 @@ return function(t)
 			end
 		)
 
+		t.it("V50: pelo menos 50 módulos estruturais (pisos, paredes, circulação)", function()
+			local n = #Catalog.byCategory("floors")
+				+ #Catalog.byCategory("walls")
+				+ #Catalog.byCategory("circulation")
+			print(`    módulos estruturais: {n}`)
+			t.truthy(n >= 50, `só {n} módulos`)
+		end)
+
 		t.it("acabamentos prontos apontam para cor e material válidos, com nome", function()
 			local seen = {}
 			for _, f in Build.FINISHES do

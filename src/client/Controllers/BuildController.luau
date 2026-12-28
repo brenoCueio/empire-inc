@@ -87,7 +87,8 @@ local CATEGORY_ICON: { [string]: string } = {
 	furniture = "🪑",
 	decor = "🌿",
 }
-local DRAG_SHAPES = { floor = true, wall = true, halfWall = true, wallWindow = true }
+local DRAG_SHAPES =
+	{ floor = true, wall = true, halfWall = true, wallWindow = true, railing = true, fence = true }
 
 -- Tamanhos do painel (px antes do UIScale).
 local PANEL_H = 204
