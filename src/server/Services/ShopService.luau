@@ -66,6 +66,7 @@ local workshopTick: (Player, any, any, number) -> ()
 local cinemaTick: (Player, any, any, number) -> ()
 local hotelTick: (Player, any, any, number) -> ()
 local gymTick: (Player, any, any, number) -> ()
+local gymVisuals: (Player, any, any) -> ()
 local contractTick: (Player, any) -> ()
 
 -- Faxina: mesa suja do salão ou quarto de hotel sujo.
@@ -1417,6 +1418,9 @@ gymTick = function(player: Player, profile: any, rt: any, dt: number)
 	end
 	if next(machines) == nil and lockers == 0 then
 		rt.gym = nil
+		if rt.gymNpcs then
+			gymVisuals(player, layout, rt)
+		end
 		return
 	end
 	rt.gym = rt.gym or GymLogic.new()
@@ -1441,6 +1445,7 @@ gymTick = function(player: Player, profile: any, rt: any, dt: number)
 		end
 	end
 	GymLogic.step(g, dt, rt.rng)
+	gymVisuals(player, layout, rt)
 	local loc = localeOf(player)
 	for pid, mach in g.machines do
 		local m = tableModel(player, pid)
@@ -1491,6 +1496,53 @@ local function tablePoint(
 		CFrame.new(-W / 2 - 1.5, 0, 0),
 	}
 	return (cf * sides[1 + (n - 1) % #sides]).Position
+end
+
+-- Frequentadores da academia aparecem (parte 2 dos segmentos): cada aluno
+-- treinando vira um boneco que vem da rua até o aparelho e vai embora ao
+-- terminar. Só visual; a cobrança continua na entrada (gymTick).
+gymVisuals = function(player: Player, layout: { [string]: any }, rt: any)
+	local g = rt.gym
+	local points = rt.visuals and rt.visuals.points
+	rt.gymNpcs = rt.gymNpcs or {}
+	local present: { [string]: boolean } = {}
+	if g and points then
+		for _, m in g.members do
+			if m.phase == "training" and m.machine then
+				local key = `gym_{m.id}`
+				present[key] = true
+				if not rt.gymNpcs[key] then
+					local spot = tablePoint(player, layout, m.machine, 1)
+					if spot then
+						rt.gymNpcs[key] = true
+						CustomerVisuals.spawnWorker(rt.visuals, key, "visitor", "", points.street)
+						CustomerVisuals.walkTo(
+							rt.visuals,
+							key,
+							{ points.outside, points.inside, spot }
+						)
+					end
+				end
+			end
+		end
+	end
+	for key in rt.gymNpcs do
+		if not present[key] then
+			rt.gymNpcs[key] = nil
+			if points and CustomerVisuals.has(rt.visuals, key) then
+				CustomerVisuals.walkTo(
+					rt.visuals,
+					key,
+					{ points.inside, points.outside, points.street },
+					function()
+						CustomerVisuals.remove(rt.visuals, key)
+					end
+				)
+			else
+				CustomerVisuals.remove(rt.visuals, key)
+			end
+		end
+	end
 end
 
 -- Pontos por onde os clientes andam (porta, prateleiras, caixas).
