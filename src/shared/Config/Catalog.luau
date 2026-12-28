@@ -1155,6 +1155,18 @@ local ITEMS: { Item } = {
 		material = "SmoothPlastic",
 	},
 	{
+		id = "demo_table",
+		category = "store",
+		layer = "object",
+		shape = "demoTable",
+		w = 2,
+		d = 1,
+		h = 3.4,
+		price = 1_100,
+		color = { 240, 240, 242 },
+		material = "SmoothPlastic",
+	},
+	{
 		id = "service_bay",
 		category = "store",
 		layer = "object",

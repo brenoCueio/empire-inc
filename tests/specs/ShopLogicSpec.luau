@@ -604,6 +604,69 @@ return function(t)
 			end
 		)
 
+		t.it(
+			"eletrônicos: aparelho exposto fica na mesa; lacrado e acessórios saem do depósito",
+			function()
+				local shop = newShop()
+				local layout = {
+					door = { i = "wall_door", x = 1, z = 0, r = 0, t = 1 },
+					till = { i = "checkout", x = 2, z = 2, r = 0, t = 1 },
+					d1 = { i = "demo_table", x = 5, z = 3, r = 0, t = 1 },
+				}
+				shop.shelves.d1 = { p = "elec_phone_a", u = 1 }
+				shop.stock = { elec_phone_a = 1, acc_film = 1, acc_case = 1 }
+				local sim = ShopLogic.newSim()
+				local function buyer(id)
+					return {
+						id = id,
+						state = "walkIn",
+						t = 0,
+						wants = { "elec_phone_a" },
+						basket = {},
+						missing = 0,
+						waited = 0,
+						expensive = 0,
+					}
+				end
+				table.insert(sim.customers, buyer(1))
+				-- Sempre leva os acessórios neste teste.
+				local cfg = setmetatable(
+					{ ADDON_CHANCE = 1, IMPULSE_CHANCE = 0 },
+					{ __index = Store }
+				)
+				local sale
+				for _ = 1, 200 do
+					for _, e in ShopLogic.step(sim, shop, layout, 0.5, rngFrom(6), Products, cfg) do
+						if e.kind == "sale" and e.id == 1 then
+							sale = e
+						end
+					end
+				end
+				t.truthy(sale)
+				t.eq(sale.byProduct.elec_phone_a, 1050)
+				t.eq(sale.byProduct.acc_film, 20)
+				t.eq(sale.byProduct.acc_case, 33)
+				t.eq(shop.shelves.d1.u, 1) -- o da mesa continua lá
+				t.eq(shop.partial.elec_phone_a, 3) -- caixa de 4 aberta: 1 saiu
+				t.eq(shop.partial.acc_film, 19)
+				t.eq(shop.partial.acc_case, 19)
+				t.eq(next(sim.depot or {}), nil)
+				-- Sem lacrado no depósito: a mesa não vende o mostruário.
+				shop.stock, shop.partial = {}, {}
+				table.insert(sim.customers, buyer(2))
+				ShopLogic.step(sim, shop, layout, 0.5, rngFrom(7), Products, cfg)
+				local c2
+				for _, c in sim.customers do
+					if c.id == 2 then
+						c2 = c
+					end
+				end
+				t.eq(#c2.basket, 0)
+				t.eq(c2.missing, 1)
+				t.eq(shop.shelves.d1.u, 1)
+			end
+		)
+
 		t.it("com centenas de SKUs no catálogo, clientes procuram o que está exposto", function()
 			local shop = newShop()
 			shop.open = true

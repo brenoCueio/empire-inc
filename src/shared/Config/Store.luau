@@ -19,6 +19,8 @@ Store.DISPLAYS = table.freeze({
 	clothes_rack = { kind = "rack", units = 36 },
 	shoe_shelf = { kind = "rack", units = 24 },
 	jewel_case = { kind = "jewel", units = 20 },
+	-- Mesa de demonstração: um aparelho exposto (não é vendido).
+	demo_table = { kind = "demo", units = 1 },
 })
 Store.ACCEPTS = table.freeze({
 	shelf = { shelf = true },
@@ -28,6 +30,7 @@ Store.ACCEPTS = table.freeze({
 	kitchen = { kitchen = true },
 	rack = { rack = true },
 	jewel = { jewel = true },
+	demo = { demo = true },
 	-- Ingredientes só entram em estação de receita (nenhum expositor é desse tipo).
 	station = { station = true },
 })
@@ -81,6 +84,8 @@ Store.EAT_TIME = 20
 Store.FITTING = table.freeze({ fitting_room = true })
 Store.FIT_TIME = 15
 Store.FIT_KEEP_CHANCE = 0.7
+-- Eletrônicos: chance de levar cada acessório junto (película, capa).
+Store.ADDON_CHANCE = 0.4
 -- Oficina: boxes de serviço e ritmo dos clientes com carro.
 Store.WORKSHOP_BAYS = table.freeze({ service_bay = true })
 Store.WORKSHOP_VISIT_SECONDS = 30
