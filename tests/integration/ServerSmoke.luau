@@ -1341,10 +1341,13 @@ for _, p in require("../../src/shared/Config/Products").LIST do
 		pastaBox = p.boxCost
 	end
 end
+-- Confere pelo lote (o saldo também muda com vendas e salários no mesmo passo).
+local contractLot = bobShop.deliveries[`L{bobShop.lotSeq}`]
 check(
-	cashBeforeContract - bobProfile.personal.cash == (pastaBox * 10500 + 9999) // 10000,
+	contractLot ~= nil and contractLot.cost == (pastaBox * 10500 + 9999) // 10000,
 	"cobrou caixa + 5% (avulso seria 15%)"
 )
+local _ = cashBeforeContract
 for _ = 1, 5 do
 	ShopService._simulate(p2, 1)
 end
@@ -1360,10 +1363,12 @@ check(
 	bobShop.lotSeq == lotsTerm + 1 and bobShop.contracts.pasta.t == 11,
 	"primeira entrega do prazo"
 )
+local termLot = bobShop.deliveries[`L{bobShop.lotSeq}`]
 check(
-	cashTerm - bobProfile.personal.cash == (pastaBox * 10200 + 9999) // 10000,
+	termLot ~= nil and termLot.cost == (pastaBox * 10200 + 9999) // 10000,
 	"cobrou caixa + 2% no prazo"
 )
+local _ = cashTerm
 local feeTerm = (pastaBox * 11 * 1000 + 9999) // 10000
 local cashFee = bobProfile.personal.cash
 ShopService._setContract(p2, "pasta", 1, 600)
