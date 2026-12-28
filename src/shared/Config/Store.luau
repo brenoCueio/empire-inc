@@ -15,13 +15,19 @@ Store.DISPLAYS = table.freeze({
 	fridge = { kind = "fridge", units = 60 },
 	coffee_machine = { kind = "barista", units = 40 },
 	pastry_case = { kind = "bakery", units = 24 },
+	stove = { kind = "kitchen", units = 30 },
 })
 Store.ACCEPTS = table.freeze({
 	shelf = { shelf = true },
 	fridge = { fridge = true, freezer = true },
 	barista = { barista = true },
 	bakery = { bakery = true },
+	kitchen = { kitchen = true },
 })
+-- Salão do restaurante: lugares por mesa. Quem compra prato (dine) come
+-- sentado EAT_TIME segundos; depois a mesa fica suja até alguém limpar.
+Store.TABLES = table.freeze({ table = 4 })
+Store.EAT_TIME = 20
 -- Segundos a mais no balcão por item preparado na hora (café).
 Store.PREP_PER_UNIT = 2
 

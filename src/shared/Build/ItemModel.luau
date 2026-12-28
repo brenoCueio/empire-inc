@@ -348,6 +348,28 @@ function ItemModel.build(
 				"SmoothPlastic"
 			)
 		end
+	elseif shape == "stove" then
+		-- Fogão industrial com chapa, quatro bocas, panela e coifa.
+		part("Body", W - 0.2, 3.2, D * 0.85, 0, 1.6, 0, c, "Metal")
+		part("Top", W - 0.1, 0.2, D * 0.9, 0, 3.3, 0, { 40, 40, 44 }, "Metal")
+		for n, p in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
+			part(
+				`Burner{n}`,
+				0.9,
+				0.12,
+				0.9,
+				p[1] * W / 4,
+				3.46,
+				p[2] * D / 5,
+				{ 24, 24, 26 },
+				"Metal"
+			)
+		end
+		part("Pot", 1, 0.9, 1, -W / 4, 3.95, -D / 5, { 226, 228, 230 }, "Foil")
+		part("Hood", W, 0.8, D * 0.7, 0, 7.6, -D * 0.1, { 196, 200, 206 }, "Metal", {
+			CanCollide = false,
+		})
+		part("Knobs", W - 0.8, 0.3, 0.1, 0, 2.6, D * 0.43, dark)
 	elseif shape == "pastryCase" then
 		-- Vitrine de salgados: base de madeira, vidro curvo, luz quente.
 		part("Base", W - 0.2, 2.6, D * 0.8, 0, 1.3, 0, c)

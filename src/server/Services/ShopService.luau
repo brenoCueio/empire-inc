@@ -37,6 +37,7 @@ local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
 local BuildService = require(script.Parent.BuildService)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
+local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local EstateService = require(script.Parent.EstateService)
@@ -207,6 +208,100 @@ end
 
 local function territoryEntry(player: Player): any?
 	return EstateService.territoryOf(player)
+end
+
+-- Restaurante: mesa suja mostra louça e um aviso "Limpar mesa" (só o dono
+-- limpa). Refeito a cada passo, então volta depois de a mesa ser redesenhada.
+local function tableModel(player: Player, pid: string): Model?
+	local _, model = EstateService.territoryOf(player)
+	local items = model and model:FindFirstChild("Items")
+	local m = items and items:FindFirstChild(pid)
+	return if m and m:IsA("Model") then m else nil
+end
+
+local function syncDirty(player: Player, rt: any, layout: { [string]: any })
+	local dirty = rt.sim.dirty
+	if not dirty then
+		return
+	end
+	for pid in dirty do
+		if layout[pid] == nil then
+			dirty[pid] = nil
+			continue
+		end
+		local m = tableModel(player, pid)
+		if m and not m:FindFirstChild("Dishes") then
+			local ok, cf, size = pcall(function()
+				return m:GetBoundingBox()
+			end)
+			local dishes = Instance.new("Part")
+			dishes.Name = "Dishes"
+			dishes.Anchored = true
+			dishes.CanCollide = false
+			dishes.CanQuery = false
+			dishes.Size = Vector3.new(2.4, 0.25, 1.6)
+			dishes.Color = Color3.fromRGB(236, 232, 222)
+			dishes.Material = Enum.Material.SmoothPlastic
+			if ok and cf and size then
+				dishes.CFrame = cf * CFrame.new(0, size.Y / 2 + 0.12, 0)
+			end
+			local profile = DataService.getProfile(player)
+			local loc = profile and profile.settings and profile.settings.locale or player.LocaleId
+			local prompt = Instance.new("ProximityPrompt")
+			prompt.Name = "Clean"
+			prompt.ActionText = Strings.get("store.cleanTable", loc)
+			prompt.ObjectText = Strings.get("store.dirtyTable", loc)
+			prompt.KeyboardKeyCode = Enum.KeyCode.E
+			prompt.HoldDuration = 1
+			prompt.MaxActivationDistance = 8
+			prompt.RequiresLineOfSight = false
+			prompt.Parent = dishes
+			prompt.Triggered:Connect(function(who: Player)
+				if who ~= player then
+					return
+				end
+				if ShopLogic.clean(rt.sim, pid) then
+					dishes:Destroy()
+					notify(player, "notify.shop.tableClean")
+				end
+			end)
+			dishes.Parent = m
+		end
+	end
+	-- Mesa limpa por outro caminho (ou estado novo): tira a louça que sobrou.
+	for pid, entry in layout do
+		if type(entry) == "table" and Store.TABLES[entry.i] and not dirty[pid] then
+			local m = tableModel(player, pid)
+			local d = m and m:FindFirstChild("Dishes")
+			if d then
+				d:Destroy()
+			end
+		end
+	end
+end
+
+-- Lugar ao lado de uma mesa do salão (o boneco para ali para comer).
+local function tablePoint(
+	player: Player,
+	layout: { [string]: any },
+	pid: string,
+	n: number
+): Vector3?
+	local territory = territoryEntry(player)
+	local entry = layout[pid]
+	local item = entry and Catalog.get(entry.i)
+	local cf = territory and entry and BuildService.itemCFrame(territory, entry)
+	if not cf or not item then
+		return nil
+	end
+	local W, D = item.w * Estate.CELL, item.d * Estate.CELL
+	local sides = {
+		CFrame.new(0, 0, D / 2 + 1.5),
+		CFrame.new(0, 0, -D / 2 - 1.5),
+		CFrame.new(W / 2 + 1.5, 0, 0),
+		CFrame.new(-W / 2 - 1.5, 0, 0),
+	}
+	return (cf * sides[1 + (n - 1) % #sides]).Position
 end
 
 -- Pontos por onde os clientes andam (porta, prateleiras, caixas).
@@ -953,6 +1048,7 @@ local function simulate(player: Player, dt: number)
 		staffedLanes(player, profile)
 	)
 	local changed = false
+	syncDirty(player, rt, layout)
 	for _, e in events do
 		if e.kind == "arrive" then
 			shop.stats.customers += 1
@@ -1106,6 +1202,16 @@ local function simulate(player: Player, dt: number)
 				end
 			end
 			ShopLogic.addRating(shop, e.stars or 5, Store)
+			CustomerVisuals.leave(rt.visuals, e.id)
+			changed = true
+		elseif e.kind == "dine" and e.table then
+			-- Come no salão: vai até a mesa (o tempo de refeição corre no ShopLogic).
+			local seated = rt.sim.seated and rt.sim.seated[e.table] or 1
+			local point = tablePoint(player, layout, e.table, seated)
+			if point then
+				CustomerVisuals.walkTo(rt.visuals, e.id, { point })
+			end
+		elseif e.kind == "dirty" then
 			CustomerVisuals.leave(rt.visuals, e.id)
 			changed = true
 		elseif e.kind == "abandon" then
