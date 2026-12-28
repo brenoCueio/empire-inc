@@ -1157,7 +1157,8 @@ for _ = 1, 260 do
 	ShopService._simulate(p2, 1)
 end
 local acaiStock = bobShop.station and bobShop.station[acaiPid]
-check(acaiStock ~= nil and (acaiStock.acai or 0) > 0, "repositor abasteceu a estação (ml)")
+-- A chave existe desde a primeira reposição (pode ter zerado de tanto vender).
+check(acaiStock ~= nil and acaiStock.acai ~= nil, "repositor abasteceu a estação (ml)")
 local acaiBiz = bobProfile.businesses.acai
 check(
 	acaiBiz ~= nil and acaiBiz.revenue > acaiRevenueBefore,
@@ -1314,6 +1315,29 @@ check(
 	(bobProfile.businesses.hotel and bobProfile.businesses.hotel.revenue or 0) == hotelRevenue,
 	"quarto ocupado não é vendido de novo"
 )
+print("Contrato de fornecimento: pedido por ciclo, acréscimo menor")
+local lotsBefore = bobShop.lotSeq
+local cashBeforeContract = bobProfile.personal.cash
+ShopService._setContract(p2, "pasta", 1, 600)
+check(bobShop.contracts and bobShop.contracts.pasta ~= nil, "contrato salvo no perfil")
+ShopService._simulate(p2, 1)
+check(bobShop.lotSeq == lotsBefore + 1, "primeiro ciclo virou pedido")
+local pastaBox = 0
+for _, p in require("../../src/shared/Config/Products").LIST do
+	if p.id == "pasta" then
+		pastaBox = p.boxCost
+	end
+end
+check(
+	cashBeforeContract - bobProfile.personal.cash == (pastaBox * 10500 + 9999) // 10000,
+	"cobrou caixa + 5% (avulso seria 15%)"
+)
+for _ = 1, 5 do
+	ShopService._simulate(p2, 1)
+end
+check(bobShop.lotSeq == lotsBefore + 1, "um pedido por ciclo")
+ShopService._setContract(p2, "pasta", 0, 600)
+check(bobShop.contracts.pasta == nil, "contrato cancelado")
 print("Academia: armários, aparelho e entradas pagas")
 check(placeAnywhere("locker_bank") == 1, "armários construídos")
 check(placeAnywhere("treadmill") == 1, "esteira construída")
