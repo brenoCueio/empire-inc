@@ -754,6 +754,9 @@ function ItemModel.build(
 			light.Range = 10
 			light.Brightness = 2
 			light.Face = rbx.Enum.NormalId.Bottom
+			light.Enabled = false
+			light:SetAttribute("Night", true)
+			lampHead:SetAttribute("NightGlow", true)
 			light.Parent = lampHead
 		end
 	elseif shape == "brandPylon" then
@@ -1587,23 +1590,21 @@ function ItemModel.build(
 			)
 		end
 	elseif shape == "magazineRack" then
-		part("Back", W - 1, h - 0.2, 0.2, 0, (h - 0.2) / 2, -D / 2 + 0.8, c, "Metal")
+		-- Expositor em degraus: a prateleira de baixo fica mais na frente (+Z),
+		-- a de cima mais atrás, para o cliente ver todas as capas.
+		part("Back", W - 1, h - 0.2, 0.2, 0, (h - 0.2) / 2, -0.9, c, "Metal")
+		for _, x in { -1, 1 } do
+			part("Side", 0.15, h - 0.2, 2, x * (W - 1) / 2, (h - 0.2) / 2, 0, c, "Metal")
+		end
 		for k = 1, 3 do
 			local y = k * (h - 0.6) / 3
-			part("Lip", W - 1, 0.1, 0.8, 0, y - 0.3, -D / 2 + 1.2, c, "Metal")
+			local z = 0.75 - (k - 1) * 0.55
+			part("Lip", W - 1.1, 0.12, 0.7, 0, y - 0.45, z - 0.1, c, "Metal")
 			for m, rgb in { { 220, 80, 60 }, { 60, 150, 210 }, { 240, 200, 70 } } do
-				local mag = part(
-					"Magazine",
-					0.8,
-					1.1,
-					0.08,
-					(m - 2) * 0.95,
-					y + 0.2,
-					-D / 2 + 1.0,
-					rgb,
-					"SmoothPlastic"
-				)
-				mag.CFrame = mag.CFrame * rbx.CFrame.Angles(-0.25, 0, 0)
+				local mag = part("Magazine", 0.8, 1.1, 0.08, 0, 0, 0, rgb, "SmoothPlastic")
+				mag.CFrame = base
+					* rbx.CFrame.new((m - 2) * 0.95, y + 0.1, z)
+					* rbx.CFrame.Angles(-0.25, 0, 0)
 			end
 		end
 	elseif shape == "gumballMachine" then
@@ -2294,6 +2295,7 @@ function ItemModel.build(
 		shaft:SetAttribute("NightGlow", true)
 		for _, s in { -1, 1 } do
 			local head = part("Head", 1.2, 0.45, 0.3, 0, 0, 0, c, "Neon")
+			head:SetAttribute("NightGlow", true)
 			head.CFrame = base
 				* rbx.CFrame.new(0.95, h - 1.2 + s * 0.35, 0)
 				* rbx.CFrame.Angles(0, 0, s * 0.7)
@@ -2302,6 +2304,8 @@ function ItemModel.build(
 		glow.Range = 10
 		glow.Brightness = 1
 		glow.Color = rbx.Color3.fromRGB(c[1], c[2], c[3])
+		glow.Enabled = false
+		glow:SetAttribute("Night", true)
 		glow.Parent = shaft
 	elseif shape == "chalkboardSign" then
 		for _, s in { -1, 1 } do
@@ -2524,7 +2528,9 @@ function ItemModel.build(
 		)
 		part("Roof", W, 0.3, D + 0.4, 0, h + 0.15, 0, c, "Metal")
 		part("Bench", W - 3, 0.3, 1, 0, 1.6, -D / 2 + 1.3, { 150, 110, 70 }, "WoodPlanks")
-		part("Map", 2, 2.6, 0.12, W / 2 - 2, 4, -D / 2 + 0.72, { 240, 245, 250 }, "Neon")
+		local map =
+			part("Map", 2, 2.6, 0.12, W / 2 - 2, 4, -D / 2 + 0.72, { 240, 245, 250 }, "Neon")
+		map:SetAttribute("NightGlow", true)
 	elseif shape == "bulkBins" then
 		part("Rack", W - 0.6, h - 0.4, 1.2, 0, (h - 0.4) / 2, -D / 2 + 1, c, "Metal")
 		for k = -1, 1 do
@@ -2907,16 +2913,47 @@ function ItemModel.build(
 		local leg = part("Leg", 0.2, h - 1, 0.2, 0, 0, 0, c, "Metal")
 		leg.CFrame = base * rbx.CFrame.new(0, (h - 1) / 2, -0.8) * rbx.CFrame.Angles(-0.25, 0, 0)
 	elseif shape == "massageChair" then
-		part("Base", W - 1, 1.2, D - 1.6, 0, 0.6, 0, dark, "SmoothPlastic")
-		part("Seat", W - 1.2, 0.8, 2.4, 0, 1.6, 0.4, c, "Fabric")
-		local backrest = part("Backrest", W - 1.2, 3.4, 1, 0, 0, 0, c, "Fabric")
-		backrest.CFrame = base * rbx.CFrame.new(0, 3.3, -1.4) * rbx.CFrame.Angles(-0.35, 0, 0)
+		-- Concha lateral escura (cor de detalhe) com estofado claro; a pessoa senta
+		-- olhando para +Z, encosto reclinado atrás e apoio das pernas na frente.
+		part("Plinth", W - 0.8, 0.5, D - 2, 0, 0.25, 0, dark, "SmoothPlastic")
 		for _, x in { -1, 1 } do
-			part("Arm", 0.7, 1.2, 2.6, x * (W / 2 - 0.85), 2.4, 0.2, dark, "SmoothPlastic")
+			local sx = x * (W / 2 - 0.65)
+			part("Shell", 0.7, 2, 4.2, sx, 1.5, 0.3, dark, "SmoothPlastic")
+			local roll = part("ShellTop", 0.7, 0.7, 4.2, sx, 2.5, 0.3, dark, "SmoothPlastic", {
+				Shape = rbx.Enum.PartType.Cylinder,
+			})
+			roll.CFrame = base
+				* rbx.CFrame.new(sx, 2.5, 0.3)
+				* rbx.CFrame.Angles(0, math.rad(90), 0)
+			part("ArmPad", 0.5, 0.25, 3.4, sx, 2.9, 0.5, c, "Fabric")
+			part("Stripe", 0.05, 0.25, 3.8, x * (W / 2 - 0.29), 1.6, 0.3, { 200, 170, 90 }, "Metal")
 		end
-		local legs = part("LegRest", W - 1.6, 0.6, 1.8, 0, 0, 0, c, "Fabric")
-		legs.CFrame = base * rbx.CFrame.new(0, 1.1, D / 2 - 1.2) * rbx.CFrame.Angles(0.9, 0, 0)
-		part("Panel", 0.5, 0.3, 0.05, W / 2 - 0.85, 3.05, 1.5, { 80, 200, 255 }, "Neon")
+		local inner = W - 2.7
+		part("Seat", inner, 0.6, 2.8, 0, 1.3, 0.6, c, "Fabric")
+		part("SeatPad", inner - 0.2, 0.25, 2.4, 0, 1.7, 0.6, shade(c, 1.08), "Fabric")
+		local recline = base * rbx.CFrame.new(0, 3.4, -1.6) * rbx.CFrame.Angles(-0.4, 0, 0)
+		local shell = part("BackShell", W - 1.4, 4.6, 0.8, 0, 0, 0, dark, "SmoothPlastic")
+		shell.CFrame = recline
+		local cushion = part("BackPad", inner, 3.6, 0.45, 0, 0, 0, c, "Fabric")
+		cushion.CFrame = recline * rbx.CFrame.new(0, -0.2, 0.6)
+		for k = 0, 2 do
+			local roller =
+				part("Roller", inner - 0.3, 0.12, 0.12, 0, 0, 0, shade(c, 0.85), "Fabric")
+			roller.CFrame = recline * rbx.CFrame.new(0, -1.2 + k * 1.1, 0.85)
+		end
+		local head = part("Headrest", inner - 0.2, 0.9, 0.6, 0, 0, 0, shade(c, 1.08), "Fabric")
+		head.CFrame = recline * rbx.CFrame.new(0, 2.05, 0.6)
+		local hood = part("Hood", W - 1.4, 0.4, 1.4, 0, 0, 0, dark, "SmoothPlastic")
+		hood.CFrame = recline * rbx.CFrame.new(0, 2.45, 0.45)
+		local legs = base * rbx.CFrame.new(0, 0.95, D / 2 - 1.55) * rbx.CFrame.Angles(0.75, 0, 0)
+		local legShell = part("LegShell", inner + 0.2, 0.5, 2.2, 0, 0, 0, dark, "SmoothPlastic")
+		legShell.CFrame = legs
+		local legPad = part("LegPad", inner - 0.1, 0.25, 1.9, 0, 0, 0, c, "Fabric")
+		legPad.CFrame = legs * rbx.CFrame.new(0, 0.35, 0)
+		part("Remote", 0.4, 0.2, 0.7, W / 2 - 0.65, 3.05, 1.6, { 30, 30, 34 }, "SmoothPlastic")
+		local screen = part("Screen", 0.3, 0.05, 0.4, 0, 0, 0, { 80, 200, 255 }, "Neon")
+		screen.CFrame = base * rbx.CFrame.new(W / 2 - 0.65, 3.16, 1.6)
+		screen:SetAttribute("NightGlow", true)
 	elseif shape == "sanitizerStand" then
 		part("Base", 1.2, 0.2, 1.2, 0, 0.1, 0, dark, "Metal")
 		part("Pole", 0.25, h - 1.4, 0.25, 0, (h - 1.4) / 2, 0, c, "Metal")
@@ -3038,32 +3075,56 @@ function ItemModel.build(
 			)
 		end
 	elseif shape == "gazebo" then
-		part("Deck", W - 0.6, 0.6, D - 0.6, 0, 0.3, 0, c, "WoodPlanks")
+		-- Hexágono: deque redondo, 6 colunas, vigas no alto e telhado em
+		-- degraus (discos cada vez menores) que formam um cone limpo.
+		local r = math.min(W, D) / 2 - 1
+		local roofColor = { 120, 60, 50 }
+		local deck = part("Deck", 0.6, W - 0.6, D - 0.6, 0, 0.3, 0, c, "WoodPlanks", {
+			Shape = rbx.Enum.PartType.Cylinder,
+		})
+		deck.CFrame = base * rbx.CFrame.new(0, 0.3, 0) * rbx.CFrame.Angles(0, 0, math.rad(90))
+		part("Step", 3, 0.3, 1, 0, 0.15, D / 2 - 0.4, c, "WoodPlanks")
+		local postH = h - 3.6
+		local side = r
+		local apothem = r * math.cos(math.pi / 6)
 		for k = 0, 5 do
 			local a = k * math.pi / 3
-			local x, z = math.cos(a) * (W / 2 - 1), math.sin(a) * (D / 2 - 1)
-			part("Post", 0.4, h - 3, 0.4, x, (h - 3) / 2 + 0.6, z, c, "WoodPlanks")
+			part(
+				"Post",
+				0.45,
+				postH,
+				0.45,
+				math.cos(a) * r,
+				0.6 + postH / 2,
+				math.sin(a) * r,
+				c,
+				"WoodPlanks"
+			)
+			local a2 = a + math.pi / 6
+			local mid = rbx.CFrame.new(math.cos(a2) * apothem, 0, math.sin(a2) * apothem)
+				* rbx.CFrame.Angles(0, -a2 + math.pi / 2, 0)
+			local beam = part("Beam", side + 0.4, 0.4, 0.35, 0, 0, 0, c, "WoodPlanks")
+			beam.CFrame = base * rbx.CFrame.new(0, 0.6 + postH - 0.2, 0) * mid
 			if k ~= 1 then
-				local rail = part("Rail", 0.2, 1, 5.6, 0, 0, 0, c, "WoodPlanks")
-				local a2 = a + math.pi / 6
-				rail.CFrame = base
-					* rbx.CFrame.new(
-						math.cos(a2) * (W / 2 - 1.5),
-						1.6,
-						math.sin(a2) * (D / 2 - 1.5)
-					)
-					* rbx.CFrame.Angles(0, -a2, 0)
+				-- k = 1 deixa a abertura na frente (+Z).
+				local rail = part("Rail", side - 0.5, 0.25, 0.25, 0, 0, 0, c, "WoodPlanks")
+				rail.CFrame = base * rbx.CFrame.new(0, 2.4, 0) * mid
 			end
 		end
-		for k = 0, 5 do
-			local a = k * math.pi / 3 + math.pi / 6
-			local roof = part("Roof", 6.4, 0.3, 4, 0, 0, 0, { 120, 60, 50 }, "WoodPlanks")
-			roof.CFrame = base
-				* rbx.CFrame.new(math.cos(a) * 2.2, h - 1.8, math.sin(a) * 2.2)
-				* rbx.CFrame.Angles(0, -a + math.pi / 2, 0)
-				* rbx.CFrame.Angles(-0.45, 0, 0)
+		local tiers = 6
+		local roofBase = 0.6 + postH
+		for k = 0, tiers - 1 do
+			local d = (2 * r + 2.2) * (1 - k / tiers) + 0.6
+			local tier = part("Roof", 0.42, d, d, 0, 0, 0, roofColor, "WoodPlanks", {
+				Shape = rbx.Enum.PartType.Cylinder,
+			})
+			tier.CFrame = base
+				* rbx.CFrame.new(0, roofBase + 0.21 + k * 0.42, 0)
+				* rbx.CFrame.Angles(0, 0, math.rad(90))
 		end
-		part("Finial", 0.5, 1, 0.5, 0, h - 0.5, 0, c, "WoodPlanks")
+		part("Finial", 0.4, 1, 0.4, 0, roofBase + tiers * 0.42 + 0.5, 0, c, "WoodPlanks")
+		part("Bench", 3.6, 0.3, 1, 0, 1.9, -apothem + 0.9, c, "WoodPlanks")
+		part("BenchLeg", 3.2, 1.3, 0.3, 0, 1.25, -apothem + 0.9, c, "WoodPlanks")
 	elseif shape == "gardenArch" then
 		for _, x in { -1, 1 } do
 			part("Side", 0.3, h - 2, 1, x * (W / 2 - 0.5), (h - 2) / 2, 0, c, "Metal")
@@ -3249,11 +3310,9 @@ function ItemModel.build(
 			local a = k * 2 * math.pi / 3
 			part("Leg", 0.15, 2, 0.15, math.cos(a) * 0.8, 1, math.sin(a) * 0.8, dark, "Metal")
 		end
-		local smoke = rbx.Instance.new("Smoke")
-		smoke.Size = 1
-		smoke.Opacity = 0.08
-		smoke.RiseVelocity = 3
-		smoke.Parent = model:FindFirstChild("Grate")
+		-- Brasa: escura de dia, acesa (neon) à noite; sem fumaça permanente.
+		local coals = part("Coals", 1.9, 0.15, 1.9, 0, 2.6, 0, { 230, 90, 30 }, "Neon")
+		coals:SetAttribute("NightGlow", true)
 	elseif shape == "hammockStand" then
 		part("Base", W - 1, 0.3, 0.6, 0, 0.15, 0, { 140, 100, 60 }, "WoodPlanks")
 		for _, x in { -1, 1 } do
@@ -3494,6 +3553,15 @@ function ItemModel.build(
 		part("Leg", 0.25, 1.1, 0.25, -W / 2 + 1.2, 0.55, -D / 2 + 0.9, dark, "WoodPlanks")
 	else
 		part("Block", W - 0.2, h, D - 0.2, 0, h / 2, 0, c)
+	end
+	-- Todo item nasce "de dia": luz da noite apagada e brilho noturno fosco.
+	-- O WorldService acende ao anoitecer (e logo ao construir, se já for noite).
+	for _, d in model:GetDescendants() do
+		if d:GetAttribute("Night") == true and (d:IsA("Light") or d:IsA("Fire")) then
+			(d :: any).Enabled = false
+		elseif d:GetAttribute("NightGlow") == true and d:IsA("BasePart") then
+			d.Material = rbx.Enum.Material.SmoothPlastic
+		end
 	end
 	return model
 end
