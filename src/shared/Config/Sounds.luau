@@ -43,39 +43,41 @@ local function amb(id: number, volume: number): Sound
 	return { id = id, volume = volume, loop = true, group = "Ambient" }
 end
 
+-- Volumes acertados pelo pico medido no Studio (PlaybackLoudness, 28/12/2026);
+-- o bipe é gravado muito baixo e fica no volume máximo (1).
 Sounds.LIST = table.freeze({
 	-- Loja (prioridade A).
-	sale = sfx(1319346243, SWITCH, 0.35, 1.6, 0.35), -- caixa registradora (id já usado desde a V0.3)
-	scan = sfx(0, PING, 0.18, 2.2, 0.12),
-	money = sfx(0, PING, 0.2, 1.5, 0.5),
-	doorSlide = sfx(0, SWOOSH, 0.25, 0.8, 0.4),
-	shutter = sfx(0, SWOOSH, 0.4, 0.45, 1),
-	boxPick = sfx(0, SWITCH, 0.3, 0.7, 0.2),
-	boxDrop = sfx(0, SWITCH, 0.3, 0.55, 0.2),
+	sale = sfx(9113728049, SWITCH, 0.35, 1, 0.35), -- Pro Sound Effects, 28/12/2026
+	scan = sfx(9118777142, PING, 1, 1, 0.12), -- Pro Sound Effects, 28/12/2026
+	money = sfx(1169806635, PING, 0.15, 1, 0.5), -- Everyedit, 28/12/2026
+	doorSlide = sfx(4496280365, SWOOSH, 0.25, 1.6, 0.4), -- Pixelated_MC, 28/12/2026
+	shutter = sfx(121979367830736, SWOOSH, 0.15, 1, 1), -- n2_ip, 28/12/2026
+	boxPick = sfx(9113578540, SWITCH, 0.9, 1, 0.2), -- Pro Sound Effects, 28/12/2026
+	boxDrop = sfx(9113579415, SWITCH, 0.25, 1, 0.2), -- Pro Sound Effects, 28/12/2026
 	-- Interface.
-	click = sfx(0, CLICK, 0.25, 1, 0.06),
-	open = sfx(0, SWOOSH, 0.18, 1.3, 0.15),
-	error = sfx(0, PING, 0.3, 0.55, 0.4),
+	click = sfx(15675059323, CLICK, 0.12, 1, 0.06), -- Roblox, 28/12/2026
+	open = sfx(97861038165143, SWOOSH, 0.35, 1, 0.15), -- AmbientSorcery, 28/12/2026
+	error = sfx(92746228622205, PING, 0.45, 1, 0.4), -- sfxmint, CC0, 28/12/2026
 	notify = sfx(0, PING, 0.15, 1.1, 0.4),
-	levelUp = sfx(0, PING, 0.4, 0.8, 1),
-	place = sfx(0, SWITCH, 0.35, 1, 0.08),
-	sell = sfx(0, SWITCH, 0.35, 0.7, 0.08),
+	levelUp = sfx(112485797063762, PING, 0.8, 1, 1), -- SodaBreadle, 28/12/2026
+	place = sfx(136839407049381, SWITCH, 0.35, 1, 0.08), -- Tycoon Creator Community, 28/12/2026
+	sell = sfx(9113728049, SWITCH, 0.35, 1.15, 0.08), -- Pro Sound Effects, 28/12/2026
 	-- Veículos.
-	engine = sfx(0, nil, 0.3),
-	brake = sfx(0, nil, 0.3),
-	reverse = sfx(0, nil, 0.25),
+	engine = sfx(80317022777602, nil, 0.3), -- Roblox Resources, 28/12/2026
+	brake = sfx(100629505985705, nil, 0.15), -- easports121212, 28/12/2026
+	reverse = sfx(5471337533, nil, 0.25), -- Andrewdude302, 28/12/2026
 	-- Segmentos.
-	fry = sfx(0, nil, 0.25, nil, 3),
-	blend = sfx(0, nil, 0.25, nil, 3),
+	fry = sfx(6377822658, nil, 0.25, nil, 3), -- SPF_SP, 28/12/2026
+	blend = sfx(365965609, nil, 0.25, nil, 3), -- Roblox, 28/12/2026
 	espresso = sfx(0, nil, 0.25, nil, 3),
-	popcorn = sfx(0, nil, 0.25, nil, 3),
-	gym = sfx(0, nil, 0.25, nil, 3),
-	bell = sfx(0, PING, 0.25, 1.8, 2),
-	wrench = sfx(0, nil, 0.25, nil, 3),
+	popcorn = sfx(100428402717954, nil, 0.15, nil, 3), -- mar_Winters, 28/12/2026
+	gym = sfx(9119562986, nil, 0.25, nil, 3), -- Pro Sound Effects, 28/12/2026
+	bell = sfx(138704534210583, PING, 0.25, 1, 2), -- AleksiakPolice, 28/12/2026
+	wrench = sfx(9118047756, nil, 0.25, nil, 3), -- Pro Sound Effects, 28/12/2026
 	-- Ambientes em laço (sem fallback: ficam em silêncio até ter id).
 	ambStore = amb(0, 0.12),
-	ambCity = amb(0, 0.1),
-	ambNight = amb(0, 0.1),
+	ambCity = amb(131711504982362, 0.1), -- oscar556612, 28/12/2026
+	ambNight = amb(126624963956068, 0.05), -- zatupokpupok221, 28/12/2026
 } :: { [string]: Sound })
 
 -- Aviso do servidor → som. O que não está aqui toca "notify".
