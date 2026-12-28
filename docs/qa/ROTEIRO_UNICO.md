@@ -26,6 +26,8 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
 10. No cartão de um produto, tocar em **Prazo 12×**: aviso de contrato com prazo; o botão vira "Faltam 11" depois da primeira entrega. Tocar de novo: cancela e mostra a multa.
 11. Com duas portas de doca construídas, um pedido avulso mostra um prazo menor no aviso.
 
+16b. Trânsito: carros andam nas avenidas pela faixa da direita, voltam pela outra faixa no fim da rua, não empurram o jogador e não ficam em cima dos carros estacionados. Conferir FPS no celular (botão de desempenho).
+
 ## 2c. Marca da empresa (fila 25)
 
 17. Painel da empresa (🏪) > aba **Marca**: digitar um nome, escolher uma cor e Salvar. Aviso "Marca salva". A placa do terreno passa a mostrar o nome.
