@@ -1234,17 +1234,6 @@ for _, id in
 do
 	bobShop.stock[id] = (bobShop.stock[id] or 0) + 2
 end
-local wsBefore = bobProfile.businesses.workshop and bobProfile.businesses.workshop.revenue or 0
--- Serviço e chegada são sorteados: simula até concluir (com teto).
-for _ = 1, 1500 do
-	ShopService._simulate(p2, 1)
-	if bobShop.workshop ~= nil and bobShop.workshop.done > 0 then
-		break
-	end
-end
-local wsBiz = bobProfile.businesses.workshop
-check(bobShop.workshop ~= nil and bobShop.workshop.done > 0, "ordens de serviço concluídas")
-check(wsBiz ~= nil and wsBiz.revenue > wsBefore, "serviços pagos no relatório da Oficina")
 -- Peças presas às ordens abertas + depósito nunca passam do que entrou.
 local function partUnits()
 	local n = 0
@@ -1268,14 +1257,40 @@ local function partUnits()
 		})[id]
 		n += (bobShop.stock[id] or 0) * per + ((bobShop.partial or {})[id] or 0)
 	end
-	for _, o in bobShop.workshop.orders do
+	for _, o in bobShop.workshop and bobShop.workshop.orders or {} do
 		for _, k in o.held do
 			n += k
 		end
 	end
 	return n
 end
-check(partUnits() < 2 * (6 + 10 + 6 + 4 + 2 + 10), "peças saíram do depósito para os serviços")
+-- Peças que ainda estavam na doca entrariam no depósito durante o teste
+-- (o estoquista guarda): tira da doca para a conta fechar só com o consumo.
+for id in
+	{
+		part_oil = 1,
+		part_oil_filter = 1,
+		part_brake_pads = 1,
+		part_tire = 1,
+		part_battery = 1,
+		part_wiper = 1,
+	}
+do
+	bobShop.dock[id] = nil
+end
+local partsBefore = partUnits()
+local wsBefore = bobProfile.businesses.workshop and bobProfile.businesses.workshop.revenue or 0
+-- Serviço e chegada são sorteados: simula até concluir (com teto).
+for _ = 1, 1500 do
+	ShopService._simulate(p2, 1)
+	if bobShop.workshop ~= nil and bobShop.workshop.done > 0 then
+		break
+	end
+end
+local wsBiz = bobProfile.businesses.workshop
+check(bobShop.workshop ~= nil and bobShop.workshop.done > 0, "ordens de serviço concluídas")
+check(wsBiz ~= nil and wsBiz.revenue > wsBefore, "serviços pagos no relatório da Oficina")
+check(partUnits() < partsBefore, "peças saíram do depósito para os serviços")
 print("Cinema: tela, fileiras, ingressos pagos e sessões")
 local function placeAnywhere(itemId: string): number
 	for z = 22, 62, 2 do
