@@ -1569,6 +1569,26 @@ A:fire(p2, "SetBrand", "Loja", 99)
 task.wait(0.3)
 check(bobProfile.brand.c == 3, "cor forjada recusada")
 
+print("Divulgação: campanha paga uma vez e aumenta chegadas")
+local CampaignLogic = require("../../src/shared/Logic/CampaignLogic")
+local cashCampaign = bobProfile.personal.cash
+local seqCampaign = bobShop.campaignSeq or 0
+ShopService._startCampaign(p2, "flyers")
+check(bobShop.campaigns and bobShop.campaigns.flyers ~= nil, "panfletos no ar")
+check(bobProfile.personal.cash == cashCampaign - 300, "campanha cobrada")
+ShopService._startCampaign(p2, "flyers")
+check(lastNotify(A, p2)[1] == "notify.campaign.active", "não cobra de novo com a campanha no ar")
+check(bobProfile.personal.cash == cashCampaign - 300, "cobrada uma vez só")
+check(bobShop.campaignSeq == seqCampaign + 1, "número da campanha avançou")
+local boostNow = CampaignLogic.boost(bobShop, bobProfile.estate.layout, os.time())
+check(boostNow >= 1.2, "chegadas aumentadas")
+A:fire(p2, "StartCampaign", "free_money")
+task.wait(0.3)
+check(bobShop.campaigns.free_money == nil, "campanha inventada recusada")
+bobShop.campaigns.flyers = os.time() - 1
+ShopService._simulate(p2, 1)
+check(bobShop.campaigns.flyers == nil, "campanha vencida sai")
+
 print("Ana sai: salvamento e liberação do território")
 local finalCash = profile.personal.cash
 A.players:remove(p1)

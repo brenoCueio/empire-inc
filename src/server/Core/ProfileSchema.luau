@@ -23,6 +23,9 @@ local BankLogic = if script ~= nil
 local MallLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.MallLogic)
 	else (require :: any)("../../shared/Logic/MallLogic")
+local CampaignLogic = if script ~= nil
+	then require(game:GetService("ReplicatedStorage").Shared.Logic.CampaignLogic)
+	else (require :: any)("../../shared/Logic/CampaignLogic")
 local BrandLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.BrandLogic)
 	else (require :: any)("../../shared/Logic/BrandLogic")
@@ -576,6 +579,12 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	end
 	if shop.contractSeq ~= nil and (type(shop.contractSeq) ~= "number" or shop.contractSeq < 0) then
 		return false, "shop.contractSeq"
+	end
+	if shop.campaigns ~= nil and not CampaignLogic.isValid(shop.campaigns) then
+		return false, "shop.campaigns"
+	end
+	if shop.campaignSeq ~= nil and (type(shop.campaignSeq) ~= "number" or shop.campaignSeq < 0) then
+		return false, "shop.campaignSeq"
 	end
 	if shop.fleet ~= nil and not FleetLogic.isValid(shop.fleet, Vehicles) then
 		return false, "shop.fleet"

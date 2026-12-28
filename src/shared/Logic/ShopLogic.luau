@@ -82,6 +82,8 @@ export type Sim = {
 	cabins: { [string]: number }?,
 	-- Eletrônicos: unidades lacradas do depósito reservadas por produto.
 	depot: { [string]: number }?,
+	-- Divulgação (campanhas e sinalização): multiplica as chegadas.
+	boost: number?,
 }
 export type Event = {
 	lane: number?,
@@ -1397,7 +1399,7 @@ function ShopLogic.step(
 
 	-- Chegadas (só com a loja aberta e dentro do limite).
 	if shop.open then
-		sim.acc += ShopLogic.arrivalsPerMinute(shop, config) / 60 * dt
+		sim.acc += ShopLogic.arrivalsPerMinute(shop, config) * (sim.boost or 1) / 60 * dt
 		while sim.acc >= 1 and #sim.customers < config.MAX_CUSTOMERS do
 			sim.acc -= 1
 			sim.seq += 1

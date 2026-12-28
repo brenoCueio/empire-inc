@@ -22,7 +22,8 @@ local StateService = require(script.Parent.StateService)
 local BrandService = {}
 
 -- Itens de construção que mostram a marca (peça "Sign" no modelo).
-BrandService.SIGN_ITEMS = table.freeze({ brand_fascia = true, brand_pylon = true })
+BrandService.SIGN_ITEMS =
+	table.freeze({ brand_fascia = true, brand_pylon = true, billboard = true })
 
 local busy: { [Player]: boolean } = {}
 

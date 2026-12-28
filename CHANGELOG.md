@@ -23,6 +23,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Construir: arrastar piso preenche um retângulo (até 36 peças por arrasto); paredes continuam em linha.
 - **54 módulos estruturais** (fila 14): paredes de concreto, madeira, azulejo, reboco e pedra; meio-fio; janelas alta, basculante, tripla, com vidro alto, em tijolo e madeira; vitrines; porta tripla e porta em tijolo automáticas; vãos sem porta; guarda-corpos de aço e vidro; cercas; pilares quadrado, redondo e de aço; pisos porcelanato, granito, epóxi, grama, emborrachado, deck, calçada e pedra portuguesa. Teste automático conta os módulos.
 - Correção de balanceamento: com centenas de SKUs, o cliente sorteava produtos do catálogo inteiro e quase nunca achava (nota despencava). Agora procura o que a loja expõe; 15% procuram algo que falta (Store.WANT_UNSTOCKED_CHANCE). Teste cobre nota média ≥ 3,5 com 2 produtos expostos. Banco atende também com a loja fechada.
+- Fila 25 (divulgação): campanhas de panfletos, rádio e TV com efeito por tempo; outdoor iluminado; letreiros e outdoors somam clientes (com teto).
 - Fila 25 (marca): nome da empresa com filtro do Roblox, cor da marca, letreiro e totem com o nome, placa do terreno com a marca.
 - Fila 24 (bairros e pontos de interesse): 8 bairros com nome e placas de boas-vindas, hospital, escola, delegacia, bombeiros e mercado municipal, placas de rua, endereço nos prédios públicos e no mapa.
 - Fila 23 (contrato com prazo): 12 entregas por +2%, fim automático, multa de rescisão de 10% do restante cobrada uma vez.
