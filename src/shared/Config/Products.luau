@@ -12,7 +12,17 @@
 	Todos os números ficam aqui para ajustar sem mexer em código.
 ]]
 
-export type Category = "drinks" | "grocery" | "produce" | "frozen" | "cafe" | "meals"
+export type Category =
+	"drinks"
+	| "grocery"
+	| "produce"
+	| "frozen"
+	| "cafe"
+	| "meals"
+	| "dairy"
+	| "household"
+	| "personal"
+	| "pet"
 export type Display = "shelf" | "fridge" | "freezer" | "barista" | "bakery" | "kitchen"
 
 export type Product = {
@@ -68,7 +78,18 @@ Products.STORAGE = table.freeze({
 	pallet = 6,
 })
 
-Products.CATEGORIES = table.freeze({ "drinks", "grocery", "produce", "frozen", "cafe", "meals" })
+Products.CATEGORIES = table.freeze({
+	"drinks",
+	"dairy",
+	"grocery",
+	"produce",
+	"frozen",
+	"household",
+	"personal",
+	"pet",
+	"cafe",
+	"meals",
+})
 
 -- Negócios que dividem o mesmo terreno e o mesmo saldo, cada um com seu
 -- relatório (business:<id> no livro-caixa). Produto sem segment = varejo.

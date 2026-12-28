@@ -412,6 +412,40 @@ bankTick = function(player: Player, profile: any, rt: any, dt: number)
 				fee = BankLogic.FEE_WITHDRAW
 			end
 		end
+		-- Boneco do cliente do banco vai até o terminal e volta para a rua.
+		local points = rt.visuals.points
+		local territory = territoryEntry(player)
+		local entry = atm and layout[atm]
+		local cf = territory and entry and BuildService.itemCFrame(territory, entry)
+		if fee > 0 and points and cf then
+			rt.bankVisitor = (rt.bankVisitor or 0) + 1
+			local key = `bank_{rt.bankVisitor}`
+			local front = (cf * CFrame.new(0, 0, Estate.CELL / 2 + 2)).Position
+			CustomerVisuals.spawnWorker(rt.visuals, key, "visitor", "", points.street)
+			CustomerVisuals.walkTo(
+				rt.visuals,
+				key,
+				{ points.outside, points.inside, front },
+				function()
+					task.delay(4, function()
+						CustomerVisuals.walkTo(
+							rt.visuals,
+							key,
+							{ points.inside, points.outside, points.street },
+							function()
+								CustomerVisuals.remove(rt.visuals, key)
+							end
+						)
+					end)
+				end
+			)
+			-- Se travar no caminho, some depois de um tempo.
+			task.delay(90, function()
+				if CustomerVisuals.has(rt.visuals, key) then
+					CustomerVisuals.remove(rt.visuals, key)
+				end
+			end)
+		end
 		if fee > 0 then
 			if not profile.businesses.bank then
 				profile.businesses.bank = ProfileSchema.defaultBusiness()
