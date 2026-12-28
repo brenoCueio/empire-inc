@@ -339,7 +339,7 @@ local function accessSpecs(
 	local D = item.d * Estate.CELL
 	if item.id == "parking_spot" then
 		return { { z = -D / 2 - 3, depth = 6, color = BLUE, arrow = "▼", role = "parking" } }
-	elseif Store.DISPLAYS[item.id] then
+	elseif Store.DISPLAYS[item.id] or Store.STATIONS[item.id] then
 		return { { z = D / 2 + 2, depth = 4, color = GREEN, arrow = "▲", role = "customer" } }
 	elseif Products.STORAGE[item.id] then
 		return { { z = D / 2 + 2, depth = 4, color = GREEN, arrow = "▲", role = "staff" } }

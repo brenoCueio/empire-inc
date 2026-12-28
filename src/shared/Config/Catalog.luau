@@ -1071,6 +1071,18 @@ local ITEMS: { Item } = {
 		material = "Metal",
 	},
 	{
+		id = "acai_station",
+		category = "store",
+		layer = "object",
+		shape = "acaiStation",
+		w = 2,
+		d = 1,
+		h = 4.2,
+		price = 1_600,
+		color = { 92, 38, 110 },
+		material = "SmoothPlastic",
+	},
+	{
 		id = "mall_store",
 		category = "store",
 		layer = "object",

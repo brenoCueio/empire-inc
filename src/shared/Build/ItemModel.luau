@@ -348,6 +348,28 @@ function ItemModel.build(
 				"SmoothPlastic"
 			)
 		end
+	elseif shape == "acaiStation" then
+		-- Balcão de açaí: cubas refrigeradas (açaí, creme), potes de
+		-- complementos, pilha de copos e um letreiro roxo.
+		part("Counter", W - 0.2, 3.4, D * 0.8, 0, 1.7, 0, c)
+		part("Top", W, 0.2, D, 0, 3.5, 0, { 236, 236, 240 }, "Marble")
+		part("TubAcai", 1.4, 0.35, 0.9, -W / 4, 3.72, 0, { 64, 18, 70 }, "SmoothPlastic")
+		part("TubCream", 1.4, 0.35, 0.9, W / 4 - 0.5, 3.72, 0, { 248, 244, 232 }, "SmoothPlastic")
+		for n = 0, 3 do
+			part(
+				`Topping{n}`,
+				0.45,
+				0.3,
+				0.45,
+				-W / 2 + 0.5 + n * 0.55,
+				3.75,
+				D / 2 - 0.35,
+				({ { 196, 150, 82 }, { 246, 220, 96 }, { 240, 232, 214 }, { 176, 120, 70 } })[n + 1],
+				"SmoothPlastic"
+			)
+		end
+		part("Cups", 0.5, 1.1, 0.5, W / 2 - 0.4, 4.15, -0.2, { 246, 244, 238 }, "SmoothPlastic")
+		part("Sign", W - 0.4, 0.7, 0.15, 0, 4.9, -D / 2 + 0.1, { 120, 40, 150 }, "Neon")
 	elseif shape == "mallStore" then
 		-- Loja de shopping: laterais e fundo, vitrine de vidro na frente com
 		-- vão de entrada, balcão e letreiro (o servidor escreve o nome).

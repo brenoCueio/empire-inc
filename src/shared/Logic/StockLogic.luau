@@ -87,7 +87,8 @@ function StockLogic.validateOrder(
 	config: any
 ): (boolean, OrderError?, number?)
 	local product = type(productId) == "string" and config.get(productId) or nil
-	if not product then
+	-- Item de receita (copo de açaí) é montado na estação, não comprado.
+	if not product or product.recipe ~= nil then
 		return false, "unknown_product", nil
 	end
 	if level < product.unlockLevel then

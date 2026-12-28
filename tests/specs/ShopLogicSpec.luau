@@ -202,6 +202,169 @@ return function(t)
 			t.eq(next(sim.lanes), nil)
 		end)
 
+		t.it(
+			"açaiteria: estação abastecida com a mão, por ml/g, só ingrediente certo",
+			function()
+				local shop = newShop()
+				local layout = store()
+				layout.ac = { i = "acai_station", x = 10, z = 3, r = 0, t = 1 }
+				-- Ingrediente não entra em prateleira; produto comum não entra na estação.
+				shop.hand = { p = "acai_pulp", u = 10 }
+				t.eq(
+					select(2, ShopLogic.fillFromHand(shop, layout, "s1", Products, Store)),
+					"wrong_display"
+				)
+				shop.hand = { p = "pasta", u = 10 }
+				t.eq(
+					select(2, ShopLogic.fillFromHand(shop, layout, "ac", Products, Store)),
+					"wrong_display"
+				)
+				-- 10 polpas de 1 L: cabem 8 (8000 ml); 2 ficam na mão.
+				shop.hand = { p = "acai_pulp", u = 10 }
+				local ok, _, used = ShopLogic.fillFromHand(shop, layout, "ac", Products, Store)
+				t.truthy(ok)
+				t.eq(used, 8)
+				t.eq(shop.station.ac.acai, 8000)
+				t.eq(shop.hand.u, 2)
+				t.eq(select(2, ShopLogic.fillFromHand(shop, layout, "ac", Products, Store)), "full")
+				-- Sem copo e sem creme: nenhum tamanho sai.
+				for _, sz in ShopLogic.servable(shop, "ac", "acai") do
+					t.eq(sz.n, 0, sz.id)
+				end
+				shop.hand = { p = "acai_cream", u = 2 }
+				ShopLogic.fillFromHand(shop, layout, "ac", Products, Store)
+				shop.hand = { p = "acai_cup_500", u = 1 }
+				ShopLogic.fillFromHand(shop, layout, "ac", Products, Store)
+				local n500 = 0
+				for _, sz in ShopLogic.servable(shop, "ac", "acai") do
+					if sz.id == "acai_500" then
+						n500 = sz.n
+					end
+				end
+				t.eq(n500, 10) -- creme: 1000 ml / 100 por copo
+				t.truthy(ShopLogic.isValid(shop))
+				shop.station.ac.acai = -1
+				t.falsy(ShopLogic.isValid(shop))
+			end
+		)
+
+		t.it(
+			"açaiteria: clientes pedem copos, montagem baixa o estoque e vende no segmento açaí",
+			function()
+				local shop = newShop()
+				shop.open = true
+				local layout = {
+					door = { i = "wall_door", x = 1, z = 0, r = 0, t = 1 },
+					till = { i = "checkout", x = 2, z = 2, r = 0, t = 1 },
+					ac = { i = "acai_station", x = 6, z = 3, r = 0, t = 1 },
+				}
+				shop.station = {
+					ac = {
+						acai = 8000,
+						cream = 3000,
+						cup_300 = 25,
+						cup_500 = 25,
+						cup_700 = 25,
+						granola = 500,
+					},
+				}
+				t.truthy((ShopLogic.requirements(shop, layout, Store)))
+				local sim = ShopLogic.newSim()
+				local events = run(sim, shop, layout, 400, rngFrom(5))
+				local sold, value, acaiValue = 0, 0, 0
+				for _, e in events do
+					if e.kind == "sale" then
+						sold += e.units
+						value += e.amount
+						for id, v in e.byProduct do
+							t.truthy(Products.get(id).recipe == "acai", id)
+							t.eq(Products.businessOf(id), "acai")
+							acaiValue += v
+						end
+					end
+				end
+				t.truthy(sold > 5, `copos vendidos {sold}`)
+				t.eq(acaiValue, value)
+				-- Estoque baixou exatamente o que a receita consome (copos = vendas).
+				local st = shop.station.ac
+				t.eq(75 - (st.cup_300 + st.cup_500 + st.cup_700), sold)
+				t.truthy(st.acai < 8000 and st.cream < 3000)
+				t.truthy(st.granola <= 500)
+			end
+		)
+
+		t.it("açaiteria: última porção disputada; quem perde leva o tamanho menor", function()
+			local shop = newShop()
+			local sim = ShopLogic.newSim()
+			shop.station =
+				{ ac = { acai = 600, cream = 200, cup_300 = 5, cup_500 = 1, cup_700 = 0 } }
+			local function customer(id)
+				return {
+					id = id,
+					state = "paying",
+					t = 0,
+					wants = {},
+					basket = {
+						{ p = "acai_500", u = 1, price = 22, station = "ac", menu = "acai" },
+					},
+					missing = 0,
+					waited = 0,
+					expensive = 0,
+					lane = id,
+				}
+			end
+			sim.customers = { customer(1), customer(2) }
+			sim.lanes = { [1] = 1, [2] = 2 }
+			local layout = {
+				till = { i = "checkout", x = 2, z = 2, r = 0, t = 1 },
+				till2 = { i = "checkout", x = 4, z = 2, r = 0, t = 1 },
+				ac = { i = "acai_station", x = 6, z = 3, r = 0, t = 1 },
+			}
+			local events = ShopLogic.step(sim, shop, layout, 0.5, rngFrom(1), Products, Store)
+			local got = {}
+			for _, e in events do
+				if e.kind == "sale" then
+					for id in e.byProduct do
+						table.insert(got, id)
+					end
+				end
+			end
+			table.sort(got)
+			t.eq(table.concat(got, ","), "acai_300,acai_500")
+			t.eq(shop.station.ac.cup_500, 0)
+			t.eq(shop.station.ac.cup_300, 4)
+		end)
+
+		t.it(
+			"açaiteria: estação vendida devolve ingredientes; repositor abastece; copo não se compra",
+			function()
+				local shop = newShop()
+				local layout = store()
+				layout.ac = { i = "acai_station", x = 10, z = 3, r = 0, t = 1 }
+				shop.station = { ac = { acai = 2500, cup_300 = 30 } }
+				layout.ac = nil
+				ShopLogic.reconcile(shop, layout, Products, Store)
+				t.eq(shop.station.ac, nil)
+				t.eq(shop.partial.acai_pulp, 2) -- 2 L inteiros voltam; 500 ml se perdem
+				t.eq(shop.partial.acai_cup_300, 1) -- 1 pacote de 25
+				-- Repositor: depósito com creme, estação vazia (prateleiras cheias).
+				layout.ac = { i = "acai_station", x = 10, z = 3, r = 0, t = 1 }
+				shop.partial = nil
+				shop.stock = { acai_cream = 1 }
+				local pid, productId = ShopLogic.restockOne(shop, layout, Products, Store)
+				t.eq(pid, "ac")
+				t.eq(productId, "acai_cream")
+				t.eq(shop.station.ac.cream, 3000) -- 6 de 10 couberam
+				t.eq(shop.partial.acai_cream, 4)
+				-- Pedido de fornecedor por copo montado: recusado.
+				local StockLogic = require("../../src/shared/Logic/StockLogic")
+				local cfg = setmetatable({ get = Products.get }, { __index = Store })
+				local ok, err = StockLogic.validateOrder(shop, layout, "acai_500", 1, 10, 1e6, cfg)
+				t.falsy(ok)
+				t.eq(err, "unknown_product")
+			end
+		)
+
 		t.it("com centenas de SKUs no catálogo, clientes procuram o que está exposto", function()
 			local shop = newShop()
 			shop.open = true

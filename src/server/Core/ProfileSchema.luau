@@ -537,6 +537,22 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	if shop.mall ~= nil and not MallLogic.isValid(shop.mall) then
 		return false, "shop.mall"
 	end
+	-- Estações de receita (opcional): pid -> ingrediente -> quantidade (ml/g/un.).
+	if shop.station ~= nil then
+		if type(shop.station) ~= "table" then
+			return false, "shop.station"
+		end
+		for pid, stock in shop.station do
+			if type(pid) ~= "string" or type(stock) ~= "table" then
+				return false, "shop.station entry"
+			end
+			for k, q in stock do
+				if type(k) ~= "string" or type(q) ~= "number" or q ~= q or q < 0 or q > 1e6 then
+					return false, "shop.station stock"
+				end
+			end
+		end
+	end
 	if
 		shop.hand ~= nil
 		and (

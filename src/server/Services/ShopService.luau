@@ -135,6 +135,22 @@ local function refreshVisual(player: Player)
 				child:SetAttribute("Units", units)
 			end
 			child:SetAttribute("Display", true)
+		elseif type(itemId) == "string" and Store.STATIONS[itemId] then
+			-- Estação de receita: a etiqueta mostra o copo que mais rende
+			-- (o maior tamanho que ainda sai) e quantos ainda saem.
+			local productId, units = "", 0
+			for _, s in ShopLogic.servable(profile.shop, child.Name, Store.STATIONS[itemId].menu) do
+				if s.n > 0 then
+					productId, units = s.id, s.n
+				end
+			end
+			if child:GetAttribute("Product") ~= productId then
+				child:SetAttribute("Product", productId)
+			end
+			if child:GetAttribute("Units") ~= units then
+				child:SetAttribute("Units", units)
+			end
+			child:SetAttribute("Display", true)
 		end
 	end
 	refreshReceiving(player, profile)
@@ -1079,7 +1095,9 @@ local function fillShelf(player: Player, pid: string)
 		return
 	end
 	local entry = layoutOf(profile)[pid]
-	local pos = entry and Store.DISPLAYS[entry.i] and itemPosition(player, profile, pid)
+	local pos = entry
+		and (Store.DISPLAYS[entry.i] or Store.STATIONS[entry.i])
+		and itemPosition(player, profile, pid)
 	if not pos or not near(player, pos) then
 		notify(player, "notify.carry.far")
 		return
@@ -1353,6 +1371,8 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 	end
 	if changed then
 		StateService.markDirty(player)
+		-- Etiquetas dos expositores e da estação mostram o que o funcionário pôs.
+		refreshVisual(player)
 	end
 	-- Salários: a cada minuto no jogo.
 	local salary = salaryPerMinute(shop)
