@@ -28,8 +28,15 @@ local COLORS = {
 	Color3.fromRGB(150, 150, 160),
 }
 
-type Car =
-	{ model: Model, route: TrafficLogic.Route, index: number, total: number, visible: boolean }
+type Car = {
+	model: Model,
+	parts: { BasePart },
+	offsets: { CFrame },
+	route: TrafficLogic.Route,
+	index: number,
+	total: number,
+	visible: boolean,
+}
 local cars: { Car } = {}
 local folder: Folder
 
@@ -101,6 +108,10 @@ local function buildCar(n: number): Model
 	return model
 end
 
+-- Um único BulkMoveTo por quadro para todos os carros visíveis (antes eram
+-- 40 PivotTo por quadro): menos trabalho na thread principal.
+local moveParts: { BasePart } = {}
+local moveFrames: { CFrame } = {}
 local function step()
 	local camera = Workspace.CurrentCamera
 	if not camera then
@@ -108,12 +119,18 @@ local function step()
 	end
 	local focus = camera.CFrame.Position
 	local time = Workspace:GetServerTimeNow()
+	local n = 0
 	for _, car in cars do
 		local x, z, dx, dz = TrafficLogic.position(car.route, car.index, car.total, time)
 		local near = math.abs(x - focus.X) < VIEW and math.abs(z - focus.Z) < VIEW
 		if near then
 			local pos = Vector3.new(x, City.GROUND_Y, z)
-			car.model:PivotTo(CFrame.lookAt(pos, pos + Vector3.new(dx, 0, dz)))
+			local pivot = CFrame.lookAt(pos, pos + Vector3.new(dx, 0, dz))
+			for k, p in car.parts do
+				n += 1
+				moveParts[n] = p
+				moveFrames[n] = pivot * car.offsets[k]
+			end
 			if not car.visible then
 				car.model.Parent = folder
 				car.visible = true
@@ -122,6 +139,13 @@ local function step()
 			car.model.Parent = nil
 			car.visible = false
 		end
+	end
+	for k = #moveParts, n + 1, -1 do
+		moveParts[k] = nil
+		moveFrames[k] = nil
+	end
+	if n > 0 then
+		Workspace:BulkMoveTo(moveParts, moveFrames, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 end
 
@@ -137,10 +161,24 @@ function TrafficController.start()
 		local total = TrafficLogic.count(route)
 		for k = 1, total do
 			n += 1
-			table.insert(
-				cars,
-				{ model = buildCar(n), route = route, index = k, total = total, visible = false }
-			)
+			local model = buildCar(n)
+			-- Peças e posição de cada uma em relação ao centro do carro.
+			local parts, offsets = {}, {}
+			for _, d in model:GetChildren() do
+				if d:IsA("BasePart") then
+					table.insert(parts, d)
+					table.insert(offsets, d.CFrame)
+				end
+			end
+			table.insert(cars, {
+				model = model,
+				parts = parts,
+				offsets = offsets,
+				route = route,
+				index = k,
+				total = total,
+				visible = false,
+			})
 		end
 	end
 	RunService.RenderStepped:Connect(step)
