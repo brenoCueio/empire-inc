@@ -1235,8 +1235,12 @@ do
 	bobShop.stock[id] = (bobShop.stock[id] or 0) + 2
 end
 local wsBefore = bobProfile.businesses.workshop and bobProfile.businesses.workshop.revenue or 0
-for _ = 1, 400 do
+-- Serviço e chegada são sorteados: simula até concluir (com teto).
+for _ = 1, 1500 do
 	ShopService._simulate(p2, 1)
+	if bobShop.workshop ~= nil and bobShop.workshop.done > 0 then
+		break
+	end
 end
 local wsBiz = bobProfile.businesses.workshop
 check(bobShop.workshop ~= nil and bobShop.workshop.done > 0, "ordens de serviço concluídas")
