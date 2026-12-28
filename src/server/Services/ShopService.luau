@@ -2319,7 +2319,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 								Store,
 								busy,
 								rt.sim.demand,
-								WorkshopLogic.neededParts(shop.workshop)
+								WorkshopLogic.reservedParts(shop.workshop)
 							)
 							if pid and id then
 								plan = { role = role, product = id, pid = pid }

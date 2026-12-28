@@ -74,6 +74,21 @@ function WorkshopLogic.neededParts(w: Workshop?): { [string]: number }
 	return out
 end
 
+-- Peças que ficam no depósito enquanto houver oficina: as das ordens
+-- abertas e todas as que algum serviço usa (o repositor não as leva para
+-- o expositor de venda antes de a ordem chegar; QA bloco 6, item 3).
+function WorkshopLogic.reservedParts(w: Workshop?): { [string]: number }
+	local out = WorkshopLogic.neededParts(w)
+	if w then
+		for _, svc in WorkshopLogic.SERVICES do
+			for id in svc.parts do
+				out[id] = math.max(out[id] or 0, 1)
+			end
+		end
+	end
+	return out
+end
+
 function WorkshopLogic.service(id: string): Service?
 	for _, s in WorkshopLogic.SERVICES do
 		if s.id == id then
