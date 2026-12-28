@@ -94,6 +94,10 @@ Store.CINEMA_GROUP_SECONDS = 8
 -- Hotel: quartos (capacidade) e ritmo dos hóspedes.
 Store.HOTEL_ROOMS = table.freeze({ hotel_room_single = 1, hotel_room_double = 2, hotel_suite = 4 })
 Store.HOTEL_GUEST_SECONDS = 25
+-- Academia: aparelhos (um aluno por vez) e armários (lotação).
+Store.GYM_MACHINES = table.freeze({ treadmill = true, exercise_bike = true, weight_bench = true })
+Store.GYM_LOCKERS = table.freeze({ locker_bank = true })
+Store.GYM_VISIT_SECONDS = 12
 -- Oficina: boxes de serviço e ritmo dos clientes com carro.
 Store.WORKSHOP_BAYS = table.freeze({ service_bay = true })
 Store.WORKSHOP_VISIT_SECONDS = 30

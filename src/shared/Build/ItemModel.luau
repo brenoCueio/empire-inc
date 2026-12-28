@@ -554,6 +554,42 @@ function ItemModel.build(
 		)
 		part("Lamp", 0.4, 0.6, 0.4, W / 2 - 0.6, 1.3, -D / 2 + 0.7, { 255, 236, 190 }, "Neon")
 		part("Sign", 1.8, 0.7, 0.1, 0, 2.9, -D / 2 + 0.45, { 250, 250, 250 }, "SmoothPlastic")
+	elseif shape == "treadmill" then
+		part("Base", W - 0.6, 0.5, D - 0.6, 0, 0.25, 0.3, c)
+		part("Belt", W - 1, 0.1, D - 1.4, 0, 0.55, 0.4, { 20, 20, 22 }, "Fabric")
+		part("RailL", 0.2, 3, 0.2, -W / 2 + 0.4, 1.8, -D / 2 + 0.6, { 160, 160, 166 }, "Metal")
+		part("RailR", 0.2, 3, 0.2, W / 2 - 0.4, 1.8, -D / 2 + 0.6, { 160, 160, 166 }, "Metal")
+		part("Console", W - 0.6, 0.8, 0.4, 0, 3.4, -D / 2 + 0.6, { 30, 30, 34 }, "SmoothPlastic")
+		part("Screen", W - 1.4, 0.5, 0.05, 0, 3.45, -D / 2 + 0.82, { 80, 200, 255 }, "Neon")
+	elseif shape == "exerciseBike" then
+		part("Base", W - 1, 0.3, D - 1, 0, 0.15, 0, { 40, 40, 46 }, "Metal")
+		part("Frame", 0.4, 2.4, 0.4, 0, 1.4, 0.6, c)
+		part("Seat", 1, 0.3, 1.2, 0, 2.7, 1, { 30, 30, 34 }, "SmoothPlastic")
+		part("Wheel", 0.4, 1.6, 1.6, 0, 1, -1.2, { 120, 120, 128 }, "Metal")
+		part("Bars", 1.6, 0.2, 0.2, 0, 3.4, -1, { 160, 160, 166 }, "Metal")
+	elseif shape == "weightBench" then
+		part("Base", W - 1.4, 1.4, D - 1, 0, 0.7, 0.3, c)
+		part("Pad", W - 1.2, 0.3, D - 1.2, 0, 1.55, 0.3, { 30, 30, 34 }, "Fabric")
+		part("PostL", 0.2, 3, 0.2, -W / 2 + 0.6, 1.5, -D / 2 + 0.5, { 160, 160, 166 }, "Metal")
+		part("PostR", 0.2, 3, 0.2, W / 2 - 0.6, 1.5, -D / 2 + 0.5, { 160, 160, 166 }, "Metal")
+		part("Bar", W + 0.4, 0.15, 0.15, 0, 2.8, -D / 2 + 0.5, { 200, 200, 206 }, "Metal")
+		part("PlateL", 0.3, 1.2, 1.2, -W / 2 - 0.1, 2.8, -D / 2 + 0.5, { 20, 20, 22 }, "Metal")
+		part("PlateR", 0.3, 1.2, 1.2, W / 2 + 0.1, 2.8, -D / 2 + 0.5, { 20, 20, 22 }, "Metal")
+	elseif shape == "lockerBank" then
+		part("Body", W - 0.2, h - 0.2, D * 0.8, 0, (h - 0.2) / 2, 0, c)
+		for n = 0, 3 do
+			part(
+				`Door{n}`,
+				(W - 0.6) / 4 - 0.1,
+				h - 0.8,
+				0.05,
+				-W / 2 + 0.3 + (n + 0.5) * ((W - 0.6) / 4),
+				h / 2,
+				D * 0.4 + 0.03,
+				shade(c, 0.85),
+				"Metal"
+			)
+		end
 	elseif shape == "serviceBay" then
 		-- Box de serviço: piso com faixas, elevador de duas colunas, carro
 		-- no elevador (o servidor esconde as peças Car* sem ordem no box),
