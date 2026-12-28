@@ -93,6 +93,27 @@ return function(t)
 			t.falsy(BuildLogic.validateMoveGroup(e.layout, ctx, { a, b }, 0, -60))
 			t.truthy(blocker ~= nil)
 		end)
+
+		t.it("copiar grupo: tudo ou nada, custo total e sem encostar no original", function()
+			local e = newEstate()
+			local ctx = ctxFor(e)
+			local a = BuildLogic.place(e, "wall", C, C, 0, 0, 0, 3, nil)
+			local b = BuildLogic.place(e, "wall", C + 1, C, 0, 0, 0, 3, nil)
+			local price = (ctx.getItem("wall") :: any).price
+			local ok, err, total =
+				BuildLogic.validateCopyGroup(e.layout, ctx, { a, b }, 2, 0, math.huge)
+			t.truthy(ok, err)
+			t.eq(total, price * 2)
+			-- Cópia em cima do próprio grupo: recusa.
+			t.falsy(BuildLogic.validateCopyGroup(e.layout, ctx, { a, b }, 1, 0, math.huge))
+			-- Sem dinheiro para tudo: recusa com o custo.
+			local ok2, err2 = BuildLogic.validateCopyGroup(e.layout, ctx, { a, b }, 2, 0, price)
+			t.falsy(ok2)
+			t.eq(err2, "insufficient_funds")
+			t.falsy(BuildLogic.validateCopyGroup(e.layout, ctx, { a, a }, 2, 0, math.huge))
+			t.falsy(BuildLogic.validateCopyGroup(e.layout, ctx, { a }, 0, 0, math.huge))
+			t.eq(BuildLogic.count(e.layout), 2) -- validar não mexe no layout
+		end)
 	end)
 
 	t.describe("BuildLogic troca de parede por janela/porta", function()

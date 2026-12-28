@@ -1,0 +1,54 @@
+--[[
+	Equipe com nome e candidatos (13.1): salário sai da velocidade, perfis
+	antigos ganham equipe sem cobrança nova, candidatos mudam a cada vez.
+]]
+local StaffLogic = require("../../src/shared/Logic/StaffLogic")
+local Store = require("../../src/shared/Config/Store")
+
+return function(t)
+	t.describe("Equipe e candidatos (13.1)", function()
+		t.it("três candidatos, um de cada habilidade, salário pela velocidade", function()
+			local list = StaffLogic.candidates("restocker", 5, 0)
+			t.eq(#list, 3)
+			for k, c in list do
+				t.eq(c.k, k)
+				t.eq(c.w, StaffLogic.salaryFor(5, c.v))
+				t.truthy(#c.n > 3)
+			end
+			t.truthy(list[1].w <= list[2].w and list[2].w <= list[3].w, "mais rápido custa mais")
+			t.eq(list[2].w, 5) -- experiente = salário de tabela
+			-- Determinístico, e outra vez traz outros nomes.
+			t.eq(StaffLogic.candidates("restocker", 5, 0)[1].n, list[1].n)
+			local other = StaffLogic.candidates("restocker", 5, 1)
+			t.truthy(
+				other[1].n ~= list[1].n or other[2].n ~= list[2].n or other[3].n ~= list[3].n,
+				"candidatos repetidos"
+			)
+		end)
+
+		t.it("perfil antigo: contagem vira equipe experiente com o mesmo salário", function()
+			local shop = { staff = { cashier = 2, stocker = 0, restocker = 1, cleaner = 0 } }
+			StaffLogic.reconcile(shop, Store.STAFF_ROLES, Store.STAFF)
+			t.eq(#shop.crew.cashier, 2)
+			t.eq(#shop.crew.restocker, 1)
+			local before = 2 * Store.STAFF.cashier.salary + Store.STAFF.restocker.salary
+			t.eq(StaffLogic.salaryPerMinute(shop), before)
+			t.truthy(StaffLogic.isValidCrew(shop.crew))
+			shop.staff.cashier = 1
+			StaffLogic.reconcile(shop, Store.STAFF_ROLES, Store.STAFF)
+			t.eq(#shop.crew.cashier, 1)
+		end)
+
+		t.it("veterano faz a tarefa em menos tempo", function()
+			local shop = { crew = { restocker = { { n = "A", k = 3, v = 125, w = 6 } } } }
+			t.eq(StaffLogic.taskSeconds(shop, "restocker", 1, 10), 8)
+			t.eq(StaffLogic.taskSeconds(shop, "restocker", 2, 10), 10)
+		end)
+
+		t.it("equipe salva inválida é recusada", function()
+			t.falsy(StaffLogic.isValidCrew({ cashier = { { n = "A", k = 1, v = 0, w = 1 } } }))
+			t.falsy(StaffLogic.isValidCrew({ cashier = { { n = 3 } } }))
+			t.truthy(StaffLogic.isValidCrew(nil))
+		end)
+	end)
+end

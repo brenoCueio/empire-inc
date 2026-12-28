@@ -26,6 +26,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PromptText = require(ReplicatedStorage.Shared.Logic.PromptText)
 local ManagerLogic = require(ReplicatedStorage.Shared.Logic.ManagerLogic)
+local StaffLogic = require(ReplicatedStorage.Shared.Logic.StaffLogic)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
@@ -2203,13 +2204,19 @@ end
 
 -- ----------------------------------------------------------------- funcionários
 
-local function hire(player: Player, role: string, delta: number)
+-- Contratar (delta 1, index = candidato 1..3) ou demitir (delta -1, index =
+-- membro da equipe; sem index, o último). Quem sai deixa a tarefa reservada
+-- para o colega que assume o posto (as tarefas são por posto, não por pessoa).
+local function hire(player: Player, role: string, delta: number, index: number?)
 	local profile = DataService.getProfile(player)
 	local spec = Store.STAFF[role]
 	if not profile or not spec then
 		return
 	end
-	local staff = profile.shop.staff
+	local shop = profile.shop
+	StaffLogic.reconcile(shop, Store.STAFF_ROLES, Store.STAFF)
+	local staff = shop.staff
+	local list = shop.crew[role]
 	local n = (staff[role] or 0) + delta
 	if n < 0 then
 		return
@@ -2218,20 +2225,30 @@ local function hire(player: Player, role: string, delta: number)
 		notify(player, "notify.staff.max", { max = spec.max })
 		return
 	end
+	local member: StaffLogic.Member
+	if delta > 0 then
+		member = StaffLogic.candidates(role, spec.salary, shop.staffSeq or 0)[index or 2]
+		shop.staffSeq = (shop.staffSeq or 0) + 1
+		table.insert(list, member)
+	else
+		local at = index or #list
+		if not list[at] then
+			return
+		end
+		member = table.remove(list, at) :: StaffLogic.Member
+	end
 	staff[role] = n
-	notify(player, if delta > 0 then "notify.staff.hired" else "notify.staff.fired", {
+	notify(player, if delta > 0 then "notify.staff.hiredNamed" else "notify.staff.firedNamed", {
+		person = member.n,
 		name = `@staff.{role}`,
-		amount = spec.salary,
+		amount = member.w,
 	})
 	StateService.markDirty(player)
 end
 
 local function salaryPerMinute(shop: any): number
-	local total = 0
-	for role, spec in Store.STAFF do
-		total += (shop.staff[role] or 0) * spec.salary
-	end
-	return total
+	StaffLogic.reconcile(shop, Store.STAFF_ROLES, Store.STAFF)
+	return StaffLogic.salaryPerMinute(shop)
 end
 
 -- Quantos caixas têm alguém atendendo: funcionários + o dono parado perto.
@@ -2301,6 +2318,7 @@ local STAFF_BLOCKED_COOLDOWN = 120
 
 local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 	local shop = profile.shop
+	StaffLogic.reconcile(shop, Store.STAFF_ROLES, Store.STAFF)
 	local layout = layoutOf(profile)
 	local territory = territoryEntry(player)
 	if not territory then
@@ -2352,7 +2370,14 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 					elseif role == "stocker" then dockAccess
 					else storagePos
 				if not CustomerVisuals.has(rt.visuals, key) then
-					CustomerVisuals.spawnWorker(rt.visuals, key, role, staffLabel(role, i), waiting)
+					local member = shop.crew[role] and shop.crew[role][i]
+					CustomerVisuals.spawnWorker(
+						rt.visuals,
+						key,
+						role,
+						if member then member.n else staffLabel(role, i),
+						waiting
+					)
 				end
 				if not spec.seconds then
 					CustomerVisuals.ensureAt(rt.visuals, key, home or waiting)
@@ -2418,7 +2443,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 					end
 				elseif spec.seconds and not CustomerVisuals.isWalking(rt.visuals, key) then
 					rt.timers[key] = (rt.timers[key] or 0) + dt
-					if rt.timers[key] >= spec.seconds then
+					if rt.timers[key] >= StaffLogic.taskSeconds(shop, role, i, spec.seconds) then
 						rt.timers[key] = 0
 						local visible = CustomerVisuals.has(rt.visuals, key)
 						local from: Vector3?, to: Vector3?, plan: any = nil, nil, nil
@@ -3043,6 +3068,14 @@ function ShopService.init()
 			upkeep = ShopLogic.openCostPerMinute(layout, Store),
 			salary = salaryPerMinute(shop),
 			staff = table.clone(shop.staff),
+			crew = shop.crew,
+			candidates = (function()
+				local out = {}
+				for role, spec in Store.STAFF do
+					out[role] = StaffLogic.candidates(role, spec.salary, shop.staffSeq or 0)
+				end
+				return out
+			end)(),
 			unpaid = rt ~= nil and rt.unpaid,
 			shelves = shelves,
 		}
@@ -3149,11 +3182,12 @@ function ShopService.start()
 	SecurityService.listen("HireStaff", {
 		capacity = 6,
 		perSecond = 2,
-		validate = function(role: any, delta: any, ...)
+		validate = function(role: any, delta: any, index: any, ...)
 			return select("#", ...) == 0
 				and type(role) == "string"
 				and Store.STAFF[role] ~= nil
 				and (delta == 1 or delta == -1)
+				and (index == nil or Validate.integer(index, 1, if delta == 1 then 3 else 8))
 		end,
 	}, hire)
 

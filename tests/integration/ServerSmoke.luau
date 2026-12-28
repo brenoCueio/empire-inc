@@ -751,6 +751,29 @@ check(
 A:fire(p1, "MoveItems", { g1, "p9999" }, 1, 0)
 task.wait(0.1)
 check(estate.layout[g1 :: string].x == C + 3, "grupo com peça inexistente: recusado")
+local countBeforeCopy, cashBeforeCopy = 0, profile.personal.cash
+for _ in estate.layout do
+	countBeforeCopy += 1
+end
+A:fire(p1, "CopyItems", { g1, g2 }, 0, 2)
+task.wait(0.1)
+local countAfterCopy = 0
+for _ in estate.layout do
+	countAfterCopy += 1
+end
+check(
+	countAfterCopy == countBeforeCopy + 2
+		and pidAt(C + 3, Z + 17, "wall") ~= nil
+		and profile.personal.cash == cashBeforeCopy - 120,
+	"copiar grupo cria 2 paredes ao lado e cobra $120 uma vez"
+)
+A:fire(p1, "CopyItems", { g1, g2 }, 0, 2)
+task.wait(0.1)
+check(profile.personal.cash == cashBeforeCopy - 120, "cópia em cima de outra: recusada sem cobrar")
+for _, k in { pidAt(C + 3, Z + 17, "wall"), pidAt(C + 4, Z + 17, "wall") } do
+	A:fire(p1, "RemoveItem", k)
+end
+task.wait(0.1)
 task.wait(1.1)
 local cashBeforeSell = profile.personal.cash
 A:fire(p1, "RemoveItem", g1)
@@ -996,6 +1019,14 @@ waitFor(function()
 	return bobShop.staff.stocker == 1 and bobShop.staff.restocker == 1
 end, 3, "contratou estoquista e repositor")
 check(next(bobShop.staff, nil) ~= nil and bobShop.staff.hacker == nil, "função forjada recusada")
+check(
+	bobShop.crew
+		and #bobShop.crew.stocker == 1
+		and #bobShop.crew.restocker == 1
+		and bobShop.crew.restocker[1].k == 2
+		and type(bobShop.crew.restocker[1].n) == "string",
+	"contratado com nome e habilidade (candidato padrão)"
+)
 for _ = 1, 80 do
 	ShopService._simulate(p2, 1)
 end
@@ -1422,6 +1453,25 @@ A:fire(p2, "HireStaff", "restocker", -1)
 waitFor(function()
 	return bobShop.staff.stocker == 0 and bobShop.staff.restocker == 0
 end, 3, "dispensou estoquista e repositor")
+check(
+	#bobShop.crew.stocker == 0 and #bobShop.crew.restocker == 0,
+	"equipe nomeada acompanha a demissão"
+)
+task.wait(1.1)
+A:fire(p2, "HireStaff", "cleaner", 1, 3)
+A:fire(p2, "HireStaff", "cleaner", 1, 4) -- candidato inexistente: recusado
+waitFor(function()
+	return bobShop.staff.cleaner == 1
+end, 3, "contratou o veterano")
+check(
+	bobShop.crew.cleaner[1].k == 3 and bobShop.crew.cleaner[1].w > 4, -- tabela do faxineiro: $4
+	"veterano ganha mais que a tabela"
+)
+task.wait(1.1)
+A:fire(p2, "HireStaff", "cleaner", -1, 1)
+waitFor(function()
+	return bobShop.staff.cleaner == 0 and #bobShop.crew.cleaner == 0
+end, 3, "demitiu pelo nome (índice)")
 
 print("Missões de introdução")
 -- O laço de 2 s também confere missões: conta só o que esta chamada pagar.

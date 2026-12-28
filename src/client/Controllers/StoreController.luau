@@ -514,30 +514,67 @@ local function render()
 		row.Name = role
 		row.LayoutOrder = n
 		row.BackgroundColor3 = Theme.colors.panel
-		row.Size = UDim2.new(1, -6, 0, 58)
+		-- 13.1: equipe com nome e candidatos (habilidade, velocidade, salário).
+		local crew = (storeAny.crew and storeAny.crew[role]) or {}
+		local candidates = (storeAny.candidates and storeAny.candidates[role]) or {}
+		local names = {}
+		for _, m in crew do
+			table.insert(names, `{m.n} ({t(`staff.skill.{m.k}`)}, {money(m.w)}/min)`)
+		end
+		row.Size = UDim2.new(1, -6, 0, 0)
+		row.AutomaticSize = Enum.AutomaticSize.Y
 		Theme.corner(row, 8)
+		Theme.padding(row, 6)
 		row.Parent = staffList
-		local label = Theme.label(row, "Text", 14, Theme.fonts.body)
-		label.Position = UDim2.fromOffset(10, 2)
-		label.Size = UDim2.new(1, -200, 1, -4)
-		label.Text =
-			`{spec.icon} {t(`staff.{role}`)}: {count}/{spec.max} · {money(spec.salary)}/min\n{t(
-				`staff.{role}.desc`
-			)}`
-		for k, delta in { -1, 1 } do
-			local hb = Theme.button(
-				row,
-				if delta < 0 then "Fire" else "Hire",
-				if delta < 0 then Theme.colors.panelLight else Theme.colors.action
-			)
-			hb.AnchorPoint = Vector2.new(1, 0.5)
-			hb.Position = UDim2.new(1, if k == 1 then -96 else -4, 0.5, 0)
-			hb.Size = UDim2.fromOffset(88, 40)
-			hb.TextSize = 14
-			hb.Text = t(if delta < 0 then "staff.fire" else "staff.hire")
-			hb.Activated:Connect(function()
-				Net.fire("HireStaff", role, delta)
-			end)
+		local rowList = Instance.new("UIListLayout")
+		rowList.SortOrder = Enum.SortOrder.LayoutOrder
+		rowList.Padding = UDim.new(0, 4)
+		rowList.Parent = row
+		local head = Instance.new("Frame")
+		head.LayoutOrder = 1
+		head.BackgroundTransparency = 1
+		head.Size = UDim2.new(1, 0, 0, 52)
+		head.Parent = row
+		local label = Theme.label(head, "Text", 14, Theme.fonts.body)
+		label.Position = UDim2.fromOffset(4, 0)
+		label.Size = UDim2.new(1, -100, 1, 0)
+		label.TextWrapped = true
+		label.Text = `{spec.icon} {t(`staff.{role}`)}: {count}/{spec.max}\n{t(`staff.{role}.desc`)}`
+		local fire = Theme.button(head, "Fire", Theme.colors.panelLight)
+		fire.AnchorPoint = Vector2.new(1, 0.5)
+		fire.Position = UDim2.fromScale(1, 0.5)
+		fire.Size = UDim2.fromOffset(88, 40)
+		fire.TextSize = 14
+		fire.Text = t("staff.fire")
+		fire.Visible = count > 0
+		fire.Activated:Connect(function()
+			Net.fire("HireStaff", role, -1)
+		end)
+		if #names > 0 then
+			local team = Theme.label(row, "Team", 13, Theme.fonts.body, Theme.colors.textMuted)
+			team.LayoutOrder = 2
+			team.Size = UDim2.fromScale(1, 0)
+			team.AutomaticSize = Enum.AutomaticSize.Y
+			team.TextWrapped = true
+			team.Text = table.concat(names, " · ")
+		end
+		if count < spec.max and #candidates > 0 then
+			local pick = Instance.new("Frame")
+			pick.LayoutOrder = 3
+			pick.BackgroundTransparency = 1
+			pick.Size = UDim2.new(1, 0, 0, 52)
+			pick.Parent = row
+			for k, c in candidates do
+				local hb = Theme.button(pick, `Hire{k}`, Theme.colors.action)
+				hb.Position = UDim2.new((k - 1) / 3, if k > 1 then 3 else 0, 0, 0)
+				hb.Size = UDim2.new(1 / 3, -3, 1, 0)
+				hb.TextSize = 13
+				hb.TextWrapped = true
+				hb.Text = `{t("staff.hire")}: {c.n}\n{t(`staff.skill.{c.k}`)} · {money(c.w)}/min`
+				hb.Activated:Connect(function()
+					Net.fire("HireStaff", role, 1, k)
+				end)
+			end
 		end
 	end
 	local staffInfo = Theme.label(
