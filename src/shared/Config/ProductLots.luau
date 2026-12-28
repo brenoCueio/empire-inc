@@ -48,6 +48,12 @@ local B = {
 	brisol = { key = "brisol", label = "Brisol", factor = 0.85 },
 	petuxa = { key = "petuxa", label = "Petuxa", factor = 1.1 },
 	fornalha = { key = "fornalha", label = "Fornalha", factor = 1.15 },
+	escriba = { key = "escriba", label = "Escriba", factor = 1 },
+	traco = { key = "traco", label = "Traço", factor = 0.9 },
+	brincalar = { key = "brincalar", label = "Brincalar", factor = 1.1 },
+	ludo = { key = "ludo", label = "Ludo & Cia", factor = 1 },
+	vitalis = { key = "vitalis", label = "Vitális", factor = 1.2 },
+	farmavida = { key = "farmavida", label = "FarmaVida", factor = 1 },
 }
 
 local function sizes(list: { { any } }): { Size }
@@ -776,6 +782,282 @@ ProductLots.LOTS = table.freeze({
 				10,
 				{ { "200g", "200 g", 1 } },
 				{ B.celia, B.lumare }
+			),
+		},
+	},
+	{
+		-- Papelaria, brinquedos, farmácia e mercearia/bebidas extra.
+		id = "L03",
+		families = {
+			fam(
+				"notebook",
+				"stationery",
+				"shelf",
+				"📓",
+				12,
+				12,
+				{ { "96f", "96 fls", 1 }, { "200f", "200 fls", 1.7 } },
+				{ B.escriba, B.traco, B.aurel }
+			),
+			fam(
+				"pen",
+				"stationery",
+				"shelf",
+				"📝",
+				36,
+				2,
+				{ { "blue", "azul", 1 }, { "black", "preta", 1 }, { "red", "vermelha", 1 } },
+				{ B.escriba, B.traco }
+			),
+			fam(
+				"pencil",
+				"stationery",
+				"shelf",
+				"📝",
+				36,
+				2,
+				{ { "hb", "HB", 1 }, { "2b", "2B", 1 } },
+				{ B.escriba, B.traco }
+			),
+			fam(
+				"glue",
+				"stationery",
+				"shelf",
+				"📎",
+				24,
+				4,
+				{ { "40g", "40 g", 1 }, { "90g", "90 g", 1.8 } },
+				{ B.escriba, B.traco }
+			),
+			fam(
+				"sketchbook",
+				"stationery",
+				"shelf",
+				"📒",
+				12,
+				15,
+				{ { "a4", "A4", 1 }, { "a3", "A3", 1.8 } },
+				{ B.escriba, B.aurel }
+			),
+			fam(
+				"paint_set",
+				"stationery",
+				"shelf",
+				"🎨",
+				12,
+				25,
+				{ { "12c", "12 cores", 1 }, { "24c", "24 cores", 1.7 } },
+				{ B.traco, B.aurel }
+			),
+			fam(
+				"book_novel",
+				"stationery",
+				"shelf",
+				"📚",
+				12,
+				35,
+				{ { "pocket", "bolso", 1 }, { "std", "padrão", 1.5 } },
+				{ B.escriba, B.aurel, B.traco }
+			),
+			fam(
+				"ball",
+				"toys",
+				"shelf",
+				"⚽",
+				12,
+				30,
+				{ { "n3", "nº 3", 0.8 }, { "n5", "nº 5", 1 } },
+				{ B.brincalar, B.ludo }
+			),
+			fam(
+				"puzzle",
+				"toys",
+				"shelf",
+				"🧩",
+				12,
+				28,
+				{ { "500p", "500 peças", 1 }, { "1000p", "1000 peças", 1.6 } },
+				{ B.brincalar, B.ludo }
+			),
+			fam(
+				"board_game",
+				"toys",
+				"shelf",
+				"🎲",
+				6,
+				60,
+				{ { "std", "padrão", 1 }, { "deluxe", "luxo", 1.6 } },
+				{ B.brincalar, B.ludo }
+			),
+			fam(
+				"plush",
+				"toys",
+				"shelf",
+				"🧸",
+				12,
+				35,
+				{ { "s", "P", 1 }, { "m", "M", 1.6 }, { "l", "G", 2.4, 6 } },
+				{ B.brincalar, B.ludo }
+			),
+			fam(
+				"toy_car",
+				"toys",
+				"shelf",
+				"🚗",
+				24,
+				12,
+				{ { "1_64", "1:64", 1 }, { "1_24", "1:24", 3, 6 } },
+				{ B.brincalar, B.ludo }
+			),
+			fam(
+				"basketball",
+				"toys",
+				"shelf",
+				"🏀",
+				12,
+				45,
+				{ { "std", "oficial", 1 } },
+				{ B.brincalar, B.ludo }
+			),
+			fam(
+				"vitamin_c",
+				"pharmacy",
+				"shelf",
+				"💊",
+				24,
+				18,
+				{ { "30c", "30 cáps", 1 }, { "60c", "60 cáps", 1.7 } },
+				{ B.vitalis, B.farmavida }
+			),
+			fam(
+				"bandage",
+				"pharmacy",
+				"shelf",
+				"🩹",
+				24,
+				8,
+				{ { "20u", "20 un", 1 }, { "40u", "40 un", 1.7 } },
+				{ B.vitalis, B.farmavida }
+			),
+			fam(
+				"sunscreen",
+				"pharmacy",
+				"shelf",
+				"🧴",
+				12,
+				35,
+				{ { "fps30", "FPS 30", 1 }, { "fps50", "FPS 50", 1.25 } },
+				{ B.vitalis, B.farmavida, B.aurel }
+			),
+			fam(
+				"alcohol_gel",
+				"pharmacy",
+				"shelf",
+				"🧴",
+				24,
+				7,
+				{ { "70ml", "70 ml", 1 }, { "500ml", "500 ml", 3, 12 } },
+				{ B.vitalis, B.farmavida, B.limpax }
+			),
+			fam(
+				"cotton",
+				"pharmacy",
+				"shelf",
+				"⚪",
+				24,
+				6,
+				{ { "50g", "50 g", 1 }, { "100g", "100 g", 1.7 } },
+				{ B.vitalis, B.farmavida }
+			),
+			fam(
+				"mouthwash",
+				"pharmacy",
+				"shelf",
+				"🧴",
+				12,
+				16,
+				{ { "250ml", "250 ml", 1 }, { "500ml", "500 ml", 1.7 } },
+				{ B.vitalis, B.farmavida, B.aurel }
+			),
+			fam(
+				"granola_bar",
+				"grocery",
+				"shelf",
+				"🍫",
+				24,
+				3,
+				{ { "1u", "unidade", 1 }, { "6u", "caixa 6", 5, 8 } },
+				{ B.lumare, B.ocaviva, B.quintal }
+			),
+			fam(
+				"olive_oil",
+				"grocery",
+				"shelf",
+				"🥫",
+				12,
+				28,
+				{ { "500ml", "500 ml", 1 }, { "1l", "1 L", 1.8 } },
+				{ B.bravana, B.ocaviva, B.nortense }
+			),
+			fam(
+				"vinegar",
+				"grocery",
+				"shelf",
+				"🥫",
+				12,
+				4,
+				{ { "750ml", "750 ml", 1 } },
+				{ B.lumare, B.quintal, B.pratavio }
+			),
+			fam(
+				"mustard",
+				"grocery",
+				"shelf",
+				"🥫",
+				12,
+				7,
+				{ { "200g", "200 g", 1 }, { "400g", "400 g", 1.7 } },
+				{ B.lumare, B.bravana }
+			),
+			fam(
+				"honey",
+				"grocery",
+				"shelf",
+				"🍯",
+				12,
+				22,
+				{ { "300g", "300 g", 1 }, { "1kg", "1 kg", 2.6 } },
+				{ B.celia, B.ocaviva }
+			),
+			fam(
+				"coconut_water",
+				"drinks",
+				"fridge",
+				"🥥",
+				24,
+				5,
+				{ { "330ml", "330 ml", 1 }, { "1l", "1 L", 2.4, 12 } },
+				{ B.brisamar, B.ocaviva, B.nortense }
+			),
+			fam(
+				"tea_bags",
+				"grocery",
+				"shelf",
+				"☕",
+				24,
+				6,
+				{ { "10s", "10 sachês", 1 }, { "25s", "25 sachês", 2.2 } },
+				{ B.lumare, B.celia }
+			),
+			fam(
+				"oatmeal",
+				"grocery",
+				"shelf",
+				"🥣",
+				12,
+				8,
+				{ { "250g", "250 g", 1 }, { "500g", "500 g", 1.8 } },
+				{ B.lumare, B.ocaviva, B.quintal }
 			),
 		},
 	},
