@@ -210,7 +210,43 @@ local function drawCity(frame: Frame, detailed: boolean): MapView
 	-- Nomes dos bairros (só no mapa grande), discretos, por baixo do resto.
 	if detailed then
 		for _, n in City.NEIGHBORHOODS do
-			local f = box(frame, `N_{n.id}`, n.x, n.z, 900, 150, COLORS.landmark)
+			-- Procura perto do centro do bairro um lugar sem terreno nem prédio
+			-- público por baixo, para o nome não ser cortado por eles.
+			local W, H = 900, 150
+			local function clear(x: number, z: number): boolean
+				local half = City.TERRITORY / 2 + 20
+				for _, terr in City.territories() do
+					if
+						math.abs(x - terr.x) < W / 2 + half
+						and math.abs(z - terr.z) < H / 2 + half
+					then
+						return false
+					end
+				end
+				for _, l in City.LANDMARKS do
+					if
+						math.abs(x - l.x) < W / 2 + l.w / 2
+						and math.abs(z - l.z) < H / 2 + l.d / 2
+					then
+						return false
+					end
+				end
+				return math.abs(x) + W / 2 < City.MAP_SIZE / 2
+					and math.abs(z) + H / 2 < City.MAP_SIZE / 2
+			end
+			local nx, nz = n.x, n.z
+			if not clear(nx, nz) then
+				local best = math.huge
+				for dz = -600, 600, 50 do
+					for dx = -600, 600, 50 do
+						local d = dx * dx + dz * dz
+						if d < best and clear(n.x + dx, n.z + dz) then
+							best, nx, nz = d, n.x + dx, n.z + dz
+						end
+					end
+				end
+			end
+			local f = box(frame, `N_{n.id}`, nx, nz, W, H, COLORS.landmark)
 			f.BackgroundTransparency = 1
 			f.ZIndex = 1
 			local label = Instance.new("TextLabel")
@@ -238,12 +274,18 @@ local function drawCity(frame: Frame, detailed: boolean): MapView
 			label.Name = "Label"
 			-- Perto da borda do mapa o nome encosta no lado de dentro, quebra em
 			-- duas linhas e não é cortado.
+			-- Tarja do tamanho do texto, centrada no próprio prédio (antes era
+			-- larga e fixa, embaixo dele, e cobria terrenos e ruas vizinhos).
 			local u = (l.x + City.MAP_SIZE / 2) / City.MAP_SIZE
 			local ax = if u < 0.2 then 0 elseif u > 0.8 then 1 else 0.5
-			label.AnchorPoint = Vector2.new(ax, 0)
-			label.Position = UDim2.fromScale(ax, 1)
-			label.Size = UDim2.fromOffset(120, 28)
-			label.TextWrapped = true
+			label.AnchorPoint = Vector2.new(ax, 0.5)
+			label.Position = UDim2.fromScale(ax, 0.5)
+			label.Size = UDim2.new()
+			label.TextWrapped = false
+			local pad = Instance.new("UIPadding")
+			pad.PaddingLeft = UDim.new(0, 3)
+			pad.PaddingRight = UDim.new(0, 3)
+			pad.Parent = label
 			label.TextXAlignment = if ax == 0
 				then Enum.TextXAlignment.Left
 				elseif ax == 1 then Enum.TextXAlignment.Right
@@ -257,7 +299,7 @@ local function drawCity(frame: Frame, detailed: boolean): MapView
 			-- Fundo escuro e acima dos terrenos: o nome não some atrás deles.
 			label.BackgroundColor3 = Color3.fromRGB(20, 24, 34)
 			label.BackgroundTransparency = 0.35
-			label.AutomaticSize = Enum.AutomaticSize.Y
+			label.AutomaticSize = Enum.AutomaticSize.XY
 			label.ZIndex = 7
 			label.Parent = f
 			view.landmarkLabels[l.id] = label

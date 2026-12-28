@@ -93,7 +93,7 @@ type Runtime = {
 }
 local runtimes: { [Player]: Runtime } = {}
 -- Tempo máximo de uma tarefa de funcionário (ida, coleta e entrega).
-local STAFF_JOB_TIMEOUT = 45
+
 -- Quanto um cliente pode esperar o próprio boneco chegar (prateleira ou
 -- balcão) antes de a simulação seguir mesmo assim.
 local HOLD_LIMIT = 20
@@ -2100,8 +2100,11 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 							changed = true
 						end
 					elseif
-						os.clock() - job.started > STAFF_JOB_TIMEOUT
-						or not CustomerVisuals.isWalking(rt.visuals, key)
+						ShopLogic.staffGiveUp(
+							CustomerVisuals.stalledFor(rt.visuals, key),
+							os.clock() - job.started,
+							CustomerVisuals.isWalking(rt.visuals, key)
+						)
 					then
 						-- Caminho bloqueado ou demorado: desiste sem mover nada.
 						rt.jobs[key] = nil
