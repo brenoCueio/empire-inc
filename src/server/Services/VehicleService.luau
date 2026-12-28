@@ -28,6 +28,7 @@ local Products = require(ReplicatedStorage.Shared.Config.Products)
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
+local FleetLogic = require(ReplicatedStorage.Shared.Logic.FleetLogic)
 local BuildService = require(script.Parent.BuildService)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -40,7 +41,6 @@ local StateService = require(script.Parent.StateService)
 local VehicleService = {}
 
 local ACCOUNT = "personal"
-local PICKUP = Vehicles.PICKUP
 local CRATE = 1.8
 local MAX_FORCE = 200_000
 local MAX_TORQUE = 10_000_000
@@ -107,19 +107,26 @@ local function weld(a: BasePart, b: BasePart)
 	w.Parent = b
 end
 
--- Monta a picape com a frente em -Z local. `base` = centro no chão.
-local function buildPickup(owner: Player, base: CFrame): Ride
+-- Veículo ativo da frota (picape se o perfil ainda não tem frota).
+local function activeVehicle(profile: any): Vehicles.Vehicle
+	return FleetLogic.active(profile and profile.shop.fleet, Vehicles)
+end
+
+-- Monta o veículo com a frente em -Z local. `base` = centro no chão.
+local function buildPickup(owner: Player, base: CFrame, PICKUP: Vehicles.Vehicle): Ride
 	local model = Instance.new("Model")
 	model.Name = `Pickup_{owner.UserId}`
 	model:SetAttribute("Owner", owner.UserId)
 	model:SetAttribute("OwnerName", owner.DisplayName)
 	model:SetAttribute("VehicleId", PICKUP.id)
+	model:SetAttribute("Capacity", PICKUP.capacity)
 	pcall(function()
 		model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	end)
 
 	local W, L = PICKUP.size.w, PICKUP.size.l
-	local paint = Color3.fromRGB(46, 104, 186)
+	local rgb = PICKUP.paint or { 46, 104, 186 }
+	local paint = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
 	local dark = Color3.fromRGB(30, 32, 38)
 	local function at(x: number, y: number, z: number): CFrame
 		return base * CFrame.new(x, y, z)
@@ -218,19 +225,27 @@ local function buildPickup(owner: Player, base: CFrame): Ride
 	weld(chassis, tail)
 
 	-- Caixas visíveis (uma peça por caixa da capacidade; aparecem com a carga).
+	-- A grade cresce com a caçamba: veículos maiores mostram mais caixas.
+	local cols = math.max(1, math.floor((W - 1) / 2))
+	local rows = math.max(1, math.floor((bedL - 0.8) / 2.4))
 	local n = 0
-	for level = 0, 1 do
-		for row = 0, 1 do
-			for col = -1, 1 do
-				n += 1
-				if n > PICKUP.capacity then
+	local level = 0
+	while n < PICKUP.capacity do
+		for row = 0, rows - 1 do
+			for col = 0, cols - 1 do
+				if n >= PICKUP.capacity then
 					break
 				end
+				n += 1
 				local crate = part(
 					model,
 					`Crate{n}`,
 					Vector3.new(CRATE, CRATE, CRATE),
-					at(col * 2, 3.1 + CRATE / 2 + level * CRATE, bedZ - 1.2 + row * 2.4),
+					at(
+						(col - (cols - 1) / 2) * 2,
+						3.1 + CRATE / 2 + level * CRATE,
+						bedZ - (rows - 1) * 1.2 + row * 2.4
+					),
 					Color3.fromRGB(196, 150, 96),
 					Enum.Material.Cardboard
 				)
@@ -238,6 +253,7 @@ local function buildPickup(owner: Player, base: CFrame): Ride
 				weld(chassis, crate)
 			end
 		end
+		level += 1
 	end
 
 	-- Aviso para descarregar (o cliente traduz e mostra só para o dono).
@@ -294,7 +310,7 @@ local function refreshCrates(player: Player)
 		return
 	end
 	local boxes = StockLogic.cargoBoxes(profile.shop.cargo)
-	for n = 1, PICKUP.capacity do
+	for n = 1, activeVehicle(profile).capacity do
 		local crate = ride.model:FindFirstChild(`Crate{n}`) :: BasePart?
 		if crate then
 			crate.Transparency = if n <= boxes then 0 else 1
@@ -322,7 +338,8 @@ end
 
 local function call(player: Player)
 	local territory = EstateService.territoryOf(player)
-	if not territory or not DataService.getProfile(player) then
+	local profile = DataService.getProfile(player)
+	if not territory or not profile then
 		return
 	end
 	local now = os.clock()
@@ -332,7 +349,7 @@ local function call(player: Player)
 	end
 	lastCall[player] = now
 	despawn(player)
-	rides[player] = buildPickup(player, spawnCFrame(territory))
+	rides[player] = buildPickup(player, spawnCFrame(territory), activeVehicle(profile))
 	refreshCrates(player)
 	notify(player, "notify.vehicle.called")
 	StateService.markDirty(player)
@@ -385,7 +402,7 @@ local function loadCargo(player: Player, productId: string, boxes: number)
 		boxes,
 		profile.progression.level,
 		profile.personal.cash,
-		PICKUP.capacity,
+		activeVehicle(profile).capacity,
 		Products
 	)
 	if not ok then
@@ -456,6 +473,65 @@ local function unloadCargo(player: Player)
 		boxes = total,
 		left = StockLogic.cargoBoxes(shop.cargo),
 	})
+	StateService.markDirty(player)
+end
+
+-- Frota: compra um veículo (pago uma vez, id pelo tamanho da frota salva).
+local function buyVehicle(player: Player, id: string)
+	local profile = DataService.getProfile(player)
+	if not profile then
+		return
+	end
+	local shop = profile.shop
+	shop.fleet = shop.fleet or FleetLogic.new()
+	local ok, err, price = FleetLogic.canBuy(
+		shop.fleet,
+		id,
+		profile.progression.level,
+		profile.personal.cash,
+		Vehicles
+	)
+	if not ok then
+		notify(player, `notify.fleet.{err}`, { amount = price })
+		return
+	end
+	local owned = 0
+	for _ in shop.fleet.owned do
+		owned += 1
+	end
+	local paid = EconomyService.transact(player, {
+		id = `fleet_{player.UserId}_{id}_{owned}`,
+		from = ACCOUNT,
+		amount = price :: number,
+		reason = "vehicle.buy",
+		category = "expense",
+	})
+	if not paid then
+		notify(player, "notify.fleet.no_funds", { amount = price })
+		return
+	end
+	FleetLogic.commitBuy(shop.fleet, id)
+	notify(player, "notify.fleet.bought", { name = `@vehicle.{id}`, amount = price })
+	StateService.markDirty(player)
+end
+
+-- Frota: escolhe o veículo a chamar. O que estiver na rua volta e o novo vem.
+local function selectVehicle(player: Player, id: string)
+	local profile = DataService.getProfile(player)
+	if not profile then
+		return
+	end
+	local shop = profile.shop
+	shop.fleet = shop.fleet or FleetLogic.new()
+	local ok, err = FleetLogic.select(shop.fleet, id, StockLogic.cargoBoxes(shop.cargo), Vehicles)
+	if not ok then
+		notify(player, `notify.fleet.{err}`)
+		return
+	end
+	if rides[player] then
+		lastCall[player] = nil
+		call(player)
+	end
 	StateService.markDirty(player)
 end
 
@@ -539,6 +615,14 @@ function VehicleService._place(player: Player, position: Vector3)
 	end
 end
 
+function VehicleService._buy(player: Player, id: string)
+	buyVehicle(player, id)
+end
+
+function VehicleService._select(player: Player, id: string)
+	selectVehicle(player, id)
+end
+
 function VehicleService._ride(player: Player): Model?
 	local ride = rides[player]
 	return ride and ride.model
@@ -556,11 +640,14 @@ function VehicleService.init()
 			return
 		end
 		local ride = rides[player]
+		local fleet = profile.shop.fleet or FleetLogic.new()
 		state.vehicle = {
 			spawned = ride ~= nil,
+			active = fleet.active,
+			owned = table.clone(fleet.owned),
 			cargo = table.clone(profile.shop.cargo),
 			boxes = StockLogic.cargoBoxes(profile.shop.cargo),
-			capacity = PICKUP.capacity,
+			capacity = activeVehicle(profile).capacity,
 			nearDC = ride ~= nil and ride.nearDC,
 			nearDock = ride ~= nil and ride.nearDock,
 		}
@@ -582,9 +669,22 @@ function VehicleService.start()
 		validate = function(productId: any, boxes: any, ...)
 			return select("#", ...) == 0
 				and Validate.identifier(productId, 32)
-				and Validate.integer(boxes, 1, PICKUP.capacity)
+				and Validate.integer(boxes, 1, Vehicles.MAX_CAPACITY)
 		end,
 	}, loadCargo)
+	local function vehicleId(id: any, ...)
+		return select("#", ...) == 0 and Validate.identifier(id, 16) and Vehicles.get(id) ~= nil
+	end
+	SecurityService.listen(
+		"BuyVehicle",
+		{ capacity = 2, perSecond = 0.5, validate = vehicleId },
+		buyVehicle
+	)
+	SecurityService.listen(
+		"SelectVehicle",
+		{ capacity = 2, perSecond = 0.5, validate = vehicleId },
+		selectVehicle
+	)
 	SecurityService.listen(
 		"UnloadCargo",
 		{ capacity = 3, perSecond = 1, validate = noArgs },
