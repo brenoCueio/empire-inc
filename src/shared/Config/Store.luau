@@ -116,6 +116,8 @@ Store.DIRECTORY = table.freeze({ directory_totem = true })
 -- BANK_VISIT_SECONDS (com a empresa aberta). Valores em $ inteiros.
 Store.ATMS = table.freeze({ atm = true })
 Store.TELLERS = table.freeze({ bank_teller = true })
+-- Onde o cliente do guichê espera sentado (2 lugares por peça).
+Store.WAIT_SEATS = table.freeze({ bench = true, garden_seat = true, sofa = true })
 Store.BANK_VISIT_SECONDS = 12
 Store.BANK_DEPOSIT_MIN = 100
 Store.BANK_DEPOSIT_MAX = 1500

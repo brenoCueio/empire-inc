@@ -103,5 +103,39 @@ return function(t)
 			t.truthy(BankLogic.balanced(bank))
 			t.eq(#BankLogic.transportPlan(bank), 0) -- cofre vazio: viagem inútil não é planejada (nem cobrada)
 		end)
+
+		t.it("senha do guichê: ordem, um por guichê, sentado espera mais", function()
+			local q = BankLogic.newQueue()
+			local a = BankLogic.takeTicket(q, true, 100, 1) :: any
+			local b = BankLogic.takeTicket(q, true, 200, 1) :: any
+			local c = BankLogic.takeTicket(q, false, 300, 1) :: any
+			t.eq(a.n, 1)
+			t.eq(c.n, 3)
+			t.truthy(a.seated and not b.seated, "só um lugar sentado")
+			local r = BankLogic.queueStep(q, 1, 1)
+			t.eq(#r.called, 1)
+			t.eq(r.called[1].ticket, a) -- primeira senha primeiro
+			r = BankLogic.queueStep(q, 1, BankLogic.TELLER_SECONDS)
+			t.eq(#r.done, 1)
+			t.eq(r.done[1], a)
+			t.eq(r.called[1].ticket, b)
+			BankLogic.seat(q, 1)
+			t.truthy(c.seated, "quem ficou em pé senta quando vaga lugar")
+			-- Sem guichê funcionando: quem espera acaba desistindo, sentado aguenta o dobro.
+			local q2 = BankLogic.newQueue()
+			local up = BankLogic.takeTicket(q2, true, 100, 0) :: any
+			r = BankLogic.queueStep(q2, 0, BankLogic.QUEUE_PATIENCE + 1)
+			t.eq(r.left[1], up)
+			local sit = BankLogic.takeTicket(q2, true, 100, 1) :: any
+			r = BankLogic.queueStep(q2, 0, BankLogic.QUEUE_PATIENCE + 1)
+			t.eq(#r.left, 0)
+			r = BankLogic.queueStep(q2, 0, BankLogic.QUEUE_PATIENCE)
+			t.eq(r.left[1], sit)
+			-- Fila cheia: sem senha.
+			for _ = 1, BankLogic.QUEUE_MAX do
+				BankLogic.takeTicket(q2, true, 1, 0)
+			end
+			t.eq(BankLogic.takeTicket(q2, true, 1, 0), nil)
+		end)
 	end)
 end

@@ -146,7 +146,12 @@ local function sayBubbles()
 				label.TextColor3 = Color3.fromRGB(30, 30, 36)
 				label.TextWrapped = true
 				label.TextXAlignment = Enum.TextXAlignment.Center
-				label.Text = Strings.get(key, locale, { name = name })
+				local n = model:GetAttribute("SayN")
+				label.Text = Strings.get(
+					key,
+					locale,
+					{ name = name, n = if type(n) == "number" then n else 0 }
+				)
 				Theme.corner(label, 10)
 				gui.Parent = head
 				task.delay(SAY_TIME, function()
