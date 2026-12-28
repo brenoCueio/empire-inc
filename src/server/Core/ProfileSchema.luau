@@ -20,6 +20,9 @@
 local BankLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.BankLogic)
 	else (require :: any)("../../shared/Logic/BankLogic")
+local MallLogic = if script ~= nil
+	then require(game:GetService("ReplicatedStorage").Shared.Logic.MallLogic)
+	else (require :: any)("../../shared/Logic/MallLogic")
 
 local ProfileSchema = {}
 
@@ -530,6 +533,9 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	-- Banco fictício (opcional): custódia sempre fechada com as obrigações.
 	if shop.bank ~= nil and not BankLogic.isValid(shop.bank) then
 		return false, "shop.bank"
+	end
+	if shop.mall ~= nil and not MallLogic.isValid(shop.mall) then
+		return false, "shop.mall"
 	end
 	if
 		shop.hand ~= nil
