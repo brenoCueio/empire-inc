@@ -12,7 +12,8 @@ Atualizado em 2026-12-21.
 - Pintura por canal (PaintAccent, entry.a) e busca no catálogo feitos. Fila 16: favoritos e produto fixo por expositor feitos (gôndola mista multi-SKU ainda não).
 - Verificado: 167 testes de unidade, fumaça 126 ok. Visual **ainda não visto no Studio**.
 - Fila 18: cafeteria junto do varejo feita (Products.SEGMENTS, byProduct na venda, relatório por negócio no painel). QA v50-a corrigido em d62dc5b.
-- Retomada (primeira ação): ler docs/qa/v50-a/RELATORIO.md e a reconferência; depois fila 15 (caixa no 3º andar com elevador: A12; funcionários e clientes em andares altos), 16 gôndola multi-SKU, 19 (preparo/pedidos do restaurante). QA visual v50-a/b pela thread do PC da empresa.
+- Fila 15: andares sem escada ficam fora da venda (a9eec91); elevador com cabine, fila, portas e desembarque validado (A12) feito.
+- Retomada (primeira ação): ler docs/qa/v50-a/RELATORIO.md e a reconferência; depois fila 15 restante (funcionários usando escada entre andares no Studio, expansão territorial), 16 gôndola multi-SKU, 17 conjunto visual piloto + orçamento mobile, 19 restaurante.
 
 ## Acesso e efeitos no TESTE
 

@@ -347,6 +347,8 @@ local function accessSpecs(
 			{ z = D / 2 + 2.5, depth = 5, color = GREEN, arrow = "▲", role = "queue" },
 			{ z = -D / 2 - 1.5, depth = 3, color = BLUE, arrow = "▼", role = "operator" },
 		}
+	elseif item.special == "elevator" then
+		return { { z = D / 2 + 1.8, depth = 3.4, color = BLUE, arrow = "▲", role = "landing" } }
 	elseif Products.DOCK_ITEMS[item.id] then
 		return {
 			{
