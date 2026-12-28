@@ -22,6 +22,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Construir: desfazer/refazer (botões ↶ ↷ e Ctrl+Z / Ctrl+Y) para colocar, mover, pintar e vender; tudo passa pelo servidor com as mesmas regras de preço.
 - Construir: arrastar piso preenche um retângulo (até 36 peças por arrasto); paredes continuam em linha.
 - **54 módulos estruturais** (fila 14): paredes de concreto, madeira, azulejo, reboco e pedra; meio-fio; janelas alta, basculante, tripla, com vidro alto, em tijolo e madeira; vitrines; porta tripla e porta em tijolo automáticas; vãos sem porta; guarda-corpos de aço e vidro; cercas; pilares quadrado, redondo e de aço; pisos porcelanato, granito, epóxi, grama, emborrachado, deck, calçada e pedra portuguesa. Teste automático conta os módulos.
+- Painel financeiro mostra uma linha por negócio (Varejo, Cafeteria) quando há mais de um.
 - Correções do QA v50-a:
   - Desfazer uma troca (janela no lugar de paredes) recoloca as paredes antigas e devolve só a diferença paga.
   - Desfazer uma venda devolve a peça pelo mesmo valor recebido (RestoreItem), sem perda nem ganho; duas vezes não cobra duas vezes.

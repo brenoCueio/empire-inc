@@ -48,6 +48,7 @@ local financeRows: { [string]: TextLabel } = {}
 local financeNames: { [string]: TextLabel } = {}
 local financeTitle: TextLabel
 local financeEmpty: TextLabel
+local perBusiness: Frame
 local recentTitle: TextLabel
 local recentList: Frame
 local financeClose: TextButton
@@ -378,6 +379,18 @@ local function buildFinancePanel()
 		financeRows[key] = value
 	end
 
+	-- Um relatório por negócio (varejo, cafeteria...), todos no mesmo saldo.
+	perBusiness = Instance.new("Frame")
+	perBusiness.Name = "PerBusiness"
+	perBusiness.LayoutOrder = 9
+	perBusiness.BackgroundTransparency = 1
+	perBusiness.Size = UDim2.fromScale(1, 0)
+	perBusiness.AutomaticSize = Enum.AutomaticSize.Y
+	local pbList = Instance.new("UIListLayout")
+	pbList.SortOrder = Enum.SortOrder.LayoutOrder
+	pbList.Padding = UDim.new(0, 2)
+	pbList.Parent = perBusiness
+	perBusiness.Parent = financePanel
 	financeEmpty = Theme.label(financePanel, "Empty", 14, Theme.fonts.body, Theme.colors.textMuted)
 	financeEmpty.LayoutOrder = 10
 	financeEmpty.Size = UDim2.new(1, 0, 0, 36)
@@ -590,6 +603,31 @@ local function render(state: Types.ClientState)
 		then Theme.colors.negative
 		else Theme.colors.positive
 	financeEmpty.Visible = next(state.businesses) == nil
+	for _, c in perBusiness:GetChildren() do
+		if c:IsA("TextLabel") then
+			c:Destroy()
+		end
+	end
+	local ids = {}
+	for id in state.businesses do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	if #ids > 1 then
+		for n, id in ids do
+			local b = state.businesses[id]
+			local l = Theme.label(perBusiness, id, 13, Theme.fonts.body, Theme.colors.textMuted)
+			l.LayoutOrder = n
+			l.Size = UDim2.new(1, 0, 0, 20)
+			l.TextWrapped = false
+			l.TextTruncate = Enum.TextTruncate.AtEnd
+			l.Text = t("finance.businessLine", {
+				name = t(`business.{id}`),
+				revenue = Format.money(b.revenue, locale),
+				profit = Format.money(b.revenue - b.expenses, locale),
+			})
+		end
+	end
 	renderRecent(state)
 end
 
