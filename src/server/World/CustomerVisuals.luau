@@ -59,6 +59,7 @@ type Npc = {
 	token: number,
 	walking: boolean,
 	lastWalk: number,
+	lastProgress: number?,
 	reached: boolean?,
 }
 
@@ -248,6 +249,7 @@ local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?)
 	npc.walking = true
 	npc.reached = nil
 	npc.lastWalk = os.clock()
+	npc.lastProgress = os.clock()
 	local token = npc.token
 	task.spawn(function()
 		for _, target in targets do
@@ -288,21 +290,36 @@ local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?)
 				if npc.token ~= token or not npc.model.Parent then
 					return
 				end
-				local finished = false
+				-- MoveTo do Roblox desiste sozinho depois de 8 s, e trechos retos
+				-- longos (doca -> depósito pela frente) passam disso. Repete o
+				-- comando enquanto o boneco estiver se aproximando; só desiste
+				-- quando fica 6 s sem avançar (QA do PC: o estoquista parava na
+				-- porta e voltava de mãos vazias).
 				local reached = false
-				local conn = npc.humanoid.MoveToFinished:Connect(function(ok)
-					finished = true
-					reached = ok
-				end)
-				npc.humanoid:MoveTo(point)
-				local started = os.clock()
-				while not finished and os.clock() - started < 6 and npc.token == token do
-					task.wait(0.1)
+				local lastGap = (root.Position - point).Magnitude
+				while npc.token == token do
+					local finished = false
+					local conn = npc.humanoid.MoveToFinished:Connect(function(ok)
+						finished = true
+						reached = ok
+					end)
+					npc.humanoid:MoveTo(point)
+					local started = os.clock()
+					while not finished and os.clock() - started < 6 and npc.token == token do
+						task.wait(0.1)
+					end
+					conn:Disconnect()
+					local gap = (root.Position - point).Magnitude
+					if reached or gap <= 2 or gap > lastGap - 1 then
+						break
+					end
+					lastGap = gap
+					npc.lastProgress = os.clock()
 				end
-				conn:Disconnect()
 				if npc.token ~= token then
 					return
 				end
+				npc.lastProgress = os.clock()
 				-- Sem caminho (parede no meio), chegar "perto" não vale: o
 				-- boneco parou encostado na parede do outro lado.
 				local gap = (root.Position - point).Magnitude
@@ -464,6 +481,7 @@ function CustomerVisuals.spawn(ctx: Context, id: number)
 			token = 0,
 			walking = false,
 			lastWalk = -math.huge,
+			lastProgress = nil :: number?,
 		}
 		ctx.npcs[id] = npc
 		walk(npc, { points.outside, points.inside })
@@ -630,11 +648,21 @@ function CustomerVisuals.spawnWorker(
 		token = 0,
 		walking = false,
 		lastWalk = -math.huge,
+		lastProgress = nil :: number?,
 	}
 end
 
 function CustomerVisuals.has(ctx: Context, key: any): boolean
 	return ctx.npcs[key] ~= nil
+end
+
+-- Segundos desde o último avanço do boneco (trecho concluído ou aproximação).
+function CustomerVisuals.stalledFor(ctx: Context, key: any): number
+	local npc = ctx.npcs[key]
+	if not npc then
+		return math.huge
+	end
+	return os.clock() - (npc.lastProgress or npc.lastWalk)
 end
 
 function CustomerVisuals.isWalking(ctx: Context, key: any): boolean

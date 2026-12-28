@@ -58,6 +58,16 @@ end
 
 return function(t)
 	t.describe("ShopLogic caixas na mão e funcionários", function()
+		t.it("caminho longo: funcionário que avança não desiste; parado 20 s desiste", function()
+			-- Doca longe do depósito: 2 min andando, sempre com progresso.
+			for elapsed = 0, 120, 5 do
+				t.falsy(ShopLogic.staffGiveUp(1, elapsed, true), `desistiu aos {elapsed} s`)
+			end
+			t.truthy(ShopLogic.staffGiveUp(21, 30, true), "parado (bloqueado) desiste")
+			t.truthy(ShopLogic.staffGiveUp(0, 10, false), "parou sem chegar desiste")
+			t.truthy(ShopLogic.staffGiveUp(0, 241, true), "limite de segurança")
+		end)
+
 		t.it("repõe com a caixa da mão; sobra fica na mão", function()
 			local shop = newShop()
 			shop.hand = { p = "pasta", u = 20 }
