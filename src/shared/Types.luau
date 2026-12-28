@@ -27,6 +27,7 @@ export type ClientState = {
 	personalCash: number,
 	diamonds: number,
 	devTools: boolean,
+	sandbox: boolean?,
 	tutorialStep: string,
 	-- Território do jogador NESTE servidor (nil até carregar).
 	estate: EstateState?,

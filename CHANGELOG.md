@@ -8,6 +8,8 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ### V50 — fila 04, 05, 09, 13, 14 (2026-12-25)
 
+- Correções do Construir (aviso falso de ocupado, câmera que andava sozinha, busca, valor gasto junto do item), candidatos sem repetir a equipe, 8 decorações refeitas e modo de teste com negócios prontos (só DEV/TESTE, não salva).
+- Uniformes da equipe por função: peça, cor, boné e crachá com símbolo.
 - Shopping: áreas comuns (bancos, lixeiras, plantas, banheiro, totem, água) dão conforto, que aumenta vendas e aluguel dos lojistas; manutenção cobrada por minuto. Banheiros acessíveis novos.
 - Semáforos nos cruzamentos da cidade: carros param no vermelho, fazem fila e não se cruzam no meio.
 - 8 decorações novas: banca de jornal, floreira, arandela, fonte de parede, planta pendente, potes de doces, quadro de cardápio e foguete de mola.

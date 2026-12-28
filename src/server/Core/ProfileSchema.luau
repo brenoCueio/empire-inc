@@ -26,6 +26,9 @@ local VehiclesConfig = if script ~= nil
 local StaffLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.StaffLogic)
 	else (require :: any)("../../shared/Logic/StaffLogic")
+local UniformLogic = if script ~= nil
+	then require(game:GetService("ReplicatedStorage").Shared.Logic.UniformLogic)
+	else (require :: any)("../../shared/Logic/UniformLogic")
 local BankLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.BankLogic)
 	else (require :: any)("../../shared/Logic/BankLogic")
@@ -142,6 +145,7 @@ export type Profile = {
 		hand: { p: string, u: number }?,
 		staff: { [string]: number },
 		crew: any?, -- StaffLogic: { [role]: { Member } }
+		uniforms: any?, -- UniformLogic: { [role]: { p, c, h } }
 		staffSeq: number?,
 		drivers: any?, -- DriverLogic: { [vehicleId] = { p, b, on } }
 	},
@@ -585,6 +589,9 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	-- Equipe nomeada (13.1, opcional; criada sob demanda a partir da contagem).
 	if not StaffLogic.isValidCrew(shop.crew) then
 		return false, "shop.crew"
+	end
+	if not UniformLogic.isValid(shop.uniforms) then
+		return false, "shop.uniforms"
 	end
 	if not DriverLogic.isValid(shop.drivers, VehiclesConfig) then
 		return false, "shop.drivers"

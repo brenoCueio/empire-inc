@@ -53,6 +53,7 @@ local function build(player: Player): Types.ClientState?
 		personalCash = profile.personal.cash,
 		diamonds = profile.personal.diamonds,
 		devTools = Environment.devToolsAllowed(DataService.environment),
+		sandbox = DataService.inSandbox(player),
 		businesses = businesses,
 		tutorialStep = profile.tutorial.step,
 		totals = totals,

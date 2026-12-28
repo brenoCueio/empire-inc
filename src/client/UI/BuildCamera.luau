@@ -108,6 +108,20 @@ function BuildCamera.setArrowsPan(on: boolean)
 end
 
 local function update(dt: number)
+	-- Tecla solta fora do jogo (outra janela, painel do Studio, caixa de
+	-- texto) não gera InputEnded: confere o estado real a cada quadro, senão
+	-- a câmera anda sozinha.
+	for key in keys do
+		if not UserInputService:IsKeyDown(key) then
+			keys[key] = nil
+		end
+	end
+	if rotating and not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
+		rotating = false
+	end
+	if UserInputService:GetFocusedTextBox() then
+		table.clear(keys)
+	end
 	local move = Vector2.zero
 	if keys[Enum.KeyCode.W] or (arrowsPan and keys[Enum.KeyCode.Up]) then
 		move += Vector2.new(0, 1)
@@ -167,6 +181,13 @@ function BuildCamera.enter(
 	freeze(true)
 
 	table.insert(connections, RunService.RenderStepped:Connect(update))
+	table.insert(
+		connections,
+		UserInputService.WindowFocusReleased:Connect(function()
+			table.clear(keys)
+			rotating = false
+		end)
+	)
 	table.insert(
 		connections,
 		UserInputService.InputBegan:Connect(function(input, _processed)
