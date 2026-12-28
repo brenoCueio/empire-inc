@@ -21,6 +21,7 @@ local EconomyService = require(script.Parent.EconomyService)
 local EstateService = require(script.Parent.EstateService)
 local NetService = require(script.Parent.NetService)
 local SecurityService = require(script.Parent.SecurityService)
+local WorldService = require(script.Parent.WorldService)
 local ShopService = require(script.Parent.ShopService)
 
 local AdminCodes = require(script.Parent.Parent.Config.AdminCodes)
@@ -29,6 +30,7 @@ local DevToolsService = {}
 
 local COMMANDS = {
 	addCash = true,
+	dusk = true,
 	saveNow = true,
 	printProfile = true,
 	unlockPremium = true,
@@ -106,6 +108,9 @@ function DevToolsService.start()
 			-- Supermercado de demonstração (Config/DemoStore) para validar escala.
 			EstateService.devGrant(player, DemoStore.PARCELS, DemoStore.FLOORS)
 			BuildService.devBuild(player, DemoStore.entries())
+		elseif command == "dusk" then
+			-- Cena piloto: loja de esquina ao entardecer (luzes acesas).
+			WorldService.setClock(18.2)
 		elseif command == "stockDemo" then
 			ShopService.devStock(player)
 		elseif command == "rushDeliveries" then

@@ -122,6 +122,13 @@ function WorldService.start()
 	updateAtmosphere(Lighting.ClockTime)
 end
 
+-- Ferramenta de teste: pula o relógio (ex.: 18,2 = entardecer, a cena piloto).
+function WorldService.setClock(clock: number)
+	Lighting.ClockTime = clock % 24
+	setLamps(clock >= 17.8 or clock < 6.4)
+	updateAtmosphere(clock)
+end
+
 function WorldService.getTerritory(id: string): Model?
 	return territories[id]
 end
