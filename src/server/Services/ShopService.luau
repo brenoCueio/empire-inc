@@ -28,6 +28,7 @@ local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
+local ProfileSchema = require(script.Parent.Parent.Core.ProfileSchema)
 local Store = require(ReplicatedStorage.Shared.Config.Store)
 local Parking = require(ReplicatedStorage.Shared.Logic.Parking)
 local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
@@ -66,6 +67,8 @@ local STAFF_JOB_TIMEOUT = 45
 -- Quanto um cliente pode esperar o próprio boneco chegar (prateleira ou
 -- balcão) antes de a simulação seguir mesmo assim.
 local HOLD_LIMIT = 20
+-- Distância máxima (studs) do cliente ao balcão para a venda acontecer.
+local COUNTER_REACH = 5
 
 local function findVisitor(rt: Runtime, id: number): any
 	for _, c in rt.sim.customers do
@@ -999,13 +1002,28 @@ local function simulate(player: Player, dt: number)
 					lane = l
 				end
 			end
-			-- O dinheiro só entra quando o cliente chega ao balcão.
+			-- O dinheiro só entra quando o cliente chega ao balcão. Se o boneco
+			-- não chegou (caminho bloqueado ou tempo esgotado), ele desiste:
+			-- nada de venda à distância.
 			local visitor = findVisitor(rt, e.id)
 			local tag = {}
+			local customerId = e.id
 			local function release()
-				if visitor and visitor.holdTag == tag then
-					visitor.hold, visitor.holdTag = nil, nil
+				if not visitor or visitor.holdTag ~= tag then
+					return
 				end
+				local far = CustomerVisuals.distanceToLane(rt.visuals, customerId, lane)
+				if far and far > COUNTER_REACH then
+					local ev = ShopLogic.giveUp(rt.sim, customerId, Store)
+					if ev then
+						shop.stats.lost += 1
+						ShopLogic.addRating(shop, 1, Store)
+						CustomerVisuals.leave(rt.visuals, customerId)
+						StateService.markDirty(player)
+					end
+					return
+				end
+				visitor.hold, visitor.holdTag = nil, nil
 			end
 			if visitor then
 				visitor.hold, visitor.holdTag = true, tag
@@ -1018,14 +1036,41 @@ local function simulate(player: Player, dt: number)
 		elseif e.kind == "sale" then
 			local amount = e.amount or 0
 			if amount > 0 then
-				local sold = EconomyService.transact(player, {
-					id = `sale_{player.UserId}_{shop.stats.sales + 1}`,
-					to = ACCOUNT,
-					business = BUSINESS,
-					amount = amount,
-					reason = "shop.sale",
-					category = "revenue",
-				})
+				-- Um só pagamento, dividido por negócio no relatório (varejo,
+				-- cafeteria...). O dinheiro vai todo para o mesmo saldo.
+				local bySegment: { [string]: number } = {}
+				local counted = 0
+				for productId, value in e.byProduct or {} do
+					local product = Products.get(productId)
+					local seg = product and product.segment or "retail"
+					local businessId = Products.SEGMENTS[seg] or BUSINESS
+					bySegment[businessId] = (bySegment[businessId] or 0) + value
+					counted += value
+				end
+				if counted ~= amount then
+					bySegment = { [BUSINESS] = amount }
+				end
+				local saleId = `sale_{player.UserId}_{shop.stats.sales + 1}`
+				local sold = true
+				local ids = {}
+				for businessId in bySegment do
+					table.insert(ids, businessId)
+				end
+				table.sort(ids)
+				for n, businessId in ids do
+					if not profile.businesses[businessId] then
+						profile.businesses[businessId] = ProfileSchema.defaultBusiness()
+					end
+					local ok = EconomyService.transact(player, {
+						id = if n == 1 then saleId else `{saleId}_{businessId}`,
+						to = ACCOUNT,
+						business = businessId,
+						amount = bySegment[businessId],
+						reason = "shop.sale",
+						category = "revenue",
+					})
+					sold = sold and ok
+				end
 				if sold then
 					shop.stats.sales += 1
 					local points = rt.visuals.points

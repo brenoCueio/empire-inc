@@ -214,6 +214,7 @@ local function place(
 			return
 		end
 	end
+	local restorable: { { pid: string, e: any } } = {}
 	if replaced then
 		-- Mantém a cor/material da parede antiga quando o jogador não escolheu.
 		local first = estate.layout[replaced[1]]
@@ -224,6 +225,7 @@ local function place(
 			m = first.m
 		end
 		for _, old in replaced do
+			table.insert(restorable, { pid = old, e = table.clone(estate.layout[old]) })
 			estate.layout[old] = nil
 			local model = (folder :: Instance):FindFirstChild(old)
 			if model then
@@ -234,17 +236,22 @@ local function place(
 	end
 	local pid = BuildLogic.place(estate, itemId, x, z, f, r, os.time(), c, m)
 	if replaced then
-		-- Troca não entra no "desfazer com reembolso total" (só pagou a
-		-- diferença): vender depois devolve a fração normal.
-		estate.layout[pid].t = 0
+		-- Desfazer a troca (vender logo depois) devolve só a diferença paga e
+		-- recoloca as paredes antigas; depois da janela vira venda comum
+		-- (fração do preço). Ver remove().
+		estate.layout[pid].rp = restorable
+		estate.layout[pid].rc = price
 	end
 	render(folder :: Instance, territory, estate, pid)
 	StateService.markDirty(player)
 	TutorialService.complete(player, "build")
 end
 
+local recentlySold: { [Player]: { [string]: { e: any, refund: number, at: number } } } = {}
+local RESTORE_WINDOW = 120 -- segundos para desfazer uma venda
+
 local function remove(player: Player, pid: string)
-	local profile, _, folder = context(player)
+	local profile, territory, folder = context(player)
 	if not profile then
 		return
 	end
@@ -259,11 +266,75 @@ local function remove(player: Player, pid: string)
 		notify(player, "notify.build.supports")
 		return
 	end
+	-- Desfazer uma troca (dentro da janela): devolve a diferença paga e põe
+	-- as peças antigas de volta, com a mesma cor e o mesmo id.
+	if type(entry.rp) == "table" and os.time() - entry.t <= ctx.undoWindow then
+		local others = table.clone(estate.layout)
+		others[pid] = nil
+		for _, old in entry.rp do
+			local e = old.e
+			if
+				type(old.pid) ~= "string"
+				or not BuildLogic.isValidEntry(e)
+				or others[old.pid] ~= nil
+				or not BuildLogic.validatePlace(
+					others,
+					ctx,
+					e.i,
+					e.x,
+					e.z,
+					e.f or 0,
+					e.r,
+					math.huge
+				)
+			then
+				notify(player, "notify.build.blocked")
+				return
+			end
+			others[old.pid] = e
+		end
+		estate.layout[pid] = nil
+		local back = if type(entry.rc) == "number" then entry.rc else 0
+		if back > 0 then
+			EconomyService.transact(player, {
+				id = `unreplace_{player.UserId}_{pid}`,
+				to = "personal",
+				amount = back,
+				reason = "build.sell",
+				category = "income",
+			})
+		end
+		local model = (folder :: Instance):FindFirstChild(pid)
+		if model then
+			model:Destroy()
+		end
+		for _, old in entry.rp do
+			estate.layout[old.pid] = old.e
+			render(folder :: Instance, territory, estate, old.pid)
+		end
+		StateService.markDirty(player)
+		return
+	end
 	local refund = BuildLogic.refundFor(entry, item, os.time(), ctx)
+	if type(entry.rp) == "table" then
+		-- Peça de troca: o preço cheio nunca foi pago, então nada de reembolso
+		-- total; só a fração normal de venda.
+		refund = math.floor(item.price * ctx.sellRefund)
+	end
 	estate.layout[pid] = nil
+	-- Guarda a venda por alguns instantes para o "desfazer" (RestoreItem)
+	-- devolver a peça pelo mesmo valor recebido, sem perda nem ganho.
+	local sold = recentlySold[player] or {}
+	for oldPid, info in sold do
+		if os.clock() - info.at > RESTORE_WINDOW then
+			sold[oldPid] = nil
+		end
+	end
+	sold[pid] = { e = entry, refund = refund, at = os.clock() }
+	recentlySold[player] = sold
 	if refund > 0 then
 		EconomyService.transact(player, {
-			id = `sell_{player.UserId}_{pid}`,
+			id = `sell_{player.UserId}_{pid}_{math.floor(os.clock() * 1000)}`,
 			to = "personal",
 			amount = refund,
 			reason = "build.sell",
@@ -274,6 +345,45 @@ local function remove(player: Player, pid: string)
 	if model then
 		model:Destroy()
 	end
+	StateService.markDirty(player)
+end
+
+-- Desfazer uma venda: a peça volta no mesmo lugar, com o mesmo id e estilo,
+-- pagando de volta exatamente o que a venda rendeu.
+local function restore(player: Player, pid: string)
+	local profile, territory, folder = context(player)
+	local sold = recentlySold[player] and recentlySold[player][pid]
+	if not profile or not sold or os.clock() - sold.at > RESTORE_WINDOW then
+		return
+	end
+	local estate = profile.estate
+	local e = sold.e
+	local ctx = BuildService.ctxFor(estate)
+	if estate.layout[pid] ~= nil then
+		return
+	end
+	local ok, err =
+		BuildLogic.validatePlace(estate.layout, ctx, e.i, e.x, e.z, e.f or 0, e.r, math.huge)
+	if not ok then
+		notify(player, `notify.build.{err}`)
+		return
+	end
+	if sold.refund > 0 then
+		local paid = EconomyService.transact(player, {
+			id = `restore_{player.UserId}_{pid}_{math.floor(sold.at * 1000)}`,
+			from = "personal",
+			amount = sold.refund,
+			reason = "build.buy",
+			category = "spend",
+		})
+		if not paid then
+			notify(player, "notify.noFunds")
+			return
+		end
+	end
+	recentlySold[player][pid] = nil
+	estate.layout[pid] = e
+	render(folder :: Instance, territory, estate, pid)
 	StateService.markDirty(player)
 end
 
@@ -457,6 +567,9 @@ local function isStyle(v: any, max: number): boolean
 end
 
 function BuildService.start()
+	game:GetService("Players").PlayerRemoving:Connect(function(p)
+		recentlySold[p] = nil
+	end)
 	local grid = Estate.gridCells()
 	SecurityService.listen("PlaceItem", {
 		-- Arrastar uma fileira de pisos/paredes manda várias peças de uma vez.
@@ -492,6 +605,14 @@ function BuildService.start()
 				and isStyle(m, #Build.MATERIALS)
 		end,
 	}, paint)
+
+	SecurityService.listen("RestoreItem", {
+		capacity = 12,
+		perSecond = 6,
+		validate = function(pid: any, ...)
+			return select("#", ...) == 0 and isPid(pid)
+		end,
+	}, restore)
 
 	SecurityService.listen("PaintAccent", {
 		capacity = 12,

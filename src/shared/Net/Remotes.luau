@@ -31,6 +31,7 @@ return table.freeze({
 	PaintItem = "toServer" :: Direction,
 	MoveItem = "toServer" :: Direction,
 	MoveItems = "toServer" :: Direction,
+	RestoreItem = "toServer" :: Direction,
 	ToggleFavorite = "toServer" :: Direction,
 	SetDisplayProduct = "toServer" :: Direction,
 	PaintAccent = "toServer" :: Direction,

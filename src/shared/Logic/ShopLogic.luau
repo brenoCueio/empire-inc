@@ -54,6 +54,7 @@ export type Event = {
 	units: number?,
 	stars: number?,
 	shelves: { string }?,
+	byProduct: { [string]: number }?,
 }
 
 -- ----------------------------------------------------------------- planta
@@ -683,9 +684,12 @@ end
 
 -- Pagamento: só agora as unidades saem da prateleira (do perfil). Se a
 -- prateleira sumiu ou mudou no meio, cobra só o que de fato existia.
-local function checkout(sim: Sim, shop: any, c: Customer): (number, number)
+local function checkout(sim: Sim, shop: any, c: Customer): (number, number, { [string]: number })
 	release(sim, c)
 	local units, amount = 0, 0
+	-- Valor por produto: o serviço separa o relatório de cada negócio
+	-- (varejo, cafeteria...) no mesmo saldo.
+	local byProduct: { [string]: number } = {}
 	for _, line in c.basket do
 		local s = shop.shelves[line.shelf]
 		if s and s.p == line.p then
@@ -693,10 +697,11 @@ local function checkout(sim: Sim, shop: any, c: Customer): (number, number)
 			s.u -= u
 			units += u
 			amount += u * line.price
+			byProduct[line.p] = (byProduct[line.p] or 0) + u * line.price
 		end
 	end
 	c.basket = {}
-	return units, amount
+	return units, amount, byProduct
 end
 
 local function basketUnits(c: Customer): (number, number)
@@ -724,6 +729,25 @@ local function removeFromQueue(sim: Sim, id: number)
 	if i then
 		table.remove(sim.queue, i)
 	end
+end
+
+-- O cliente não conseguiu chegar ao balcão (caminho bloqueado, tempo
+-- esgotado): desiste sem pagar. As unidades reservadas voltam ao expositor
+-- e o caixa fica livre. Devolve o evento de abandono para o serviço aplicar.
+function ShopLogic.giveUp(sim: Sim, id: number, config: any): Event?
+	for _, c in sim.customers do
+		if c.id == id and (c.state == "paying" or c.state == "queue") then
+			if c.state == "paying" and c.lane and sim.lanes[c.lane] == id then
+				sim.lanes[c.lane] = nil
+			end
+			removeFromQueue(sim, id)
+			putBack(sim, c)
+			c.state, c.t, c.stars = "walkOut", config.WALK_OUT, 1
+			c.hold, c.holdTag = nil, nil
+			return { kind = "abandon", id = id, stars = 1 }
+		end
+	end
+	return nil
 end
 
 -- Avança a simulação dt segundos. Devolve eventos para o servidor aplicar
@@ -818,7 +842,7 @@ function ShopLogic.step(
 					table.insert(events, { kind = "queue", id = c.id })
 				end
 			elseif c.state == "paying" then
-				local units, amount = checkout(sim, shop, c)
+				local units, amount, byProduct = checkout(sim, shop, c)
 				c.stars = starsFor(c, config)
 				if c.lane then
 					sim.lanes[c.lane] = nil
@@ -830,6 +854,7 @@ function ShopLogic.step(
 					lane = c.lane,
 					amount = amount,
 					units = units,
+					byProduct = byProduct,
 					stars = c.stars,
 				})
 			elseif c.state == "walkOut" then
@@ -850,7 +875,17 @@ function ShopLogic.step(
 				if c.id == id then
 					local units = basketUnits(c)
 					c.state, c.lane = "paying", lane
-					c.t = config.PAY_BASE + config.PAY_PER_UNIT * units
+					-- Itens preparados na hora (café) levam mais tempo no balcão.
+					local prepared = 0
+					for _, line in c.basket do
+						local product = products.get(line.p)
+						if product and product.prep then
+							prepared += line.u
+						end
+					end
+					c.t = config.PAY_BASE
+						+ config.PAY_PER_UNIT * units
+						+ (config.PREP_PER_UNIT or 0) * prepared
 					sim.lanes[lane] = id
 					table.insert(events, { kind = "pay", id = id })
 					break

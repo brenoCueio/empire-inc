@@ -29,7 +29,7 @@ local function render()
 	title.Text = t("codes.title")
 	box.PlaceholderText = t("codes.placeholder")
 	redeem.Text = t("codes.redeem")
-	close.Text = "✕"
+	close.Text = "X"
 end
 
 local function toggle()

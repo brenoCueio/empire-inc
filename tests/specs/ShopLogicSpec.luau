@@ -145,6 +145,63 @@ return function(t)
 			t.eq(ShopLogic.assigned(shop, "s1"), nil)
 		end)
 
+		t.it("varejo + cafeteria: venda dividida por produto, café demora mais", function()
+			local shop = newShop()
+			shop.open = true
+			local layout = store()
+			layout.k1 = { i = "coffee_machine", x = 10, z = 3, r = 0, t = 1 }
+			shop.shelves.s1 = { p = "pasta", u = 48 }
+			shop.shelves.k1 = { p = "espresso", u = 40 }
+			local sim = ShopLogic.newSim()
+			local rng = rngFrom(11)
+			local coffee, retail, mismatch = 0, 0, 0
+			for _ = 1, 600 do
+				for _, e in ShopLogic.step(sim, shop, layout, 0.5, rng, Products, Store) do
+					if e.kind == "sale" and (e.amount or 0) > 0 then
+						local sum = 0
+						for id, v in e.byProduct or {} do
+							sum += v
+							if id == "espresso" then
+								coffee += v
+							else
+								retail += v
+							end
+						end
+						if sum ~= e.amount then
+							mismatch += 1
+						end
+					end
+				end
+			end
+			t.eq(mismatch, 0)
+			t.truthy(coffee > 0, "ninguém comprou café")
+			t.truthy(retail > 0, "ninguém comprou no varejo")
+		end)
+
+		t.it("cliente que não chega ao balcão desiste sem pagar (giveUp)", function()
+			local shop = newShop()
+			shop.open = true
+			shop.shelves.s1 = { p = "pasta", u = 48 }
+			local sim = ShopLogic.newSim()
+			local rng = rngFrom(5)
+			local gaveUp = 0
+			for _ = 1, 400 do
+				for _, c in sim.customers do
+					if c.state == "paying" then
+						if ShopLogic.giveUp(sim, c.id, Store) then
+							gaveUp += 1
+						end
+					end
+				end
+				for _, e in ShopLogic.step(sim, shop, store(), 0.5, rng, Products, Store) do
+					t.truthy(e.kind ~= "sale" or (e.amount or 0) == 0, "venda à distância")
+				end
+			end
+			t.truthy(gaveUp > 0)
+			t.eq(shop.shelves.s1.u, 48) -- nada saiu do expositor
+			t.eq(next(sim.lanes), nil)
+		end)
+
 		t.it("pagamento espera o cliente chegar ao balcão (hold)", function()
 			local shop = newShop()
 			shop.open = true

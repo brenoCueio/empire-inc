@@ -692,6 +692,25 @@ check(
 	items:FindFirstChild(wa :: string) == nil and items:FindFirstChild(wb :: string) == nil,
 	"paredes antigas somem do mundo"
 )
+task.wait(1.1)
+local windowPid = pidAt(C + 3, Z + 12, "wall_window_double") :: string
+local cashBeforeUndo = profile.personal.cash
+A:fire(p1, "RemoveItem", windowPid)
+task.wait(0.1)
+check(
+	estate.layout[windowPid] == nil
+		and estate.layout[wa :: string] ~= nil
+		and estate.layout[wb :: string] ~= nil,
+	"desfazer a troca recoloca as paredes antigas"
+)
+check(
+	profile.personal.cash == cashBeforeUndo + 80,
+	"desfazer a troca devolve só a diferença ($80)"
+)
+check(items:FindFirstChild(wa :: string) ~= nil, "paredes antigas voltam ao mundo")
+A:fire(p1, "PlaceItem", "wall_window_double", C + 3, Z + 12, 0, 0)
+task.wait(0.1)
+check(profile.personal.cash == cashBeforeUndo, "refazer a troca cobra a diferença de novo")
 
 print("Mover em grupo")
 task.wait(1.1)
@@ -719,6 +738,21 @@ check(
 A:fire(p1, "MoveItems", { g1, "p9999" }, 1, 0)
 task.wait(0.1)
 check(estate.layout[g1 :: string].x == C + 3, "grupo com peça inexistente: recusado")
+task.wait(1.1)
+local cashBeforeSell = profile.personal.cash
+A:fire(p1, "RemoveItem", g1)
+task.wait(0.1)
+local gotBack = profile.personal.cash - cashBeforeSell
+check(estate.layout[g1 :: string] == nil and gotBack > 0, "vender a parede")
+A:fire(p1, "RestoreItem", g1)
+task.wait(0.1)
+check(
+	estate.layout[g1 :: string] ~= nil and profile.personal.cash == cashBeforeSell,
+	"desfazer a venda devolve a peça pelo mesmo valor (sem perda nem ganho)"
+)
+A:fire(p1, "RestoreItem", g1)
+task.wait(0.1)
+check(profile.personal.cash == cashBeforeSell, "desfazer duas vezes não cobra duas vezes")
 
 print("Elevador")
 task.wait(1.1)

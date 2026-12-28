@@ -81,7 +81,7 @@ local TOOL_INFO: { { id: Tool | "rotate", icon: string, key: string, label: stri
 local CATEGORY_ICON: { [string]: string } = {
 	floors = "🟫",
 	walls = "🧱",
-	circulation = "🪜",
+	circulation = "🚪",
 	store = "🛒",
 	logistics = "🚚",
 	furniture = "🪑",
@@ -120,7 +120,8 @@ local floorDown: TextButton
 local exitButton: TextButton
 local placeButton: TextButton
 local materialButton: TextButton
-local finishPanel: Frame
+local finishPanel: Frame? = nil
+local buildFinishPanel: () -> ()
 -- Pintar a peça inteira ou só os detalhes (pés, molduras, bases).
 local paintChannel: "main" | "accent" = "main"
 local defaultButton: TextButton
@@ -962,21 +963,15 @@ local function actOnHovered()
 	end
 	local entry = Territory.layout()[pid]
 	if tool == "sell" then
-		if entry then
-			local e = table.clone(entry)
-			local newPid: string? = nil
-			remember({
-				undo = function()
-					Net.fire("PlaceItem", e.i, e.x, e.z, e.f or 0, e.r or 0, e.c, e.m)
-				end,
-				redo = function()
-					newPid = pidAt(e.i, e.x, e.z, e.f or 0)
-					if newPid then
-						Net.fire("RemoveItem", newPid)
-					end
-				end,
-			})
-		end
+		-- Desfazer a venda devolve a peça pelo mesmo valor recebido (servidor).
+		remember({
+			undo = function()
+				Net.fire("RestoreItem", pid)
+			end,
+			redo = function()
+				Net.fire("RemoveItem", pid)
+			end,
+		})
 		Net.fire("RemoveItem", pid)
 	elseif tool == "paint" and paintChannel == "accent" then
 		local a0, a1 = entry and entry.a, styleColor
@@ -1441,6 +1436,18 @@ function BuildController.refresh()
 	countLabel.Text = if e then t("build.items", { count = e.itemCount, max = e.maxItems }) else ""
 	exitButton.Text = t("build.exit")
 	placeButton.Text = t("build.place")
+	local searchRow = tabsFrame and tabsFrame:FindFirstChild("SearchRow")
+	local searchBox = searchRow and searchRow:FindFirstChild("Search") :: TextBox?
+	if searchBox then
+		searchBox.PlaceholderText = "🔍 " .. t("build.search")
+	end
+	for _, name in { "Undo", "Redo" } do
+		local top = gui:FindFirstChild("Top")
+		local b = top and top:FindFirstChild(name) :: TextButton?
+		if b then
+			b.Text = t(if name == "Undo" then "build.undo" else "build.redo")
+		end
+	end
 	hintLabel.Text = if carrying
 		then t("build.moveCarry")
 		elseif tool == "sell" then t("build.sellMode")
@@ -1520,19 +1527,19 @@ local function buildTopBar()
 	countLabel.Position = UDim2.fromOffset(478, 0)
 	countLabel.Size = UDim2.fromOffset(70, 48)
 	countLabel.TextXAlignment = Enum.TextXAlignment.Center
-	top.Size = UDim2.fromOffset(720, 48)
+	top.Size = UDim2.fromOffset(760, 48)
 	local function historyButton(name: string, icon: string, n: number, action: () -> ())
 		local b = Theme.button(top, name, Theme.colors.panelLight)
-		b.Position = UDim2.fromOffset(556 + (n - 1) * 48, 6)
-		b.Size = UDim2.fromOffset(42, 36)
+		b.Position = UDim2.fromOffset(556 + (n - 1) * 62, 6)
+		b.Size = UDim2.fromOffset(58, 36)
 		b.Text = icon
-		b.TextSize = 20
+		b.TextSize = 11
 		b.Activated:Connect(function()
 			action()
 		end)
 	end
-	historyButton("Undo", "↶", 1, undo)
-	historyButton("Redo", "↷", 2, redo)
+	historyButton("Undo", t("build.undo"), 1, undo)
+	historyButton("Redo", t("build.redo"), 2, redo)
 	exitButton = Theme.button(top, "Exit", Theme.colors.negative)
 	exitButton.AnchorPoint = Vector2.new(1, 0.5)
 	exitButton.Position = UDim2.new(1, -6, 0.5, 0)
@@ -1731,6 +1738,9 @@ local function buildPanel()
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = colors
 	for index, rgb in Build.PALETTE do
+		if index > 16 then
+			break -- as demais cores ficam no painel 🎨 (2 fileiras cabem aqui)
+		end
 		local s = Instance.new("TextButton")
 		s.Name = `Color{index}`
 		s.LayoutOrder = index
@@ -1766,32 +1776,38 @@ local function buildPanel()
 	materialButton.Size = UDim2.new(1, -78, 0, 28)
 	materialButton.TextSize = 12
 	materialButton.Activated:Connect(function()
-		finishPanel.Visible = not finishPanel.Visible
+		-- Montado na primeira vez que abre: aí o idioma do jogador já chegou.
+		if not finishPanel then
+			buildFinishPanel()
+		end
+		local fp = finishPanel :: Frame
+		fp.Visible = not fp.Visible
 	end)
 end
 
 -- Painel de acabamentos: prontos (cor + material com nome), materiais e mais cores.
-local function buildFinishPanel()
-	finishPanel = frame(gui, "Finishes", Theme.colors.background, 0.04)
-	finishPanel.AnchorPoint = Vector2.new(1, 1)
-	finishPanel.Position = UDim2.new(1, -12, 1, -(PANEL_H + 20))
-	finishPanel.Size = UDim2.fromOffset(330, 300)
-	finishPanel.Visible = false
-	Theme.corner(finishPanel, 14)
-	Theme.stroke(finishPanel)
-	local title = Theme.label(finishPanel, "Title", 15, Theme.fonts.title, GOLD)
+function buildFinishPanel()
+	local fp = frame(gui, "Finishes", Theme.colors.background, 0.04)
+	finishPanel = fp
+	fp.AnchorPoint = Vector2.new(1, 1)
+	fp.Position = UDim2.new(1, -12, 1, -(PANEL_H + 20))
+	fp.Size = UDim2.fromOffset(330, 300)
+	fp.Visible = false
+	Theme.corner(fp, 14)
+	Theme.stroke(fp)
+	local title = Theme.label(fp, "Title", 15, Theme.fonts.title, GOLD)
 	title.Position = UDim2.fromOffset(12, 6)
 	title.Size = UDim2.new(1, -60, 0, 22)
 	title.Text = t("build.finishes")
-	local close = Theme.button(finishPanel, "Close", Theme.colors.panelLight)
+	local close = Theme.button(fp, "Close", Theme.colors.panelLight)
 	close.AnchorPoint = Vector2.new(1, 0)
 	close.Position = UDim2.new(1, -6, 0, 6)
 	close.Size = UDim2.fromOffset(28, 24)
-	close.Text = "✕"
+	close.Text = "X"
 	close.Activated:Connect(function()
-		finishPanel.Visible = false
+		fp.Visible = false
 	end)
-	local channel = Theme.button(finishPanel, "Channel", Theme.colors.panelLight)
+	local channel = Theme.button(fp, "Channel", Theme.colors.panelLight)
 	channel.Position = UDim2.new(1, -170, 0, 6)
 	channel.Size = UDim2.fromOffset(128, 24)
 	channel.TextSize = 11
@@ -1823,7 +1839,7 @@ local function buildFinishPanel()
 	scroll.ScrollBarThickness = 6
 	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	scroll.CanvasSize = UDim2.new()
-	scroll.Parent = finishPanel
+	scroll.Parent = fp
 	list(scroll, false, 6)
 	local order = 0
 	local function apply(c: number?, m: number?)
