@@ -1245,6 +1245,140 @@ function ItemModel.build(
 			CanCollide = false,
 			CanQuery = false,
 		})
+	elseif shape == "trashBin" then
+		part("Bin", W - 1.6, h - 0.4, D - 1.6, 0, (h - 0.4) / 2, 0, c, "Metal")
+		part("Lid", W - 1.4, 0.4, D - 1.4, 0, h - 0.2, 0, dark, "Metal")
+	elseif shape == "recyclingBins" then
+		local cols = { { 40, 110, 200 }, { 220, 60, 50 }, { 240, 200, 40 } }
+		for n = 1, 3 do
+			local x = (n - 2) * W / 3
+			part(
+				`Bin{n}`,
+				W / 3 - 0.4,
+				h - 0.4,
+				D - 1.2,
+				x,
+				(h - 0.4) / 2,
+				0,
+				cols[n],
+				"SmoothPlastic"
+			)
+			part(`Lid{n}`, W / 3 - 0.2, 0.3, D - 1, x, h - 0.15, 0, dark)
+		end
+	elseif shape == "bikeRack" then
+		part("Base", W - 0.4, 0.2, 0.6, 0, 0.1, 0, dark, "Metal")
+		for n = 1, 4 do
+			local x = -W / 2 + n * W / 5
+			part(`Hoop{n}`, 0.2, h, 2.4, x, h / 2, 0, c, "Metal")
+		end
+	elseif shape == "bollard" then
+		part("Post", 1, h, 1, 0, h / 2, 0, c, "Metal")
+		part("Band", 1.05, 0.3, 1.05, 0, h - 0.8, 0, { 250, 210, 60 }, "Neon")
+	elseif shape == "parasolTable" then
+		part("Top", W - 2, 0.2, D - 2, 0, 2.8, 0, { 240, 240, 236 }, "SmoothPlastic")
+		part("Leg", 0.4, 2.8, 0.4, 0, 1.4, 0, dark, "Metal")
+		part("Pole", 0.2, h - 2.8, 0.2, 0, 2.8 + (h - 2.8) / 2, 0, dark, "Metal")
+		part("Canopy", W - 0.4, 0.4, D - 0.4, 0, h, 0, c, "Fabric")
+		for _, s in { -1, 1 } do
+			part(`Chair{s}`, 1.6, 1.8, 1.6, s * (W / 2 - 1), 0.9, 0, shade(c, 0.8))
+		end
+	elseif shape == "sofa" then
+		part("Base", W - 0.4, 1.6, D - 0.6, 0, 0.8, 0.1, c, "Fabric")
+		part("Back", W - 0.4, 2, 0.8, 0, 2.4, -D / 2 + 0.7, c, "Fabric")
+		for _, s in { -1, 1 } do
+			part(`Arm{s}`, 0.8, 2.4, D - 0.6, s * (W / 2 - 0.6), 1.2, 0.1, dark, "Fabric")
+		end
+	elseif shape == "coffeeTable" then
+		part("Top", W - 0.6, 0.3, D - 0.8, 0, 1.6, 0, c, "WoodPlanks")
+		for _, s in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
+			part("Leg", 0.3, 1.5, 0.3, s[1] * (W / 2 - 0.6), 0.75, s[2] * (D / 2 - 0.7), dark)
+		end
+	elseif shape == "bookshelf" then
+		part("Back", W - 0.2, h, 0.3, 0, h / 2, -D / 2 + 0.3, c, "WoodPlanks")
+		for _, s in { -1, 1 } do
+			part(`Side{s}`, 0.3, h, D - 0.6, s * (W / 2 - 0.25), h / 2, 0, c, "WoodPlanks")
+		end
+		local books = { { 180, 60, 50 }, { 50, 90, 160 }, { 220, 180, 60 }, { 60, 130, 80 } }
+		for n = 0, 3 do
+			local y = 0.2 + n * (h - 0.4) / 4
+			part(`Shelf{n}`, W - 0.6, 0.2, D - 0.6, 0, y, 0, c, "WoodPlanks")
+			part(
+				`Books{n}`,
+				W - 1.2,
+				(h - 0.4) / 4 - 0.6,
+				D - 1.2,
+				0,
+				y + (h - 0.4) / 8,
+				0,
+				books[n + 1]
+			)
+		end
+	elseif shape == "aquarium" then
+		part("Stand", W - 0.4, 2.4, D - 0.6, 0, 1.2, 0, c, "WoodPlanks")
+		part("Water", W - 0.8, h - 3, D - 1, 0, 2.4 + (h - 2.4) / 2, 0, { 60, 160, 220 }, "Glass", {
+			Transparency = 0.45,
+		})
+		part("Lid", W - 0.6, 0.2, D - 0.8, 0, h, 0, dark)
+		for n = 1, 3 do
+			part(
+				`Fish{n}`,
+				0.5,
+				0.3,
+				0.2,
+				-W / 4 + n * 0.8,
+				2.4 + n * 0.7,
+				0,
+				{ 255, 140, 40 },
+				"Neon"
+			)
+		end
+	elseif shape == "vendingMachine" then
+		part("Body", W - 0.6, h, D - 0.8, 0, h / 2, -0.2, c, "Metal")
+		part(
+			"Front",
+			W - 1.4,
+			h - 2.4,
+			0.1,
+			0,
+			h / 2 + 0.6,
+			D / 2 - 0.55,
+			{ 200, 230, 255 },
+			"Neon"
+		)
+		part("Slot", W - 1.6, 0.8, 0.1, 0, 1, D / 2 - 0.55, { 20, 20, 24 }, "Metal")
+	elseif shape == "cactus" then
+		part("Pot", 1.4, 1.2, 1.4, 0, 0.6, 0, { 190, 110, 70 }, "Slate")
+		part("Stem", 0.8, h - 1.2, 0.8, 0, 1.2 + (h - 1.2) / 2, 0, c, "Grass")
+		part("ArmL", 0.5, 1.2, 0.5, -0.6, h * 0.6, 0, c, "Grass")
+		part("ArmR", 0.5, 1, 0.5, 0.6, h * 0.5, 0, c, "Grass")
+	elseif shape == "coatRack" then
+		part("Base", 1.6, 0.2, 1.6, 0, 0.1, 0, dark, "Metal")
+		part("Pole", 0.3, h, 0.3, 0, h / 2, 0, c, "WoodPlanks")
+		for _, s in { -1, 1 } do
+			part(`Hook{s}`, 1.2, 0.2, 0.2, s * 0.5, h - 0.4, 0, dark, "Metal")
+		end
+	elseif shape == "easel" then
+		part("LegL", 0.2, h, 0.2, -0.6, h / 2, 0.2, c, "WoodPlanks")
+		part("LegR", 0.2, h, 0.2, 0.6, h / 2, 0.2, c, "WoodPlanks")
+		part("Board", 2.2, 2.6, 0.1, 0, h - 1.8, 0.35, { 245, 242, 230 }, "SmoothPlastic")
+		part("Art", 1.8, 2, 0.05, 0, h - 1.8, 0.42, { 90, 150, 200 }, "SmoothPlastic")
+	elseif shape == "waterCooler" then
+		part("Body", W - 2, h - 1.6, D - 2, 0, (h - 1.6) / 2, 0, c, "SmoothPlastic")
+		part(
+			"Bottle",
+			1.2,
+			1.6,
+			1.2,
+			0,
+			h - 0.8,
+			0,
+			{ 140, 200, 240 },
+			"Glass",
+			{ Transparency = 0.3 }
+		)
+	elseif shape == "rug" then
+		part("Rug", W - 0.4, 0.1, D - 0.4, 0, 0.25, 0, c, "Fabric")
+		part("Border", W - 0.8, 0.12, D - 0.8, 0, 0.27, 0, dark, "Fabric")
 	else
 		part("Block", W - 0.2, h, D - 0.2, 0, h / 2, 0, c)
 	end
