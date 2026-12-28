@@ -1625,8 +1625,19 @@ check(
 	trip ~= nil and trip.b == 12 and trip.cost == sodaBox * 12,
 	"viagem do motorista cobrada pelo preço de tabela"
 )
-check(bobProfile.personal.cash == cashBeforeDriver - sodaBox * 12, "cobrada uma vez")
+-- Conta pelo livro-caixa (o saldo também muda com salários e missões no mesmo passo).
+local function driverCharges(): number
+	local n = 0
+	for _, e in bobProfile.ledger.log do
+		if e.reason == "supply.driver" and e.amount == sodaBox * 12 then
+			n += 1
+		end
+	end
+	return n
+end
+check(driverCharges() == 1 and cashBeforeDriver > bobProfile.personal.cash, "cobrada uma vez")
 ShopService._simulate(p2, 1)
+check(driverCharges() == 1, "sem segunda cobrança com a viagem em andamento")
 local trips = 0
 for _, d in bobShop.deliveries do
 	if d.d == "pickup" then
