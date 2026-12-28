@@ -27,7 +27,16 @@ export type Category =
 	| "icecream"
 	| "snack"
 	| "autoparts"
-export type Display = "shelf" | "fridge" | "freezer" | "barista" | "bakery" | "kitchen" | "station"
+	| "fashion"
+export type Display =
+	"shelf"
+	| "fridge"
+	| "freezer"
+	| "barista"
+	| "bakery"
+	| "kitchen"
+	| "station"
+	| "rack"
 
 export type Product = {
 	id: string,
@@ -55,6 +64,8 @@ export type Product = {
 	ingredient: { key: string, per: number }?,
 	-- Item montado por receita (não vem do fornecedor; vem da estação).
 	recipe: string?,
+	-- Roupa/calçado: o cliente experimenta no provador antes de pagar.
+	fit: boolean?,
 }
 
 -- No Roblox, pelo script; no Lune (testes), pelo caminho relativo.
@@ -102,6 +113,7 @@ Products.CATEGORIES = table.freeze({
 	"icecream",
 	"snack",
 	"autoparts",
+	"fashion",
 })
 
 -- Negócios que dividem o mesmo terreno e o mesmo saldo, cada um com seu
@@ -115,6 +127,7 @@ Products.SEGMENTS = table.freeze({
 	icecream = "icecream",
 	snack = "snack",
 	workshop = "workshop",
+	fashion = "fashion",
 })
 
 Products.LIST = table.freeze({
@@ -660,6 +673,40 @@ do
 				unlockLevel = 1,
 			} :: any
 		)
+	end
+	Products.LIST = table.freeze(list)
+end
+
+-- Moda: modelo × tamanho (cada tamanho é um SKU; falta de tamanho é falta).
+do
+	local list = table.clone(Products.LIST) :: { Product }
+	for _, m in
+		{
+			{ "tshirt", "👕", 12, 240, 26, { "p", "m", "g" } },
+			{ "jeans", "👖", 8, 400, 65, { "p", "m", "g" } },
+			{ "dress", "👗", 6, 420, 90, { "p", "m", "g" } },
+			{ "sneakers", "👟", 6, 720, 155, { "38", "40", "42" } },
+		} :: { any }
+	do
+		for _, size in m[6] do
+			table.insert(
+				list,
+				{
+					id = `fashion_{m[1]}_{size}`,
+					category = "fashion",
+					icon = m[2],
+					unitsPerBox = m[3],
+					boxCost = m[4],
+					refPrice = m[5],
+					display = "rack",
+					segment = "fashion",
+					fit = true,
+					size = size,
+					family = m[1],
+					unlockLevel = 1,
+				} :: any
+			)
+		end
 	end
 	Products.LIST = table.freeze(list)
 end

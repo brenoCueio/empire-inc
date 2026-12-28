@@ -370,6 +370,66 @@ function ItemModel.build(
 		end
 		part("Cups", 0.5, 1.1, 0.5, W / 2 - 0.4, 4.15, -0.2, { 246, 244, 238 }, "SmoothPlastic")
 		part("Sign", W - 0.4, 0.7, 0.15, 0, 4.9, -D / 2 + 0.1, { 120, 40, 150 }, "Neon")
+	elseif shape == "clothesRack" then
+		-- Arara: duas colunas, barra e cabides com peças coloridas.
+		part("Base", W - 0.4, 0.2, D * 0.6, 0, 0.1, 0, dark)
+		part("PostL", 0.2, 4.6, 0.2, -W / 2 + 0.4, 2.4, 0, c)
+		part("PostR", 0.2, 4.6, 0.2, W / 2 - 0.4, 2.4, 0, c)
+		part("Bar", W - 0.6, 0.15, 0.15, 0, 4.6, 0, c)
+		local tones =
+			{ { 60, 90, 160 }, { 200, 60, 60 }, { 240, 240, 236 }, { 40, 40, 44 }, { 90, 150, 90 } }
+		for n = 0, 4 do
+			part(
+				`Cloth{n}`,
+				0.25,
+				2,
+				1.6,
+				-W / 2 + 1.2 + n * ((W - 2.4) / 4),
+				3.5,
+				0,
+				tones[n + 1],
+				"Fabric"
+			)
+		end
+	elseif shape == "shoeShelf" then
+		-- Estante de calçados: três prateleiras com pares.
+		part("Back", W, h - 0.4, 0.2, 0, (h - 0.4) / 2, -D / 2 + 0.1, c)
+		local shoeTones = { { 240, 240, 240 }, { 30, 30, 34 }, { 200, 80, 60 } }
+		for n = 0, 2 do
+			part(`Shelf{n}`, W - 0.2, 0.15, D * 0.7, 0, 1 + n * 1.4, 0, c)
+			for k = 0, 2 do
+				part(
+					`Shoe{n}_{k}`,
+					0.9,
+					0.4,
+					0.5,
+					-W / 2 + 1.2 + k * ((W - 2.4) / 2),
+					1.3 + n * 1.4,
+					0.1,
+					shoeTones[k + 1],
+					"SmoothPlastic"
+				)
+			end
+		end
+	elseif shape == "fittingRoom" then
+		-- Provador: três paredes, cortina na frente (meio aberta) e espelho.
+		part("Back", W, h, 0.2, 0, h / 2, -D / 2 + 0.1, c)
+		part("SideL", 0.2, h, D, -W / 2 + 0.1, h / 2, 0, c)
+		part("SideR", 0.2, h, D, W / 2 - 0.1, h / 2, 0, c)
+		part(
+			"Curtain",
+			W * 0.45,
+			h - 1,
+			0.1,
+			-W / 4,
+			(h - 1) / 2 + 0.5,
+			D / 2 - 0.1,
+			{ 120, 40, 60 },
+			"Fabric"
+		)
+		part("Mirror", W * 0.5, 3, 0.05, 0, 3.5, -D / 2 + 0.25, { 210, 225, 235 }, "Glass", {
+			Reflectance = 0.4,
+		})
 	elseif shape == "serviceBay" then
 		-- Box de serviço: piso com faixas, elevador de duas colunas, carro
 		-- no elevador (o servidor esconde as peças Car* sem ordem no box),

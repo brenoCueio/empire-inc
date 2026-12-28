@@ -16,6 +16,8 @@ Store.DISPLAYS = table.freeze({
 	coffee_machine = { kind = "barista", units = 40 },
 	pastry_case = { kind = "bakery", units = 24 },
 	stove = { kind = "kitchen", units = 30 },
+	clothes_rack = { kind = "rack", units = 36 },
+	shoe_shelf = { kind = "rack", units = 24 },
 })
 Store.ACCEPTS = table.freeze({
 	shelf = { shelf = true },
@@ -23,6 +25,7 @@ Store.ACCEPTS = table.freeze({
 	barista = { barista = true },
 	bakery = { bakery = true },
 	kitchen = { kitchen = true },
+	rack = { rack = true },
 	-- Ingredientes só entram em estação de receita (nenhum expositor é desse tipo).
 	station = { station = true },
 })
@@ -71,6 +74,11 @@ Store.RECIPE_REMOVE_CHANCE = 0.15
 -- sentado EAT_TIME segundos; depois a mesa fica suja até alguém limpar.
 Store.TABLES = table.freeze({ table = 4 })
 Store.EAT_TIME = 20
+-- Moda: provadores (um cliente por vez), tempo experimentando e chance de
+-- levar cada peça provada (a devolvida volta à arara).
+Store.FITTING = table.freeze({ fitting_room = true })
+Store.FIT_TIME = 15
+Store.FIT_KEEP_CHANCE = 0.7
 -- Oficina: boxes de serviço e ritmo dos clientes com carro.
 Store.WORKSHOP_BAYS = table.freeze({ service_bay = true })
 Store.WORKSHOP_VISIT_SECONDS = 30
