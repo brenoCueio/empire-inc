@@ -12,6 +12,17 @@ end
 
 return function(t)
 	t.describe("WorkshopLogic (oficina e autopeças)", function()
+		t.it("com oficina, toda peça de serviço fica reservada no depósito", function()
+			t.eq(next(WorkshopLogic.reservedParts(nil)), nil)
+			local w = WorkshopLogic.new()
+			local reserved = WorkshopLogic.reservedParts(w)
+			for _, s in WorkshopLogic.SERVICES do
+				for id in s.parts do
+					t.truthy((reserved[id] or 0) > 0, id)
+				end
+			end
+		end)
+
 		t.it("peças existem no catálogo e o serviço cobre o custo das peças", function()
 			for _, s in WorkshopLogic.SERVICES do
 				local cost = 0
