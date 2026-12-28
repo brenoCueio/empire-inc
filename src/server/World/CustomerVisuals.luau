@@ -398,6 +398,18 @@ function CustomerVisuals.pay(ctx: Context, id: number, lane: number, onArrive: (
 	return true
 end
 
+-- Distância (studs, no plano) do boneco até o balcão da pista; nil sem boneco.
+function CustomerVisuals.distanceToLane(ctx: Context, id: number, lane: number): number?
+	local npc, points = ctx.npcs[id], ctx.points
+	local root = npc and npc.model.PrimaryPart
+	if not root or not points or #points.lanes == 0 then
+		return nil
+	end
+	local target = points.lanes[1 + (lane - 1) % #points.lanes]
+	local d = root.Position - target
+	return Vector3.new(d.X, 0, d.Z).Magnitude
+end
+
 function CustomerVisuals.leave(ctx: Context, id: number)
 	local npc, points = ctx.npcs[id], ctx.points
 	if not npc or not points then

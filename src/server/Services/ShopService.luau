@@ -67,6 +67,8 @@ local STAFF_JOB_TIMEOUT = 45
 -- Quanto um cliente pode esperar o próprio boneco chegar (prateleira ou
 -- balcão) antes de a simulação seguir mesmo assim.
 local HOLD_LIMIT = 20
+-- Distância máxima (studs) do cliente ao balcão para a venda acontecer.
+local COUNTER_REACH = 5
 
 local function findVisitor(rt: Runtime, id: number): any
 	for _, c in rt.sim.customers do
@@ -1000,13 +1002,28 @@ local function simulate(player: Player, dt: number)
 					lane = l
 				end
 			end
-			-- O dinheiro só entra quando o cliente chega ao balcão.
+			-- O dinheiro só entra quando o cliente chega ao balcão. Se o boneco
+			-- não chegou (caminho bloqueado ou tempo esgotado), ele desiste:
+			-- nada de venda à distância.
 			local visitor = findVisitor(rt, e.id)
 			local tag = {}
+			local customerId = e.id
 			local function release()
-				if visitor and visitor.holdTag == tag then
-					visitor.hold, visitor.holdTag = nil, nil
+				if not visitor or visitor.holdTag ~= tag then
+					return
 				end
+				local far = CustomerVisuals.distanceToLane(rt.visuals, customerId, lane)
+				if far and far > COUNTER_REACH then
+					local ev = ShopLogic.giveUp(rt.sim, customerId, Store)
+					if ev then
+						shop.stats.lost += 1
+						ShopLogic.addRating(shop, 1, Store)
+						CustomerVisuals.leave(rt.visuals, customerId)
+						StateService.markDirty(player)
+					end
+					return
+				end
+				visitor.hold, visitor.holdTag = nil, nil
 			end
 			if visitor then
 				visitor.hold, visitor.holdTag = true, tag

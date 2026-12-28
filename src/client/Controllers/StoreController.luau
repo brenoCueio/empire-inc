@@ -204,8 +204,28 @@ end
 
 -- ----------------------------------------------------------------- expositores no mundo
 
-local function decorate(model: Instance)
+local decorate: (Instance) -> ()
+-- Com StreamingEnabled as peças chegam depois do modelo (e podem sair e
+-- voltar): toda peça nova tenta decorar de novo. As verificações de "já tem
+-- aviso" deixam isso barato.
+local watchedModels: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local function watchParts(model: Instance)
+	if watchedModels[model] then
+		return
+	end
+	watchedModels[model] = true
+	model.DescendantAdded:Connect(function(d)
+		if d:IsA("BasePart") then
+			task.defer(decorate, model)
+		end
+	end)
+end
+
+function decorate(model: Instance)
 	local itemId = model:GetAttribute("ItemId") :: any
+	if model:IsA("Model") and (Products.STORAGE[itemId] or Store.DISPLAYS[itemId]) then
+		watchParts(model)
+	end
 	if model:IsA("Model") and Products.STORAGE[itemId] then
 		local pid = model:GetAttribute("Pid")
 		local anchor = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
@@ -230,12 +250,15 @@ local function decorate(model: Instance)
 		return
 	end
 	local pid = model:GetAttribute("Pid")
-	if type(pid) ~= "string" or model:FindFirstChild("ShelfTag") then
+	local anchor = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
+	-- Já decorado nesta peça? (o aviso vive na peça; se ela saiu do streaming
+	-- e voltou, decora de novo.)
+	if type(pid) ~= "string" or not anchor or anchor:FindFirstChild("Restock") then
 		return
 	end
-	local anchor = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
-	if not anchor then
-		return
+	local oldTag = model:FindFirstChild("ShelfTag")
+	if oldTag then
+		oldTag:Destroy()
 	end
 	local tag = Instance.new("BillboardGui")
 	tag.Name = "ShelfTag"
@@ -267,8 +290,12 @@ local function decorate(model: Instance)
 		end
 	end
 	refresh()
-	model:GetAttributeChangedSignal("Units"):Connect(refresh)
-	model:GetAttributeChangedSignal("Product"):Connect(refresh)
+	local c1 = model:GetAttributeChangedSignal("Units"):Connect(refresh)
+	local c2 = model:GetAttributeChangedSignal("Product"):Connect(refresh)
+	tag.Destroying:Connect(function()
+		c1:Disconnect()
+		c2:Disconnect()
+	end)
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "Restock"
@@ -703,8 +730,18 @@ local function buildDrop()
 	local b = Theme.button(dropGui, "Drop", Theme.colors.panelLight)
 	b.AnchorPoint = Vector2.new(0.5, 1)
 	b.Position = UDim2.new(0.5, 0, 1, -64)
-	b.Size = UDim2.fromOffset(260, 44)
+	b.Size = UDim2.fromOffset(300, 44)
 	b.TextSize = 15
+	b.TextScaled = true
+	b.TextWrapped = true
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = 15
+	limit.MinTextSize = 9
+	limit.Parent = b
+	local bpad = Instance.new("UIPadding")
+	bpad.PaddingLeft = UDim.new(0, 10)
+	bpad.PaddingRight = UDim.new(0, 10)
+	bpad.Parent = b
 	b.Activated:Connect(function()
 		Net.fire("DropBox")
 	end)

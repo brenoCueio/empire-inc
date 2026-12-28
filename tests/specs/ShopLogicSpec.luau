@@ -178,6 +178,30 @@ return function(t)
 			t.truthy(retail > 0, "ninguém comprou no varejo")
 		end)
 
+		t.it("cliente que não chega ao balcão desiste sem pagar (giveUp)", function()
+			local shop = newShop()
+			shop.open = true
+			shop.shelves.s1 = { p = "pasta", u = 48 }
+			local sim = ShopLogic.newSim()
+			local rng = rngFrom(5)
+			local gaveUp = 0
+			for _ = 1, 400 do
+				for _, c in sim.customers do
+					if c.state == "paying" then
+						if ShopLogic.giveUp(sim, c.id, Store) then
+							gaveUp += 1
+						end
+					end
+				end
+				for _, e in ShopLogic.step(sim, shop, store(), 0.5, rng, Products, Store) do
+					t.truthy(e.kind ~= "sale" or (e.amount or 0) == 0, "venda à distância")
+				end
+			end
+			t.truthy(gaveUp > 0)
+			t.eq(shop.shelves.s1.u, 48) -- nada saiu do expositor
+			t.eq(next(sim.lanes), nil)
+		end)
+
 		t.it("pagamento espera o cliente chegar ao balcão (hold)", function()
 			local shop = newShop()
 			shop.open = true

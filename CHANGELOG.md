@@ -22,6 +22,12 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Construir: desfazer/refazer (botões ↶ ↷ e Ctrl+Z / Ctrl+Y) para colocar, mover, pintar e vender; tudo passa pelo servidor com as mesmas regras de preço.
 - Construir: arrastar piso preenche um retângulo (até 36 peças por arrasto); paredes continuam em linha.
 - **54 módulos estruturais** (fila 14): paredes de concreto, madeira, azulejo, reboco e pedra; meio-fio; janelas alta, basculante, tripla, com vidro alto, em tijolo e madeira; vitrines; porta tripla e porta em tijolo automáticas; vãos sem porta; guarda-corpos de aço e vidro; cercas; pilares quadrado, redondo e de aço; pisos porcelanato, granito, epóxi, grama, emborrachado, deck, calçada e pedra portuguesa. Teste automático conta os módulos.
+- Correções do QA v50-a:
+  - Desfazer uma troca (janela no lugar de paredes) recoloca as paredes antigas e devolve só a diferença paga.
+  - Desfazer uma venda devolve a peça pelo mesmo valor recebido (RestoreItem), sem perda nem ganho; duas vezes não cobra duas vezes.
+  - Venda só no balcão: se o cliente não chega a 5 studs do caixa (caminho bloqueado ou 20 s), ele desiste sem pagar e as unidades voltam ao expositor.
+  - Avisos "Repor (E)" e etiquetas dos expositores/porta-paletes voltam quando a peça chega pelo streaming.
+  - Botões Desfazer/Refazer e Fechar com texto (os ícones viravam quadrado); ícone de Circulação trocado; painel de acabamentos e busca no idioma do jogador; só 2 fileiras de cores no detalhe (o resto no 🎨); "Largar caixa" encolhe o texto em vez de estourar.
 - **Cafeteria junto do varejo** (fila 18, primeira combinação): máquina de café e vitrine de salgados no Construir; espresso, cappuccino, pão de queijo e croissant no fornecedor. O cliente paga tudo uma vez no mesmo balcão; o faturamento entra no mesmo saldo, mas o relatório separa varejo (minimarket) e cafeteria (cafe). Café preparado na hora deixa o atendimento 2 s mais longo por dose.
 - Produto fixo por expositor (Minha empresa → Expositores → "Produto: …"): o repositor só traz o produto escolhido, e a mão recusa outro. "Livre" volta ao automático (fila 16, contrato por equipamento).
 - Favoritos no catálogo: ☆ em cada cartão, ★ ao lado da busca mostra só os favoritos (salvos no perfil, até 40).

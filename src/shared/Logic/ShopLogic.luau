@@ -731,6 +731,25 @@ local function removeFromQueue(sim: Sim, id: number)
 	end
 end
 
+-- O cliente não conseguiu chegar ao balcão (caminho bloqueado, tempo
+-- esgotado): desiste sem pagar. As unidades reservadas voltam ao expositor
+-- e o caixa fica livre. Devolve o evento de abandono para o serviço aplicar.
+function ShopLogic.giveUp(sim: Sim, id: number, config: any): Event?
+	for _, c in sim.customers do
+		if c.id == id and (c.state == "paying" or c.state == "queue") then
+			if c.state == "paying" and c.lane and sim.lanes[c.lane] == id then
+				sim.lanes[c.lane] = nil
+			end
+			removeFromQueue(sim, id)
+			putBack(sim, c)
+			c.state, c.t, c.stars = "walkOut", config.WALK_OUT, 1
+			c.hold, c.holdTag = nil, nil
+			return { kind = "abandon", id = id, stars = 1 }
+		end
+	end
+	return nil
+end
+
 -- Avança a simulação dt segundos. Devolve eventos para o servidor aplicar
 -- (venda -> livro-caixa; abandono/venda -> nota). Não mexe em dinheiro.
 function ShopLogic.step(
