@@ -63,5 +63,6 @@ return table.freeze({
 	SetBrand = "toServer" :: Direction,
 	StartCampaign = "toServer" :: Direction,
 	TakeLoan = "toServer" :: Direction,
+	SetLocale = "toServer" :: Direction,
 	RepayLoan = "toServer" :: Direction,
 })

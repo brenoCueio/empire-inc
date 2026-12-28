@@ -1636,6 +1636,17 @@ check(bobProfile.personal.cash == cashLoan + 2_000 - 2_200, "pagou exatamente a 
 Loan.tick(p2)
 check(bobProfile.personal.cash == cashLoan - 200, "sem dívida, nada é cobrado")
 
+print("Ajustes: idioma escolhido pelo jogador")
+local localeBefore = bobProfile.settings.locale
+A:fire(p2, "SetLocale", "en")
+waitFor(function()
+	return bobProfile.settings.locale == "en"
+end, 3, "idioma trocado para inglês")
+A:fire(p2, "SetLocale", "fr")
+task.wait(0.3)
+check(bobProfile.settings.locale == "en", "idioma sem suporte recusado")
+bobProfile.settings.locale = localeBefore
+
 print("Ana sai: salvamento e liberação do território")
 local finalCash = profile.personal.cash
 A.players:remove(p1)

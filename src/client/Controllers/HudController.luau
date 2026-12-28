@@ -59,6 +59,13 @@ local chartTitle: TextLabel
 local chartBars: { { r: Frame, e: Frame } } = {}
 local chartLegend: TextLabel
 local loanLabel: TextLabel
+local settingsPanel: Frame
+local settingsTitle: TextLabel
+local settingsLangTitle: TextLabel
+local settingsKeys: TextLabel
+local settingsClose: TextButton
+local settingsButton: TextButton
+local langButtons: { [string]: TextButton } = {}
 local loanButton: TextButton
 local toastHolder: Frame
 
@@ -204,6 +211,15 @@ local function buildCard()
 	local diamondPill = diamondLabel.Parent :: Frame
 	diamondPill.LayoutOrder = 2
 	diamondPill.Size = UDim2.fromOffset(170, 36)
+	-- Ajustes (idioma e atalhos): botão ao lado dos diamantes.
+	settingsButton = Theme.button(diamondPill, "Settings", Theme.colors.panelLight)
+	settingsButton.Position = UDim2.fromOffset(176, 0)
+	settingsButton.Size = UDim2.fromOffset(52, 36)
+	settingsButton.Text = "🔧"
+	settingsButton.TextSize = 18
+	settingsButton.Activated:Connect(function()
+		settingsPanel.Visible = not settingsPanel.Visible
+	end)
 	envLabel = Theme.label(card, "Environment", 14, Theme.fonts.bold, Theme.colors.gold)
 	envLabel.LayoutOrder = 3
 	-- Fundo escuro próprio: o rótulo fica legível sobre céu, placas e chão claro.
@@ -508,6 +524,94 @@ local function buildFinancePanel()
 	end)
 end
 
+local function buildSettingsPanel()
+	settingsPanel = Instance.new("Frame")
+	settingsPanel.Name = "SettingsPanel"
+	settingsPanel.AnchorPoint = Vector2.new(0.5, 0.5)
+	settingsPanel.Position = UDim2.fromScale(0.5, 0.5)
+	settingsPanel.Size = UDim2.fromScale(0.9, 0)
+	settingsPanel.AutomaticSize = Enum.AutomaticSize.Y
+	settingsPanel.BackgroundColor3 = Theme.colors.background
+	settingsPanel.Visible = false
+	settingsPanel.ZIndex = 6
+	Theme.corner(settingsPanel, 16)
+	Theme.stroke(settingsPanel)
+	Theme.padding(settingsPanel, 16)
+	settingsPanel.Parent = gui
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(420, math.huge)
+	limit.Parent = settingsPanel
+	local list = Instance.new("UIListLayout")
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Padding = UDim.new(0, 8)
+	list.Parent = settingsPanel
+	settingsTitle = Theme.label(settingsPanel, "Title", 22, Theme.fonts.title, Theme.colors.gold)
+	settingsTitle.LayoutOrder = 1
+	settingsTitle.Size = UDim2.new(1, 0, 0, 28)
+	settingsLangTitle = Theme.label(settingsPanel, "LangTitle", 15, Theme.fonts.bold)
+	settingsLangTitle.LayoutOrder = 2
+	settingsLangTitle.Size = UDim2.new(1, 0, 0, 20)
+	local langRow = Instance.new("Frame")
+	langRow.Name = "Languages"
+	langRow.LayoutOrder = 3
+	langRow.BackgroundTransparency = 1
+	langRow.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
+	langRow.Parent = settingsPanel
+	for n, entry in { { "pt-br", "Português" }, { "en", "English" } } do
+		local b = Theme.button(langRow, entry[1], Theme.colors.panelLight)
+		b.Position = UDim2.new((n - 1) * 0.5, if n > 1 then 4 else 0, 0, 0)
+		b.Size = UDim2.new(0.5, -4, 1, 0)
+		b.Text = entry[2]
+		b.Activated:Connect(function()
+			Net.fire("SetLocale", entry[1])
+		end)
+		langButtons[entry[1]] = b
+	end
+	settingsKeys = Theme.label(settingsPanel, "Keys", 14, Theme.fonts.body, Theme.colors.textMuted)
+	settingsKeys.LayoutOrder = 4
+	settingsKeys.Size = UDim2.fromScale(1, 0)
+	settingsKeys.AutomaticSize = Enum.AutomaticSize.Y
+	settingsKeys.TextWrapped = true
+	settingsClose = Theme.button(settingsPanel, "Close", Theme.colors.panelLight)
+	settingsClose.LayoutOrder = 5
+	settingsClose.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
+	settingsClose.Activated:Connect(function()
+		settingsPanel.Visible = false
+	end)
+end
+
+-- Atalhos de teclado (só jogando a pé, sem caixa de texto em foco).
+local SHORTCUTS: { [Enum.KeyCode]: string } = {
+	[Enum.KeyCode.H] = "home",
+	[Enum.KeyCode.B] = "build",
+	[Enum.KeyCode.K] = "expand",
+	[Enum.KeyCode.L] = "store",
+	[Enum.KeyCode.P] = "supply",
+	[Enum.KeyCode.J] = "finance",
+}
+
+local function onKey(input: InputObject, processed: boolean)
+	if processed or input.UserInputType ~= Enum.UserInputType.Keyboard then
+		return
+	end
+	if game:GetService("UserInputService"):GetFocusedTextBox() then
+		return
+	end
+	if input.KeyCode == Enum.KeyCode.F1 then
+		settingsPanel.Visible = not settingsPanel.Visible
+		return
+	end
+	local name = SHORTCUTS[input.KeyCode]
+	if not name then
+		return
+	end
+	-- No modo construção as letras são do editor; só B sai dele.
+	if Mode.get() ~= "play" and name ~= "build" then
+		return
+	end
+	onButton(name)
+end
+
 local function buildToasts()
 	-- Avisos ficam numa tela própria, acima de qualquer painel (fornecedor,
 	-- loja, mapa): antes eles ficavam escondidos atrás do painel aberto.
@@ -674,6 +778,15 @@ local function render(state: Types.ClientState)
 	devPerf.Text = t("dev.perf")
 	devDusk.Text = t("dev.dusk")
 
+	settingsTitle.Text = t("settings.title")
+	settingsLangTitle.Text = t("settings.language")
+	settingsKeys.Text = t("settings.keys")
+	settingsClose.Text = t("common.close")
+	for loc, b in langButtons do
+		b.BackgroundColor3 = if state.locale == loc
+			then Theme.colors.gold
+			else Theme.colors.panelLight
+	end
 	financeTitle.Text = t("finance.title")
 	financeClose.Text = t("common.close")
 	financeEmpty.Text = t("finance.empty")
@@ -825,6 +938,7 @@ function HudController.init()
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
 	buildCard()
 	buildFinancePanel()
+	buildSettingsPanel()
 	buildToasts()
 	gui.Parent = player:WaitForChild("PlayerGui")
 end
@@ -892,6 +1006,7 @@ function HudController.start()
 	Mode.subscribe(function(mode)
 		renderMode(mode)
 	end)
+	game:GetService("UserInputService").InputBegan:Connect(onKey)
 	Net.fire("RequestState")
 end
 

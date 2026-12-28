@@ -42,6 +42,8 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
 
 23. Finanças: botão de empréstimo. Pegar: saldo sobe uma vez; o texto mostra dívida e parcela. Esperar 1 min com saldo: cai uma parcela. Quitar: dívida zera.
 
+24. Botão 🔧 (ou F1): trocar para English. Painéis, placas da cidade e avisos mudam na hora. Voltar para Português. Testar atalhos H, B, K, L, P, J a pé e conferir que digitar no nome da marca não abre painéis.
+
 ## 3. Segmentos novos (detalhe em docs/qa/v50-e/ROTEIRO.md)
 
 12. Açaí, sorvete, lanches, concessionária, oficina, moda (provador), joalheria (kits), eletrônicos (lacrado vem do depósito), cinema, hotel, academia.
