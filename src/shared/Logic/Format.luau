@@ -32,4 +32,31 @@ function Format.money(n: number, locale: string?): string
 	return (if n < 0 then "-$" else "$") .. text .. decimal .. "00"
 end
 
+-- Texto para busca: minúsculo e sem acentos ("Feijão" acha "feijao").
+local ACCENTS: { [string]: string } = {
+	["á"] = "a",
+	["à"] = "a",
+	["â"] = "a",
+	["ã"] = "a",
+	["é"] = "e",
+	["ê"] = "e",
+	["í"] = "i",
+	["ó"] = "o",
+	["ô"] = "o",
+	["õ"] = "o",
+	["ú"] = "u",
+	["ç"] = "c",
+	["Á"] = "a",
+	["É"] = "e",
+	["Ó"] = "o",
+	["Ç"] = "c",
+}
+function Format.searchKey(text: string): string
+	local lower = string.lower(text)
+	for from, to in ACCENTS do
+		lower = string.gsub(lower, from, to)
+	end
+	return lower
+end
+
 return Format

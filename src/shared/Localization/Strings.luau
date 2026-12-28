@@ -12,8 +12,22 @@ local Strings = {}
 
 Strings.FALLBACK = "en"
 
+-- Nomes dos SKUs dos lotes: "family.<id>" + marca + tamanho.
+local ProductLots = if script ~= nil
+	then require(script.Parent.Parent.Config.ProductLots)
+	else (require :: any)("../Config/ProductLots")
+
+local function withLots(t: { [string]: string }): { [string]: string }
+	for key, text in ProductLots.names(t) do
+		if t[key] == nil then
+			t[key] = text
+		end
+	end
+	return table.freeze(t)
+end
+
 Strings.TABLES = table.freeze({
-	["pt-br"] = table.freeze({
+	["pt-br"] = withLots({
 		["hud.personalCash"] = "Patrimônio",
 		["hud.diamonds"] = "Diamantes",
 		["hud.environment"] = "Empire Tycoon Inc. · {env} · rev. {rev}",
@@ -137,6 +151,38 @@ Strings.TABLES = table.freeze({
 		["product.cat.frozen"] = "Congelados",
 		["product.soda_can"] = "Refrigerante lata",
 		["product.water_bottle"] = "Água mineral",
+		["family.mineral"] = "Água mineral",
+		["family.sparkling"] = "Água com gás",
+		["family.cola"] = "Refrigerante de cola",
+		["family.guarana"] = "Refrigerante de guaraná",
+		["family.orange_juice"] = "Suco de laranja",
+		["family.grape_juice"] = "Suco de uva",
+		["family.iced_tea"] = "Chá gelado",
+		["family.energy"] = "Energético",
+		["family.yogurt"] = "Iogurte",
+		["family.choco_milk"] = "Achocolatado",
+		["family.rice"] = "Arroz",
+		["family.beans"] = "Feijão",
+		["family.spaghetti"] = "Espaguete",
+		["family.oil"] = "Óleo",
+		["family.sugar"] = "Açúcar",
+		["family.coffee_ground"] = "Café moído",
+		["family.flour"] = "Farinha de trigo",
+		["family.salt"] = "Sal",
+		["family.cookies"] = "Biscoito",
+		["family.tomato_sauce"] = "Molho de tomate",
+		["family.uht_milk"] = "Leite",
+		["family.cereal"] = "Cereal",
+		["family.tomato"] = "Tomate",
+		["family.potato"] = "Batata",
+		["family.onion"] = "Cebola",
+		["family.orange"] = "Laranja",
+		["family.ice_cream"] = "Sorvete",
+		["family.pizza"] = "Pizza congelada",
+		["family.lasagna"] = "Lasanha",
+		["family.burger"] = "Hambúrguer",
+		["family.fries"] = "Batata frita",
+		["family.pdq_frozen"] = "Pão de queijo congelado",
 		["product.juice_box"] = "Suco de caixinha",
 		["product.rice_bag"] = "Arroz 5 kg",
 		["product.pasta"] = "Macarrão",
@@ -170,6 +216,9 @@ Strings.TABLES = table.freeze({
 		["supply.needDock"] = "Construa uma porta de doca (aba Logística) para receber mercadoria.",
 		["supply.needStorage"] = "Construa porta-paletes ou paletes (aba Logística) para guardar as caixas.",
 		["supply.close"] = "Fechar",
+		["supply.search"] = "Buscar produto, marca ou tamanho",
+		["supply.all"] = "Tudo",
+		["supply.more"] = "+{n} produtos: refine a busca ou escolha uma categoria",
 		["supply.mode.delivery"] = "📦 Entrega (+15%, 5 min)",
 		["supply.mode.pickup"] = "Picape (preço de tabela)",
 		["supply.subtitlePickup"] = "Picape no pátio: compre pelo preço de tabela, leve até a doca e descarregue. Caçamba: {boxes}/{capacity}.",
@@ -591,7 +640,7 @@ Strings.TABLES = table.freeze({
 		["tutorial.build.title"] = "Construa algo",
 		["tutorial.build.body"] = "Toque em Construir, escolha um item e coloque no seu terreno.",
 	}),
-	["en"] = table.freeze({
+	["en"] = withLots({
 		["hud.personalCash"] = "Net worth",
 		["hud.diamonds"] = "Diamonds",
 		["hud.environment"] = "Empire Tycoon Inc. · {env} · rev. {rev}",
@@ -715,6 +764,38 @@ Strings.TABLES = table.freeze({
 		["product.cat.frozen"] = "Frozen",
 		["product.soda_can"] = "Soda can",
 		["product.water_bottle"] = "Bottled water",
+		["family.mineral"] = "Mineral water",
+		["family.sparkling"] = "Sparkling water",
+		["family.cola"] = "Cola soda",
+		["family.guarana"] = "Guarana soda",
+		["family.orange_juice"] = "Orange juice",
+		["family.grape_juice"] = "Grape juice",
+		["family.iced_tea"] = "Iced tea",
+		["family.energy"] = "Energy drink",
+		["family.yogurt"] = "Yogurt",
+		["family.choco_milk"] = "Chocolate milk",
+		["family.rice"] = "Rice",
+		["family.beans"] = "Beans",
+		["family.spaghetti"] = "Spaghetti",
+		["family.oil"] = "Cooking oil",
+		["family.sugar"] = "Sugar",
+		["family.coffee_ground"] = "Ground coffee",
+		["family.flour"] = "Wheat flour",
+		["family.salt"] = "Salt",
+		["family.cookies"] = "Cookies",
+		["family.tomato_sauce"] = "Tomato sauce",
+		["family.uht_milk"] = "Milk",
+		["family.cereal"] = "Cereal",
+		["family.tomato"] = "Tomatoes",
+		["family.potato"] = "Potatoes",
+		["family.onion"] = "Onions",
+		["family.orange"] = "Oranges",
+		["family.ice_cream"] = "Ice cream",
+		["family.pizza"] = "Frozen pizza",
+		["family.lasagna"] = "Lasagna",
+		["family.burger"] = "Burgers",
+		["family.fries"] = "Fries",
+		["family.pdq_frozen"] = "Frozen cheese bread",
 		["product.juice_box"] = "Juice box",
 		["product.rice_bag"] = "Rice 5 kg",
 		["product.pasta"] = "Pasta",
@@ -748,6 +829,9 @@ Strings.TABLES = table.freeze({
 		["supply.needDock"] = "Build a loading dock (Logistics tab) to receive goods.",
 		["supply.needStorage"] = "Build pallet racks or pallets (Logistics tab) to business boxes.",
 		["supply.close"] = "Close",
+		["supply.search"] = "Search product, brand or size",
+		["supply.all"] = "All",
+		["supply.more"] = "+{n} products: refine the search or pick a category",
 		["supply.mode.delivery"] = "📦 Delivery (+15%, 5 min)",
 		["supply.mode.pickup"] = "Pickup (list price)",
 		["supply.subtitlePickup"] = "Pickup in the yard: buy at list price, drive to your dock and unload. Bed: {boxes}/{capacity}.",

@@ -22,6 +22,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Construir: desfazer/refazer (botões ↶ ↷ e Ctrl+Z / Ctrl+Y) para colocar, mover, pintar e vender; tudo passa pelo servidor com as mesmas regras de preço.
 - Construir: arrastar piso preenche um retângulo (até 36 peças por arrasto); paredes continuam em linha.
 - **54 módulos estruturais** (fila 14): paredes de concreto, madeira, azulejo, reboco e pedra; meio-fio; janelas alta, basculante, tripla, com vidro alto, em tijolo e madeira; vitrines; porta tripla e porta em tijolo automáticas; vãos sem porta; guarda-corpos de aço e vidro; cercas; pilares quadrado, redondo e de aço; pisos porcelanato, granito, epóxi, grama, emborrachado, deck, calçada e pedra portuguesa. Teste automático conta os módulos.
+- Lotes de SKUs (Config/ProductLots): 144 SKUs novos por família × tamanho × marca fictícia (160 no total), nomes gerados em pt/en e validador de lote nos testes. Fornecedor com busca, abas de categoria e cartões criados sob demanda; estado só manda preço do que o negócio tem.
 - Elevador com cabine e fila (ElevatorLogic): espera a vez, embarca na parada, leva até o andar e solta quem saiu de perto; recusa destino com desembarque bloqueado ou sem piso; portas, cabine e mostrador animados; holograma de desembarque no modo construção.
 - Andares: clientes e funcionários só usam expositores de andares com escada até eles (o elevador é só do jogador).
 - Painel financeiro mostra uma linha por negócio (Varejo, Cafeteria) quando há mais de um.

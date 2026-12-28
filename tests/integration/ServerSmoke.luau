@@ -954,7 +954,10 @@ task.wait(0.3)
 check(bobShop.prices.soda_can == 40, "pedido de alteração de preço recusado")
 waitFor(function()
 	local st = lastState(A, p2)
-	return st ~= nil and st.store ~= nil and st.store.prices.soda_can.price == 6
+	return st ~= nil
+		and st.store ~= nil
+		and st.store.prices.soda_can ~= nil
+		and st.store.prices.soda_can.price == 6
 end, 3, "preço tabelado no cliente apesar do ajuste legado")
 
 print("Funcionários: estoquista e repositor")

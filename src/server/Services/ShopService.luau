@@ -1215,10 +1215,29 @@ function ShopService.init()
 				assign = ShopLogic.assigned(shop, d.pid),
 			})
 		end
+		-- Preços só do que o negócio tem (com centenas de SKUs, mandar todos
+		-- pesaria a sincronização): estoque, prateleiras e caixa aberta.
 		local prices = {}
-		for _, p in Products.LIST do
-			prices[p.id] =
-				{ pct = ShopLogic.pricePct(shop, p.id), price = ShopLogic.unitPrice(shop, p) }
+		local function price(id: any)
+			local p = type(id) == "string" and Products.get(id)
+			if p and not prices[id] then
+				prices[id] =
+					{ pct = ShopLogic.pricePct(shop, id), price = ShopLogic.unitPrice(shop, p) }
+			end
+		end
+		for id in shop.stock do
+			price(id)
+		end
+		for _, sh in shop.shelves or {} do
+			price(sh.p)
+		end
+		for id in shop.prices or {} do
+			price(id) -- ajuste antigo de preço: o cliente vê o preço tabelado
+		end
+		if type(shop.partial) == "table" then
+			for id in shop.partial do
+				price(id)
+			end
 		end
 		state.store = {
 			open = shop.open,
