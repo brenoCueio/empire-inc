@@ -498,6 +498,62 @@ function ItemModel.build(
 			part(`Seat{n + 1}`, seatW - 0.3, 0.6, D * 0.6, x, 1.4, 0.2, c)
 			part(`Back{n + 1}`, seatW - 0.3, 2, 0.3, x, 2.3, -D / 2 + 0.3, c)
 		end
+	elseif shape == "hotelRoom" then
+		-- Quarto: tapete, cama(s) com travesseiros, criado-mudo com
+		-- abajur e placa de status na cabeceira (o servidor escreve).
+		part("Rug", W - 0.4, 0.1, D - 0.4, 0, 0.05, 0, { 200, 190, 170 }, "Carpet")
+		local beds = math.max(1, math.floor(W / 4))
+		local bedW = (W - 1) / beds
+		for n = 0, beds - 1 do
+			local x = -W / 2 + 0.5 + bedW * (n + 0.5)
+			part(
+				if n == 0 then "Bed" else `Bed{n}`,
+				bedW - 0.6,
+				1.2,
+				D * 0.6,
+				x,
+				0.7,
+				-D / 2 + D * 0.3 + 0.4,
+				{ 245, 245, 240 },
+				"Fabric"
+			)
+			part(
+				`Blanket{n}`,
+				bedW - 0.5,
+				0.2,
+				D * 0.35,
+				x,
+				1.35,
+				-D / 2 + D * 0.45 + 0.4,
+				c,
+				"Fabric"
+			)
+			part(
+				`Pillow{n}`,
+				bedW - 1.2,
+				0.35,
+				0.8,
+				x,
+				1.45,
+				-D / 2 + 0.9,
+				{ 255, 255, 255 },
+				"Fabric"
+			)
+		end
+		part("Headboard", W - 0.6, 2.6, 0.3, 0, 1.3, -D / 2 + 0.25, { 110, 80, 60 }, "WoodPlanks")
+		part(
+			"Nightstand",
+			0.9,
+			1,
+			0.9,
+			W / 2 - 0.6,
+			0.5,
+			-D / 2 + 0.7,
+			{ 110, 80, 60 },
+			"WoodPlanks"
+		)
+		part("Lamp", 0.4, 0.6, 0.4, W / 2 - 0.6, 1.3, -D / 2 + 0.7, { 255, 236, 190 }, "Neon")
+		part("Sign", 1.8, 0.7, 0.1, 0, 2.9, -D / 2 + 0.45, { 250, 250, 250 }, "SmoothPlastic")
 	elseif shape == "serviceBay" then
 		-- Box de serviço: piso com faixas, elevador de duas colunas, carro
 		-- no elevador (o servidor esconde as peças Car* sem ordem no box),

@@ -38,6 +38,7 @@ local BankLogic = require(ReplicatedStorage.Shared.Logic.BankLogic)
 local DealerLogic = require(ReplicatedStorage.Shared.Logic.DealerLogic)
 local WorkshopLogic = require(ReplicatedStorage.Shared.Logic.WorkshopLogic)
 local CinemaLogic = require(ReplicatedStorage.Shared.Logic.CinemaLogic)
+local HotelLogic = require(ReplicatedStorage.Shared.Logic.HotelLogic)
 local MallLogic = require(ReplicatedStorage.Shared.Logic.MallLogic)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
@@ -60,6 +61,15 @@ local mallTick: (Player, any, any, number) -> ()
 local dealerTick: (Player, any, any, number) -> ()
 local workshopTick: (Player, any, any, number) -> ()
 local cinemaTick: (Player, any, any, number) -> ()
+local hotelTick: (Player, any, any, number) -> ()
+
+-- Faxina: mesa suja do salão ou quarto de hotel sujo.
+local function cleanSpot(rt: any, shop: any, pid: string): boolean
+	if ShopLogic.clean(rt.sim, pid) then
+		return true
+	end
+	return shop.hotel ~= nil and HotelLogic.clean(shop.hotel, pid)
+end
 local BUSINESS = Products.BUSINESS_ID
 local VISUAL_INTERVAL = 2
 
@@ -1110,6 +1120,92 @@ cinemaTick = function(player: Player, profile: any, rt: any, dt: number)
 	end
 end
 
+-- ------------------------------------------------------------ hotel
+
+-- Hóspedes fictícios chegam a cada HOTEL_GUEST_SECONDS, reservam o menor
+-- quarto livre e limpo que cabe o grupo e fazem check-in (diárias pagas na
+-- entrada, uma vez). Na saída a chave perde a validade e o quarto fica sujo
+-- até o faxineiro ou o dono arrumar ("Arrumar quarto").
+hotelTick = function(player: Player, profile: any, rt: any, dt: number)
+	local shop = profile.shop
+	local layout = layoutOf(profile)
+	local rooms: { [string]: number } = {}
+	for pid, entry in layout do
+		if type(entry) == "table" and Store.HOTEL_ROOMS[entry.i] then
+			rooms[pid] = Store.HOTEL_ROOMS[entry.i]
+		end
+	end
+	if next(rooms) == nil and shop.hotel == nil then
+		return
+	end
+	shop.hotel = shop.hotel or HotelLogic.new()
+	local h = shop.hotel
+	local now = os.time()
+	if #HotelLogic.reconcile(h, rooms) > 0 then
+		StateService.markDirty(player)
+	end
+	if #HotelLogic.tick(h, now) > 0 then
+		StateService.markDirty(player)
+	end
+	rt.hotelAcc = (rt.hotelAcc or 0) + dt
+	if next(rooms) ~= nil and rt.hotelAcc >= Store.HOTEL_GUEST_SECONDS then
+		rt.hotelAcc = 0
+		local guests = ({ 1, 1, 2, 2, 4 })[1 + math.floor(rt.rng() * 5)]
+		local pid, guest = HotelLogic.reserve(h, guests, now)
+		if pid and guest then
+			local nights = 1 + math.floor(rt.rng() * 3)
+			local _, price = HotelLogic.checkIn(h, pid, guest, nights, now)
+			if price and price > 0 then
+				if not profile.businesses.hotel then
+					profile.businesses.hotel = ProfileSchema.defaultBusiness()
+				end
+				EconomyService.transact(player, {
+					id = `hotel_{player.UserId}_{h.keySeq}`,
+					to = ACCOUNT,
+					business = "hotel",
+					amount = price,
+					reason = "hotel.stay",
+					category = "revenue",
+				})
+			end
+			StateService.markDirty(player)
+		end
+	end
+	-- Placa de cada quarto e aviso "Arrumar quarto" quando está sujo.
+	local loc = localeOf(player)
+	for pid, r in h.rooms do
+		local m = tableModel(player, pid)
+		if m then
+			signText(m:FindFirstChild("Sign"), Strings.get(`hotel.{r.status}`, loc))
+			local anchor = m:FindFirstChild("Bed") or m.PrimaryPart
+			local prompt = anchor and anchor:FindFirstChild("CleanRoom")
+			if r.status == "dirty" and anchor and not prompt then
+				local p = Instance.new("ProximityPrompt")
+				p.Name = "CleanRoom"
+				p.ActionText = Strings.get("hotel.cleanAction", loc)
+				p.ObjectText = Strings.get(`item.{m:GetAttribute("ItemId")}`, loc)
+				p.KeyboardKeyCode = Enum.KeyCode.E
+				p.HoldDuration = 1.5
+				p.MaxActivationDistance = 9
+				p.RequiresLineOfSight = false
+				p.Parent = anchor
+				pcall(function()
+					p.Triggered:Connect(function(who: Player)
+						local prof = DataService.getProfile(player)
+						if who == player and prof and prof.shop.hotel then
+							if HotelLogic.clean(prof.shop.hotel, pid) then
+								StateService.markDirty(player)
+							end
+						end
+					end)
+				end)
+			elseif r.status ~= "dirty" and prompt then
+				prompt:Destroy()
+			end
+		end
+	end
+end
+
 -- Lugar ao lado de uma mesa do salão (o boneco para ali para comer).
 local function tablePoint(
 	player: Player,
@@ -1690,7 +1786,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 						rt.jobs[key] = nil
 						CustomerVisuals.carry(rt.visuals, key, false)
 						local ok = if job.role == "cleaner"
-							then ShopLogic.clean(rt.sim, job.pid :: string)
+							then cleanSpot(rt, shop, job.pid :: string)
 							elseif job.role == "stocker" then StockLogic.stockerApply(
 								shop,
 								layout,
@@ -1743,6 +1839,14 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 									table.insert(dirty, pid)
 								end
 							end
+							-- Quartos de hotel para arrumar também.
+							if shop.hotel then
+								for _, pid in HotelLogic.dirtyRooms(shop.hotel) do
+									if not taken[pid] then
+										table.insert(dirty, pid)
+									end
+								end
+							end
 							table.sort(dirty)
 							local pid = dirty[1]
 							local spot = pid and tablePoint(player, layout, pid, 2)
@@ -1779,7 +1883,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 						else
 							-- Sem boneco no mundo (servidor de teste): aplica direto.
 							local ok = if role == "cleaner"
-								then ShopLogic.clean(rt.sim, plan.pid)
+								then cleanSpot(rt, shop, plan.pid)
 								elseif role == "stocker" then StockLogic.stockerApply(
 									shop,
 									layout,
@@ -1911,6 +2015,7 @@ local function simulate(player: Player, dt: number)
 	dealerTick(player, profile, rt, dt)
 	workshopTick(player, profile, rt, dt)
 	cinemaTick(player, profile, rt, dt)
+	hotelTick(player, profile, rt, dt)
 	if not shop.open and #rt.sim.customers == 0 then
 		return
 	end
