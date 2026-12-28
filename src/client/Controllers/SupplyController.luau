@@ -42,6 +42,8 @@ local warningLabel: TextLabel
 local modeButton: TextButton
 local cargoLabel: TextLabel
 local callButton: TextButton
+local fleetTitle: TextLabel
+local fleetButtons: { [string]: TextButton } = {}
 local navigateButton: TextButton
 local unloadButton: TextButton
 local pickupMode = false
@@ -166,6 +168,29 @@ local function render()
 	callButton.Text = t("supply.callPickup")
 	navigateButton.Text = t("supply.navigate")
 	unloadButton.Text = t("supply.unload")
+	fleetTitle.Text = t("fleet.title")
+	for _, v in Vehicles.FLEET do
+		local b = fleetButtons[v.id]
+		local name = t(`vehicle.{v.id}`)
+		local owned = vehicle and vehicle.owned and vehicle.owned[v.id]
+		if owned and vehicle.active == v.id then
+			b.Text = t("fleet.inUse", { name = name, capacity = v.capacity })
+			b.BackgroundColor3 = Theme.colors.gold
+		elseif owned then
+			b.Text = t("fleet.use", { name = name, capacity = v.capacity })
+			b.BackgroundColor3 = Theme.colors.action
+		else
+			b.Text = t("fleet.buy", {
+				name = name,
+				amount = money(v.price or 0),
+				level = v.unlockLevel or 1,
+			})
+			local level = shop and shop.level or 1
+			b.BackgroundColor3 = if level >= (v.unlockLevel or 1)
+				then Theme.colors.actionDark
+				else Theme.colors.panelLight
+		end
+	end
 	cashLabel.Text = t("supply.businessCash", { amount = money(state and state.personalCash or 0) })
 	closeButton.Text = t("supply.close")
 	pendingTitle.Text = t("supply.pending")
@@ -533,6 +558,30 @@ local function build()
 	stockTitle.LayoutOrder = 11
 	stockTitle.Size = UDim2.new(1, 0, 0, 20)
 	stockList = section(side, "Stock", 12)
+
+	-- Frota: comprar veículos maiores e escolher qual chamar.
+	fleetTitle = Theme.label(side, "FleetTitle", 15, Theme.fonts.bold, Theme.colors.gold)
+	fleetTitle.LayoutOrder = 13
+	fleetTitle.Size = UDim2.new(1, 0, 0, 20)
+	for n, v in Vehicles.FLEET do
+		local b = Theme.button(side, `Fleet_{v.id}`, Theme.colors.panelLight)
+		b.LayoutOrder = 13 + n
+		b.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
+		b.TextSize = 13
+		b.TextWrapped = true
+		b.Activated:Connect(function()
+			local state = ClientState.get()
+			local vehicle = state and (state :: any).vehicle
+			if vehicle and vehicle.owned and vehicle.owned[v.id] then
+				if vehicle.active ~= v.id then
+					Net.fire("SelectVehicle", v.id)
+				end
+			else
+				Net.fire("BuyVehicle", v.id)
+			end
+		end)
+		fleetButtons[v.id] = b
+	end
 
 	-- Celular: painel ocupa quase a tela toda.
 	local limit = Instance.new("UISizeConstraint")

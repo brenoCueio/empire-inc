@@ -25,7 +25,6 @@ local SupplyController = require(script.Parent.SupplyController)
 
 local VehicleController = {}
 
-local PICKUP = Vehicles.PICKUP
 local player = Players.LocalPlayer
 local speed = 0
 local lastSeat: Instance? = nil
@@ -59,6 +58,8 @@ local function drive(dt: number)
 	if not chassis or not move or not turn then
 		return
 	end
+	local PICKUP = Vehicles.get(seat.Parent and seat.Parent:GetAttribute("VehicleId"))
+		or Vehicles.PICKUP
 	local throttle = seat.ThrottleFloat
 	local steer = seat.SteerFloat
 	local target = if throttle > 0

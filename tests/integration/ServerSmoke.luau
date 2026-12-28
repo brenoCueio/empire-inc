@@ -1460,6 +1460,47 @@ waitFor(function()
 end, 3, "descarregar de novo não duplica")
 check((bobShop.dock.soda_can or 0) == stockBeforeLoad + 2, "doca não duplicou")
 
+print("Frota: comprar van, trocar de veículo, compra única")
+local levelBefore = bobProfile.progression.level
+bobProfile.progression.level = 1
+A:fire(p2, "BuyVehicle", "van")
+waitFor(function()
+	return lastNotify(A, p2)[1] == "notify.fleet.locked"
+end, 3, "van bloqueada no nível 1")
+A:fire(p2, "BuyVehicle", { "van" })
+-- Espera o limite de chamadas (2 por vez, 1 a cada 2 s) recarregar.
+task.wait(4.2)
+bobProfile.progression.level = math.max(levelBefore, 5)
+A:fire(p2, "DevCommand", "addCash", 100000)
+task.wait(0.3)
+local cashBeforeVan = bobProfile.personal.cash
+A:fire(p2, "BuyVehicle", "van")
+waitFor(function()
+	return bobShop.fleet ~= nil and bobShop.fleet.owned.van == true
+end, 3, "van comprada")
+Vehicle._buy(p2, "van")
+check(bobProfile.personal.cash == cashBeforeVan - Vehicles.VAN.price, "van cobrada uma vez")
+check(bobShop.fleet.active == "pickup", "comprar não troca sozinho")
+A:fire(p2, "SelectVehicle", "van")
+waitFor(function()
+	local ride = Vehicle._ride(p2)
+	return bobShop.fleet.active == "van" and ride ~= nil and ride:GetAttribute("VehicleId") == "van"
+end, 7, "van na rua no lugar da picape")
+check(Vehicle._ride(p2):FindFirstChild("Crate24") ~= nil, "van mostra 24 caixas")
+waitFor(function()
+	local st = lastState(A, p2)
+	return st and st.vehicle and st.vehicle.capacity == 24 and st.vehicle.active == "van"
+end, 3, "capacidade da van no cliente")
+A:fire(p2, "SelectVehicle", "truck")
+waitFor(function()
+	return lastNotify(A, p2)[1] == "notify.fleet.not_owned"
+end, 3, "caminhão sem comprar não troca")
+bobShop.cargo.soda_can = 20
+Vehicle._select(p2, "pickup")
+check(bobShop.fleet.active == "van", "carga maior que a picape impede a troca")
+bobShop.cargo = {}
+bobProfile.progression.level = levelBefore
+
 print("Ana sai: salvamento e liberação do território")
 local finalCash = profile.personal.cash
 A.players:remove(p1)

@@ -19,6 +19,9 @@ export type Vehicle = {
 	accel: number, -- studs/s²
 	turnRate: number, -- rad/s em velocidade máxima
 	size: { w: number, l: number, h: number },
+	price: number?, -- compra para a frota (nil = já vem com o jogo)
+	unlockLevel: number?,
+	paint: { number }?, -- RGB da carroceria
 }
 
 local Vehicles = {}
@@ -32,6 +35,46 @@ Vehicles.PICKUP = {
 	turnRate = 1.6,
 	size = { w = 6.5, l = 14, h = 6 }, -- igual a Dimensions.VEHICLE_PICKUP
 } :: Vehicle
+
+-- Frota (fila 23): o jogador compra veículos maiores e escolhe qual chamar.
+-- Mais caixas por viagem, mas mais lento e mais difícil de manobrar.
+Vehicles.VAN = {
+	id = "van",
+	capacity = 24,
+	maxSpeed = 50,
+	reverseSpeed = 16,
+	accel = 22,
+	turnRate = 1.3,
+	size = { w = 7, l = 17, h = 8 },
+	price = 45_000,
+	unlockLevel = 5,
+	paint = { 236, 236, 230 },
+} :: Vehicle
+
+Vehicles.TRUCK = {
+	id = "truck",
+	capacity = 40,
+	maxSpeed = 42,
+	reverseSpeed = 12,
+	accel = 16,
+	turnRate = 1.0,
+	size = { w = 8, l = 22, h = 10 },
+	price = 140_000,
+	unlockLevel = 10,
+	paint = { 196, 64, 52 },
+} :: Vehicle
+
+Vehicles.FLEET = table.freeze({ Vehicles.PICKUP, Vehicles.VAN, Vehicles.TRUCK }) :: { Vehicle }
+Vehicles.MAX_CAPACITY = Vehicles.TRUCK.capacity
+
+function Vehicles.get(id: any): Vehicle?
+	for _, v in Vehicles.FLEET do
+		if v.id == id then
+			return v
+		end
+	end
+	return nil
+end
 
 -- Ponto de carga do centro de distribuição (pátio na frente das docas).
 -- Igual ao prédio "distribution" de Config/City (x 1360, frente em z 1410).

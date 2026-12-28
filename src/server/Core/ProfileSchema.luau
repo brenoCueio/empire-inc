@@ -23,6 +23,12 @@ local BankLogic = if script ~= nil
 local MallLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.MallLogic)
 	else (require :: any)("../../shared/Logic/MallLogic")
+local FleetLogic = if script ~= nil
+	then require(game:GetService("ReplicatedStorage").Shared.Logic.FleetLogic)
+	else (require :: any)("../../shared/Logic/FleetLogic")
+local Vehicles = if script ~= nil
+	then require(game:GetService("ReplicatedStorage").Shared.Config.Vehicles)
+	else (require :: any)("../../shared/Config/Vehicles")
 local ContractLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.ContractLogic)
 	else (require :: any)("../../shared/Logic/ContractLogic")
@@ -560,6 +566,9 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	end
 	if shop.contracts ~= nil and not ContractLogic.isValid(shop.contracts) then
 		return false, "shop.contracts"
+	end
+	if shop.fleet ~= nil and not FleetLogic.isValid(shop.fleet, Vehicles) then
+		return false, "shop.fleet"
 	end
 	-- Estações de receita (opcional): pid -> ingrediente -> quantidade (ml/g/un.).
 	if shop.station ~= nil then
