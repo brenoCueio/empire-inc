@@ -220,7 +220,8 @@ function ItemModel.build(
 	elseif shape == "wall" or shape == "halfWall" then
 		part("Wall", L, h, T, 0, h / 2, edgeZ, c)
 	elseif shape == "wallWindow" then
-		local sill, top = Dims.WINDOW_SILL, Dims.WINDOW_TOP
+		local sill = item.sill or Dims.WINDOW_SILL
+		local top = math.min(item.top or Dims.WINDOW_TOP, h - 0.3)
 		part("Low", L, sill, T, 0, sill / 2, edgeZ, c)
 		part("High", L, h - top, T, 0, top + (h - top) / 2, edgeZ, c)
 		-- Pilares maciços nas pontas: no canto com outra parede não sobra vidro
@@ -252,7 +253,7 @@ function ItemModel.build(
 		part("Frame", opening, 0.3, T + 0.2, 0, dh + 0.15, edgeZ, dark)
 		-- Folhas de vidro automáticas (o cliente anima ao chegar alguém). Não
 		-- colidem: a porta nunca prende cliente nem funcionário.
-		for _, sx in { -1, 1 } do
+		for _, sx in if item.leaves == false then {} else { -1, 1 } do
 			local leaf = part(
 				if sx < 0 then "LeafL" else "LeafR",
 				opening / 2 - 0.05,
@@ -270,6 +271,52 @@ function ItemModel.build(
 				leaf:AddTag("EmpireAutoDoor")
 			end)
 		end
+	elseif shape == "railing" or shape == "fence" then
+		-- Guarda-corpo/cerca na borda: pilaretes nas pontas e travessas.
+		local post = if shape == "fence" then 0.35 else 0.25
+		part("PostL", post, h, post, -L / 2 + post / 2, h / 2, edgeZ, c)
+		part("PostR", post, h, post, L / 2 - post / 2, h / 2, edgeZ, c)
+		if shape == "railing" then
+			part("Rail", L, 0.25, 0.3, 0, h - 0.12, edgeZ, c)
+			if item.glass then
+				part(
+					"Panel",
+					L - 0.6,
+					h - 0.9,
+					0.1,
+					0,
+					(h - 0.9) / 2 + 0.3,
+					edgeZ,
+					{ 190, 224, 240 },
+					"Glass",
+					{
+						Transparency = 0.5,
+					}
+				)
+			else
+				part("Mid", L, 0.15, 0.15, 0, h / 2, edgeZ, c)
+			end
+		else
+			local slats = math.max(3, math.floor(L / 0.9))
+			for n = 1, slats do
+				local x = -L / 2 + (n - 0.5) * L / slats
+				part(`Slat{n}`, 0.18, h - 0.3, 0.12, x, (h - 0.3) / 2, edgeZ, c)
+			end
+			part("Top", L, 0.2, 0.2, 0, h - 0.6, edgeZ, c)
+			part("Bottom", L, 0.2, 0.2, 0, 0.6, edgeZ, c)
+		end
+	elseif shape == "column" then
+		local s = if item.thin then 1.1 else 1.8
+		part("Shaft", s, h, s, 0, h / 2, 0, c)
+		part("Cap", s + 0.4, 0.3, s + 0.4, 0, h - 0.15, 0, dark)
+		part("Base", s + 0.4, 0.3, s + 0.4, 0, 0.15, 0, dark)
+	elseif shape == "columnRound" then
+		local shaft = part("Shaft", h, 1.8, 1.8, 0, h / 2, 0, c, nil, {
+			Shape = rbx.Enum.PartType.Cylinder,
+		})
+		shaft.CFrame = base * rbx.CFrame.new(0, h / 2, 0) * rbx.CFrame.Angles(0, 0, math.rad(90))
+		part("Cap", 2.4, 0.4, 2.4, 0, h - 0.2, 0, dark)
+		part("Base", 2.4, 0.4, 2.4, 0, 0.2, 0, dark)
 	elseif shape == "dockDoor" then
 		-- Porta de enrolar de aço: vão largo, enrolada no alto (passagem livre),
 		-- batentes amarelo/preto e lâmina de aço com ripas.

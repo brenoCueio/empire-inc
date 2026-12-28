@@ -8,7 +8,8 @@ Atualizado em 2026-12-21.
 - Fila 07 parcial: tarefas do estoquista/repositor com plano + aplicação na chegada (ShopService rt.jobs, timeout 45 s).
 - Fila 05/06 parcial: espera do cliente nas prateleiras (holdTag) e portas automáticas (DoorController, tag EmpireAutoDoor/EmpireWalker).
 - Fila 08/12 parcial: braços dos NPCs com caixa; desfazer/refazer, retângulo de piso e pincel de pintar/vender no Construir. Seleção em grupo + mover em grupo feitos (MoveItems). Falta na 12: seleção por toque no celular, copiar grupo.
-- Verificado: 165 testes de unidade, fumaça 124 ok. Visual **ainda não visto no Studio**.
+- Fila 09 parcial (hologramas com rótulo e aviso por função) e 14 (54 módulos estruturais; editor de canais por peça ainda falta).
+- Verificado: 166 testes de unidade, fumaça 124 ok. Visual **ainda não visto no Studio**.
 - Retomada: QA no Studio pelo PC da empresa (docs/qa/v50-a); próxima fila 08 (braços/uniformes), 09 (placas/hologramas), 10–12.
 
 ## Acesso e efeitos no TESTE

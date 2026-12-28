@@ -87,7 +87,8 @@ local CATEGORY_ICON: { [string]: string } = {
 	furniture = "🪑",
 	decor = "🌿",
 }
-local DRAG_SHAPES = { floor = true, wall = true, halfWall = true, wallWindow = true }
+local DRAG_SHAPES =
+	{ floor = true, wall = true, halfWall = true, wallWindow = true, railing = true, fence = true }
 
 -- Tamanhos do painel (px antes do UIScale).
 local PANEL_H = 204
@@ -141,7 +142,7 @@ local ghostHighlight: Highlight? = nil
 local ghostCell: { x: number, z: number }? = nil
 local ghostValid = false
 -- Áreas de uso dos equipamentos (onde o cliente/funcionário fica), com seta.
-type Zone = { part: BasePart, offset: CFrame, size: Vector3, color: Color3 }
+type Zone = { part: BasePart, offset: CFrame, size: Vector3, color: Color3, role: string }
 local zones: { Zone } = {}
 local zoneHint: TextLabel? = nil
 local replaceText: string? = nil -- aviso âmbar de troca de parede
@@ -326,21 +327,33 @@ end
 
 -- Faixas de acesso: frente (+Z) de expositor, porta-paletes e caixa; atrás
 -- do caixa fica o atendente; a porta de doca recebe caixas por dentro.
+-- Hologramas de uso: quem fica onde (cliente, fila, operador, doca, vaga).
+-- role escolhe o rótulo e a mensagem quando aquela faixa está bloqueada.
 local function accessSpecs(
 	item: any
-): { { z: number, depth: number, color: Color3, arrow: string } }
+): { { z: number, depth: number, color: Color3, arrow: string, role: string } }
 	local D = item.d * Estate.CELL
 	if item.id == "parking_spot" then
-		return { { z = -D / 2 - 3, depth = 6, color = BLUE, arrow = "▼" } }
-	elseif Store.DISPLAYS[item.id] or Products.STORAGE[item.id] then
-		return { { z = D / 2 + 2, depth = 4, color = GREEN, arrow = "▲" } }
+		return { { z = -D / 2 - 3, depth = 6, color = BLUE, arrow = "▼", role = "parking" } }
+	elseif Store.DISPLAYS[item.id] then
+		return { { z = D / 2 + 2, depth = 4, color = GREEN, arrow = "▲", role = "customer" } }
+	elseif Products.STORAGE[item.id] then
+		return { { z = D / 2 + 2, depth = 4, color = GREEN, arrow = "▲", role = "staff" } }
 	elseif Store.CHECKOUTS[item.id] then
 		return {
-			{ z = D / 2 + 2.5, depth = 5, color = GREEN, arrow = "▲" },
-			{ z = -D / 2 - 1.5, depth = 3, color = BLUE, arrow = "▼" },
+			{ z = D / 2 + 2.5, depth = 5, color = GREEN, arrow = "▲", role = "queue" },
+			{ z = -D / 2 - 1.5, depth = 3, color = BLUE, arrow = "▼", role = "operator" },
 		}
 	elseif Products.DOCK_ITEMS[item.id] then
-		return { { z = 4, depth = 8, color = Color3.fromRGB(245, 196, 40), arrow = "▲" } }
+		return {
+			{
+				z = 4,
+				depth = 8,
+				color = Color3.fromRGB(245, 196, 40),
+				arrow = "▲",
+				role = "dock",
+			},
+		}
 	end
 	return {}
 end
@@ -366,7 +379,7 @@ local function makeZones(item: any)
 		local arrow = Instance.new("TextLabel")
 		arrow.BackgroundTransparency = 1
 		arrow.Size = UDim2.fromScale(1, 1)
-		arrow.Text = spec.arrow
+		arrow.Text = `{spec.arrow} {t("build.zone." .. spec.role)}`
 		arrow.TextScaled = true
 		arrow.TextColor3 = Color3.new(1, 1, 1)
 		arrow.Parent = surface
@@ -375,6 +388,7 @@ local function makeZones(item: any)
 		table.insert(zones, {
 			part = part,
 			offset = CFrame.new(0, 0.2, spec.z),
+			role = spec.role,
 			size = Vector3.new(W - 0.6, 3, spec.depth - 0.6),
 			color = spec.color,
 		})
@@ -388,18 +402,24 @@ local function updateZones(cf: CFrame): boolean
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = if items then { items } else {}
 	local blocked = false
+	local blockedRole: string? = nil
 	for _, z in zones do
 		local at = cf * z.offset
 		z.part.CFrame = at
 		local hit = #Workspace:GetPartBoundsInBox(at * CFrame.new(0, 2, 0), z.size, params) > 0
 		z.part.Color = if hit then RED else z.color
+		if hit and not blockedRole then
+			blockedRole = z.role
+		end
 		blocked = blocked or hit
 	end
 	if zoneHint then
 		if blocked then
 			zoneHint.Visible = true
 			zoneHint.TextColor3 = RED
-			zoneHint.Text = t("build.accessBlocked")
+			zoneHint.Text = if blockedRole
+				then t("build.blockedRole." .. blockedRole)
+				else t("build.accessBlocked")
 		elseif replaceText then
 			zoneHint.Visible = true
 			zoneHint.TextColor3 = AMBER
