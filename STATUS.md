@@ -11,7 +11,7 @@ Atualizado em 2026-12-21.
 - Fila 09 parcial (hologramas com rótulo e aviso por função) e 14 (54 módulos estruturais; editor de canais por peça ainda falta).
 - Pintura por canal (PaintAccent, entry.a) e busca no catálogo feitos. Falta na 16: favoritos, contratos de produto/regras de estoque por equipamento.
 - Verificado: 167 testes de unidade, fumaça 126 ok. Visual **ainda não visto no Studio**.
-- Retomada: QA no Studio pelo PC da empresa (docs/qa/v50-a); próxima fila 08 (braços/uniformes), 09 (placas/hologramas), 10–12.
+- Retomada (primeira ação): fila 16 — favoritos no catálogo e contratos de produto por equipamento (expositor exclusivo × gôndola mista, Config/Store.DISPLAYS); depois 15 (andares/escadas), 17, 18 (zonas: varejo + cafeteria). QA visual v50-a/b pela thread do PC da empresa.
 
 ## Acesso e efeitos no TESTE
 
