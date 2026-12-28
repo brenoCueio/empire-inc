@@ -1580,6 +1580,12 @@ ShopService._startCampaign(p2, "flyers")
 check(lastNotify(A, p2)[1] == "notify.campaign.active", "não cobra de novo com a campanha no ar")
 check(bobProfile.personal.cash == cashCampaign - 300, "cobrada uma vez só")
 check(bobShop.campaignSeq == seqCampaign + 1, "número da campanha avançou")
+local lastBucket = bobProfile.finance and bobProfile.finance.b[#bobProfile.finance.b]
+check(lastBucket ~= nil and lastBucket.e >= 300, "gráfico de finanças registrou a saída")
+waitFor(function()
+	local st = lastState(A, p2)
+	return st and st.finance and #st.finance == 24
+end, 3, "série do gráfico no cliente")
 local boostNow = CampaignLogic.boost(bobShop, bobProfile.estate.layout, os.time())
 check(boostNow >= 1.2, "chegadas aumentadas")
 A:fire(p2, "StartCampaign", "free_money")

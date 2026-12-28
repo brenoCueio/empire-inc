@@ -8,8 +8,10 @@
 ]]
 
 local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Ledger = require(script.Parent.Parent.Core.Ledger)
+local FinanceLogic = require(ReplicatedStorage.Shared.Logic.FinanceLogic)
 local DataService = require(script.Parent.DataService)
 local StateService = require(script.Parent.StateService)
 
@@ -42,6 +44,13 @@ function EconomyService.transact(player: Player, request: Request): (boolean, st
 		business = request.business,
 	}, os.time())
 	if ok then
+		-- Histórico do gráfico (só o que entra ou sai do saldo pessoal).
+		local income = if request.to == "personal" then request.amount else 0
+		local expense = if request.from == "personal" then request.amount else 0
+		if income ~= expense then
+			profile.finance = profile.finance or { b = {} }
+			FinanceLogic.record(profile.finance, os.time(), income, expense)
+		end
 		StateService.markDirty(player)
 	else
 		warn(`[Economy] recusado para {player.UserId}: {err} ({request.reason})`)

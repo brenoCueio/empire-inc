@@ -55,6 +55,9 @@ local perBusiness: Frame
 local recentTitle: TextLabel
 local recentList: Frame
 local financeClose: TextButton
+local chartTitle: TextLabel
+local chartBars: { { r: Frame, e: Frame } } = {}
+local chartLegend: TextLabel
 local toastHolder: Frame
 
 -- Outros controllers registram a ação do botão "Mapa" aqui.
@@ -400,6 +403,45 @@ local function buildFinancePanel()
 		financeRows[key] = value
 	end
 
+	-- Gráfico: entradas (verde) e saídas (vermelho) a cada 10 min, 4 h.
+	chartTitle = Theme.label(financePanel, "ChartTitle", 15, Theme.fonts.bold, Theme.colors.gold)
+	chartTitle.LayoutOrder = 6
+	chartTitle.Size = UDim2.new(1, 0, 0, 20)
+	local chart = Instance.new("Frame")
+	chart.Name = "Chart"
+	chart.LayoutOrder = 7
+	chart.BackgroundColor3 = Theme.colors.panel
+	chart.Size = UDim2.new(1, 0, 0, 90)
+	Theme.corner(chart, 8)
+	chart.Parent = financePanel
+	local count = 24
+	for k = 1, count do
+		local col = Instance.new("Frame")
+		col.Name = `Col{k}`
+		col.BackgroundTransparency = 1
+		col.Position = UDim2.new((k - 1) / count, 1, 0, 6)
+		col.Size = UDim2.new(1 / count, -2, 1, -12)
+		col.Parent = chart
+		local r = Instance.new("Frame")
+		r.Name = "In"
+		r.AnchorPoint = Vector2.new(0, 1)
+		r.Position = UDim2.fromScale(0, 1)
+		r.Size = UDim2.fromScale(0.5, 0)
+		r.BackgroundColor3 = Theme.colors.positive
+		r.BorderSizePixel = 0
+		r.Parent = col
+		local e = r:Clone()
+		e.Name = "Out"
+		e.Position = UDim2.fromScale(0.5, 1)
+		e.BackgroundColor3 = Theme.colors.negative
+		e.Parent = col
+		chartBars[k] = { r = r, e = e }
+	end
+	chartLegend =
+		Theme.label(financePanel, "ChartLegend", 12, Theme.fonts.body, Theme.colors.textMuted)
+	chartLegend.LayoutOrder = 8
+	chartLegend.Size = UDim2.new(1, 0, 0, 16)
+
 	-- Um relatório por negócio (varejo, cafeteria...), todos no mesmo saldo.
 	perBusiness = Instance.new("Frame")
 	perBusiness.Name = "PerBusiness"
@@ -626,6 +668,24 @@ local function render(state: Types.ClientState)
 		then Theme.colors.negative
 		else Theme.colors.positive
 	financeEmpty.Visible = next(state.businesses) == nil
+	chartTitle.Text = t("finance.chart")
+	local series: { { t: number, r: number, e: number } } = state.finance or {}
+	local peak = 1
+	local totalIn, totalOut = 0, 0
+	for _, b in series do
+		peak = math.max(peak, b.r, b.e)
+		totalIn += b.r
+		totalOut += b.e
+	end
+	for k, bars in chartBars do
+		local b = series[k]
+		bars.r.Size = UDim2.fromScale(0.5, if b then b.r / peak else 0)
+		bars.e.Size = UDim2.fromScale(0.5, if b then b.e / peak else 0)
+	end
+	chartLegend.Text = t("finance.chartLegend", {
+		income = Format.money(totalIn, locale),
+		expense = Format.money(totalOut, locale),
+	})
 	for _, c in perBusiness:GetChildren() do
 		if c:IsA("TextLabel") then
 			c:Destroy()
