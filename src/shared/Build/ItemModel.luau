@@ -461,6 +461,17 @@ function ItemModel.build(
 			{ Transparency = 0.6 }
 		)
 		part("Lamp", W - 0.4, 0.05, 0.2, 0, 3.68, 0, { 255, 244, 214 }, "Neon")
+	elseif shape == "demoTable" then
+		-- Mesa de demonstração: tampo claro, suportes com aparelhos presos
+		-- por cabo e um painel de ficha técnica.
+		part("Top", W - 0.2, 0.2, D * 0.9, 0, 3, 0, c)
+		part("Leg", W * 0.6, 2.9, D * 0.5, 0, 1.45, 0, { 60, 62, 70 }, "Metal")
+		for n = 0, 2 do
+			local x = -W / 2 + 1 + n * ((W - 2) / 2)
+			part(`Stand{n}`, 0.4, 0.3, 0.3, x, 3.25, 0, { 40, 40, 44 }, "SmoothPlastic")
+			part(`Device{n}`, 0.55, 0.9, 0.08, x, 3.75, 0, { 20, 20, 24 }, "Glass")
+		end
+		part("Sign", W * 0.5, 0.6, 0.1, 0, 4.6, -D / 2 + 0.2, { 30, 120, 220 }, "Neon")
 	elseif shape == "serviceBay" then
 		-- Box de serviço: piso com faixas, elevador de duas colunas, carro
 		-- no elevador (o servidor esconde as peças Car* sem ordem no box),

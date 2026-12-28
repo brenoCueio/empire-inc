@@ -29,6 +29,7 @@ export type Category =
 	| "autoparts"
 	| "fashion"
 	| "jewelry"
+	| "electronics"
 export type Display =
 	"shelf"
 	| "fridge"
@@ -39,6 +40,7 @@ export type Display =
 	| "station"
 	| "rack"
 	| "jewel"
+	| "demo"
 
 export type Product = {
 	id: string,
@@ -70,6 +72,10 @@ export type Product = {
 	fit: boolean?,
 	-- Kit (joalheria): componentes expostos que saem juntos, uma vez cada.
 	kit: { [string]: number }?,
+	-- Eletrônicos: a mesa mostra um aparelho de demonstração; a venda tira
+	-- uma unidade lacrada do depósito (e acessórios, se o cliente quiser).
+	sealed: boolean?,
+	addons: { string }?,
 }
 
 -- No Roblox, pelo script; no Lune (testes), pelo caminho relativo.
@@ -119,6 +125,7 @@ Products.CATEGORIES = table.freeze({
 	"autoparts",
 	"fashion",
 	"jewelry",
+	"electronics",
 })
 
 -- Negócios que dividem o mesmo terreno e o mesmo saldo, cada um com seu
@@ -134,6 +141,7 @@ Products.SEGMENTS = table.freeze({
 	workshop = "workshop",
 	fashion = "fashion",
 	jewelry = "jewelry",
+	electronics = "electronics",
 })
 
 Products.LIST = table.freeze({
@@ -741,6 +749,41 @@ do
 				refPrice = r[5],
 				display = "jewel",
 				segment = "jewelry",
+				unlockLevel = 1,
+			} :: any
+		)
+	end
+	Products.LIST = table.freeze(list)
+end
+
+-- Eletrônicos e acessórios (lacrados no depósito; um aparelho na mesa).
+do
+	local list = table.clone(Products.LIST) :: { Product }
+	for _, r in
+		{
+			{ "elec_phone_a", "📱", 4, 3200, 1050, "demo", true },
+			{ "elec_phone_b", "📱", 4, 5600, 1850, "demo", true },
+			{ "elec_tablet", "📱", 4, 4000, 1300, "demo", true },
+			{ "elec_headphones", "🎧", 6, 1200, 260, "demo", true },
+			{ "acc_film", "📄", 20, 300, 20, "shelf", false },
+			{ "acc_case", "📦", 20, 500, 33, "shelf", false },
+		} :: { any }
+	do
+		table.insert(
+			list,
+			{
+				id = r[1],
+				category = "electronics",
+				icon = r[2],
+				unitsPerBox = r[3],
+				boxCost = r[4],
+				refPrice = r[5],
+				display = r[6],
+				segment = "electronics",
+				sealed = if r[7] then true else nil,
+				addons = if r[7] and r[1] ~= "elec_headphones"
+					then { "acc_film", "acc_case" }
+					else nil,
 				unlockLevel = 1,
 			} :: any
 		)

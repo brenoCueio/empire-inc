@@ -41,6 +41,8 @@ export type BasketLine = {
 	remove: { [string]: boolean }?,
 	-- Kit (joalheria): componentes reservados, cada um em sua vitrine.
 	parts: { { shelf: string, p: string, u: number } }?,
+	-- Lacrado (eletrônicos): sai do depósito; o mostruário fica na mesa.
+	sealed: boolean?,
 }
 export type Customer = {
 	id: number,
@@ -78,6 +80,8 @@ export type Sim = {
 	dirty: { [string]: boolean }?,
 	-- Moda: provador -> cliente que está nele.
 	cabins: { [string]: number }?,
+	-- Eletrônicos: unidades lacradas do depósito reservadas por produto.
+	depot: { [string]: number }?,
 }
 export type Event = {
 	lane: number?,
@@ -966,6 +970,89 @@ local function findShelf(sim: Sim, shop: any, layout: { [string]: any }, product
 	return best
 end
 
+-- Unidades lacradas livres no depósito (caixas fechadas + aberta − reservas).
+local function depotFree(sim: Sim, shop: any, productId: string, products: any): number
+	local p = products.get(productId)
+	if not p then
+		return 0
+	end
+	local partial = shop.partial or {}
+	local total = (shop.stock[productId] or 0) * p.unitsPerBox + (partial[productId] or 0)
+	return total - ((sim.depot or {})[productId] or 0)
+end
+
+-- Tira n unidades do depósito (caixa aberta primeiro). Atômico.
+local function takeFromDepot(shop: any, productId: string, n: number, products: any): boolean
+	local p = products.get(productId)
+	if not p then
+		return false
+	end
+	shop.partial = shop.partial or {}
+	local partial = shop.partial
+	if (shop.stock[productId] or 0) * p.unitsPerBox + (partial[productId] or 0) < n then
+		return false
+	end
+	while n > 0 do
+		local open = partial[productId] or 0
+		if open <= 0 then
+			shop.stock[productId] -= 1
+			if shop.stock[productId] <= 0 then
+				shop.stock[productId] = nil
+			end
+			open = p.unitsPerBox
+		end
+		local used = math.min(open, n)
+		open -= used
+		n -= used
+		partial[productId] = if open > 0 then open else nil
+	end
+	return true
+end
+
+-- Mesa de demonstração com o aparelho exposto (o de menor pid).
+local function findDemo(shop: any, layout: { [string]: any }, productId: string): string?
+	local best: string? = nil
+	for pid, s in shop.shelves do
+		if s.p == productId and s.u > 0 and layout[pid] ~= nil then
+			if best == nil or pid < best then
+				best = pid
+			end
+		end
+	end
+	return best
+end
+
+-- Compra de lacrado: uma unidade do depósito e, às vezes, acessórios.
+local function reserveSealed(
+	sim: Sim,
+	shop: any,
+	c: Customer,
+	product: any,
+	products: any,
+	rng: () -> number,
+	config: any
+): boolean
+	if depotFree(sim, shop, product.id, products) < 1 then
+		return false
+	end
+	sim.depot = sim.depot or {}
+	local depot = sim.depot :: { [string]: number }
+	depot[product.id] = (depot[product.id] or 0) + 1
+	table.insert(c.basket, { p = product.id, u = 1, price = product.refPrice, sealed = true })
+	for _, addonId in product.addons or {} do
+		local addon = products.get(addonId)
+		if
+			addon
+			and rng() < (config.ADDON_CHANCE or 0)
+			and depotFree(sim, shop, addonId, products) >= 1
+		then
+			depot[addonId] = (depot[addonId] or 0) + 1
+			table.insert(c.basket, { p = addonId, u = 1, price = addon.refPrice, sealed = true })
+		end
+	end
+	return true
+end
+
 -- Kit: reserva todos os componentes ou nenhum (cada um na vitrine de
 -- menor pid com unidades livres). Devolve as vitrines visitadas.
 local function reserveKit(
@@ -1110,6 +1197,10 @@ local function release(sim: Sim, c: Customer)
 			local r = (sim.reserved[part.shelf] or 0) - part.u
 			sim.reserved[part.shelf] = if r > 0 then r else nil
 		end
+		if line.sealed and sim.depot then
+			local r = (sim.depot[line.p] or 0) - line.u
+			sim.depot[line.p] = if r > 0 then r else nil
+		end
 	end
 end
 
@@ -1121,7 +1212,12 @@ end
 
 -- Pagamento: só agora as unidades saem da prateleira (do perfil). Se a
 -- prateleira sumiu ou mudou no meio, cobra só o que de fato existia.
-local function checkout(sim: Sim, shop: any, c: Customer): (number, number, { [string]: number })
+local function checkout(
+	sim: Sim,
+	shop: any,
+	c: Customer,
+	products: any
+): (number, number, { [string]: number })
 	release(sim, c)
 	local units, amount = 0, 0
 	-- Valor por produto: o serviço separa o relatório de cada negócio
@@ -1129,7 +1225,16 @@ local function checkout(sim: Sim, shop: any, c: Customer): (number, number, { [s
 	local byProduct: { [string]: number } = {}
 	for _, line in c.basket do
 		local s = if line.shelf then shop.shelves[line.shelf] else nil
-		if line.parts then
+		if line.sealed then
+			-- Lacrado: sai do depósito; o aparelho da mesa não muda.
+			if takeFromDepot(shop, line.p, line.u, products) then
+				units += line.u
+				amount += line.u * line.price
+				byProduct[line.p] = (byProduct[line.p] or 0) + line.u * line.price
+			else
+				c.missing += 1
+			end
+		elseif line.parts then
 			-- Kit: confere todos os componentes e baixa cada um uma única vez.
 			local ok = true
 			for _, part in line.parts do
@@ -1388,10 +1493,18 @@ function ShopLogic.step(
 					local station = if product and product.recipe
 						then findStation(shop, layout, productId, config)
 						else nil
-					local pid = if product and (product.recipe or product.kit)
+					local pid = if product
+							and (product.recipe or product.kit or product.sealed)
 						then nil
 						else findShelf(sim, shop, layout, productId)
-					if product and product.kit then
+					if product and product.sealed then
+						local demo = findDemo(shop, layout, productId)
+						if demo and reserveSealed(sim, shop, c, product, products, rng, config) then
+							table.insert(visited, demo)
+						else
+							c.missing += 1
+						end
+					elseif product and product.kit then
 						local shelves = reserveKit(sim, shop, layout, c, product)
 						if shelves then
 							for _, s in shelves do
@@ -1475,7 +1588,7 @@ function ShopLogic.step(
 						dines = true
 					end
 				end
-				local units, amount, byProduct = checkout(sim, shop, c)
+				local units, amount, byProduct = checkout(sim, shop, c, products)
 				c.stars = starsFor(c, config)
 				if c.lane then
 					sim.lanes[c.lane] = nil
@@ -1599,7 +1712,7 @@ end
 -- só muda no pagamento.
 function ShopLogic.closeAll(sim: Sim)
 	sim.customers, sim.queue, sim.lanes, sim.reserved = {}, {}, {}, {}
-	sim.seated, sim.dirty, sim.cabins = {}, {}, {}
+	sim.seated, sim.dirty, sim.cabins, sim.depot = {}, {}, {}, {}
 end
 
 -- Unidades livres de uma prateleira (para a interface e os testes).
