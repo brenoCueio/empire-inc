@@ -655,12 +655,29 @@ function ShopLogic.addRating(shop: any, stars: number, config: any)
 	r.avg += (stars - r.avg) / r.n
 end
 
-local function pickWants(products: any, rng: () -> number, config: any): { string }
+-- O cliente procura, em geral, o que a loja expõe (com centenas de SKUs no
+-- catálogo, sortear de tudo faria quase todo pedido falhar). Uma parte
+-- (WANT_UNSTOCKED_CHANCE) procura algo que não está exposto: é o "faltou".
+local function pickWants(shop: any, products: any, rng: () -> number, config: any): { string }
 	local list = products.LIST
+	local offered = {}
+	local seen = {}
+	for _, pid in sortedPids(shop.shelves) do
+		local sh = shop.shelves[pid]
+		if sh.u > 0 and not seen[sh.p] then
+			seen[sh.p] = true
+			table.insert(offered, sh.p)
+		end
+	end
+	local miss = config.WANT_UNSTOCKED_CHANCE or 0.15
 	local n = 1 + math.floor(rng() * config.MAX_WANTS)
 	local wants = {}
 	for _ = 1, n do
-		table.insert(wants, list[1 + math.floor(rng() * #list)].id)
+		if #offered > 0 and rng() >= miss then
+			table.insert(wants, offered[1 + math.floor(rng() * #offered)])
+		else
+			table.insert(wants, list[1 + math.floor(rng() * #list)].id)
+		end
 	end
 	return wants
 end
@@ -825,7 +842,7 @@ function ShopLogic.step(
 				id = sim.seq,
 				state = "walkIn",
 				t = config.WALK_IN,
-				wants = pickWants(products, rng, config),
+				wants = pickWants(shop, products, rng, config),
 				basket = {},
 				missing = 0,
 				waited = 0,

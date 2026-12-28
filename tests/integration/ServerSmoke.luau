@@ -1055,7 +1055,11 @@ check(
 )
 waitFor(function()
 	local st = lastState(A, p2)
-	return st ~= nil and st.store ~= nil and st.store.open == true and st.store.staff.cashier == 1
+	-- A loja pode ter fechado sozinha ao esgotar as prateleiras (vendeu tudo).
+	return st ~= nil
+		and st.store ~= nil
+		and st.store.open == bobShop.open
+		and st.store.staff.cashier == 1
 end, 3, "estado da empresa no cliente")
 print("Banco fictício: terminal, clientes, tarifa e custódia separada")
 local BuildServiceA = A:service("BuildService")

@@ -76,6 +76,7 @@ Store.WALK_OUT = 6
 Store.MIN_UNITS = 1
 Store.MAX_UNITS = 3
 Store.MAX_WANTS = 3
+Store.WANT_UNSTOCKED_CHANCE = 0.15 -- procura algo que a loja não expõe
 Store.IMPULSE_CHANCE = 0.5 -- sem achar o que queria, leva outra coisa exposta
 
 -- Nota: média móvel das últimas RATING_WINDOW avaliações (1 a 5 estrelas).

@@ -202,6 +202,26 @@ return function(t)
 			t.eq(next(sim.lanes), nil)
 		end)
 
+		t.it("com centenas de SKUs no catálogo, clientes procuram o que está exposto", function()
+			local shop = newShop()
+			shop.open = true
+			local layout = store()
+			shop.shelves.s1 = { p = "pasta", u = 48 }
+			shop.shelves.f1 = { p = "soda_can", u = 60 }
+			local sim = ShopLogic.newSim()
+			local events = run(sim, shop, layout, 300, rngFrom(11))
+			local total, n = 0, 0
+			for _, e in events do
+				if e.kind == "sale" and e.stars then
+					total += e.stars
+					n += 1
+				end
+			end
+			t.truthy(#Products.LIST > 200)
+			t.truthy(n > 5, `vendas {n}`)
+			t.truthy(total / n >= 3.5, `nota média {total / n}`)
+		end)
+
 		t.it(
 			"restaurante: come na mesa, mesa fica suja, limpar libera; sem mesa leva para viagem",
 			function()
