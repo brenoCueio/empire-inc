@@ -250,6 +250,26 @@ function ItemModel.build(
 		part("Right", side, h, T, L / 2 - side / 2, h / 2, edgeZ, c)
 		part("Top", opening, h - dh, T, 0, dh + (h - dh) / 2, edgeZ, c)
 		part("Frame", opening, 0.3, T + 0.2, 0, dh + 0.15, edgeZ, dark)
+		-- Folhas de vidro automáticas (o cliente anima ao chegar alguém). Não
+		-- colidem: a porta nunca prende cliente nem funcionário.
+		for _, sx in { -1, 1 } do
+			local leaf = part(
+				if sx < 0 then "LeafL" else "LeafR",
+				opening / 2 - 0.05,
+				dh - 0.2,
+				0.15,
+				sx * opening / 4,
+				(dh - 0.2) / 2,
+				edgeZ,
+				{ 190, 224, 240 },
+				"Glass",
+				{ Transparency = 0.55, CanCollide = false, CanQuery = false, CanTouch = false }
+			)
+			leaf:SetAttribute("Slide", sx * (opening / 2 - 0.1))
+			pcall(function()
+				leaf:AddTag("EmpireAutoDoor")
+			end)
+		end
 	elseif shape == "dockDoor" then
 		-- Porta de enrolar de aço: vão largo, enrolada no alto (passagem livre),
 		-- batentes amarelo/preto e lâmina de aço com ripas.

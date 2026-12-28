@@ -36,6 +36,7 @@ export type Customer = {
 	stars: number?,
 	lane: number?,
 	hold: boolean?,
+	holdTag: any?, -- marca da espera atual (ShopService)
 }
 export type Sim = {
 	customers: { Customer },
