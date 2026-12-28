@@ -42,6 +42,7 @@ local devPremium: TextButton
 local devDemo: TextButton
 local devRush: TextButton
 local devPerf: TextButton
+local devDusk: TextButton
 local devToggle: TextButton
 local devOpen = false
 local renderMode: (mode: Mode.Name) -> ()
@@ -341,6 +342,15 @@ local function buildCard()
 	devPerf.Activated:Connect(function()
 		PerfController.toggle()
 	end)
+
+	devDusk = Theme.button(dev, "DevDusk", Theme.colors.actionDark)
+	devDusk.LayoutOrder = 6
+	devDusk.Size = UDim2.new(1, 0, 0, 32)
+	devDusk.TextSize = 13
+	devDusk.Visible = false
+	devDusk.Activated:Connect(function()
+		Net.fire("DevCommand", "dusk")
+	end)
 end
 
 local function buildFinancePanel()
@@ -595,6 +605,7 @@ local function render(state: Types.ClientState)
 	devDemo.Text = t("dev.buildDemo")
 	devRush.Text = t("dev.rushDeliveries")
 	devPerf.Text = t("dev.perf")
+	devDusk.Text = t("dev.dusk")
 
 	financeTitle.Text = t("finance.title")
 	financeClose.Text = t("common.close")
@@ -674,6 +685,7 @@ function renderMode(mode: Mode.Name)
 	devDemo.Visible = devCash.Visible
 	devRush.Visible = devCash.Visible
 	devPerf.Visible = devCash.Visible
+	devDusk.Visible = devCash.Visible
 	for name, b in buttons do
 		local on = (name == "finance" and financePanel.Visible)
 		b.BackgroundColor3 = if on then Theme.colors.gold else Theme.colors.panelLight
