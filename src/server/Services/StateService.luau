@@ -115,6 +115,20 @@ function StateService.start()
 	}, function(player)
 		push(player)
 	end)
+	-- Idioma escolhido pelo jogador (placas, avisos e painéis).
+	SecurityService.listen("SetLocale", {
+		capacity = 2,
+		perSecond = 0.5,
+		validate = function(locale: any, ...)
+			return select("#", ...) == 0 and (locale == "pt-br" or locale == "en")
+		end,
+	}, function(player: Player, locale: string)
+		local profile = DataService.getProfile(player)
+		if profile then
+			profile.settings.locale = locale
+			push(player)
+		end
+	end)
 	task.spawn(function()
 		while true do
 			task.wait(GameConfig.STATE_SYNC_INTERVAL)
