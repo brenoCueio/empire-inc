@@ -2639,7 +2639,12 @@ local function hire(player: Player, role: string, delta: number, index: number?)
 	end
 	local member: StaffLogic.Member
 	if delta > 0 then
-		member = StaffLogic.candidates(role, spec.salary, shop.staffSeq or 0)[index or 2]
+		member = StaffLogic.candidates(
+			role,
+			spec.salary,
+			shop.staffSeq or 0,
+			StaffLogic.names(shop.crew)
+		)[index or 2]
 		shop.staffSeq = (shop.staffSeq or 0) + 1
 		table.insert(list, member)
 	else
@@ -3493,7 +3498,12 @@ function ShopService.init()
 			candidates = (function()
 				local out = {}
 				for role, spec in Store.STAFF do
-					out[role] = StaffLogic.candidates(role, spec.salary, shop.staffSeq or 0)
+					out[role] = StaffLogic.candidates(
+						role,
+						spec.salary,
+						shop.staffSeq or 0,
+						StaffLogic.names(shop.crew)
+					)
 				end
 				return out
 			end)(),

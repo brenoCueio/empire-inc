@@ -1994,6 +1994,55 @@ local savedB = dataStores:peek("dev_Profiles_v1", "user_101")
 check(savedB and savedB.meta.lock == nil, "trava liberada no desligamento")
 check(savedB and savedB.data.estate.premiumFloors == true, "premium salvo")
 
+print("Modo de teste: negócios prontos sem tocar no progresso salvo")
+do
+	local real = DataService.getProfile(p2)
+	local realCash = real.personal.cash
+	local realItems = 0
+	for _ in real.estate.layout do
+		realItems += 1
+	end
+	A:fire(p2, "DevCommand", "sandbox")
+	waitFor(function()
+		return A:service("DataService").inSandbox(p2)
+	end, 5, "modo de teste ligado")
+	local sb = DataService.getProfile(p2)
+	check(sb ~= real, "perfil do modo de teste é outro")
+	local have = {}
+	for _, e in sb.estate.layout do
+		have[e.i] = (have[e.i] or 0) + 1
+	end
+	check((have.service_bay or 0) >= 1, "oficina montada")
+	check((have.cinema_screen or 0) == 1 and (have.cinema_seats or 0) >= 1, "cinema montado")
+	check((have.locker_bank or 0) == 1 and (have.treadmill or 0) == 1, "academia montada")
+	for _ = 1, 150 do
+		ShopService._simulate(p2, 1)
+	end
+	local cine = sb.businesses.cinema
+	local gym = sb.businesses.gym
+	check(cine ~= nil and cine.revenue > 0, "cinema vende no modo de teste")
+	check(gym ~= nil and gym.revenue > 0, "academia vende no modo de teste")
+	-- Salvar no meio grava o perfil verdadeiro, nunca a cópia.
+	A:service("DataService").saveNow(p2.UserId)
+	local stored = dataStores:peek("dev_Profiles_v1", "user_202")
+	check(
+		stored ~= nil and stored.data.personal.cash == realCash,
+		"DataStore guarda o saldo verdadeiro"
+	)
+	local storedItems = 0
+	for _ in stored.data.estate.layout do
+		storedItems += 1
+	end
+	check(storedItems == realItems, "DataStore guarda a planta verdadeira")
+	A:fire(p2, "DevCommand", "sandboxExit")
+	waitFor(function()
+		return not A:service("DataService").inSandbox(p2)
+	end, 5, "modo de teste desligado")
+	check(
+		DataService.getProfile(p2) == real and real.personal.cash == realCash,
+		"progresso volta igual"
+	)
+end
 print("Bob sai e o servidor A desliga logo depois (DataStore lento)")
 local profileBob = DataService.getProfile(p2)
 profileBob.personal.cash += 7

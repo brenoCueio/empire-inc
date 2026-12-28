@@ -91,7 +91,13 @@ local function loadPlayer(player: Player)
 	kick(player, KICK_FOR_STATUS[lastStatus] or "kick.loadFailed")
 end
 
+-- Modo de teste (só DEV/TESTE, DevSandbox): o jogo passa a usar uma cópia
+-- montada na hora. O perfil verdadeiro continua em session.data e é o único
+-- que vai para o DataStore; a cópia nunca é salva e some ao sair.
+local sandboxes: { [Player]: any } = {}
+
 local function release(player: Player)
+	sandboxes[player] = nil
 	local session = sessions[player]
 	if not session then
 		return
@@ -186,7 +192,25 @@ end
 -- Perfil em memória do jogador, ou nil se ainda não carregou.
 function DataService.getProfile(player: Player): any?
 	local session = sessions[player]
-	return session and session.data
+	if not session then
+		return nil
+	end
+	return sandboxes[player] or session.data
+end
+
+-- Liga (data) ou desliga (nil) o modo de teste. Só o DevSandbox chama, e só
+-- fora da produção.
+function DataService.setSandbox(player: Player, data: any?)
+	if data ~= nil and not Environment.devToolsAllowed(DataService.environment) then
+		return
+	end
+	if sessions[player] then
+		sandboxes[player] = data
+	end
+end
+
+function DataService.inSandbox(player: Player): boolean
+	return sandboxes[player] ~= nil
 end
 
 function DataService.getProfileByUserId(userId: number): any?

@@ -50,5 +50,27 @@ return function(t)
 			t.falsy(StaffLogic.isValidCrew({ cashier = { { n = 3 } } }))
 			t.truthy(StaffLogic.isValidCrew(nil))
 		end)
+
+		t.it("contratado não volta como candidato, em nenhuma função", function()
+			local shop: any = { staff = { cashier = 0, restocker = 0 }, crew = {} }
+			local specs = { cashier = { salary = 6 }, restocker = { salary = 5 } }
+			for seq = 0, 30 do
+				local role = if seq % 2 == 0 then "cashier" else "restocker"
+				local list = StaffLogic.candidates(
+					role,
+					specs[role].salary,
+					seq,
+					StaffLogic.names(shop.crew)
+				)
+				local seen = {}
+				for _, c in list do
+					t.falsy(StaffLogic.names(shop.crew)[c.n], `{c.n} já contratado`)
+					t.falsy(seen[c.n], `{c.n} repetido na lista`)
+					seen[c.n] = true
+				end
+				shop.crew[role] = shop.crew[role] or {}
+				table.insert(shop.crew[role], list[1 + seq % 3])
+			end
+		end)
 	end)
 end

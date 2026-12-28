@@ -29,6 +29,7 @@ local Workspace = game:GetService("Workspace")
 
 local Build = require(ReplicatedStorage.Shared.Config.Build)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
+local CatalogSearch = require(ReplicatedStorage.Shared.Logic.CatalogSearch)
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
@@ -514,8 +515,12 @@ local function makeGhost()
 	makeZones(item)
 end
 
+-- `position` está no espaço da tela sem a barra do topo (como a GUI). O raio
+-- sai do viewport real, que muda quando a janela do jogo é redimensionada
+-- (painel do Studio aberto, janela menor): soma a barra e usa o viewport.
 local function screenRay(position: Vector2): Ray
-	return Workspace.CurrentCamera:ScreenPointToRay(position.X, position.Y)
+	local inset = GuiService:GetGuiInset()
+	return Workspace.CurrentCamera:ViewportPointToRay(position.X + inset.X, position.Y + inset.Y)
 end
 
 -- Ponto onde o raio cruza o plano do andar atual.
@@ -533,7 +538,20 @@ end
 
 -- Toda recusa diz o motivo junto do fantasma vermelho (a faixa de acesso
 -- bloqueada tem prioridade, porque já explica).
+-- Célula da última colocação: o fantasma fica vermelho em cima do item que
+-- acabou de nascer, mas "Já tem algo nesse lugar" ali parece erro do clique.
+local justPlaced: { x: number, z: number, f: number }? = nil
+
 local function showReason()
+	local jp = justPlaced
+	local gc = ghostCell
+	if jp and gc and (gc.x ~= jp.x or gc.z ~= jp.z or floor ~= jp.f) then
+		justPlaced = nil
+		jp = nil
+	end
+	if jp and ghostReason == "occupied" then
+		return
+	end
 	if zoneHint and ghostReason and not zoneHint.Visible then
 		zoneHint.Visible = true
 		zoneHint.TextColor3 = RED
@@ -705,6 +723,12 @@ end
 
 local function placeNow()
 	local item = currentItem()
+	local jp = justPlaced
+	local gc = ghostCell
+	if item and gc and not ghostValid and jp and gc.x == jp.x and gc.z == jp.z then
+		-- Segundo clique na célula que acabou de receber o item: ignora calado.
+		return
+	end
 	if item and ghostCell and not ghostValid then
 		-- Clique recusado: mostra o motivo e toca o som de erro.
 		if zoneHint then
@@ -761,6 +785,12 @@ local function placeNow()
 	)
 	rememberPlace(item.id, ghostCell.x, ghostCell.z, floor, rotation, styleColor, styleMaterial)
 	ghostValid = false -- evita duplo clique na mesma célula antes da resposta
+	justPlaced = { x = ghostCell.x, z = ghostCell.z, f = floor }
+	-- O "-$" da compra aparece no ponteiro (HudController lê o atributo).
+	if pointer then
+		Players.LocalPlayer:SetAttribute("CashAnchor", pointer)
+		Players.LocalPlayer:SetAttribute("CashAnchorAt", os.clock())
+	end
 end
 
 -- Arrastar: preenche todas as células entre a anterior e a atual (o mouse
@@ -1330,27 +1360,6 @@ end
 
 -- Busca no catálogo inteiro, pelo nome em português e em inglês e pelo id.
 local searchText = ""
-local ACCENTS: { [string]: string } = {
-	["á"] = "a",
-	["à"] = "a",
-	["â"] = "a",
-	["ã"] = "a",
-	["é"] = "e",
-	["ê"] = "e",
-	["í"] = "i",
-	["ó"] = "o",
-	["ô"] = "o",
-	["õ"] = "o",
-	["ú"] = "u",
-	["ç"] = "c",
-}
-local function normalize(text: string): string
-	local lower = string.lower(text)
-	for from, to in ACCENTS do
-		lower = string.gsub(lower, from, to)
-	end
-	return lower
-end
 local function buildSearch()
 	local old = categoryLists._search
 	if old then
@@ -1363,20 +1372,17 @@ local function buildSearch()
 		old:Destroy()
 		categoryLists._search = nil
 	end
-	if searchText == "" then
+	if string.match(searchText, "^%s*$") then
 		return
 	end
 	local scroll = cardList("_search")
-	local query = normalize(searchText)
 	local n = 0
 	for _, item in Catalog.all() do
-		local hay = normalize(
-			`{item.id} {Strings.get("item." .. item.id, "pt-br")} {Strings.get(
-				"item." .. item.id,
-				"en"
-			)}`
-		)
-		if string.find(hay, query, 1, true) then
+		local hay = `{item.id} {Strings.get("item." .. item.id, "pt-br")} {Strings.get(
+			"item." .. item.id,
+			"en"
+		)}`
+		if CatalogSearch.matches(searchText, hay) then
 			n += 1
 			makeCard(scroll, item, n, "search:" .. item.id)
 		end

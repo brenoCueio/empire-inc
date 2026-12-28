@@ -754,6 +754,9 @@ function ItemModel.build(
 			light.Range = 10
 			light.Brightness = 2
 			light.Face = rbx.Enum.NormalId.Bottom
+			light.Angle = 110
+			light.Range = 16
+			light.Brightness = 4
 			light.Enabled = false
 			light:SetAttribute("Night", true)
 			lampHead:SetAttribute("NightGlow", true)
@@ -2701,8 +2704,29 @@ function ItemModel.build(
 			* rbx.CFrame.Angles(-1.2, 0, 0)
 			* rbx.CFrame.new(0, 0, (D - 1.5) / 2)
 	elseif shape == "beanBag" then
-		part("Bag", 2.8, 1.6, 2.8, 0, 0.8, 0, c, "Fabric", { Shape = rbx.Enum.PartType.Ball })
-		part("Seat", 2.2, 1, 2.2, 0, 1.3, 0.3, c, "Fabric", { Shape = rbx.Enum.PartType.Ball })
+		-- Pufe: base larga e baixa, assento afundado e encosto em rolo atrás.
+		part("Bag", 1, W - 1, D - 1, 0, 0.5, 0, c, "Fabric", { Shape = rbx.Enum.PartType.Cylinder }).CFrame = base
+			* rbx.CFrame.new(0, 0.5, 0)
+			* rbx.CFrame.Angles(0, 0, math.rad(90))
+		part("Seat", 0.4, W - 1.6, D - 1.6, 0, 1.15, 0.2, shade(c, 0.9), "Fabric", {
+			Shape = rbx.Enum.PartType.Cylinder,
+		}).CFrame = base
+			* rbx.CFrame.new(0, 1.15, 0.2)
+			* rbx.CFrame.Angles(0, 0, math.rad(90))
+		local roll = part(
+			"Back",
+			W - 1.4,
+			1.4,
+			1.4,
+			0,
+			0,
+			0,
+			c,
+			"Fabric",
+			{ Shape = rbx.Enum.PartType.Cylinder }
+		)
+		roll.CFrame = base * rbx.CFrame.new(0, 1.5, -(D / 2 - 1.3)) * rbx.CFrame.Angles(0.5, 0, 0)
+		part("Seam", 0.06, 0.2, W - 1.2, 0, 1.4, 0.2, shade(c, 0.7), "Fabric")
 	elseif shape == "rockingChair" then
 		for _, x in { -1, 1 } do
 			local rocker = part("Rocker", 0.2, 0.2, 3.2, x * 0.9, 0.3, 0, dark, "WoodPlanks")
@@ -2803,7 +2827,8 @@ function ItemModel.build(
 		end
 		part("Mast", 0.2, h - 1.8, 0.2, 0, (h - 1.8) / 2 + 1.8, 0, dark, "Metal")
 		part("Case", W - 0.6, 0.4, 0.4, 0, 2.2, 0.3, dark, "Metal")
-		part("Screen", W - 0.8, h - 3, 0.05, 0, (h - 3) / 2 + 2.4, 0.3, c, "Fabric")
+		part("Screen", W - 0.8, h - 3, 0.1, 0, (h - 3) / 2 + 2.4, 0.3, c, "SmoothPlastic")
+		part("Border", W - 0.8, 0.15, 0.12, 0, h - 0.68, 0.3, { 30, 30, 32 }, "SmoothPlastic")
 		part("Bar", W - 0.6, 0.2, 0.2, 0, h - 0.5, 0.3, dark, "Metal")
 	elseif shape == "podium" then
 		part("Base", 2.4, 0.3, 2, 0, 0.15, 0, dark, "WoodPlanks")
@@ -2854,7 +2879,9 @@ function ItemModel.build(
 		led:SetAttribute("NightGlow", true)
 	elseif shape == "djBooth" then
 		part("Desk", W - 0.8, 3, D - 1.6, 0, 1.5, 0, c, "SmoothPlastic")
-		part("Front", W - 0.8, 2.4, 0.1, 0, 1.4, D / 2 - 0.78, { 160, 60, 220 }, "Neon")
+		local front =
+			part("Front", W - 0.8, 2.4, 0.1, 0, 1.4, D / 2 - 0.78, { 160, 60, 220 }, "Neon")
+		front:SetAttribute("NightGlow", true)
 		for _, x in { -1, 1 } do
 			part("Deck", 1.4, 0.2, 1.4, x * 1.6, 3.1, 0, dark, "SmoothPlastic")
 			part(
@@ -3177,23 +3204,23 @@ function ItemModel.build(
 				* rbx.CFrame.Angles(0, 0, math.pi / 2)
 		end
 	elseif shape == "gardenGnome" then
-		part("Boots", 0.8, 0.3, 0.6, 0, 0.15, 0, { 60, 40, 30 }, "SmoothPlastic")
-		part("Body", 0.8, 0.9, 0.7, 0, 0.75, 0, { 60, 100, 190 }, "SmoothPlastic")
-		part("Beard", 0.6, 0.5, 0.3, 0, 1.15, 0.3, { 245, 245, 245 }, "SmoothPlastic")
-		part(
-			"Face",
-			0.5,
-			0.4,
-			0.5,
-			0,
-			1.4,
-			0.05,
-			{ 240, 200, 170 },
-			"SmoothPlastic",
-			{ Shape = rbx.Enum.PartType.Ball }
-		)
-		part("Hat", 0.6, 0.5, 0.6, 0, 1.75, 0, c, "SmoothPlastic")
-		part("Tip", 0.3, 0.3, 0.3, 0, 2.1, 0, c, "SmoothPlastic")
+		-- Gnomo de jardim em escala visível (cerca de 3,5 studs), olhando para +Z.
+		part("Base", 1.6, 0.3, 1.6, 0, 0.15, 0, { 110, 110, 105 }, "Slate")
+		part("Boots", 1.3, 0.4, 1, 0, 0.5, 0.1, { 60, 40, 30 }, "SmoothPlastic")
+		part("Pants", 1.2, 0.5, 0.9, 0, 0.95, 0, { 70, 60, 50 }, "SmoothPlastic")
+		part("Body", 1.4, 1.2, 1.1, 0, 1.75, 0, { 60, 100, 190 }, "SmoothPlastic")
+		part("Belt", 1.45, 0.2, 1.15, 0, 1.3, 0, { 40, 30, 25 }, "SmoothPlastic")
+		part("Buckle", 0.3, 0.2, 0.05, 0, 1.3, 0.6, { 230, 190, 60 }, "Metal")
+		part("Beard", 1, 0.9, 0.4, 0, 2.2, 0.5, { 245, 245, 245 }, "SmoothPlastic")
+		part("Face", 0.9, 0.9, 0.9, 0, 2.75, 0.1, { 240, 200, 170 }, "SmoothPlastic", {
+			Shape = rbx.Enum.PartType.Ball,
+		})
+		part("Nose", 0.3, 0.3, 0.3, 0, 2.7, 0.55, { 230, 150, 130 }, "SmoothPlastic", {
+			Shape = rbx.Enum.PartType.Ball,
+		})
+		part("Hat", 1.1, 0.6, 1.1, 0, 3.3, 0, c, "SmoothPlastic")
+		part("HatMid", 0.7, 0.5, 0.7, 0, 3.8, -0.1, c, "SmoothPlastic")
+		part("Tip", 0.35, 0.4, 0.35, 0, 4.2, -0.2, c, "SmoothPlastic")
 	elseif shape == "wishingWell" then
 		for k = 0, 7 do
 			local a = k * math.pi / 4
@@ -3311,20 +3338,60 @@ function ItemModel.build(
 			part("Leg", 0.15, 2, 0.15, math.cos(a) * 0.8, 1, math.sin(a) * 0.8, dark, "Metal")
 		end
 		-- Brasa: escura de dia, acesa (neon) à noite; sem fumaça permanente.
-		local coals = part("Coals", 1.9, 0.15, 1.9, 0, 2.6, 0, { 230, 90, 30 }, "Neon")
+		local coals = part("Coals", 1.7, 0.1, 1.7, 0, 2.77, 0, { 200, 70, 30 }, "Neon")
 		coals:SetAttribute("NightGlow", true)
+		local ember = rbx.Instance.new("PointLight")
+		ember.Range = 8
+		ember.Brightness = 1.5
+		ember.Color = rbx.Color3.fromRGB(255, 120, 40)
+		ember:SetAttribute("Night", true)
+		ember.Parent = coals
 	elseif shape == "hammockStand" then
-		part("Base", W - 1, 0.3, 0.6, 0, 0.15, 0, { 140, 100, 60 }, "WoodPlanks")
+		local wood = { 140, 100, 60 }
+		part("Base", W - 1, 0.3, 0.8, 0, 0.15, 0, wood, "WoodPlanks")
 		for _, x in { -1, 1 } do
-			local arm = part("Arm", 0.3, h, 0.3, 0, 0, 0, { 140, 100, 60 }, "WoodPlanks")
+			part("Foot", 0.6, 0.3, 2.4, x * (W / 2 - 0.8), 0.15, 0, wood, "WoodPlanks")
+			local arm = part("Arm", 0.35, h, 0.35, 0, 0, 0, wood, "WoodPlanks")
 			arm.CFrame = base
 				* rbx.CFrame.new(x * (W / 2 - 1.4), h / 2, 0)
 				* rbx.CFrame.Angles(0, 0, x * 0.35)
 		end
+		-- Lona em 5 faixas com caimento, bordas mais altas, travesseiro e cordas.
+		local span = W - 4.4
 		for k = 0, 4 do
-			local x = (k - 2) * (W - 4) / 4
-			local sag = (1 - (x / (W / 2 - 2)) ^ 2) * 1
-			part("Net", (W - 4) / 4 + 0.1, 0.15, 1.6, x, h - 1.3 - sag, 0, c, "Fabric")
+			local x = (k - 2) * span / 5
+			local sag = (1 - (x / (span / 2 + 0.4)) ^ 2) * 1.1
+			part(
+				"Net",
+				span / 5 + 0.15,
+				0.35,
+				2,
+				x,
+				h - 1.4 - sag,
+				0,
+				if k % 2 == 0 then c else shade(c, 0.85),
+				"Fabric"
+			)
+			for _, z in { -1, 1 } do
+				part(
+					"Edge",
+					span / 5 + 0.15,
+					0.3,
+					0.2,
+					x,
+					h - 1.15 - sag,
+					z * 1,
+					shade(c, 0.7),
+					"Fabric"
+				)
+			end
+		end
+		part("Pillow", 1, 0.45, 1.5, -span / 2 + 0.8, h - 1.75, 0, { 240, 235, 220 }, "Fabric")
+		for _, x in { -1, 1 } do
+			local rope = part("Rope", 1.6, 0.1, 0.1, 0, 0, 0, { 220, 210, 180 }, "Fabric")
+			rope.CFrame = base
+				* rbx.CFrame.new(x * (span / 2 + 0.75), h - 1.1, 0)
+				* rbx.CFrame.Angles(0, 0, x * -0.3)
 		end
 	elseif shape == "campTent" then
 		for _, s in { -1, 1 } do
