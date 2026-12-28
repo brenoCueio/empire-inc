@@ -60,4 +60,5 @@ return table.freeze({
 	UnloadCargo = "toServer" :: Direction,
 	BuyVehicle = "toServer" :: Direction,
 	SelectVehicle = "toServer" :: Direction,
+	SetBrand = "toServer" :: Direction,
 })

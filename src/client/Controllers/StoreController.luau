@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local Store = require(ReplicatedStorage.Shared.Config.Store)
 local ShopLogic = require(ReplicatedStorage.Shared.Logic.ShopLogic)
+local BrandLogic = require(ReplicatedStorage.Shared.Logic.BrandLogic)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local ClientState = require(script.Parent.Parent.ClientState)
@@ -47,6 +48,16 @@ local priceTab: TextButton
 local shelfList: ScrollingFrame
 local priceList: ScrollingFrame
 local showPrices = false
+local showBrand = false
+local brandTab: TextButton
+local brandPane: Frame
+local brandTitle: TextLabel
+local brandHint: TextLabel
+local brandBox: TextBox
+local brandSave: TextButton
+local brandCurrent: TextLabel
+local brandSwatches: { TextButton } = {}
+local brandColor = 1
 local showStaff = false
 local staffList: ScrollingFrame
 local dropGui: ScreenGui
@@ -360,13 +371,29 @@ local function render()
 	closeButton.Text = t("common.close")
 	shelfTab.Text = t("store.displays")
 	priceTab.Text = t("store.prices")
-	shelfTab.BackgroundColor3 = if showPrices or showStaff
+	shelfTab.BackgroundColor3 = if showPrices
+			or showStaff
+			or showBrand
 		then Theme.colors.panelLight
 		else Theme.colors.gold
-	priceTab.BackgroundColor3 = if showPrices then Theme.colors.gold else Theme.colors.panelLight
-	shelfList.Visible = not showPrices and not showStaff
-	priceList.Visible = showPrices and not showStaff
-	staffList.Visible = showStaff
+	priceTab.BackgroundColor3 = if showPrices and not showBrand
+		then Theme.colors.gold
+		else Theme.colors.panelLight
+	brandTab.Text = t("store.brandTab")
+	brandTab.BackgroundColor3 = if showBrand then Theme.colors.gold else Theme.colors.panelLight
+	shelfList.Visible = not showPrices and not showStaff and not showBrand
+	priceList.Visible = showPrices and not showStaff and not showBrand
+	staffList.Visible = showStaff and not showBrand
+	brandPane.Visible = showBrand
+	brandTitle.Text = t("brand.title")
+	brandHint.Text = t("brand.hint")
+	brandBox.PlaceholderText = t("brand.placeholder")
+	brandSave.Text = t("brand.save")
+	local brand = state and (state :: any).brand
+	brandCurrent.Text = if brand then t("brand.current", { name = brand.n }) else t("brand.none")
+	for n, b in brandSwatches do
+		b.Text = if n == brandColor then "✓" else ""
+	end
 	if not state or not store then
 		return
 	end
@@ -613,6 +640,7 @@ local function buildGui(parent: Instance)
 	restockButton.Activated:Connect(function()
 		showStaff = not showStaff
 		showPrices = false
+		showBrand = false
 		render()
 	end)
 	supplyButton = Theme.button(panel, "Supply", Theme.colors.actionDark)
@@ -633,6 +661,7 @@ local function buildGui(parent: Instance)
 	shelfTab.Activated:Connect(function()
 		showPrices = false
 		showStaff = false
+		showBrand = false
 		render()
 	end)
 	priceTab = Theme.button(panel, "PriceTab", Theme.colors.panelLight)
@@ -642,6 +671,7 @@ local function buildGui(parent: Instance)
 	priceTab.Activated:Connect(function()
 		showPrices = true
 		showStaff = false
+		showBrand = false
 		render()
 	end)
 
@@ -659,6 +689,70 @@ local function buildGui(parent: Instance)
 	sl.SortOrder = Enum.SortOrder.LayoutOrder
 	sl.Padding = UDim.new(0, 4)
 	sl.Parent = shelfList
+
+	brandTab = Theme.button(panel, "BrandTab", Theme.colors.panelLight)
+	brandTab.Position = UDim2.fromOffset(352, 230)
+	brandTab.Size = UDim2.fromOffset(170, 26)
+	brandTab.TextSize = 14
+	brandTab.Activated:Connect(function()
+		showBrand = not showBrand
+		local state = ClientState.get()
+		local brand = state and (state :: any).brand
+		if showBrand and brand then
+			brandBox.Text = brand.n
+			brandColor = brand.c
+		end
+		render()
+	end)
+
+	-- Marca: nome (filtrado no servidor) e cor do letreiro.
+	brandPane = Instance.new("Frame")
+	brandPane.Name = "Brand"
+	brandPane.Position = UDim2.fromOffset(0, 262)
+	brandPane.Size = UDim2.new(1, 0, 1, -262)
+	brandPane.BackgroundTransparency = 1
+	brandPane.Visible = false
+	brandPane.Parent = panel
+	brandTitle = Theme.label(brandPane, "Title", 18, Theme.fonts.bold, Theme.colors.gold)
+	brandTitle.Size = UDim2.new(1, 0, 0, 24)
+	brandCurrent = Theme.label(brandPane, "Current", 14, Theme.fonts.body)
+	brandCurrent.Position = UDim2.fromOffset(0, 26)
+	brandCurrent.Size = UDim2.new(1, 0, 0, 20)
+	brandBox = Instance.new("TextBox")
+	brandBox.Name = "Name"
+	brandBox.Position = UDim2.fromOffset(0, 52)
+	brandBox.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
+	brandBox.BackgroundColor3 = Theme.colors.panel
+	brandBox.TextColor3 = Color3.new(1, 1, 1)
+	brandBox.PlaceholderColor3 = Theme.colors.textMuted
+	brandBox.Font = Theme.fonts.bold
+	brandBox.TextSize = 18
+	brandBox.ClearTextOnFocus = false
+	brandBox.Text = ""
+	Theme.corner(brandBox, 8)
+	brandBox.Parent = brandPane
+	for n, rgb in BrandLogic.COLORS do
+		local b = Theme.button(brandPane, `Color{n}`, Color3.fromRGB(rgb[1], rgb[2], rgb[3]))
+		b.Position = UDim2.fromOffset((n - 1) * 50, 52 + Theme.TOUCH_MIN + 8)
+		b.Size = UDim2.fromOffset(44, 36)
+		b.TextColor3 = Color3.new(0, 0, 0)
+		b.TextSize = 20
+		b.Activated:Connect(function()
+			brandColor = n
+			render()
+		end)
+		brandSwatches[n] = b
+	end
+	brandSave = Theme.button(brandPane, "Save", Theme.colors.action)
+	brandSave.Position = UDim2.fromOffset(0, 52 + Theme.TOUCH_MIN + 52)
+	brandSave.Size = UDim2.new(0.5, 0, 0, Theme.TOUCH_MIN)
+	brandSave.Activated:Connect(function()
+		Net.fire("SetBrand", brandBox.Text, brandColor)
+	end)
+	brandHint = Theme.label(brandPane, "Hint", 13, Theme.fonts.body, Theme.colors.textMuted)
+	brandHint.Position = UDim2.fromOffset(0, 52 + Theme.TOUCH_MIN * 2 + 60)
+	brandHint.Size = UDim2.new(1, 0, 0, 40)
+	brandHint.TextWrapped = true
 
 	priceList = shelfList:Clone()
 	priceList.Name = "Prices"

@@ -1,0 +1,25 @@
+--!strict
+local BrandLogic = require("../../src/shared/Logic/BrandLogic")
+
+return function(t: any)
+	t.describe("BrandLogic (marca da empresa)", function()
+		t.it("limpa espaços, mede em letras e recusa controle", function()
+			t.eq(BrandLogic.clean("  Mercado   do Zé  "), "Mercado do Zé")
+			t.eq(select(2, BrandLogic.clean("ab")), "length")
+			t.eq(select(2, BrandLogic.clean(string.rep("a", 25))), "length")
+			t.eq(BrandLogic.clean(string.rep("ã", 24)), string.rep("ã", 24))
+			t.eq(select(2, BrandLogic.clean("linha\nnova")), "invalid")
+			t.eq(select(2, BrandLogic.clean(42)), "invalid")
+			t.eq(select(2, BrandLogic.clean("\255\254abc")), "invalid")
+		end)
+
+		t.it("valida o perfil salvo e a cor", function()
+			t.truthy(BrandLogic.isValid({ n = "Loja", c = 3 }))
+			t.eq(BrandLogic.isValid({ n = "Loja", c = 0 }), false)
+			t.eq(BrandLogic.isValid({ n = "Loja", c = 1.5 }), false)
+			t.eq(BrandLogic.isValid({ n = string.rep("x", 30), c = 1 }), false)
+			t.eq(BrandLogic.color(99), BrandLogic.COLORS[1])
+			t.eq(BrandLogic.color(2), BrandLogic.COLORS[2])
+		end)
+	end)
+end

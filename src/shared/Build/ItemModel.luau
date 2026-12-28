@@ -732,6 +732,19 @@ function ItemModel.build(
 		part("Post", 0.4, h - 3.6, 0.4, 0, 3.6 + (h - 3.6) / 2, 0, dark, "Metal")
 		part("Roof", W, 0.3, D, 0, h, 0, dark, "Metal")
 		part("Sign", W * 0.8, 0.9, 0.1, 0, h - 0.8, D / 2 - 0.1, { 255, 240, 200 }, "Neon")
+	elseif shape == "brandFascia" then
+		-- Letreiro da marca: o servidor escreve o nome na peça "Sign".
+		for _, s in { -1, 1 } do
+			part("Post", 0.3, h - 2, 0.3, s * (W / 2 - 0.5), (h - 2) / 2, 0, dark, "Metal")
+		end
+		part("Board", W, 2.4, 0.5, 0, h - 1.2, 0, c)
+		part("Sign", W - 0.4, 2, 0.1, 0, h - 1.2, 0.3, { 16, 18, 26 }, "SmoothPlastic")
+		part("Glow", W - 0.2, 0.15, 0.3, 0, h - 2.5, 0.2, { 255, 240, 210 }, "Neon")
+	elseif shape == "brandPylon" then
+		part("Base", W, 0.4, D, 0, 0.2, 0, dark, "Concrete")
+		part("Pole", 0.6, h - 3, 0.6, 0, (h - 3) / 2 + 0.4, 0, dark, "Metal")
+		part("Board", W * 3, 2.6, 0.5, 0, h - 1.3, 0, c)
+		part("Sign", W * 3 - 0.3, 2.2, 0.1, 0, h - 1.3, 0.3, { 16, 18, 26 }, "SmoothPlastic")
 	elseif shape == "totem" then
 		-- Totem "Você está aqui": coluna com painel (o servidor lista as lojas).
 		part("Base", W - 1.4, 0.4, D - 1.6, 0, 0.2, 0, dark, "Metal")

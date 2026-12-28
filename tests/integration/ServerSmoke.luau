@@ -1528,6 +1528,47 @@ check(bobShop.fleet.active == "van", "carga maior que a picape impede a troca")
 bobShop.cargo = {}
 bobProfile.progression.level = levelBefore
 
+print("Marca: nome filtrado, letreiro e placa do terreno")
+local Brand = A:service("BrandService")
+Brand._filter = function(text: string, _userId: number): string?
+	if string.find(string.lower(text), "palavrao") then
+		return (string.gsub(text, ".", "#"))
+	end
+	return text
+end
+check(placeAnywhere("brand_fascia") == 1, "letreiro da marca construído")
+A:fire(p2, "SetBrand", "  Mercado   Bob  ", 3)
+waitFor(function()
+	return bobProfile.brand ~= nil and bobProfile.brand.n == "Mercado Bob"
+end, 3, "marca salva já limpa")
+check(bobProfile.brand.c == 3, "cor da marca salva")
+local _, bobModel = EstateService.territoryOf(p2)
+check(bobModel:GetAttribute("Brand") == "Mercado Bob", "placa do terreno com a marca")
+local fasciaFound = false
+for _, m in bobModel.Items:GetChildren() do
+	local sign = m:FindFirstChild("Sign")
+	local gui = sign and sign:FindFirstChild("Brand")
+	if gui and gui.Label.Text == "Mercado Bob" then
+		fasciaFound = true
+	end
+end
+check(fasciaFound, "letreiro mostra o nome")
+task.wait(5.2)
+Brand._set(p2, "Loja palavrao", 2)
+check(lastNotify(A, p2)[1] == "notify.brand.filtered", "nome censurado é recusado")
+check(bobProfile.brand.n == "Mercado Bob", "marca não muda com nome censurado")
+Brand._set(p2, "ab", 2)
+check(lastNotify(A, p2)[1] == "notify.brand.length", "nome curto recusado")
+Brand._filter = function(): string?
+	return nil
+end
+Brand._set(p2, "Outra Loja", 2)
+check(lastNotify(A, p2)[1] == "notify.brand.filterFail", "filtro fora do ar não salva")
+check(bobProfile.brand.n == "Mercado Bob", "marca intacta sem filtro")
+A:fire(p2, "SetBrand", "Loja", 99)
+task.wait(0.3)
+check(bobProfile.brand.c == 3, "cor forjada recusada")
+
 print("Ana sai: salvamento e liberação do território")
 local finalCash = profile.personal.cash
 A.players:remove(p1)

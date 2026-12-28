@@ -26,6 +26,12 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
 10. No cartão de um produto, tocar em **Prazo 12×**: aviso de contrato com prazo; o botão vira "Faltam 11" depois da primeira entrega. Tocar de novo: cancela e mostra a multa.
 11. Com duas portas de doca construídas, um pedido avulso mostra um prazo menor no aviso.
 
+## 2c. Marca da empresa (fila 25)
+
+17. Painel da empresa (🏪) > aba **Marca**: digitar um nome, escolher uma cor e Salvar. Aviso "Marca salva". A placa do terreno passa a mostrar o nome.
+18. Construir > Decoração: **Letreiro da marca** e **Totem da marca**. Em até 3 s mostram o nome na cor escolhida, legível de frente.
+19. Tentar um nome com palavrão: deve ser recusado pelo filtro, sem mudar a marca. Outro jogador vê o mesmo nome filtrado.
+
 ## 3. Segmentos novos (detalhe em docs/qa/v50-e/ROTEIRO.md)
 
 12. Açaí, sorvete, lanches, concessionária, oficina, moda (provador), joalheria (kits), eletrônicos (lacrado vem do depósito), cinema, hotel, academia.
