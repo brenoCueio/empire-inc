@@ -85,5 +85,9 @@ Vehicles.UNLOAD_RADIUS = 40
 Vehicles.PLAYER_RADIUS = 40
 -- Espera mínima entre dois chamados da picape (evita spam de peças).
 Vehicles.CALL_COOLDOWN = 5
+-- Motorista contratado (fila 23): salário por minuto e a rota até o CD.
+-- Picape ~110 s, van ~120 s, caminhão ~131 s por viagem (entrega do
+-- fornecedor: 300 s e +15%).
+Vehicles.DRIVER = table.freeze({ salary = 7, routeStuds = 3000, loadSeconds = 60 })
 
 return Vehicles

@@ -57,6 +57,7 @@ type Card = {
 	buttons: { TextButton },
 	contract: TextButton,
 	term: TextButton,
+	driver: TextButton,
 }
 local searchKeys: { [string]: string } = {}
 local cards: { [string]: Card } = {}
@@ -281,6 +282,17 @@ local function render()
 		card.term.BackgroundColor3 = if active and active.t ~= nil
 			then Theme.colors.gold
 			else Theme.colors.panelLight
+		local driving = false
+		for _, d in (shop and shop.drivers) or {} do
+			if d.p == p.id then
+				driving = true
+			end
+		end
+		card.driver.Text = t(if driving then "supply.driverOn" else "supply.driverOff")
+		card.driver.BackgroundColor3 = if driving
+			then Theme.colors.gold
+			else Theme.colors.panelLight
+		card.driver.Visible = not pickupMode
 		for n, b in card.buttons do
 			b.Text = t(if pickupMode then "supply.load" else "supply.buy", { boxes = BUY_STEPS[n] })
 			b.BackgroundColor3 = if pickupMode then Theme.colors.actionDark else Theme.colors.action
@@ -328,7 +340,7 @@ makeCard = function(p: any, index: number): Card
 	local contract = Theme.button(card, "Contract", Theme.colors.panelLight)
 	contract.AnchorPoint = Vector2.new(1, 0)
 	contract.Position = UDim2.fromScale(1, 0)
-	contract.Size = UDim2.fromOffset(84, 22)
+	contract.Size = UDim2.fromOffset(84, 18)
 	contract.TextSize = 12
 	contract.Activated:Connect(function()
 		local state = ClientState.get()
@@ -339,8 +351,8 @@ makeCard = function(p: any, index: number): Card
 	-- Contrato com prazo: 12 entregas por +2% (cancelar antes tem multa).
 	local term = Theme.button(card, "Term", Theme.colors.panelLight)
 	term.AnchorPoint = Vector2.new(1, 0)
-	term.Position = UDim2.new(1, 0, 0, 26)
-	term.Size = UDim2.fromOffset(84, 22)
+	term.Position = UDim2.new(1, 0, 0, 20)
+	term.Size = UDim2.fromOffset(84, 18)
 	term.TextSize = 12
 	term.Activated:Connect(function()
 		local state = ClientState.get()
@@ -351,6 +363,23 @@ makeCard = function(p: any, index: number): Card
 		else
 			Net.fire("SetContract", p.id, 1, 600, 12)
 		end
+	end)
+	-- Motorista da frota (fila 23): busca este produto sozinho, sem acréscimo.
+	local driver = Theme.button(card, "Driver", Theme.colors.panelLight)
+	driver.AnchorPoint = Vector2.new(1, 0)
+	driver.Position = UDim2.new(1, 0, 0, 40)
+	driver.Size = UDim2.fromOffset(84, 18)
+	driver.TextSize = 12
+	driver.Activated:Connect(function()
+		local state = ClientState.get()
+		local shop = state and (state :: any).shop
+		local on = false
+		for _, d in (shop and shop.drivers) or {} do
+			if d.p == p.id then
+				on = true
+			end
+		end
+		Net.fire("SetDriver", p.id, not on)
 	end)
 	name.Size = UDim2.new(1, -88, 0, 22)
 	info.Size = UDim2.new(1, -88, 0, 16)
@@ -363,6 +392,7 @@ makeCard = function(p: any, index: number): Card
 		buttons = buttons,
 		contract = contract,
 		term = term,
+		driver = driver,
 	}
 	cards[p.id] = entry
 	return entry

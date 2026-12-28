@@ -525,6 +525,11 @@ local function selectVehicle(player: Player, id: string)
 	end
 	local shop = profile.shop
 	shop.fleet = shop.fleet or FleetLogic.new()
+	-- Veículo com motorista contratado está na rota: dispense o motorista antes.
+	if shop.drivers and shop.drivers[id] then
+		notify(player, "notify.fleet.driving")
+		return
+	end
 	local ok, err = FleetLogic.select(shop.fleet, id, StockLogic.cargoBoxes(shop.cargo), Vehicles)
 	if not ok then
 		notify(player, `notify.fleet.{err}`)

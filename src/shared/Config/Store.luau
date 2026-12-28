@@ -10,7 +10,8 @@ local Store = {}
 -- "fridge" aceita refrigerados e congelados (o freezer próprio vem depois).
 Store.DISPLAYS = table.freeze({
 	shelf = { kind = "shelf", units = 48 },
-	shelf_wide = { kind = "shelf", units = 96 },
+	-- Gôndola larga: 2 seções de 48, cada uma com o seu produto (fila 16).
+	shelf_wide = { kind = "shelf", units = 96, sections = 2 },
 	display_table = { kind = "shelf", units = 40 },
 	fridge = { kind = "fridge", units = 60 },
 	coffee_machine = { kind = "barista", units = 40 },
@@ -21,7 +22,7 @@ Store.DISPLAYS = table.freeze({
 	jewel_case = { kind = "jewel", units = 20 },
 	-- Mesa de demonstração: um aparelho exposto (não é vendido).
 	demo_table = { kind = "demo", units = 1 },
-})
+} :: { [string]: { kind: string, units: number, sections: number? } })
 Store.ACCEPTS = table.freeze({
 	shelf = { shelf = true },
 	fridge = { fridge = true, freezer = true },

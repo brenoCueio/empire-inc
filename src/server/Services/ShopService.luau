@@ -27,6 +27,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local PromptText = require(ReplicatedStorage.Shared.Logic.PromptText)
 local ManagerLogic = require(ReplicatedStorage.Shared.Logic.ManagerLogic)
 local StaffLogic = require(ReplicatedStorage.Shared.Logic.StaffLogic)
+local DriverLogic = require(ReplicatedStorage.Shared.Logic.DriverLogic)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
@@ -44,6 +45,8 @@ local CinemaLogic = require(ReplicatedStorage.Shared.Logic.CinemaLogic)
 local HotelLogic = require(ReplicatedStorage.Shared.Logic.HotelLogic)
 local GymLogic = require(ReplicatedStorage.Shared.Logic.GymLogic)
 local ContractLogic = require(ReplicatedStorage.Shared.Logic.ContractLogic)
+local FleetLogic = require(ReplicatedStorage.Shared.Logic.FleetLogic)
+local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 local CampaignLogic = require(ReplicatedStorage.Shared.Logic.CampaignLogic)
 local MallLogic = require(ReplicatedStorage.Shared.Logic.MallLogic)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
@@ -162,14 +165,20 @@ local function refreshVisual(player: Player)
 	for _, child in items:GetChildren() do
 		local itemId = child:GetAttribute("ItemId")
 		if type(itemId) == "string" and Store.DISPLAYS[itemId] then
-			local shelf = profile.shop.shelves[child.Name]
-			local productId = if shelf and shelf.u > 0 then shelf.p else ""
-			local units = if shelf then shelf.u else 0
-			if child:GetAttribute("Product") ~= productId then
-				child:SetAttribute("Product", productId)
-			end
-			if child:GetAttribute("Units") ~= units then
-				child:SetAttribute("Units", units)
+			-- Gôndola com seções: Product/Units = seção 1, Product2/Units2 = seção 2.
+			local sections = Store.DISPLAYS[itemId].sections or 1
+			for k = 1, math.min(sections, 2) do
+				local key = if sections > 1 then ShopLogic.sectionPid(child.Name, k) else child.Name
+				local shelf = profile.shop.shelves[key]
+				local productId = if shelf and shelf.u > 0 then shelf.p else ""
+				local units = if shelf then shelf.u else 0
+				local suffix = if k == 1 then "" else tostring(k)
+				if child:GetAttribute(`Product{suffix}`) ~= productId then
+					child:SetAttribute(`Product{suffix}`, productId)
+				end
+				if child:GetAttribute(`Units{suffix}`) ~= units then
+					child:SetAttribute(`Units{suffix}`, units)
+				end
 			end
 			child:SetAttribute("Display", true)
 		elseif type(itemId) == "string" and Store.STATIONS[itemId] then
@@ -277,7 +286,7 @@ end
 local function tableModel(player: Player, pid: string): Model?
 	local _, model = EstateService.territoryOf(player)
 	local items = model and model:FindFirstChild("Items")
-	local m = items and items:FindFirstChild(pid)
+	local m = items and items:FindFirstChild((ShopLogic.splitPid(pid)))
 	return if m and m:IsA("Model") then m else nil
 end
 
@@ -1616,6 +1625,133 @@ contractTick = function(player: Player, profile: any)
 	end
 end
 
+-- Motoristas (fila 23): cada motorista ligado e sem viagem sai de novo.
+-- Compra pelo preço de tabela (sem acréscimo de entrega), com o mesmo
+-- validador do pedido (nível, espaço no depósito e saldo). Sem espaço ou
+-- saldo, não sai e não cobra; avisa uma vez a cada 5 min por motorista.
+local DRIVER_CFG = setmetatable({ DELIVERY_MARKUP_BP = 0 }, { __index = Products })
+local driverWarned: { [Player]: { [string]: number } } = {}
+local function driverTick(player: Player, profile: any)
+	local shop = profile.shop
+	if not shop.drivers then
+		return
+	end
+	local now = os.time()
+	for _, vehicleId in DriverLogic.ready(shop) do
+		local drv = shop.drivers[vehicleId]
+		local ok, err, cost = StockLogic.validateOrder(
+			shop,
+			layoutOf(profile),
+			drv.p,
+			drv.b,
+			ShopLogic.levelOf(profile),
+			profile.personal.cash,
+			DRIVER_CFG
+		)
+		local placed = false
+		if ok then
+			local buyer = Products.businessOf(drv.p)
+			if not profile.businesses[buyer] then
+				profile.businesses[buyer] = ProfileSchema.defaultBusiness()
+			end
+			placed = EconomyService.transact(player, {
+				id = `driver_{player.UserId}_{shop.lotSeq + 1}`,
+				from = ACCOUNT,
+				business = buyer,
+				amount = cost :: number,
+				reason = "supply.driver",
+				category = "expense",
+			})
+			if placed then
+				local vehicle = Vehicles.get(vehicleId) :: any
+				local lot = StockLogic.placeOrder(
+					shop,
+					drv.p,
+					drv.b,
+					cost :: number,
+					now,
+					Products,
+					DriverLogic.tripSeconds(vehicle, Vehicles.DRIVER)
+				)
+				shop.deliveries[lot].d = vehicleId
+				StateService.markDirty(player)
+			end
+		end
+		if not placed then
+			local warned = driverWarned[player] or {}
+			driverWarned[player] = warned
+			if now - (warned[vehicleId] or -math.huge) >= 300 then
+				warned[vehicleId] = now
+				notify(player, "notify.driver.waiting", {
+					vehicle = `@vehicle.{vehicleId}`,
+					reason = Strings.get(`notify.supply.{err or "no_funds"}`, localeOf(player), {
+						amount = cost,
+					}),
+				})
+			end
+		end
+	end
+end
+
+-- Liga/desliga um motorista para buscar este produto: usa o maior veículo
+-- da frota que não está ativo nem com motorista, com a caçamba cheia.
+local function setDriver(player: Player, productId: string, on: boolean)
+	local profile = DataService.getProfile(player)
+	if not profile then
+		return
+	end
+	local shop = profile.shop
+	if not on then
+		for id, drv in shop.drivers or {} do
+			if drv.p == productId then
+				shop.drivers[id] = nil
+				notify(player, "notify.driver.fired", { vehicle = `@vehicle.{id}` })
+			end
+		end
+		StateService.markDirty(player)
+		return
+	end
+	local fleet = shop.fleet or FleetLogic.new()
+	local best: any = nil
+	for _, v in Vehicles.FLEET do
+		if
+			fleet.owned[v.id]
+			and fleet.active ~= v.id
+			and not (shop.drivers and shop.drivers[v.id])
+			and (best == nil or v.capacity > best.capacity)
+		then
+			best = v
+		end
+	end
+	if not best then
+		notify(player, "notify.driver.noVehicle")
+		return
+	end
+	local ok, err = DriverLogic.validate(
+		shop,
+		best.id,
+		productId,
+		best.capacity,
+		ShopLogic.levelOf(profile),
+		Vehicles,
+		Products
+	)
+	if not ok then
+		notify(player, `notify.driver.{err}`)
+		return
+	end
+	shop.drivers = shop.drivers or {}
+	shop.drivers[best.id] = { p = productId, b = best.capacity, on = true }
+	notify(player, "notify.driver.hired", {
+		vehicle = `@vehicle.{best.id}`,
+		boxes = best.capacity,
+		name = productName(productId),
+		salary = Vehicles.DRIVER.salary,
+		seconds = DriverLogic.tripSeconds(best, Vehicles.DRIVER),
+	})
+	StateService.markDirty(player)
+end
+
 -- Divulgação: campanha paga por tempo (id pelo número da campanha).
 local function startCampaign(player: Player, id: string)
 	local profile = DataService.getProfile(player)
@@ -1921,9 +2057,16 @@ local function computePoints(player: Player, profile: any): CustomerVisuals.Poin
 	end
 	local layout = ShopService.servableLayout(profile)
 	local function cframe(pid: string): (CFrame?, number)
-		local entry = layout[pid]
+		local base, k = ShopLogic.splitPid(pid)
+		local entry = layout[pid] or layout[base]
 		local item = entry and Catalog.get(entry.i)
 		local cf = entry and BuildService.itemCFrame(territory, entry)
+		-- Seção de gôndola: o cliente para na frente da sua parte.
+		local d = entry and Store.DISPLAYS[entry.i]
+		if cf and item and k and d and d.sections and d.sections > 1 then
+			cf = cf
+				* CFrame.new((k - (d.sections + 1) / 2) * item.w * Estate.CELL / d.sections, 0, 0)
+		end
 		return cf, if item then item.d * Estate.CELL else Estate.CELL
 	end
 	local shelves: { [string]: Vector3 } = {}
@@ -2038,6 +2181,7 @@ end
 
 local function dropRuntime(player: Player)
 	local rt = runtimes[player]
+	driverWarned[player] = nil
 	if rt then
 		runtimes[player] = nil
 		ShopLogic.closeAll(rt.sim)
@@ -2078,9 +2222,21 @@ end
 
 local function itemPosition(player: Player, profile: any, pid: string): Vector3?
 	local territory = territoryEntry(player)
-	local entry = layoutOf(profile)[pid]
+	local base, k = ShopLogic.splitPid(pid)
+	local layout = layoutOf(profile)
+	local entry = layout[pid] or layout[base]
 	local cf = territory and entry and BuildService.itemCFrame(territory, entry)
-	return cf and cf.Position
+	if not cf then
+		return nil
+	end
+	-- Seção de gôndola: centro da sua parte, ao longo da largura.
+	local d = Store.DISPLAYS[entry.i]
+	local item = Catalog.get(entry.i)
+	if k and d and d.sections and d.sections > 1 and item then
+		local width = item.w * Estate.CELL
+		return (cf * CFrame.new((k - (d.sections + 1) / 2) * width / d.sections, 0, 0)).Position
+	end
+	return cf.Position
 end
 
 -- Área de recebimento de cada doca: por dentro da porta (lado do depósito).
@@ -2309,9 +2465,37 @@ local function fillShelf(player: Player, pid: string)
 	if not profile then
 		return
 	end
-	local entry = layoutOf(profile)[pid]
-	local pos = entry
-		and (Store.DISPLAYS[entry.i] or Store.STATIONS[entry.i])
+	local layout = layoutOf(profile)
+	local entry = layout[pid]
+	-- Gôndola com seções: o aviso é da peça; vai para a seção do mesmo
+	-- produto da mão, senão para a primeira vazia que aceite.
+	local d = entry and Store.DISPLAYS[entry.i]
+	if d and d.sections and d.sections > 1 then
+		local held = profile.shop.hand and profile.shop.hand.p
+		local chosen: string? = nil
+		for k = 1, d.sections do
+			local key = ShopLogic.sectionPid(pid, k)
+			local s = profile.shop.shelves[key]
+			if s and s.p == held and s.u > 0 then
+				chosen = key
+				break
+			end
+		end
+		if not chosen then
+			for k = 1, d.sections do
+				local key = ShopLogic.sectionPid(pid, k)
+				local s = profile.shop.shelves[key]
+				local fixed = ShopLogic.assigned(profile.shop, key)
+				if (not s or s.u <= 0) and (fixed == nil or fixed == held) then
+					chosen = key
+					break
+				end
+			end
+		end
+		pid = chosen or ShopLogic.sectionPid(pid, 1)
+	end
+	local pos = ShopLogic.entryOf(layout, pid)
+		and (ShopLogic.displayOf(layout, pid, Store) or Store.STATIONS[entry and entry.i or ""])
 		and itemPosition(player, profile, pid)
 	if not pos or not near(player, pos) then
 		notify(player, "notify.carry.far")
@@ -2393,7 +2577,7 @@ end
 
 local function salaryPerMinute(shop: any): number
 	StaffLogic.reconcile(shop, Store.STAFF_ROLES, Store.STAFF)
-	return StaffLogic.salaryPerMinute(shop)
+	return StaffLogic.salaryPerMinute(shop) + DriverLogic.count(shop) * Vehicles.DRIVER.salary
 end
 
 -- Quantos caixas têm alguém atendendo: funcionários + o dono parado perto.
@@ -2845,6 +3029,7 @@ local function simulate(player: Player, dt: number)
 	hotelTick(player, profile, rt, dt)
 	gymTick(player, profile, rt, dt)
 	contractTick(player, profile)
+	driverTick(player, profile)
 	local now = os.time()
 	if shop.campaigns then
 		for id, ends in shop.campaigns do
@@ -3236,6 +3421,7 @@ function ShopService.init()
 			pending = pending,
 			level = ShopLogic.levelOf(profile),
 			contracts = table.clone(shop.contracts or {}),
+			drivers = table.clone(shop.drivers or {}),
 			campaigns = table.clone(shop.campaigns or {}),
 			boost = CampaignLogic.boost(shop, layout, os.time()),
 		}
@@ -3263,6 +3449,15 @@ function ShopService.start()
 				and (term == nil or Validate.integer(term, 0, 100))
 		end,
 	}, setContract)
+	SecurityService.listen("SetDriver", {
+		capacity = 4,
+		perSecond = 1,
+		validate = function(productId: any, on: any, ...)
+			return select("#", ...) == 0
+				and Validate.identifier(productId, 32)
+				and Validate.boolean(on)
+		end,
+	}, setDriver)
 	SecurityService.listen("SupplyBuy", {
 		capacity = 6,
 		perSecond = 2,

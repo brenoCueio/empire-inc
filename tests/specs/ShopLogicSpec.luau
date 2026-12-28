@@ -81,9 +81,14 @@ return function(t)
 				select(2, ShopLogic.fillFromHand(shop, store(), "f1", Products, Store)),
 				"wrong_display"
 			)
-			ShopLogic.fillFromHand(shop, store(), "s2", Products, Store)
+			-- Gôndola larga: o pid do item não é expositor; as seções são.
+			t.eq(
+				select(2, ShopLogic.fillFromHand(shop, store(), "s2", Products, Store)),
+				"not_display"
+			)
+			ShopLogic.fillFromHand(shop, store(), "s2-s1", Products, Store)
 			t.eq(shop.hand, nil)
-			t.eq(shop.shelves.s2.u, 12)
+			t.eq(shop.shelves["s2-s1"].u, 12)
 		end)
 
 		t.it("repositor leva uma caixa ao expositor mais vazio", function()
@@ -152,7 +157,7 @@ return function(t)
 						layout,
 						Products,
 						Store,
-						{ s1 = true, s2 = true, s3 = true, f1 = true }
+						{ s1 = true, ["s2-s1"] = true, ["s2-s2"] = true, f1 = true }
 					),
 					nil
 				)
@@ -1085,6 +1090,32 @@ return function(t)
 			local before = ShopLogic.arrivalsPerMinute(shop, Store)
 			shop.level = 5
 			t.truthy(ShopLogic.arrivalsPerMinute(shop, Store) > before)
+		end)
+
+		t.it("gôndola larga: duas seções com produtos diferentes, espaço dividido", function()
+			local shop = newShop()
+			shop.stock = { pasta = 5, rice_bag = 5 }
+			local layout = store()
+			local pids = {}
+			for _, d in ShopLogic.displays(layout, Store) do
+				pids[d.pid] = d.units
+			end
+			t.eq(pids.s2, nil)
+			t.eq(pids["s2-s1"], 48)
+			t.eq(pids["s2-s2"], 48)
+			t.eq(pids["s2-s3"], nil)
+			t.truthy(ShopLogic.stockShelf(shop, layout, "s2-s1", "pasta", Products, Store))
+			t.truthy(ShopLogic.stockShelf(shop, layout, "s2-s2", "rice_bag", Products, Store))
+			t.eq(shop.shelves["s2-s1"].p, "pasta")
+			t.eq(shop.shelves["s2-s2"].p, "rice_bag")
+			t.truthy(shop.shelves["s2-s1"].u <= 48)
+			-- Gôndola vendida: as duas seções voltam ao depósito.
+			layout.s2 = nil
+			local before = (shop.stock.pasta or 0) + (shop.stock.rice_bag or 0)
+			ShopLogic.reconcile(shop, layout, Products, Store)
+			t.eq(shop.shelves["s2-s1"], nil)
+			t.eq(shop.shelves["s2-s2"], nil)
+			t.truthy((shop.stock.pasta or 0) + (shop.stock.rice_bag or 0) > before)
 		end)
 
 		t.it("custo aberta por minuto cresce com os expositores", function()

@@ -43,7 +43,7 @@ return function(t)
 
 		t.it("expositores vazios com caixas guardadas pedem repositor (com números)", function()
 			local s = shop()
-			s.shelves = { s1 = { p = "pasta", u = 0 }, s2 = { p = "rice_bag", u = 0 } }
+			s.shelves = { s1 = { p = "pasta", u = 0 }, ["s2-s1"] = { p = "rice_bag", u = 0 } }
 			s.stock = { pasta = 3, rice_bag = 5 }
 			local found = keys(ManagerLogic.analyze(s, layout(), Products, Store, nil, 2))
 			t.truthy(found["manager.needRestocker"])
