@@ -23,6 +23,7 @@ export type EstateState = {
 export type ClientState = {
 	environment: string,
 	locale: string,
+	favorites: { [string]: boolean }?, -- itens favoritos do catálogo do Construir
 	personalCash: number,
 	diamonds: number,
 	devTools: boolean,
@@ -79,7 +80,16 @@ export type ClientState = {
 		arrivals: number,
 		checkouts: number,
 		upkeep: number,
-		shelves: { { pid: string, kind: string, capacity: number, p: string?, u: number } },
+		shelves: {
+			{
+				pid: string,
+				kind: string,
+				capacity: number,
+				p: string?,
+				u: number,
+				assign: string?,
+			}
+		},
 	}?,
 }
 

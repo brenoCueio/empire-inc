@@ -65,7 +65,7 @@ export type Profile = {
 		seq: number,
 	},
 	progression: { xp: number, level: number },
-	settings: { locale: string? },
+	settings: { locale: string?, favs: { [string]: boolean }? },
 	ledger: {
 		recentTxIds: { string },
 		log: { AuditEntry },
@@ -499,6 +499,16 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 		for k, v in shop.partial do
 			if type(k) ~= "string" or type(v) ~= "number" or v < 1 or math.floor(v) ~= v then
 				return false, "shop.partial entry"
+			end
+		end
+	end
+	if shop.assign ~= nil then
+		if type(shop.assign) ~= "table" then
+			return false, "shop.assign"
+		end
+		for k, v in shop.assign do
+			if type(k) ~= "string" or type(v) ~= "string" then
+				return false, "shop.assign entry"
 			end
 		end
 	end

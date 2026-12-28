@@ -1220,6 +1220,22 @@ local function makeCard(scroll: Instance, item: Catalog.Item, index: number, key
 		makeGhost()
 		BuildController.refresh()
 	end)
+	-- Estrela: favoritar (salvo no perfil).
+	local star = Instance.new("TextButton")
+	star.Name = "Star"
+	star.AnchorPoint = Vector2.new(1, 0)
+	star.Position = UDim2.new(1, -4, 0, 4)
+	star.Size = UDim2.fromOffset(24, 24)
+	star.BackgroundTransparency = 1
+	star.TextSize = 18
+	star.Font = Theme.fonts.bold
+	star.TextColor3 = GOLD
+	star.Text = "☆"
+	star.ZIndex = card.ZIndex + 2
+	star.Parent = card
+	star.Activated:Connect(function()
+		Net.fire("ToggleFavorite", item.id)
+	end)
 	cards[key] = card
 end
 
@@ -1290,17 +1306,64 @@ local function buildSearch()
 	categoryLists._search = scroll
 end
 
+local showFavorites = false
+local favSignature = ""
+local function buildFavorites()
+	local state = ClientState.get()
+	local favs = state and state.favorites or {}
+	local ids = {}
+	for id in favs do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	local signature = table.concat(ids, ",")
+	if signature == favSignature and categoryLists._fav then
+		return
+	end
+	favSignature = signature
+	local old = categoryLists._fav
+	if old then
+		for key, card in cards do
+			if string.sub(key, 1, 4) == "fav:" then
+				card:Destroy()
+				cards[key] = nil
+			end
+		end
+		old:Destroy()
+	end
+	local scroll = cardList("_fav")
+	for n, id in ids do
+		local item = Catalog.get(id)
+		if item then
+			makeCard(scroll, item, n, "fav:" .. id)
+		end
+	end
+	categoryLists._fav = scroll
+end
+
 local function refreshCards()
 	buildCards(category)
-	local showing = if searchText ~= "" and categoryLists._search then "_search" else category
+	if showFavorites then
+		buildFavorites()
+	end
+	local showing = if searchText ~= "" and categoryLists._search
+		then "_search"
+		elseif showFavorites then "_fav"
+		else category
+	local state0 = ClientState.get()
+	local favs = state0 and state0.favorites or {}
 	for cat, scroll in categoryLists do
 		scroll.Visible = (cat == showing)
 	end
 	local state = ClientState.get()
 	local cash = state and state.personalCash or 0
 	for key, card in cards do
-		local id = if string.sub(key, 1, 7) == "search:" then string.sub(key, 8) else key
+		local id = string.match(key, "^%a+:(.+)$") or key
 		local item = Catalog.get(id)
+		local star = card:FindFirstChild("Star") :: TextButton?
+		if star then
+			star.Text = if favs[id] then "★" else "☆"
+		end
 		local on = selected == id and tool == "place"
 		card.BackgroundColor3 = if on then Theme.colors.panelLight else Theme.colors.panel
 		local stroke = card:FindFirstChildOfClass("UIStroke")
@@ -1561,10 +1624,12 @@ local function buildPanel()
 	tabsFrame = frame(panel, "Tabs", Theme.colors.background, 1)
 	tabsFrame.Size = UDim2.new(0, TABS_W, 1, 0)
 	list(tabsFrame, false, 3)
+	local searchRow = frame(tabsFrame, "SearchRow", Theme.colors.background, 1)
+	searchRow.LayoutOrder = 0
+	searchRow.Size = UDim2.new(1, 0, 0, 22)
 	local search = Instance.new("TextBox")
 	search.Name = "Search"
-	search.LayoutOrder = 0
-	search.Size = UDim2.new(1, 0, 0, 26)
+	search.Size = UDim2.new(1, -28, 1, 0)
 	search.BackgroundColor3 = Theme.colors.panel
 	search.TextColor3 = Theme.colors.text
 	search.PlaceholderColor3 = Theme.colors.textMuted
@@ -1578,7 +1643,7 @@ local function buildPanel()
 	local spad = Instance.new("UIPadding")
 	spad.PaddingLeft = UDim.new(0, 6)
 	spad.Parent = search
-	search.Parent = tabsFrame
+	search.Parent = searchRow
 	search:GetPropertyChangedSignal("Text"):Connect(function()
 		searchText = string.sub(search.Text, 1, 40)
 		buildSearch()
@@ -1587,7 +1652,7 @@ local function buildPanel()
 	for index, cat in Catalog.CATEGORIES do
 		local b = Theme.button(tabsFrame, cat, Theme.colors.panelLight)
 		b.LayoutOrder = index
-		b.Size = UDim2.new(1, 0, 0, 23)
+		b.Size = UDim2.new(1, 0, 0, 20)
 		b.TextSize = 12
 		b.TextXAlignment = Enum.TextXAlignment.Left
 		local pad = Instance.new("UIPadding")
@@ -1595,10 +1660,24 @@ local function buildPanel()
 		pad.Parent = b
 		b.Activated:Connect(function()
 			category = cat
+			showFavorites = false
 			BuildController.refresh()
 		end)
 		tabButtons[cat] = b
 	end
+	-- Favoritos: estrela ao lado da busca (a coluna de abas não tem mais altura).
+	local favTab = Theme.button(searchRow, "Favorites", Theme.colors.panelLight)
+	favTab.AnchorPoint = Vector2.new(1, 0)
+	favTab.Position = UDim2.fromScale(1, 0)
+	favTab.Size = UDim2.fromOffset(24, 24)
+	favTab.TextSize = 14
+	favTab.Text = "★"
+	favTab.Activated:Connect(function()
+		showFavorites = not showFavorites
+		favTab.BackgroundColor3 = if showFavorites then GOLD else Theme.colors.panelLight
+		favTab.TextColor3 = if showFavorites then Theme.colors.background else Theme.colors.text
+		BuildController.refresh()
+	end)
 
 	-- Cartões (meio)
 	itemsHolder = frame(panel, "Items", Theme.colors.background, 1)

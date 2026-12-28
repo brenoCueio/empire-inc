@@ -9,9 +9,9 @@ Atualizado em 2026-12-21.
 - Fila 05/06 parcial: espera do cliente nas prateleiras (holdTag) e portas automáticas (DoorController, tag EmpireAutoDoor/EmpireWalker).
 - Fila 08/12 parcial: braços dos NPCs com caixa; desfazer/refazer, retângulo de piso e pincel de pintar/vender no Construir. Seleção em grupo + mover em grupo feitos (MoveItems). Falta na 12: seleção por toque no celular, copiar grupo.
 - Fila 09 parcial (hologramas com rótulo e aviso por função) e 14 (54 módulos estruturais; editor de canais por peça ainda falta).
-- Pintura por canal (PaintAccent, entry.a) e busca no catálogo feitos. Falta na 16: favoritos, contratos de produto/regras de estoque por equipamento.
+- Pintura por canal (PaintAccent, entry.a) e busca no catálogo feitos. Fila 16: favoritos e produto fixo por expositor feitos (gôndola mista multi-SKU ainda não).
 - Verificado: 167 testes de unidade, fumaça 126 ok. Visual **ainda não visto no Studio**.
-- Retomada: QA no Studio pelo PC da empresa (docs/qa/v50-a); próxima fila 08 (braços/uniformes), 09 (placas/hologramas), 10–12.
+- Retomada (primeira ação): fila 18 — zonas e primeira combinação varejo + cafeteria (segmento café: máquina de café, preparo, balcão de retirada); depois 15 (andares/escadas) e 16 multi-SKU. QA visual v50-a/b pela thread do PC da empresa.
 
 ## Acesso e efeitos no TESTE
 

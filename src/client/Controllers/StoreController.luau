@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local Store = require(ReplicatedStorage.Shared.Config.Store)
+local ShopLogic = require(ReplicatedStorage.Shared.Logic.ShopLogic)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local ClientState = require(script.Parent.Parent.ClientState)
@@ -111,6 +112,37 @@ local function openPicker(
 		l.Text = t("store.nothingHere")
 	end
 	pickerTitle.Text = t(titleKey)
+	pickerClose.Text = t("common.close")
+	picker.Visible = true
+end
+
+-- Escolher o produto fixo de um expositor (todos os compatíveis, com ou sem caixas).
+local function openAssign(pid: string, kind: string)
+	for _, c in pickerList:GetChildren() do
+		if c:IsA("GuiObject") then
+			c:Destroy()
+		end
+	end
+	local function option(order: number, text: string, productId: string)
+		local b = Theme.button(pickerList, "Opt" .. order, Theme.colors.action)
+		b.LayoutOrder = order
+		b.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
+		b.TextSize = 15
+		b.Text = text
+		b.Activated:Connect(function()
+			picker.Visible = false
+			Net.fire("SetDisplayProduct", pid, productId)
+		end)
+	end
+	option(0, t("store.assignAny"), "")
+	local n = 0
+	for _, p in Products.LIST do
+		if ShopLogic.accepts(kind, p, Store) then
+			n += 1
+			option(n, productLabel(p.id), p.id)
+		end
+	end
+	pickerTitle.Text = t("store.assignTitle")
 	pickerClose.Text = t("common.close")
 	picker.Visible = true
 end
@@ -444,17 +476,25 @@ local function render()
 		row.Parent = shelfList
 		local label = Theme.label(row, "Text", 14, Theme.fonts.body)
 		label.Position = UDim2.fromOffset(10, 0)
-		label.Size = UDim2.new(1, -120, 1, 0)
+		label.Size = UDim2.new(1, -170, 1, 0)
 		label.TextWrapped = false
 		label.TextTruncate = Enum.TextTruncate.AtEnd
 		local kind = t(`store.kind.{s.kind}`)
 		label.Text = `{kind}: {productLabel(s.p)} ({s.u}/{s.capacity})`
-		local button = Theme.button(row, "Restock", Theme.colors.actionDark)
+		-- Produto fixo do expositor: o repositor só traz esse produto.
+		local button = Theme.button(row, "Assign", Theme.colors.actionDark)
 		button.AnchorPoint = Vector2.new(1, 0.5)
 		button.Position = UDim2.new(1, -4, 0.5, 0)
-		button.Size = UDim2.fromOffset(100, 32)
-		button.TextSize = 13
-		button.Visible = false
+		button.Size = UDim2.fromOffset(150, 32)
+		button.TextSize = 12
+		button.TextTruncate = Enum.TextTruncate.AtEnd
+		button.Text = if s.assign
+			then t("store.assign", { name = productLabel(s.assign) })
+			else t("store.assignFree")
+		local shelfPid, shelfKind = s.pid, s.kind
+		button.Activated:Connect(function()
+			openAssign(shelfPid, shelfKind)
+		end)
 	end
 end
 

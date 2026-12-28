@@ -107,6 +107,42 @@ function ShopLogic.accepts(kind: string, product: any, config: any): boolean
 	return accepts ~= nil and accepts[product.display] == true
 end
 
+-- Produto fixado pelo dono num expositor (nil = livre: qualquer produto aceito).
+function ShopLogic.assigned(shop: any, pid: string): string?
+	local assign = shop.assign
+	return if type(assign) == "table" then assign[pid] else nil
+end
+
+-- Fixa (ou libera, com nil) o produto de um expositor. Só produtos aceitos
+-- pelo tipo do expositor. Mercadoria já exposta de outro produto continua lá
+-- até acabar; ninguém repõe o produto antigo.
+function ShopLogic.assign(
+	shop: any,
+	layout: { [string]: any },
+	pid: string,
+	productId: string?,
+	products: any,
+	config: any
+): (boolean, StockError?)
+	local entry = layout[pid]
+	local display = type(entry) == "table" and config.DISPLAYS[entry.i]
+	if not display then
+		return false, "not_display"
+	end
+	if productId ~= nil then
+		local product = products.get(productId)
+		if not product then
+			return false, "unknown_product"
+		end
+		if not ShopLogic.accepts(display.kind, product, config) then
+			return false, "wrong_display"
+		end
+	end
+	shop.assign = shop.assign or {}
+	shop.assign[pid] = productId
+	return true, nil
+end
+
 -- Remove dados de prateleiras que não existem mais na planta (vendidas/movidas
 -- continuam: o pid é o mesmo). Unidades de prateleira vendida voltam ao estoque
 -- em caixas inteiras; sobra de caixa aberta se perde (como na vida real).
@@ -132,6 +168,15 @@ function ShopLogic.reconcile(shop: any, layout: { [string]: any }, products: any
 				end
 			end
 			shop.shelves[pid] = nil
+		end
+	end
+	-- Produto fixado num expositor que não existe mais: some junto.
+	if type(shop.assign) == "table" then
+		for pid in shop.assign do
+			local entry = layout[pid]
+			if type(entry) ~= "table" or not config.DISPLAYS[entry.i] then
+				shop.assign[pid] = nil
+			end
 		end
 	end
 end
@@ -167,6 +212,7 @@ export type StockError =
 	| "no_stock"
 	| "full"
 	| "unknown_product"
+	| "assigned_other"
 
 -- Leva caixas inteiras do depósito para um expositor. Devolve unidades postas.
 function ShopLogic.stockShelf(
@@ -238,6 +284,10 @@ function ShopLogic.fillFromHand(
 	if not ShopLogic.accepts(display.kind, product, config) then
 		return false, "wrong_display", 0
 	end
+	local fixed = ShopLogic.assigned(shop, pid)
+	if fixed and fixed ~= hand.p then
+		return false, "assigned_other", 0
+	end
 	local shelf = shop.shelves[pid]
 	if shelf and shelf.u > 0 and shelf.p ~= hand.p then
 		return false, "other_product", 0
@@ -274,7 +324,13 @@ function ShopLogic.restockPlan(
 	for _, d in ShopLogic.displays(layout, config) do
 		local shelf = shop.shelves[d.pid]
 		local productId: string? = nil
-		if shelf and (shelf.u > 0 or have(shelf.p) > 0) then
+		local fixed = ShopLogic.assigned(shop, d.pid)
+		if fixed then
+			-- Fixado: só repõe o produto escolhido, e só depois que o antigo acabar.
+			if not (shelf and shelf.u > 0 and shelf.p ~= fixed) then
+				productId = fixed
+			end
+		elseif shelf and (shelf.u > 0 or have(shelf.p) > 0) then
 			productId = shelf.p
 		else
 			local most = 0
@@ -321,6 +377,10 @@ function ShopLogic.restockApply(
 	local display = entry and config.DISPLAYS[entry.i]
 	local product = products.get(productId)
 	if not display or not product or not ShopLogic.accepts(display.kind, product, config) then
+		return false
+	end
+	local fixed = ShopLogic.assigned(shop, pid)
+	if fixed and fixed ~= productId then
 		return false
 	end
 	local partial = shop.partial or {}
@@ -385,8 +445,11 @@ function ShopLogic.restockAll(
 	local total = 0
 	for _, d in ShopLogic.displays(layout, config) do
 		local shelf = shop.shelves[d.pid]
-		local productId: string? = if shelf and shelf.u > 0 then shelf.p else nil
-		if not productId then
+		local fixed = ShopLogic.assigned(shop, d.pid)
+		local productId: string? = if shelf and shelf.u > 0 then shelf.p else fixed
+		if fixed and productId ~= fixed then
+			productId = nil
+		elseif not productId then
 			local best, bestBoxes = nil, 0
 			local ids = {}
 			for id in shop.stock do

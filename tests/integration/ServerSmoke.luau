@@ -603,6 +603,15 @@ check(
 A:fire(p1, "PaintAccent", "p1", 999)
 task.wait(0.1)
 check(estate.layout.p1.a == 3, "cor de detalhe fora da paleta: recusada")
+A:fire(p1, "ToggleFavorite", "wall")
+A:fire(p1, "ToggleFavorite", "nao_existe")
+task.wait(0.1)
+check(
+	profile.settings.favs
+		and profile.settings.favs.wall == true
+		and profile.settings.favs.nao_existe == nil,
+	"favorito salvo no perfil (só itens do catálogo)"
+)
 local cashBefore = profile.personal.cash
 A:fire(p1, "RemoveItem", "p2")
 task.wait(0.1)
@@ -931,6 +940,18 @@ check(
 	"repositor encheu as geladeiras (60 latas)"
 )
 check(bobBiz.expenses > 288, "salários cobrados como despesa da empresa")
+local fridgePid = next(bobShop.shelves)
+A:fire(p2, "SetDisplayProduct", fridgePid, "soda_can")
+task.wait(0.1)
+check(bobShop.assign and bobShop.assign[fridgePid] == "soda_can", "produto fixo no expositor salvo")
+task.wait(0.5)
+A:fire(p2, "SetDisplayProduct", fridgePid, "pasta")
+task.wait(0.1)
+check(bobShop.assign[fridgePid] == "soda_can", "produto incompatível com geladeira: recusado")
+task.wait(0.5)
+A:fire(p2, "SetDisplayProduct", fridgePid, "")
+task.wait(0.1)
+check(bobShop.assign[fridgePid] == nil, "expositor liberado")
 
 print("Empresa: abrir, caixa, clientes e vendas (V0.3)")
 A:fire(p2, "ShopOpen", true)
