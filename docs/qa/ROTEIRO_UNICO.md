@@ -1,0 +1,41 @@
+# Roteiro único de QA no Studio / app (TESTE)
+
+Este é o roteiro vivo: a versão mais nova fica na branch `test`. Os itens estão
+em ordem de importância. Os roteiros antigos (v50-a … v50-e) continuam valendo
+como detalhe, mas o PC segue este arquivo.
+
+Ambiente: experiência privada Empire Tycoon Inc. [TESTE] (place 79122430274799).
+Antes de começar, anote a revisão mostrada no HUD (rev.) e o commit da branch `test`.
+Relatório: docs/qa/RELATORIO_UNICO.md, com OK / FALHA / ressalva e print por passo.
+Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por resgate).
+
+## 1. Cena da loja de esquina ao entardecer (prioridade máxima)
+
+1. Ajustar o horário para o entardecer. Em uma loja com fachada pronta, escolher uma vitrine e passar o mouse sobre uma parede: o holograma mostra o vidro, o custo e o aviso de móvel no caminho. Confirmar: a moldura combina e as paredes vizinhas continuam encaixadas.
+2. Os postes acendem. Clientes chegam, a porta de vidro automática abre.
+3. Um cliente pega um item da geladeira: o item some daquela fileira. Ele espera na fila, paga no balcão, aparece o valor sobre o balcão e o saldo muda uma vez só.
+4. O repositor vai ao depósito, pega a caixa certa, completa a prateleira e devolve a caixa parcial ao depósito.
+5. Fechar a empresa e abrir Finanças: vendas, gastos, o que está acabando e lucro por negócio.
+6. Sair e voltar: construção e estoque iguais.
+
+## 2. Logística (novo nesta rodada)
+
+7. Fornecedor (🚚) > seção **Frota** no fim da coluna lateral: a picape aparece "em uso"; van e caminhão mostram preço e nível.
+8. Com nível 5 ou mais, comprar a **van de carga**. O saldo cai uma vez só. Tocar em **Usar**: a picape some e a van aparece na rua, branca e maior. Dirigir até o pátio amarelo, carregar 24 caixas (a caçamba mostra as caixas) e descarregar na doca.
+9. Com carga maior que 12 caixas na van, tentar usar a picape: deve recusar com aviso.
+10. No cartão de um produto, tocar em **Prazo 12×**: aviso de contrato com prazo; o botão vira "Faltam 11" depois da primeira entrega. Tocar de novo: cancela e mostra a multa.
+11. Com duas portas de doca construídas, um pedido avulso mostra um prazo menor no aviso.
+
+## 3. Segmentos novos (detalhe em docs/qa/v50-e/ROTEIRO.md)
+
+12. Açaí, sorvete, lanches, concessionária, oficina, moda (provador), joalheria (kits), eletrônicos (lacrado vem do depósito), cinema, hotel, academia.
+
+## 4. Pendências antigas
+
+13. Reteste v50-a/b, v50-c, v50-d e shopping (ver CHANGELOG para o que mudou).
+
+## 2b. Cidade (fila 24)
+
+14. Mapa grande (M): nomes dos bairros aparecem por baixo, discretos; hospital, escola, delegacia, bombeiros e mercado municipal aparecem como prédios. Tocar num deles: o destino mostra nome e endereço.
+15. Andar pelas avenidas: placas verdes com o nome da rua; na entrada de cada bairro, placa "Bem-vindo a ...". Conferir que nenhuma placa fica dentro de prédio, casa ou rua.
+16. Placa do terreno: rodapé com endereço, bairro e zona.

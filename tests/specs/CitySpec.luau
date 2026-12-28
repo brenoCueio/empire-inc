@@ -123,6 +123,29 @@ return function(t)
 			end
 		end)
 
+		t.it("bairros com nome único; territórios e prédios caem em bairros variados", function()
+			local ids, seen = {}, {}
+			for _, n in City.NEIGHBORHOODS do
+				t.falsy(ids[n.id], n.id)
+				ids[n.id] = true
+			end
+			for _, terr in City.territories() do
+				seen[City.neighborhoodAt(terr.x, terr.z).id] = true
+			end
+			local count = 0
+			for _ in seen do
+				count += 1
+			end
+			t.truthy(count >= 5, `só {count} bairros com terrenos`)
+			local addrs = {}
+			for _, l in City.LANDMARKS do
+				local a = City.landmarkAddress(l)
+				t.truthy(string.find(a, ", %d+$") ~= nil, a)
+				t.falsy(addrs[a], `endereço repetido {a}`)
+				addrs[a] = true
+			end
+		end)
+
 		t.it("todo território tem acesso por uma rua e endereço único", function()
 			local seen = {}
 			for _, terr in City.territories() do
@@ -229,6 +252,31 @@ return function(t)
 				)
 			end
 			t.eq(n, 10)
+		end)
+
+		t.it("placas de rua, de bairro e de endereço nos prédios públicos", function()
+			local city = workspace:FindFirstChild("City")
+			local signs = city and city:FindFirstChild("StreetSigns")
+			t.truthy(signs, "sem pasta StreetSigns")
+			local streets, districts, names = 0, 0, {}
+			for _, inst in signs:GetChildren() do
+				if inst.Name == "StreetSign" then
+					streets += 1
+					names[inst:GetAttribute("TextArg")] = true
+				elseif inst.Name == "DistrictSign" then
+					districts += 1
+				end
+			end
+			for _, road in City.ROADS do
+				t.truthy(names[road.name], `rua sem placa: {road.name}`)
+			end
+			t.truthy(streets >= #City.ROADS * 2, tostring(streets))
+			t.eq(districts, #City.NEIGHBORHOODS)
+			for _, l in City.LANDMARKS do
+				local model = city.Landmarks:FindFirstChild(l.id)
+				local plate = model and model:FindFirstChild("AddressPlate")
+				t.truthy(plate and plate:GetAttribute("TextArg") == City.landmarkAddress(l), l.id)
+			end
 		end)
 
 		t.it("toda placa com TextKey tem texto nos dois idiomas", function()

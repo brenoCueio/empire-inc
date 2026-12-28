@@ -75,7 +75,11 @@ local function writeTerritorySign(model: Instance)
 	end
 	local district = t("district." .. tostring(model:GetAttribute("District")))
 	local address = model:GetAttribute("Address") or ""
-	local footer = `{address} • {district}`
+	-- Bairro com nome (fila 24) + zona (Centro, Comercial...).
+	local hood = model:GetAttribute("Neighborhood")
+	local footer = if type(hood) == "string" and hood ~= district
+		then `{address} • {hood} ({district})`
+		else `{address} • {district}`
 	for _, gui in surfaces(board) do
 		setText(gui, "Title", title)
 		setText(gui, "Subtitle", subtitle)

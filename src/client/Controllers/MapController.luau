@@ -52,6 +52,7 @@ type MapView = {
 	territoryFrames: { [string]: Frame },
 	territoryLabels: { [string]: TextLabel },
 	landmarkLabels: { [string]: TextLabel },
+	neighborhoodLabels: { [string]: TextLabel },
 	me: Frame,
 	dest: Frame,
 }
@@ -188,9 +189,32 @@ local function drawCity(frame: Frame, detailed: boolean): MapView
 		territoryFrames = {},
 		territoryLabels = {},
 		landmarkLabels = {},
+		neighborhoodLabels = {},
 		me = nil :: any,
 		dest = nil :: any,
 	}
+
+	-- Nomes dos bairros (só no mapa grande), discretos, por baixo do resto.
+	if detailed then
+		for _, n in City.NEIGHBORHOODS do
+			local f = box(frame, `N_{n.id}`, n.x, n.z, 520, 90, COLORS.landmark)
+			f.BackgroundTransparency = 1
+			f.ZIndex = 1
+			local label = Instance.new("TextLabel")
+			label.Name = "Label"
+			label.Size = UDim2.fromScale(1, 1)
+			label.BackgroundTransparency = 1
+			label.Font = Theme.fonts.bold
+			label.TextScaled = true
+			label.TextColor3 = Color3.new(1, 1, 1)
+			label.TextTransparency = 0.45
+			label.TextStrokeTransparency = 0.8
+			label.ZIndex = 1
+			label.Text = n.name
+			label.Parent = f
+			view.neighborhoodLabels[n.id] = label
+		end
+	end
 
 	for _, l in City.LANDMARKS do
 		local f = box(frame, `L_{l.id}`, l.x, l.z, l.w, l.d, COLORS.landmark)
@@ -290,7 +314,7 @@ local function targetFor(tag: string): Target?
 		for _, l in City.LANDMARKS do
 			if l.id == id then
 				return {
-					name = t(`place.{l.kind}`),
+					name = `{t(`place.{l.kind}`)} · {City.landmarkAddress(l)}`,
 					x = l.x + l.faceX * (l.w / 2 + 12),
 					z = l.z + l.faceZ * (l.d / 2 + 12),
 				}
@@ -549,6 +573,12 @@ local function refreshLabels()
 		local label = full.landmarkLabels[l.id]
 		if label then
 			label.Text = t(`place.{l.kind}`)
+		end
+	end
+	for _, n in City.NEIGHBORHOODS do
+		local label = full.neighborhoodLabels[n.id]
+		if label then
+			label.Text = t("map.neighborhood", { name = n.name })
 		end
 	end
 	fullTitle.Text = t("map.title")

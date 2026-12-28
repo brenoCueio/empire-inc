@@ -55,7 +55,9 @@ export type Territory = {
 
 export type Landmark = {
 	id: string,
-	kind: string, -- cityhall | bank | shop | garage | distribution | gas | park
+	-- cityhall | bank | shop | garage | distribution | gas | park | hospital
+	-- | school | police | firestation | market
+	kind: string,
 	x: number,
 	z: number,
 	w: number,
@@ -146,7 +148,54 @@ City.LANDMARKS = {
 		faceZ = -1,
 	},
 	{ id = "park", kind = "park", x = -1190, z = -1290, w = 280, d = 230, faceX = 0, faceZ = 1 },
+	-- Pontos de interesse da fila 24 (serviços públicos e mercado).
+	{
+		id = "hospital",
+		kind = "hospital",
+		x = -1260,
+		z = 290,
+		w = 170,
+		d = 130,
+		faceX = 0,
+		faceZ = 1,
+	},
+	{
+		id = "school",
+		kind = "school",
+		x = -1100,
+		z = -690,
+		w = 160,
+		d = 120,
+		faceX = 0,
+		faceZ = -1,
+	},
+	{ id = "police", kind = "police", x = -760, z = 200, w = 120, d = 100, faceX = 0, faceZ = 1 },
+	{
+		id = "firestation",
+		kind = "firestation",
+		x = -600,
+		z = -890,
+		w = 130,
+		d = 100,
+		faceX = 0,
+		faceZ = 1,
+	},
+	{ id = "market", kind = "market", x = -110, z = -390, w = 150, d = 110, faceX = 1, faceZ = 0 },
 } :: { Landmark }
+
+-- Bairros com nome (fila 24). Nome próprio, igual nos dois idiomas. O bairro
+-- de um ponto é o de menor distância relativa ao raio (City.districtAt).
+export type Neighborhood = { id: string, name: string, x: number, z: number, r: number }
+City.NEIGHBORHOODS = {
+	{ id = "centro", name = "Centro", x = 0, z = 0, r = 700 },
+	{ id = "vila_oeste", name = "Vila Oeste", x = -1650, z = -250, r = 500 },
+	{ id = "jardim_sul", name = "Jardim Sul", x = 260, z = 1450, r = 450 },
+	{ id = "vale_verde", name = "Vale Verde", x = -950, z = 1450, r = 450 },
+	{ id = "industrial", name = "Distrito Industrial", x = 1250, z = 1150, r = 650 },
+	{ id = "alto_comercial", name = "Alto Comercial", x = 0, z = -1350, r = 700 },
+	{ id = "bosque", name = "Bosque do Parque", x = -1200, z = -1100, r = 500 },
+	{ id = "palmeiras", name = "Jardim das Palmeiras", x = 1350, z = -600, r = 550 },
+} :: { Neighborhood }
 
 -- Montanhas na borda e colinas (relevo feito com o Terrain).
 City.MOUNTAINS = {
@@ -337,6 +386,26 @@ function City.roadById(id: string): Road?
 		end
 	end
 	return nil
+end
+
+function City.neighborhoodAt(x: number, z: number): Neighborhood
+	local best, bestK = City.NEIGHBORHOODS[1], math.huge
+	for _, n in City.NEIGHBORHOODS do
+		local k = math.sqrt((x - n.x) ^ 2 + (z - n.z) ^ 2) / n.r
+		if k < bestK then
+			best, bestK = n, k
+		end
+	end
+	return best
+end
+
+-- Endereço de um prédio público: rua mais perto da fachada + número pelo
+-- trecho percorrido (pares/ímpares por lado, como nos territórios).
+function City.landmarkAddress(l: Landmark): string
+	local fx, fz = l.x + l.faceX * (l.w / 2 + 10), l.z + l.faceZ * (l.d / 2 + 10)
+	local road = City.nearestRoad(fx, fz)
+	local _, along, side = City.distanceToPath(City.roadPath(road), l.x, l.z)
+	return `{road.name}, {math.max(10, math.floor(along / 10) * 10) + side}`
 end
 
 -- "Avenida das Palmeiras, 400"
