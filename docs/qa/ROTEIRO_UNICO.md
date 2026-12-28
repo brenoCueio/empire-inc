@@ -44,6 +44,8 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
 
 24. Botão 🔧 (ou F1): trocar para English. Painéis, placas da cidade e avisos mudam na hora. Voltar para Português. Testar atalhos H, B, K, L, P, J a pé e conferir que digitar no nome da marca não abre painéis.
 
+25. Clientes: conferir variedade (cabelo, boné, chapéu, bolsa, alturas) e que nada atravessa a cabeça de forma estranha ou cai no chão. Funcionários de caixa, estoque e reposição usam boné da cor da camisa.
+
 ## 3. Segmentos novos (detalhe em docs/qa/v50-e/ROTEIRO.md)
 
 12. Açaí, sorvete, lanches, concessionária, oficina, moda (provador), joalheria (kits), eletrônicos (lacrado vem do depósito), cinema, hotel, academia.

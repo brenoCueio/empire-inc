@@ -12,6 +12,9 @@
 ]]
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local NpcStyle = require(ReplicatedStorage.Shared.Logic.NpcStyle)
 
 local CustomerVisuals = {}
 
@@ -89,6 +92,114 @@ local CLOTHES = {
 	Color3.fromRGB(230, 230, 230),
 }
 
+local function rgb(c: { number }): Color3
+	return Color3.fromRGB(c[1], c[2], c[3])
+end
+
+-- Peça presa à cabeça ou ao tronco (cabelo, boné, bolsa): sem colisão nem massa.
+local function attach(
+	model: Model,
+	anchorName: string,
+	name: string,
+	size: Vector3,
+	offset: CFrame,
+	color: Color3,
+	material: Enum.Material?
+)
+	local anchor = model:FindFirstChild(anchorName)
+	if not anchor or not anchor:IsA("BasePart") then
+		return
+	end
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Massless = true
+	p.CFrame = anchor.CFrame * offset
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = anchor
+	weld.Part1 = p
+	weld.Parent = p
+	p.Parent = model
+end
+
+-- Cabelo, chapéu e bolsa conforme o estilo sorteado (NpcStyle).
+local function dress(model: Model, style: NpcStyle.Style)
+	local hair = rgb(style.hairColor)
+	if style.hairStyle >= 1 and style.hat == 0 then
+		attach(
+			model,
+			"Head",
+			"Hair",
+			Vector3.new(1.25, 0.35, 1.25),
+			CFrame.new(0, 0.62, 0.05),
+			hair
+		)
+	end
+	if style.hairStyle == 2 then
+		attach(
+			model,
+			"Head",
+			"HairLong",
+			Vector3.new(1.2, 1.1, 0.3),
+			CFrame.new(0, 0.1, 0.55),
+			hair
+		)
+	elseif style.hairStyle == 3 and style.hat == 0 then
+		attach(model, "Head", "Bun", Vector3.new(0.55, 0.55, 0.55), CFrame.new(0, 0.75, 0.45), hair)
+	end
+	if style.hat == 1 then
+		attach(
+			model,
+			"Head",
+			"Cap",
+			Vector3.new(1.25, 0.4, 1.25),
+			CFrame.new(0, 0.65, 0),
+			rgb(style.hatColor)
+		)
+		attach(
+			model,
+			"Head",
+			"Brim",
+			Vector3.new(1, 0.1, 0.6),
+			CFrame.new(0, 0.5, -0.8),
+			rgb(style.hatColor)
+		)
+	elseif style.hat == 2 then
+		attach(
+			model,
+			"Head",
+			"HatTop",
+			Vector3.new(1.1, 0.6, 1.1),
+			CFrame.new(0, 0.85, 0),
+			rgb(style.hatColor)
+		)
+		attach(
+			model,
+			"Head",
+			"HatBrim",
+			Vector3.new(1.9, 0.08, 1.9),
+			CFrame.new(0, 0.58, 0),
+			rgb(style.hatColor)
+		)
+	end
+	if style.bag then
+		attach(
+			model,
+			"UpperTorso",
+			"Bag",
+			Vector3.new(1.2, 1.3, 0.5),
+			CFrame.new(0, 0, 0.75),
+			rgb(style.pants),
+			Enum.Material.Fabric
+		)
+	end
+end
+
 local supported = (Players :: any).CreateHumanoidModelFromDescription ~= nil
 	and PathfindingService ~= nil
 	and (Enum :: any).HumanoidRigType ~= nil
@@ -130,10 +241,6 @@ end
 
 function CustomerVisuals.setPoints(ctx: Context, points: Points?)
 	ctx.points = points
-end
-
-local function pick<T>(list: { T }, rng: Random): T
-	return list[rng:NextInteger(1, #list)]
 end
 
 local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?)
@@ -311,13 +418,16 @@ function CustomerVisuals.spawn(ctx: Context, id: number)
 			end
 		end
 		local rng = Random.new(id * 7919)
+		local style = NpcStyle.pick(id)
 		local ok, model = pcall(function()
 			local desc = Instance.new("HumanoidDescription")
-			local skin = pick(SKIN, rng)
+			local skin = rgb(style.skin)
 			desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = skin, skin, skin
-			local pants = pick(CLOTHES, rng)
+			local pants = rgb(style.pants)
 			desc.LeftLegColor, desc.RightLegColor = pants, pants
-			desc.TorsoColor = pick(CLOTHES, rng)
+			desc.TorsoColor = rgb(style.shirt)
+			desc.HeightScale = style.height
+			desc.WidthScale = style.width
 			return (Players :: any):CreateHumanoidModelFromDescription(
 				desc,
 				Enum.HumanoidRigType.R15
@@ -329,6 +439,7 @@ function CustomerVisuals.spawn(ctx: Context, id: number)
 		end
 		local npcModel = model :: Model
 		npcModel.Name = `Cliente{id}`
+		pcall(dress, npcModel, style)
 		local humanoid = npcModel:FindFirstChildOfClass("Humanoid") :: Humanoid
 		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 		humanoid.WalkSpeed = rng:NextNumber(9, 12)
@@ -486,6 +597,14 @@ function CustomerVisuals.spawnWorker(
 	end
 	local npcModel = model :: Model
 	npcModel.Name = key
+	-- Uniforme: boné na cor da função (o faxineiro usa só a camisa).
+	if role ~= "cleaner" then
+		pcall(function()
+			local c = UNIFORM[role] or CLOTHES[1]
+			attach(npcModel, "Head", "Cap", Vector3.new(1.25, 0.4, 1.25), CFrame.new(0, 0.65, 0), c)
+			attach(npcModel, "Head", "Brim", Vector3.new(1, 0.1, 0.6), CFrame.new(0, 0.5, -0.8), c)
+		end)
+	end
 	local humanoid = npcModel:FindFirstChildOfClass("Humanoid") :: Humanoid
 	humanoid.DisplayName = label
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
