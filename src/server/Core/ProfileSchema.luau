@@ -17,6 +17,12 @@
 ]]
 
 -- No Roblox, pelo ReplicatedStorage; no Lune (testes), pelo caminho relativo.
+local DriverLogic = if script ~= nil
+	then require(game:GetService("ReplicatedStorage").Shared.Logic.DriverLogic)
+	else (require :: any)("../../shared/Logic/DriverLogic")
+local VehiclesConfig = if script ~= nil
+	then require(game:GetService("ReplicatedStorage").Shared.Config.Vehicles)
+	else (require :: any)("../../shared/Config/Vehicles")
 local StaffLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.StaffLogic)
 	else (require :: any)("../../shared/Logic/StaffLogic")
@@ -137,6 +143,7 @@ export type Profile = {
 		staff: { [string]: number },
 		crew: any?, -- StaffLogic: { [role]: { Member } }
 		staffSeq: number?,
+		drivers: any?, -- DriverLogic: { [vehicleId] = { p, b, on } }
 	},
 	-- Missões de introdução (v8): índice da próxima. Ver MissionLogic.
 	missions: { index: number },
@@ -578,6 +585,9 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	-- Equipe nomeada (13.1, opcional; criada sob demanda a partir da contagem).
 	if not StaffLogic.isValidCrew(shop.crew) then
 		return false, "shop.crew"
+	end
+	if not DriverLogic.isValid(shop.drivers, VehiclesConfig) then
+		return false, "shop.drivers"
 	end
 	-- Banco fictício (opcional): custódia sempre fechada com as obrigações.
 	if shop.bank ~= nil and not BankLogic.isValid(shop.bank) then

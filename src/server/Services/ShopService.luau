@@ -27,6 +27,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local PromptText = require(ReplicatedStorage.Shared.Logic.PromptText)
 local ManagerLogic = require(ReplicatedStorage.Shared.Logic.ManagerLogic)
 local StaffLogic = require(ReplicatedStorage.Shared.Logic.StaffLogic)
+local DriverLogic = require(ReplicatedStorage.Shared.Logic.DriverLogic)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
@@ -44,6 +45,8 @@ local CinemaLogic = require(ReplicatedStorage.Shared.Logic.CinemaLogic)
 local HotelLogic = require(ReplicatedStorage.Shared.Logic.HotelLogic)
 local GymLogic = require(ReplicatedStorage.Shared.Logic.GymLogic)
 local ContractLogic = require(ReplicatedStorage.Shared.Logic.ContractLogic)
+local FleetLogic = require(ReplicatedStorage.Shared.Logic.FleetLogic)
+local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 local CampaignLogic = require(ReplicatedStorage.Shared.Logic.CampaignLogic)
 local MallLogic = require(ReplicatedStorage.Shared.Logic.MallLogic)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
@@ -1622,6 +1625,133 @@ contractTick = function(player: Player, profile: any)
 	end
 end
 
+-- Motoristas (fila 23): cada motorista ligado e sem viagem sai de novo.
+-- Compra pelo preço de tabela (sem acréscimo de entrega), com o mesmo
+-- validador do pedido (nível, espaço no depósito e saldo). Sem espaço ou
+-- saldo, não sai e não cobra; avisa uma vez a cada 5 min por motorista.
+local DRIVER_CFG = setmetatable({ DELIVERY_MARKUP_BP = 0 }, { __index = Products })
+local driverWarned: { [Player]: { [string]: number } } = {}
+local function driverTick(player: Player, profile: any)
+	local shop = profile.shop
+	if not shop.drivers then
+		return
+	end
+	local now = os.time()
+	for _, vehicleId in DriverLogic.ready(shop) do
+		local drv = shop.drivers[vehicleId]
+		local ok, err, cost = StockLogic.validateOrder(
+			shop,
+			layoutOf(profile),
+			drv.p,
+			drv.b,
+			ShopLogic.levelOf(profile),
+			profile.personal.cash,
+			DRIVER_CFG
+		)
+		local placed = false
+		if ok then
+			local buyer = Products.businessOf(drv.p)
+			if not profile.businesses[buyer] then
+				profile.businesses[buyer] = ProfileSchema.defaultBusiness()
+			end
+			placed = EconomyService.transact(player, {
+				id = `driver_{player.UserId}_{shop.lotSeq + 1}`,
+				from = ACCOUNT,
+				business = buyer,
+				amount = cost :: number,
+				reason = "supply.driver",
+				category = "expense",
+			})
+			if placed then
+				local vehicle = Vehicles.get(vehicleId) :: any
+				local lot = StockLogic.placeOrder(
+					shop,
+					drv.p,
+					drv.b,
+					cost :: number,
+					now,
+					Products,
+					DriverLogic.tripSeconds(vehicle, Vehicles.DRIVER)
+				)
+				shop.deliveries[lot].d = vehicleId
+				StateService.markDirty(player)
+			end
+		end
+		if not placed then
+			local warned = driverWarned[player] or {}
+			driverWarned[player] = warned
+			if now - (warned[vehicleId] or -math.huge) >= 300 then
+				warned[vehicleId] = now
+				notify(player, "notify.driver.waiting", {
+					vehicle = `@vehicle.{vehicleId}`,
+					reason = Strings.get(`notify.supply.{err or "no_funds"}`, localeOf(player), {
+						amount = cost,
+					}),
+				})
+			end
+		end
+	end
+end
+
+-- Liga/desliga um motorista para buscar este produto: usa o maior veículo
+-- da frota que não está ativo nem com motorista, com a caçamba cheia.
+local function setDriver(player: Player, productId: string, on: boolean)
+	local profile = DataService.getProfile(player)
+	if not profile then
+		return
+	end
+	local shop = profile.shop
+	if not on then
+		for id, drv in shop.drivers or {} do
+			if drv.p == productId then
+				shop.drivers[id] = nil
+				notify(player, "notify.driver.fired", { vehicle = `@vehicle.{id}` })
+			end
+		end
+		StateService.markDirty(player)
+		return
+	end
+	local fleet = shop.fleet or FleetLogic.new()
+	local best: any = nil
+	for _, v in Vehicles.FLEET do
+		if
+			fleet.owned[v.id]
+			and fleet.active ~= v.id
+			and not (shop.drivers and shop.drivers[v.id])
+			and (best == nil or v.capacity > best.capacity)
+		then
+			best = v
+		end
+	end
+	if not best then
+		notify(player, "notify.driver.noVehicle")
+		return
+	end
+	local ok, err = DriverLogic.validate(
+		shop,
+		best.id,
+		productId,
+		best.capacity,
+		ShopLogic.levelOf(profile),
+		Vehicles,
+		Products
+	)
+	if not ok then
+		notify(player, `notify.driver.{err}`)
+		return
+	end
+	shop.drivers = shop.drivers or {}
+	shop.drivers[best.id] = { p = productId, b = best.capacity, on = true }
+	notify(player, "notify.driver.hired", {
+		vehicle = `@vehicle.{best.id}`,
+		boxes = best.capacity,
+		name = productName(productId),
+		salary = Vehicles.DRIVER.salary,
+		seconds = DriverLogic.tripSeconds(best, Vehicles.DRIVER),
+	})
+	StateService.markDirty(player)
+end
+
 -- Divulgação: campanha paga por tempo (id pelo número da campanha).
 local function startCampaign(player: Player, id: string)
 	local profile = DataService.getProfile(player)
@@ -2051,6 +2181,7 @@ end
 
 local function dropRuntime(player: Player)
 	local rt = runtimes[player]
+	driverWarned[player] = nil
 	if rt then
 		runtimes[player] = nil
 		ShopLogic.closeAll(rt.sim)
@@ -2446,7 +2577,7 @@ end
 
 local function salaryPerMinute(shop: any): number
 	StaffLogic.reconcile(shop, Store.STAFF_ROLES, Store.STAFF)
-	return StaffLogic.salaryPerMinute(shop)
+	return StaffLogic.salaryPerMinute(shop) + DriverLogic.count(shop) * Vehicles.DRIVER.salary
 end
 
 -- Quantos caixas têm alguém atendendo: funcionários + o dono parado perto.
@@ -2898,6 +3029,7 @@ local function simulate(player: Player, dt: number)
 	hotelTick(player, profile, rt, dt)
 	gymTick(player, profile, rt, dt)
 	contractTick(player, profile)
+	driverTick(player, profile)
 	local now = os.time()
 	if shop.campaigns then
 		for id, ends in shop.campaigns do
@@ -3289,6 +3421,7 @@ function ShopService.init()
 			pending = pending,
 			level = ShopLogic.levelOf(profile),
 			contracts = table.clone(shop.contracts or {}),
+			drivers = table.clone(shop.drivers or {}),
 			campaigns = table.clone(shop.campaigns or {}),
 			boost = CampaignLogic.boost(shop, layout, os.time()),
 		}
@@ -3316,6 +3449,15 @@ function ShopService.start()
 				and (term == nil or Validate.integer(term, 0, 100))
 		end,
 	}, setContract)
+	SecurityService.listen("SetDriver", {
+		capacity = 4,
+		perSecond = 1,
+		validate = function(productId: any, on: any, ...)
+			return select("#", ...) == 0
+				and Validate.identifier(productId, 32)
+				and Validate.boolean(on)
+		end,
+	}, setDriver)
 	SecurityService.listen("SupplyBuy", {
 		capacity = 6,
 		perSecond = 2,

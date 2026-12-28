@@ -47,6 +47,8 @@ return table.freeze({
 	DevCommand = "toServer" :: Direction,
 	SupplyBuy = "toServer" :: Direction,
 	SetContract = "toServer" :: Direction,
+	-- cliente -> servidor: motorista da frota busca este produto (liga/desliga)
+	SetDriver = "toServer" :: Direction,
 	-- caixas físicas: pegar (doca|depósito, produto, pid?), guardar (pid),
 	-- repor expositor (pid), largar; contratar/demitir (função, +1|-1)
 	TakeBox = "toServer" :: Direction,

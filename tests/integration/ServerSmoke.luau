@@ -1601,6 +1601,46 @@ bobShop.cargo.soda_can = 20
 Vehicle._select(p2, "pickup")
 check(bobShop.fleet.active == "van", "carga maior que a picape impede a troca")
 bobShop.cargo = {}
+print("Motorista da frota: picape livre busca sozinha")
+task.wait(1.1)
+local lotsBefore = 0
+for _ in bobShop.deliveries do
+	lotsBefore += 1
+end
+local cashBeforeDriver = bobProfile.personal.cash
+A:fire(p2, "SetDriver", "soda_can", true)
+waitFor(function()
+	return bobShop.drivers ~= nil and bobShop.drivers.pickup ~= nil
+end, 3, "motorista na picape (a van está em uso)")
+check(bobShop.drivers.pickup.b == 12, "motorista leva a caçamba cheia")
+ShopService._simulate(p2, 1)
+local trip = nil
+for _, d in bobShop.deliveries do
+	if d.d == "pickup" then
+		trip = d
+	end
+end
+local sodaBox = Products.get("soda_can").boxCost
+check(
+	trip ~= nil and trip.b == 12 and trip.cost == sodaBox * 12,
+	"viagem do motorista cobrada pelo preço de tabela"
+)
+check(bobProfile.personal.cash == cashBeforeDriver - sodaBox * 12, "cobrada uma vez")
+ShopService._simulate(p2, 1)
+local trips = 0
+for _, d in bobShop.deliveries do
+	if d.d == "pickup" then
+		trips += 1
+	end
+end
+check(trips == 1, "uma viagem por vez")
+Vehicle._select(p2, "pickup")
+check(bobShop.fleet.active == "van", "veículo com motorista não troca")
+task.wait(1.1)
+A:fire(p2, "SetDriver", "soda_can", false)
+waitFor(function()
+	return bobShop.drivers.pickup == nil
+end, 3, "motorista dispensado")
 bobShop.level = levelBefore
 
 print("Marca: nome filtrado, letreiro e placa do terreno")
