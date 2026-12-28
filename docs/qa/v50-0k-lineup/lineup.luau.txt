@@ -51,9 +51,9 @@ local function make(ids: { string }, night: boolean)
 	ground.Color = roblox.Color3.fromRGB(120, 125, 130)
 	ground.Parent = ws
 	for n, id in ids do
-		local item = byId[id]
+		local item = byId[id] or Catalog.get(id)
 		local gx = (n - 1) % 2
-		local gz = (n - 1) // 2
+		local gz = (n - 1) // 2 - 1
 		local folder = roblox.Instance.new("Model")
 		folder.Name = id
 		folder.Parent = ws
@@ -99,22 +99,46 @@ local function make(ids: { string }, night: boolean)
 	local cam = roblox.Instance.new("Camera")
 	cam.Name = "Camera"
 	cam.FieldOfView = 55
-	cam.CFrame = roblox.CFrame.lookAt(roblox.Vector3.new(-3, 30, -62), roblox.Vector3.new(-3, 0, 2))
+	cam.CFrame = roblox.CFrame.lookAt(roblox.Vector3.new(-3, 62, -125), roblox.Vector3.new(-3, 0, -2))
 	cam.Parent = ws
 	ws.CurrentCamera = cam
 	return game
 end
 
 local FRAMES = {
-	{ "A", false, { "magazine_rack", "arcade_cabinet", "drinking_fountain", "claw_machine" } },
-	{ "B", true, { "floor_lamp", "fire_pit", "stone_lantern", "lantern_post" } },
-	{ "C", false, { "jukebox", "photo_booth", "self_kiosk", "trophy_case" } },
-	{ "D", false, { "pergola", "gazebo", "wishing_well", "pond" } },
-	{ "E", false, { "bird_bath", "traffic_cone", "neon_arrow", "speaker_tower" } },
-	{ "F", false, { "flower_cart", "bbq_grill", "massage_chair", "bus_shelter" } },
-	{ "G", true, { "neon_arrow", "disco_ball", "jukebox", "vertical_garden" } },
+	{ "W1", false, { "massage_chair", "gazebo", "magazine_rack", "drinking_fountain" } },
+	{ "W2", true, { "neon_arrow", "billboard", "bus_shelter", "bbq_grill" } },
+	{ "W3", false, { "neon_arrow", "billboard", "bus_shelter", "bbq_grill" } },
 }
+local seen = {}
 for _, f in FRAMES do
-	fs.writeFile(`build/quadro_{f[1]}.rbxl`, roblox.serializePlace(make(f[3], f[2])))
+	for _, id in f[3] do
+		seen[id] = true
+	end
+end
+for _, id in { "arcade_cabinet", "claw_machine", "floor_lamp", "fire_pit", "stone_lantern", "lantern_post", "jukebox", "photo_booth", "self_kiosk", "trophy_case", "pergola", "wishing_well", "pond", "bird_bath", "traffic_cone", "speaker_tower", "flower_cart" } do
+	seen[id] = true
+end
+local rest = {}
+for _, item in items do
+	if not seen[item.id] then
+		table.insert(rest, item.id)
+	end
+end
+print(`restantes: {#rest}`)
+local n = 0
+for k = 1, #rest, 6 do
+	n += 1
+	local ids = {}
+	for m = k, math.min(k + 5, #rest) do
+		table.insert(ids, rest[m])
+	end
+	table.insert(FRAMES, { string.format("R%02d", n), false, ids })
+	print(string.format("R%02d", n), table.concat(ids, ", "))
+end
+for _, f in FRAMES do
+	if byId[f[3][1]] or true then
+		fs.writeFile(`build/quadro_{f[1]}.rbxl`, roblox.serializePlace(make(f[3], f[2])))
+	end
 end
 print("ok")
