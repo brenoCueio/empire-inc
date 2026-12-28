@@ -8,6 +8,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ### V50 — fila 04, 05, 09, 13, 14 (2026-12-25)
 
+- QA visual v50-a e v50-b (28/12/2026) com prints em docs/qa.
 - Nome oficial **Empire Tycoon Inc.** no jogo e nos documentos. Chaves de dados, IDs e nomes das experiências publicadas não mudam.
 - O canto do HUD mostra nome, ambiente e revisão publicada (`rev.` = versão do lugar), para conferir se o TESTE é o mais novo.
 - Cliente só paga quando chega ao balcão (o dinheiro não entra antes).

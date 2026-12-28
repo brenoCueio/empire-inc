@@ -23,6 +23,7 @@ Atualizado em 2026-12-28.
 - Verificado: 167 testes de unidade, fumaça 126 ok. Visual **ainda não visto no Studio**.
 - Fila 18: cafeteria junto do varejo feita (Products.SEGMENTS, byProduct na venda, relatório por negócio no painel). QA v50-a corrigido em d62dc5b.
 - Fila 15: andares sem escada ficam fora da venda (a9eec91); elevador com cabine, fila, portas e desembarque validado (A12) feito.
+- QA visual de 28/12 (ca570db a 8fc48ba, app na rev. 25): docs/qa/v50-a e docs/qa/v50-b. Correções dos defeitos em 0cb931f, reteste visual a fazer. Pendente: 2 jogadores e demo em perfil novo.
 - Decisão (reversível): visitante pode usar o elevador do território onde está; a cabine e a fila são do dono. Edição continua só do dono.
 - Fila 16: lotes de SKUs (Config/ProductLots, 144 gerados, 160 no total) com validador; fornecedor com busca. Meta de 5.000 SKUs: acrescentar lotes L02+ com novas famílias.
 - Pendente de ver no Studio/app (tela do PC da empresa bloqueada): reteste v50-a/b, v50-c (desempenho), v50-d (restaurante e banco).
