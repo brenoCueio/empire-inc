@@ -26,6 +26,10 @@ ManagerLogic.DOCK_PILE = 4 -- caixas paradas na doca sem estoquista
 ManagerLogic.QUEUE_LONG = 4 -- clientes na fila com caixa sobrando sem gente
 ManagerLogic.MISSED = 3 -- clientes que não acharam o mesmo produto
 ManagerLogic.DIRTY = 3 -- mesas/quartos/aparelhos sujos sem faxineiro
+ManagerLogic.EXITS = 3 -- saídas sem compra pelo mesmo motivo desde a última olhada
+-- Motivos que o dono resolve na loja (falta de produto já tem aviso próprio;
+-- quem só olhava não é problema).
+ManagerLogic.EXIT_CAUSES = { "noCheckout", "blocked", "queueFull", "slowQueue", "noCabin" }
 
 function ManagerLogic.analyze(
 	shop: any,
@@ -139,6 +143,20 @@ function ManagerLogic.analyze(
 			out,
 			{ key = "manager.needCleaner", params = { n = dirty }, score = 35 + dirty }
 		)
+	end
+
+	-- Clientes saindo sem comprar por um motivo que se resolve na loja.
+	local exits = (sim and sim.exits) or {}
+	for _, cause in ManagerLogic.EXIT_CAUSES do
+		local n = exits[cause] or 0
+		if n >= ManagerLogic.EXITS then
+			table.insert(out, {
+				key = "manager.exits",
+				params = { n = n, reason = `@manager.reason.{cause}` },
+				score = 55 + n * 2,
+			})
+			break
+		end
 	end
 
 	table.sort(out, function(a: Finding, b: Finding)

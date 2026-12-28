@@ -82,6 +82,18 @@ return function(t)
 			)
 		end)
 
+		t.it("clientes saindo sem comprar pelo mesmo motivo viram aviso", function()
+			local sim = { queue = {}, exits = { browse = 9, slowQueue = 2, noCheckout = 4 } }
+			local found = keys(ManagerLogic.analyze(shop(), layout(), Products, Store, sim, 2))
+			t.eq(found["manager.exits"].n, 4)
+			t.eq(found["manager.exits"].reason, "@manager.reason.noCheckout")
+			sim.exits = { browse = 9, slowQueue = 2 }
+			t.eq(
+				keys(ManagerLogic.analyze(shop(), layout(), Products, Store, sim, 2))["manager.exits"],
+				nil
+			)
+		end)
+
 		t.it("textos do gerente nas duas línguas", function()
 			for _, k in
 				{ "needRestocker", "needStocker", "storageFull", "queue", "missing", "needCleaner" }

@@ -67,6 +67,9 @@ export type Customer = {
 	seat: string?, -- mesa onde está comendo (restaurante)
 	cabin: string?, -- provador em uso (moda)
 	fitWaited: number?,
+	kind: string?, -- perfil do visitante (ShopLogic.visitorKind)
+	patience: number?, -- multiplica Store.QUEUE_PATIENCE
+	missedId: string?, -- primeiro produto procurado e não achado
 }
 export type Sim = {
 	customers: { Customer },
@@ -86,6 +89,8 @@ export type Sim = {
 	depot: { [string]: number }?,
 	-- Divulgação (campanhas e sinalização): multiplica as chegadas.
 	boost: number?,
+	-- Saídas sem compra por motivo desde a última leitura do gerente.
+	exits: { [string]: number }?,
 }
 export type Event = {
 	lane: number?,
@@ -109,6 +114,10 @@ export type Event = {
 	stars: number?,
 	shelves: { string }?,
 	byProduct: { [string]: number }?,
+	-- Saída sem compra: motivo verificável (missing, browse, queueFull,
+	-- slowQueue, noCheckout, noCabin, blocked) e produto que faltou.
+	cause: string?,
+	product: string?,
 }
 
 -- ----------------------------------------------------------------- planta
@@ -1366,6 +1375,42 @@ end
 -- O cliente não conseguiu chegar ao balcão (caminho bloqueado, tempo
 -- esgotado): desiste sem pagar. As unidades reservadas voltam ao expositor
 -- e o caixa fica livre. Devolve o evento de abandono para o serviço aplicar.
+-- Perfil do visitante (13.5), fixo pelo id (não gasta sorteio): quem só
+-- olha, retirada rápida, cliente habitual ou quem vem com lista. Pesos em
+-- config.VISITORS; sem a tabela, todos vêm com lista.
+function ShopLogic.visitorKind(id: number, config: any): string
+	local weights = config.VISITORS
+	if not weights then
+		return "list"
+	end
+	local total = 0
+	for _, entry in weights do
+		total += entry.weight
+	end
+	local roll = (id * 7919 + 13) % total
+	for _, entry in weights do
+		if roll < entry.weight then
+			return entry.kind
+		end
+		roll -= entry.weight
+	end
+	return "list"
+end
+
+-- Registra a saída sem compra e devolve o evento com o motivo.
+local function abandon(sim: Sim, c: Customer, stars: number, cause: string): Event
+	local exits = sim.exits or {}
+	exits[cause] = (exits[cause] or 0) + 1
+	sim.exits = exits
+	return {
+		kind = "abandon",
+		id = c.id,
+		stars = stars,
+		cause = cause,
+		product = if cause == "missing" then c.missedId else nil,
+	}
+end
+
 function ShopLogic.giveUp(sim: Sim, id: number, config: any): Event?
 	for _, c in sim.customers do
 		if
@@ -1389,7 +1434,7 @@ function ShopLogic.giveUp(sim: Sim, id: number, config: any): Event?
 			putBack(sim, c)
 			c.state, c.t, c.stars = "walkOut", config.WALK_OUT, 1
 			c.hold, c.holdTag = nil, nil
-			return { kind = "abandon", id = id, stars = 1 }
+			return abandon(sim, c, 1, "blocked")
 		end
 	end
 	return nil
@@ -1447,15 +1492,24 @@ function ShopLogic.step(
 		while sim.acc >= 1 and #sim.customers < config.MAX_CUSTOMERS do
 			sim.acc -= 1
 			sim.seq += 1
+			local kind = ShopLogic.visitorKind(sim.seq, config)
+			local wants: { string } = pickWants(shop, layout, products, rng, config)
+			if kind == "browse" then
+				wants = {} -- só olha: compra só se algo chamar a atenção
+			elseif kind == "quick" then
+				wants = { wants[1] } -- retirada rápida: um item, pouca paciência
+			end
 			table.insert(sim.customers, {
 				id = sim.seq,
 				state = "walkIn",
 				t = config.WALK_IN,
-				wants = pickWants(shop, layout, products, rng, config),
+				wants = wants,
 				basket = {},
 				missing = 0,
 				waited = 0,
 				expensive = 0,
+				kind = kind,
+				patience = if kind == "quick" then 0.5 elseif kind == "regular" then 1.5 else 1,
 			})
 			table.insert(events, { kind = "arrive", id = sim.seq })
 		end
@@ -1481,13 +1535,21 @@ function ShopLogic.step(
 	-- Depois das compras (e do provador): fila do caixa ou desistência.
 	local function toCheckout(c: Customer)
 		if #c.basket == 0 then
-			c.stars = math.max(1, 3 - c.missing)
+			-- Quem só olhava e não achou nada que quisesse não reclama.
+			local browsing = c.kind == "browse" and c.missing == 0
+			c.stars = if browsing then 4 else math.max(1, 3 - c.missing)
 			c.state, c.t = "walkOut", config.WALK_OUT
-			table.insert(events, { kind = "abandon", id = c.id, stars = c.stars })
+			table.insert(
+				events,
+				abandon(sim, c, c.stars :: number, if c.missing > 0 then "missing" else "browse")
+			)
 		elseif lanes == 0 or #sim.queue >= lanes * config.QUEUE_PER_CHECKOUT then
 			putBack(sim, c)
 			c.state, c.t, c.stars = "walkOut", config.WALK_OUT, 1
-			table.insert(events, { kind = "abandon", id = c.id, stars = 1 })
+			table.insert(
+				events,
+				abandon(sim, c, 1, if lanes == 0 then "noCheckout" else "queueFull")
+			)
 		else
 			c.state = "queue"
 			table.insert(sim.queue, c.id)
@@ -1502,11 +1564,11 @@ function ShopLogic.step(
 		end
 		if c.state == "queue" then
 			c.waited += dt
-			if c.waited > config.QUEUE_PATIENCE then
+			if c.waited > config.QUEUE_PATIENCE * (c.patience or 1) then
 				removeFromQueue(sim, c.id)
 				putBack(sim, c)
 				c.state, c.t, c.stars = "walkOut", config.WALK_OUT, 1
-				table.insert(events, { kind = "abandon", id = c.id, stars = 1 })
+				table.insert(events, abandon(sim, c, 1, "slowQueue"))
 			end
 		elseif c.state == "fitWait" then
 			-- Espera um provador livre (o de menor pid); sem paciência, desiste.
@@ -1525,10 +1587,10 @@ function ShopLogic.step(
 				table.insert(events, { kind = "fit", id = c.id, cabin = cabin })
 			else
 				c.fitWaited = (c.fitWaited or 0) + dt
-				if c.fitWaited > config.QUEUE_PATIENCE then
+				if c.fitWaited > config.QUEUE_PATIENCE * (c.patience or 1) then
 					putBack(sim, c)
 					c.state, c.t, c.stars = "walkOut", config.WALK_OUT, 1
-					table.insert(events, { kind = "abandon", id = c.id, stars = 1 })
+					table.insert(events, abandon(sim, c, 1, "noCabin"))
 				end
 			end
 		elseif c.t <= 0 then
@@ -1549,6 +1611,7 @@ function ShopLogic.step(
 							table.insert(visited, demo)
 						else
 							c.missing += 1
+							c.missedId = c.missedId or productId
 						end
 					elseif product and product.kit then
 						local shelves = reserveKit(sim, shop, layout, c, product)
@@ -1558,6 +1621,7 @@ function ShopLogic.step(
 							end
 						else
 							c.missing += 1
+							c.missedId = c.missedId or productId
 						end
 					elseif station then
 						orderRecipe(shop, c, station, productId, rng, config)
@@ -1567,6 +1631,7 @@ function ShopLogic.step(
 						table.insert(visited, pid)
 					else
 						c.missing += 1
+						c.missedId = c.missedId or productId
 						-- Procura que não achou: o repositor prioriza este produto.
 						if product then
 							local demand = sim.demand or {}

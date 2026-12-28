@@ -159,6 +159,15 @@ Store.MAX_UNITS = 3
 Store.MAX_WANTS = 3
 Store.WANT_UNSTOCKED_CHANCE = 0.15 -- procura algo que a loja não expõe
 Store.IMPULSE_CHANCE = 0.5 -- sem achar o que queria, leva outra coisa exposta
+-- Perfis de visitante (13.5), por peso: quem vem com lista, quem só olha
+-- (compra só por impulso; nunca há compra garantida), retirada rápida (um
+-- item, metade da paciência na fila) e cliente habitual (paciência 1,5×).
+Store.VISITORS = table.freeze({
+	{ kind = "list", weight = 5 },
+	{ kind = "browse", weight = 1 },
+	{ kind = "quick", weight = 1 },
+	{ kind = "regular", weight = 1 },
+})
 
 -- Nota: média móvel das últimas RATING_WINDOW avaliações (1 a 5 estrelas).
 Store.RATING_WINDOW = 50

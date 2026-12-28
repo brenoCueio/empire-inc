@@ -774,6 +774,19 @@ function CustomerVisuals.gesture(ctx: Context, key: any, name: string)
 	end
 end
 
+-- Fala curta sobre a cabeça (ex.: motivo de sair sem comprar). O texto é
+-- traduzido no cliente de quem olha: aqui vão só a chave e o produto.
+function CustomerVisuals.say(ctx: Context, key: any, textKey: string, productId: string?)
+	local npc = ctx.npcs[key]
+	if npc and npc.model.Parent then
+		pcall(function()
+			npc.model:SetAttribute("Say", textKey)
+			npc.model:SetAttribute("SayProduct", productId or "")
+			npc.model:SetAttribute("SayAt", workspace:GetServerTimeNow())
+		end)
+	end
+end
+
 function CustomerVisuals.destroy(ctx: Context)
 	for id in ctx.cars do
 		release(ctx, id)

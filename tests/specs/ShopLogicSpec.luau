@@ -255,9 +255,59 @@ return function(t)
 					t.truthy(e.kind ~= "sale" or (e.amount or 0) == 0, "venda à distância")
 				end
 			end
+			-- Quem entrou em "paying" no último passo também desiste.
+			for _, c in sim.customers do
+				if c.state == "paying" then
+					ShopLogic.giveUp(sim, c.id, Store)
+				end
+			end
 			t.truthy(gaveUp > 0)
 			t.eq(shop.shelves.s1.u, 48) -- nada saiu do expositor
 			t.eq(next(sim.lanes), nil)
+		end)
+
+		t.it("perfis de visitante e motivo verificável de quem sai sem comprar", function()
+			local kinds = {}
+			for id = 1, 80 do
+				local k = ShopLogic.visitorKind(id, Store)
+				kinds[k] = (kinds[k] or 0) + 1
+			end
+			t.eq(kinds.list, 50)
+			t.eq(kinds.browse, 10)
+			t.eq(kinds.quick, 10)
+			t.eq(kinds.regular, 10)
+
+			-- Loja sem caixa: quem pega algo sai por "noCheckout"; quem procurou
+			-- produto que não existe sai por "missing" com o produto do motivo.
+			local shop = newShop()
+			shop.open = true
+			shop.shelves.s1 = { p = "pasta", u = 48 }
+			local layout = store()
+			for pid, e in layout do
+				if Store.CHECKOUTS[e.i] then
+					layout[pid] = nil
+				end
+			end
+			local sim = ShopLogic.newSim()
+			local rng = rngFrom(11)
+			local causes: { [string]: number } = {}
+			for _ = 1, 400 do
+				for _, e in ShopLogic.step(sim, shop, layout, 0.5, rng, Products, Store) do
+					if e.kind == "abandon" then
+						t.truthy(e.cause, "desistência sem motivo")
+						causes[e.cause :: string] = (causes[e.cause :: string] or 0) + 1
+						if e.cause == "missing" then
+							t.truthy(e.product and e.product ~= "pasta", "produto do motivo")
+						end
+					end
+					t.truthy(e.kind ~= "sale", "venda sem caixa")
+				end
+			end
+			t.truthy((causes.noCheckout or 0) > 0, "ninguém saiu por falta de caixa")
+			t.truthy((causes.missing or 0) > 0, "ninguém saiu por não achar")
+			for cause, n in causes do
+				t.eq((sim.exits :: any)[cause], n)
+			end
 		end)
 
 		t.it(
