@@ -54,6 +54,7 @@ export type Event = {
 	units: number?,
 	stars: number?,
 	shelves: { string }?,
+	byProduct: { [string]: number }?,
 }
 
 -- ----------------------------------------------------------------- planta
@@ -683,9 +684,12 @@ end
 
 -- Pagamento: só agora as unidades saem da prateleira (do perfil). Se a
 -- prateleira sumiu ou mudou no meio, cobra só o que de fato existia.
-local function checkout(sim: Sim, shop: any, c: Customer): (number, number)
+local function checkout(sim: Sim, shop: any, c: Customer): (number, number, { [string]: number })
 	release(sim, c)
 	local units, amount = 0, 0
+	-- Valor por produto: o serviço separa o relatório de cada negócio
+	-- (varejo, cafeteria...) no mesmo saldo.
+	local byProduct: { [string]: number } = {}
 	for _, line in c.basket do
 		local s = shop.shelves[line.shelf]
 		if s and s.p == line.p then
@@ -693,10 +697,11 @@ local function checkout(sim: Sim, shop: any, c: Customer): (number, number)
 			s.u -= u
 			units += u
 			amount += u * line.price
+			byProduct[line.p] = (byProduct[line.p] or 0) + u * line.price
 		end
 	end
 	c.basket = {}
-	return units, amount
+	return units, amount, byProduct
 end
 
 local function basketUnits(c: Customer): (number, number)
@@ -818,7 +823,7 @@ function ShopLogic.step(
 					table.insert(events, { kind = "queue", id = c.id })
 				end
 			elseif c.state == "paying" then
-				local units, amount = checkout(sim, shop, c)
+				local units, amount, byProduct = checkout(sim, shop, c)
 				c.stars = starsFor(c, config)
 				if c.lane then
 					sim.lanes[c.lane] = nil
@@ -830,6 +835,7 @@ function ShopLogic.step(
 					lane = c.lane,
 					amount = amount,
 					units = units,
+					byProduct = byProduct,
 					stars = c.stars,
 				})
 			elseif c.state == "walkOut" then
@@ -850,7 +856,17 @@ function ShopLogic.step(
 				if c.id == id then
 					local units = basketUnits(c)
 					c.state, c.lane = "paying", lane
-					c.t = config.PAY_BASE + config.PAY_PER_UNIT * units
+					-- Itens preparados na hora (café) levam mais tempo no balcão.
+					local prepared = 0
+					for _, line in c.basket do
+						local product = products.get(line.p)
+						if product and product.prep then
+							prepared += line.u
+						end
+					end
+					c.t = config.PAY_BASE
+						+ config.PAY_PER_UNIT * units
+						+ (config.PREP_PER_UNIT or 0) * prepared
 					sim.lanes[lane] = id
 					table.insert(events, { kind = "pay", id = id })
 					break

@@ -328,6 +328,37 @@ function ItemModel.build(
 		shaft.CFrame = base * rbx.CFrame.new(0, h / 2, 0) * rbx.CFrame.Angles(0, 0, math.rad(90))
 		part("Cap", 2.4, 0.4, 2.4, 0, h - 0.2, 0, dark)
 		part("Base", 2.4, 0.4, 2.4, 0, 0.2, 0, dark)
+	elseif shape == "coffeeMachine" then
+		-- Bancada com máquina de espresso, moedor e xícaras.
+		part("Counter", W - 0.2, 3.4, D * 0.8, 0, 1.7, 0, { 168, 118, 72 }, "WoodPlanks")
+		part("Top", W, 0.2, D, 0, 3.5, 0, { 40, 40, 44 }, "Granite")
+		part("Machine", 2.2, 1.6, 1.4, -W / 4, 4.4, -0.2, c)
+		part("Steel", 2, 0.3, 1.2, -W / 4, 5.35, -0.2, { 226, 228, 230 }, "Foil")
+		part("Grinder", 0.7, 1.4, 0.7, W / 4, 4.3, -0.2, dark)
+		for n = 0, 2 do
+			part(
+				`Cup{n}`,
+				0.4,
+				0.4,
+				0.4,
+				W / 4 - 0.6 + n * 0.5,
+				3.8,
+				0.5,
+				{ 246, 244, 238 },
+				"SmoothPlastic"
+			)
+		end
+	elseif shape == "pastryCase" then
+		-- Vitrine de salgados: base de madeira, vidro curvo, luz quente.
+		part("Base", W - 0.2, 2.6, D * 0.8, 0, 1.3, 0, c)
+		part("Shelf", W - 0.5, 0.15, D * 0.7, 0, 3, 0, { 226, 228, 230 }, "Metal")
+		part("Glass", W - 0.3, 1.4, 0.12, 0, 3.4, D / 2 - 0.3, { 190, 224, 240 }, "Glass", {
+			Transparency = 0.5,
+		})
+		part("Lid", W - 0.3, 0.12, D * 0.7, 0, 4.15, 0, { 190, 224, 240 }, "Glass", {
+			Transparency = 0.5,
+		})
+		part("Glow", W - 0.8, 0.1, D * 0.5, 0, 4.05, 0, { 255, 220, 160 }, "Neon")
 	elseif shape == "dockDoor" then
 		-- Porta de enrolar de aço: vão largo, enrolada no alto (passagem livre),
 		-- batentes amarelo/preto e lâmina de aço com ripas.

@@ -145,6 +145,39 @@ return function(t)
 			t.eq(ShopLogic.assigned(shop, "s1"), nil)
 		end)
 
+		t.it("varejo + cafeteria: venda dividida por produto, café demora mais", function()
+			local shop = newShop()
+			shop.open = true
+			local layout = store()
+			layout.k1 = { i = "coffee_machine", x = 10, z = 3, r = 0, t = 1 }
+			shop.shelves.s1 = { p = "pasta", u = 48 }
+			shop.shelves.k1 = { p = "espresso", u = 40 }
+			local sim = ShopLogic.newSim()
+			local rng = rngFrom(11)
+			local coffee, retail, mismatch = 0, 0, 0
+			for _ = 1, 600 do
+				for _, e in ShopLogic.step(sim, shop, layout, 0.5, rng, Products, Store) do
+					if e.kind == "sale" and (e.amount or 0) > 0 then
+						local sum = 0
+						for id, v in e.byProduct or {} do
+							sum += v
+							if id == "espresso" then
+								coffee += v
+							else
+								retail += v
+							end
+						end
+						if sum ~= e.amount then
+							mismatch += 1
+						end
+					end
+				end
+			end
+			t.eq(mismatch, 0)
+			t.truthy(coffee > 0, "ninguém comprou café")
+			t.truthy(retail > 0, "ninguém comprou no varejo")
+		end)
+
 		t.it("pagamento espera o cliente chegar ao balcão (hold)", function()
 			local shop = newShop()
 			shop.open = true

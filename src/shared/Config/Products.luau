@@ -12,8 +12,8 @@
 	Todos os números ficam aqui para ajustar sem mexer em código.
 ]]
 
-export type Category = "drinks" | "grocery" | "produce" | "frozen"
-export type Display = "shelf" | "fridge" | "freezer"
+export type Category = "drinks" | "grocery" | "produce" | "frozen" | "cafe"
+export type Display = "shelf" | "fridge" | "freezer" | "barista" | "bakery"
 
 export type Product = {
 	id: string,
@@ -25,6 +25,10 @@ export type Product = {
 	display: Display,
 	perishMinutes: number?,
 	unlockLevel: number,
+	-- Negócio que recebe a venda no relatório (padrão: varejo). Ver SEGMENTS.
+	segment: string?,
+	-- Preparado na hora no balcão (café): o atendimento demora mais.
+	prep: boolean?,
 }
 
 local Products = {}
@@ -52,7 +56,14 @@ Products.STORAGE = table.freeze({
 	pallet = 6,
 })
 
-Products.CATEGORIES = table.freeze({ "drinks", "grocery", "produce", "frozen" })
+Products.CATEGORIES = table.freeze({ "drinks", "grocery", "produce", "frozen", "cafe" })
+
+-- Negócios que dividem o mesmo terreno e o mesmo saldo, cada um com seu
+-- relatório (business:<id> no livro-caixa). Produto sem segment = varejo.
+Products.SEGMENTS = table.freeze({
+	retail = "minimarket",
+	cafe = "cafe",
+})
 
 Products.LIST = table.freeze({
 	-- Bebidas
@@ -180,6 +191,55 @@ Products.LIST = table.freeze({
 		boxCost = 98,
 		refPrice = 14,
 		display = "freezer",
+		unlockLevel = 1,
+	},
+	-- Cafeteria (segmento próprio): doses de café e salgados de vitrine.
+	{
+		id = "espresso",
+		category = "cafe",
+		icon = "☕",
+		unitsPerBox = 40,
+		boxCost = 96,
+		refPrice = 4,
+		display = "barista",
+		segment = "cafe",
+		prep = true,
+		unlockLevel = 1,
+	},
+	{
+		id = "cappuccino",
+		category = "cafe",
+		icon = "☕",
+		unitsPerBox = 30,
+		boxCost = 117,
+		refPrice = 6,
+		display = "barista",
+		segment = "cafe",
+		prep = true,
+		unlockLevel = 1,
+	},
+	{
+		id = "cheese_bread",
+		category = "cafe",
+		icon = "🧀",
+		unitsPerBox = 24,
+		boxCost = 50,
+		refPrice = 3,
+		display = "bakery",
+		segment = "cafe",
+		perishMinutes = 15,
+		unlockLevel = 1,
+	},
+	{
+		id = "croissant",
+		category = "cafe",
+		icon = "🥐",
+		unitsPerBox = 12,
+		boxCost = 42,
+		refPrice = 5,
+		display = "bakery",
+		segment = "cafe",
+		perishMinutes = 15,
 		unlockLevel = 1,
 	},
 } :: { Product })

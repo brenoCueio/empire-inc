@@ -1058,6 +1058,30 @@ local ITEMS: { Item } = {
 		color = { 150, 140, 126 },
 		material = "Cobblestone",
 	},
+	{
+		id = "coffee_machine",
+		category = "store",
+		layer = "object",
+		shape = "coffeeMachine",
+		w = 2,
+		d = 1,
+		h = 4.4,
+		price = 1_500,
+		color = { 52, 56, 66 },
+		material = "Metal",
+	},
+	{
+		id = "pastry_case",
+		category = "store",
+		layer = "object",
+		shape = "pastryCase",
+		w = 2,
+		d = 1,
+		h = 4.2,
+		price = 900,
+		color = { 168, 118, 72 },
+		material = "WoodPlanks",
+	},
 }
 
 local byId: { [string]: Item } = {}

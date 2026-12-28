@@ -13,11 +13,17 @@ Store.DISPLAYS = table.freeze({
 	shelf_wide = { kind = "shelf", units = 96 },
 	display_table = { kind = "shelf", units = 40 },
 	fridge = { kind = "fridge", units = 60 },
+	coffee_machine = { kind = "barista", units = 40 },
+	pastry_case = { kind = "bakery", units = 24 },
 })
 Store.ACCEPTS = table.freeze({
 	shelf = { shelf = true },
 	fridge = { fridge = true, freezer = true },
+	barista = { barista = true },
+	bakery = { bakery = true },
 })
+-- Segundos a mais no balcão por item preparado na hora (café).
+Store.PREP_PER_UNIT = 2
 
 -- Itens que contam como caixa (pista de atendimento) e como porta de entrada.
 Store.CHECKOUTS = table.freeze({ checkout = true, counter = true })
