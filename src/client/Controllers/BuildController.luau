@@ -39,6 +39,7 @@ local AssetLibrary = require(ReplicatedStorage.Shared.Build.AssetLibrary)
 local ItemModel = require(ReplicatedStorage.Shared.Build.ItemModel)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local ClientState = require(script.Parent.Parent.ClientState)
+local SoundController = require(script.Parent.SoundController)
 local Mode = require(script.Parent.Parent.Mode)
 local Net = require(script.Parent.Parent.Net)
 local Territory = require(script.Parent.Parent.Territory)
@@ -149,6 +150,7 @@ local ghostValid = false
 type Zone = { part: BasePart, offset: CFrame, size: Vector3, color: Color3, role: string }
 local zones: { Zone } = {}
 local zoneHint: TextLabel? = nil
+local ghostReason: string? = nil
 local replaceText: string? = nil -- aviso âmbar de troca de parede
 local lastSignature = ""
 local hoverHighlight: Highlight? = nil
@@ -529,6 +531,16 @@ local function planeHit(position: Vector2): Vector3?
 	return ray.Origin + ray.Direction * k
 end
 
+-- Toda recusa diz o motivo junto do fantasma vermelho (a faixa de acesso
+-- bloqueada tem prioridade, porque já explica).
+local function showReason()
+	if zoneHint and ghostReason and not zoneHint.Visible then
+		zoneHint.Visible = true
+		zoneHint.TextColor3 = RED
+		zoneHint.Text = t(`notify.build.{ghostReason}`)
+	end
+end
+
 local function updateGhost()
 	local item = currentItem()
 	if not ghost or not item or not pointer then
@@ -544,17 +556,22 @@ local function updateGhost()
 	end
 	local lx, lz = Territory.toLocal(hit)
 	local x, z = BuildLogic.cellAt(item, lx, lz, rotation, Estate.CELL, Estate.gridCells())
+	-- Ponteiro fora do território: a grade prende o fantasma na borda, mas
+	-- a jogada é recusada com motivo (antes o clique não fazia nada).
+	local span = Estate.gridCells() * Estate.CELL
+	local outside = lx < 0 or lz < 0 or lx > span or lz > span
 	ghostCell = { x = x, z = z }
 	local cf = Territory.itemCFrame(item, x, z, floor, rotation)
 	if cf then
 		ghost:PivotTo(cf)
 		updateZones(cf)
+		showReason()
 	end
 	local state = ClientState.get()
 	-- Revalida só quando algo mudou: o layout pode ter 1.500 itens.
 	local items = Territory.items()
 	local signature =
-		`{item.id}|{carrying and carrying.pid or ""}|{x}|{z}|{floor}|{rotation}|{state and state.personalCash or 0}|{items and #items:GetChildren() or 0}`
+		`{item.id}|{carrying and carrying.pid or ""}|{x}|{z}|{floor}|{rotation}|{state and state.personalCash or 0}|{items and #items:GetChildren() or 0}|{outside}`
 	if signature == lastSignature then
 		return
 	end
@@ -562,10 +579,13 @@ local function updateGhost()
 	local ctx = Territory.ctx()
 	local ok = false
 	local replacing = false
+	local reason: string? = nil
 	replaceText = nil
-	if ctx and state then
+	if outside then
+		reason = "out_of_bounds"
+	elseif ctx and state then
 		if carrying then
-			ok = BuildLogic.validateMove(
+			ok, reason = BuildLogic.validateMove(
 				Territory.layout(),
 				ctx,
 				carrying.pid,
@@ -586,6 +606,7 @@ local function updateGhost()
 				rotation,
 				state.personalCash
 			)
+			reason = err
 			if not ok and err == "blocked" and item.layer == "edge" then
 				local okReplace, _, pids, cost = BuildLogic.replacePlan(
 					Territory.layout(),
@@ -598,7 +619,7 @@ local function updateGhost()
 					state.personalCash
 				)
 				if okReplace and pids then
-					ok, replacing = true, true
+					ok, replacing, reason = true, true, nil
 					replaceText =
 						t("build.replaceHint", { count = #pids, price = money(cost or 0) })
 				end
@@ -606,6 +627,8 @@ local function updateGhost()
 		end
 	end
 	ghostValid = ok
+	ghostReason = if ok then nil else reason
+	showReason()
 	if ghostHighlight then
 		local color = if ok
 			then (if carrying then BLUE elseif replacing then AMBER else GREEN)
@@ -682,6 +705,16 @@ end
 
 local function placeNow()
 	local item = currentItem()
+	if item and ghostCell and not ghostValid then
+		-- Clique recusado: mostra o motivo e toca o som de erro.
+		if zoneHint then
+			zoneHint.Visible = true
+			zoneHint.TextColor3 = RED
+			zoneHint.Text = t(`notify.build.{ghostReason or "blocked"}`)
+		end
+		SoundController.play("error")
+		return
+	end
 	if not item or not ghostCell or not ghostValid then
 		return
 	end

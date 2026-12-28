@@ -1681,9 +1681,25 @@ function ItemModel.build(
 			)
 		end
 	elseif shape == "drinkingFountain" then
-		part("Back", W - 1.2, h - 0.4, 0.3, 0, (h - 0.4) / 2, -D / 2 + 0.9, dark, "Metal")
-		part("Basin", W - 1.6, 0.6, 1.4, 0, h - 1.2, -D / 2 + 1.6, c, "Metal")
-		part("Spout", 0.2, 0.4, 0.2, 0, h - 0.7, -D / 2 + 1.4, dark, "Metal")
+		-- Bebedouro de coluna (QA 0k: a versão de parede parecia um caixote no
+		-- chão): base, coluna, cuba redonda com bico e botão na frente (+Z).
+		part("Base", 1.8, 0.2, 1.8, 0, 0.1, 0, dark, "Metal")
+		part("Column", 0.9, h - 1.1, 0.9, 0, (h - 1.1) / 2 + 0.2, 0, c, "Metal")
+		local bowl = part("Bowl", 0.5, 2.2, 2.2, 0, h - 0.65, 0.2, c, "Metal", {
+			Shape = rbx.Enum.PartType.Cylinder,
+		})
+		bowl.CFrame = base
+			* rbx.CFrame.new(0, h - 0.65, 0.2)
+			* rbx.CFrame.Angles(0, 0, math.rad(90))
+		local water = part("Water", 0.05, 1.6, 1.6, 0, h - 0.38, 0.2, { 120, 190, 230 }, "Glass", {
+			Shape = rbx.Enum.PartType.Cylinder,
+			Transparency = 0.3,
+		})
+		water.CFrame = base
+			* rbx.CFrame.new(0, h - 0.38, 0.2)
+			* rbx.CFrame.Angles(0, 0, math.rad(90))
+		part("Spout", 0.2, 0.5, 0.2, 0, h - 0.15, -0.3, dark, "Metal")
+		part("Button", 0.5, 0.5, 0.15, 0, h - 0.9, 1.3, { 40, 120, 220 }, "SmoothPlastic")
 	elseif shape == "mannequin" then
 		part("Stand", 1.4, 0.2, 1.4, 0, 0.1, 0, dark, "Metal")
 		part("Pole", 0.2, 1.6, 0.2, 0, 1, 0, dark, "Metal")
@@ -1807,14 +1823,19 @@ function ItemModel.build(
 			"Neon",
 			{ Transparency = 1 }
 		)
+		-- Acesa só ao entardecer/noite (QA 0k: ficava acesa de dia).
 		local fire = rbx.Instance.new("Fire")
 		fire.Size = 3
 		fire.Heat = 6
+		fire.Enabled = false
+		fire:SetAttribute("Night", true)
 		fire.Parent = flame
 		local light = rbx.Instance.new("PointLight")
 		light.Range = 14
 		light.Brightness = 1.4
 		light.Color = rbx.Color3.fromRGB(255, 160, 80)
+		light.Enabled = false
+		light:SetAttribute("Night", true)
 		light.Parent = flame
 	elseif shape == "stoneLantern" then
 		part("Base", 1.8, 0.5, 1.8, 0, 0.25, 0, c, "Slate")
