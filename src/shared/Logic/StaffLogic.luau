@@ -68,21 +68,47 @@ end
 
 -- Três candidatos da função para a vez `seq` (um de cada habilidade, em
 -- ordem: iniciante, experiente, veterano).
-function StaffLogic.candidates(role: string, base: number, seq: number): { Member }
+-- `taken`: nomes já na equipe (de qualquer função). Candidato nunca repete
+-- quem já foi contratado nem outro candidato da mesma lista.
+function StaffLogic.candidates(
+	role: string,
+	base: number,
+	seq: number,
+	taken: { [string]: boolean }?
+): { Member }
 	local roleSeed = 0
 	for i = 1, #role do
 		roleSeed += string.byte(role, i) * i
 	end
 	local out = {}
+	local used: { [string]: boolean } = {}
 	for skill = 1, 3 do
-		local h = hash(seq + 1, roleSeed * 7 + skill)
-		local first = StaffLogic.FIRST[1 + h % #StaffLogic.FIRST]
-		local last = StaffLogic.LAST[1 + (h // 97) % #StaffLogic.LAST]
+		local name = ""
+		for attempt = 0, 40 do
+			local h = hash(seq + 1 + attempt * 1009, roleSeed * 7 + skill)
+			local first = StaffLogic.FIRST[1 + h % #StaffLogic.FIRST]
+			local last = StaffLogic.LAST[1 + (h // 97) % #StaffLogic.LAST]
+			name = `{first} {last}`
+			if not used[name] and not (taken and taken[name]) then
+				break
+			end
+		end
+		used[name] = true
 		local speed = StaffLogic.SPEED[skill]
-		table.insert(
-			out,
-			{ n = `{first} {last}`, k = skill, v = speed, w = StaffLogic.salaryFor(base, speed) }
-		)
+		table.insert(out, { n = name, k = skill, v = speed, w = StaffLogic.salaryFor(base, speed) })
+	end
+	return out
+end
+
+-- Nomes de toda a equipe da empresa.
+function StaffLogic.names(crew: any): { [string]: boolean }
+	local out = {}
+	for _, list in crew or {} do
+		for _, m in list do
+			if type(m) == "table" and type(m.n) == "string" then
+				out[m.n] = true
+			end
+		end
 	end
 	return out
 end
@@ -98,7 +124,12 @@ function StaffLogic.reconcile(shop: any, roles: { string }, specs: any)
 			table.remove(list)
 		end
 		while #list < count do
-			local c = StaffLogic.candidates(role, specs[role].salary, #list)[2]
+			local c = StaffLogic.candidates(
+				role,
+				specs[role].salary,
+				#list,
+				StaffLogic.names(shop.crew)
+			)[2]
 			table.insert(list, c)
 		end
 		shop.crew[role] = list

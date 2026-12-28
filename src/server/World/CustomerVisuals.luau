@@ -15,6 +15,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local NpcStyle = require(ReplicatedStorage.Shared.Logic.NpcStyle)
+local UniformLogic = require(ReplicatedStorage.Shared.Logic.UniformLogic)
 local Sounds = require(ReplicatedStorage.Shared.Config.Sounds)
 
 local CustomerVisuals = {}
@@ -107,10 +108,10 @@ local function attach(
 	offset: CFrame,
 	color: Color3,
 	material: Enum.Material?
-)
+): Part?
 	local anchor = model:FindFirstChild(anchorName)
 	if not anchor or not anchor:IsA("BasePart") then
-		return
+		return nil
 	end
 	local p = Instance.new("Part")
 	p.Name = name
@@ -127,6 +128,50 @@ local function attach(
 	weld.Part1 = p
 	weld.Parent = p
 	p.Parent = model
+	return p
+end
+
+-- Uniforme da função (13.6): cor do corpo, peças (UniformLogic.parts) e
+-- crachá com símbolo. Refeito por inteiro quando o jogador muda.
+local function wearUniform(model: Model, role: string, spec: UniformLogic.Spec)
+	for _, d in model:GetChildren() do
+		if d:IsA("BasePart") and string.sub(d.Name, 1, 3) == "Uni" then
+			d:Destroy()
+		end
+	end
+	local shirt, legs = UniformLogic.body(spec)
+	for _, name in { "UpperTorso", "LowerTorso", "LeftUpperArm", "RightUpperArm" } do
+		local p = model:FindFirstChild(name)
+		if p and p:IsA("BasePart") then
+			p.Color = rgb(if name == "LowerTorso" then legs else shirt)
+		end
+	end
+	for _, name in { "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg" } do
+		local p = model:FindFirstChild(name)
+		if p and p:IsA("BasePart") then
+			p.Color = rgb(legs)
+		end
+	end
+	for _, piece in UniformLogic.parts(spec, role) do
+		local o = piece.offset
+		local offset = CFrame.new(o[1], o[2], o[3])
+		if piece.angle then
+			offset *= CFrame.Angles(0, 0, math.rad(piece.angle))
+		end
+		local z = piece.size
+		local p = attach(
+			model,
+			piece.anchor,
+			piece.name,
+			Vector3.new(z[1], z[2], z[3]),
+			offset,
+			rgb(piece.color),
+			Enum.Material.Fabric
+		)
+		if p and piece.shape then
+			p.Shape = (Enum.PartType :: any)[piece.shape]
+		end
+	end
 end
 
 -- Cabelo, chapéu e bolsa conforme o estilo sorteado (NpcStyle).
@@ -631,7 +676,8 @@ function CustomerVisuals.spawnWorker(
 	key: string,
 	role: string,
 	label: string,
-	at: Vector3
+	at: Vector3,
+	uniform: UniformLogic.Spec?
 )
 	if not supported or ctx.npcs[key] then
 		return
@@ -650,13 +696,9 @@ function CustomerVisuals.spawnWorker(
 	end
 	local npcModel = model :: Model
 	npcModel.Name = key
-	-- Uniforme: boné na cor da função (o faxineiro usa só a camisa).
-	if role ~= "cleaner" then
-		pcall(function()
-			local c = UNIFORM[role] or CLOTHES[1]
-			attach(npcModel, "Head", "Cap", Vector3.new(1.25, 0.4, 1.25), CFrame.new(0, 0.65, 0), c)
-			attach(npcModel, "Head", "Brim", Vector3.new(1, 0.1, 0.6), CFrame.new(0, 0.5, -0.8), c)
-		end)
+	-- Uniforme da função (peça, cor, boné e crachá com símbolo).
+	if UniformLogic.SYMBOLS[role] then
+		pcall(wearUniform, npcModel, role, uniform or UniformLogic.get(nil, role))
 	end
 	local humanoid = npcModel:FindFirstChildOfClass("Humanoid") :: Humanoid
 	humanoid.DisplayName = label
@@ -685,6 +727,14 @@ function CustomerVisuals.spawnWorker(
 		lastWalk = -math.huge,
 		lastProgress = nil :: number?,
 	}
+end
+
+-- Troca o uniforme de um funcionário já em campo.
+function CustomerVisuals.setUniform(ctx: Context, key: any, role: string, spec: UniformLogic.Spec)
+	local npc = ctx.npcs[key]
+	if npc then
+		pcall(wearUniform, npc.model, role, spec)
+	end
 end
 
 function CustomerVisuals.has(ctx: Context, key: any): boolean

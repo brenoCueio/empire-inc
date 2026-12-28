@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local PromptText = require(ReplicatedStorage.Shared.Logic.PromptText)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local Store = require(ReplicatedStorage.Shared.Config.Store)
+local UniformLogic = require(ReplicatedStorage.Shared.Logic.UniformLogic)
 local ShopLogic = require(ReplicatedStorage.Shared.Logic.ShopLogic)
 local BrandLogic = require(ReplicatedStorage.Shared.Logic.BrandLogic)
 local CampaignLogic = require(ReplicatedStorage.Shared.Logic.CampaignLogic)
@@ -572,6 +573,44 @@ local function render()
 			team.AutomaticSize = Enum.AutomaticSize.Y
 			team.TextWrapped = true
 			team.Text = table.concat(names, " · ")
+		end
+		-- 13.6: uniforme da função (peça, cor, boné). Cada toque troca e salva.
+		local uni = storeAny.uniforms and storeAny.uniforms[role]
+		if uni then
+			local line = Instance.new("Frame")
+			line.LayoutOrder = 4
+			line.BackgroundTransparency = 1
+			line.Size = UDim2.new(1, 0, 0, 34)
+			line.Parent = row
+			local pieces = UniformLogic.PIECES
+			local pieceButton = Theme.button(line, "UniPiece", Theme.colors.panelLight)
+			pieceButton.Size = UDim2.new(0.45, -3, 1, 0)
+			pieceButton.TextSize = 13
+			pieceButton.Text = `{t("staff.uniform")}: {t(`staff.uniform.{uni.p}`)}`
+			pieceButton.Activated:Connect(function()
+				local k = table.find(pieces, uni.p) or 1
+				Net.fire("SetUniform", role, pieces[k % #pieces + 1], uni.c, uni.h)
+			end)
+			local c = UniformLogic.COLORS[uni.c]
+			local colorButton = Theme.button(line, "UniColor", Color3.fromRGB(c[1], c[2], c[3]))
+			colorButton.Position = UDim2.fromScale(0.45, 0)
+			colorButton.Size = UDim2.new(0.25, -3, 1, 0)
+			colorButton.TextSize = 13
+			colorButton.Text = t("staff.uniform.color")
+			colorButton.TextColor3 = if c[1] + c[2] + c[3] > 520
+				then Color3.fromRGB(20, 20, 24)
+				else Color3.new(1, 1, 1)
+			colorButton.Activated:Connect(function()
+				Net.fire("SetUniform", role, uni.p, uni.c % #UniformLogic.COLORS + 1, uni.h)
+			end)
+			local capButton = Theme.button(line, "UniCap", Theme.colors.panelLight)
+			capButton.Position = UDim2.fromScale(0.7, 0)
+			capButton.Size = UDim2.fromScale(0.3, 1)
+			capButton.TextSize = 13
+			capButton.Text = t(if uni.h then "staff.uniform.capOn" else "staff.uniform.capOff")
+			capButton.Activated:Connect(function()
+				Net.fire("SetUniform", role, uni.p, uni.c, not uni.h)
+			end)
 		end
 		if count < spec.max and #candidates > 0 then
 			local pick = Instance.new("Frame")

@@ -44,6 +44,7 @@ local devPremium: TextButton
 local devDemo: TextButton
 local devRush: TextButton
 local devPerf: TextButton
+local devSandbox: TextButton
 local devDusk: TextButton
 local devToggle: TextButton
 local devOpen = false
@@ -352,6 +353,18 @@ local function buildCard()
 		task.delay(1, function()
 			Net.fire("DevCommand", "stockDemo")
 		end)
+	end)
+
+	-- Modo de teste: monta oficina, cinema, academia e a loja demo num perfil
+	-- que não é salvo; tocar de novo volta ao progresso de verdade.
+	devSandbox = Theme.button(dev, "DevSandbox", Theme.colors.actionDark)
+	devSandbox.LayoutOrder = 7
+	devSandbox.Size = UDim2.new(1, 0, 0, 32)
+	devSandbox.TextSize = 13
+	devSandbox.Visible = false
+	devSandbox.Activated:Connect(function()
+		local st = ClientState.get()
+		Net.fire("DevCommand", if st and st.sandbox then "sandboxExit" else "sandbox")
 	end)
 
 	devRush = Theme.button(dev, "DevRush", Theme.colors.actionDark)
@@ -780,8 +793,22 @@ local function render(state: Types.ClientState)
 		label.AnchorPoint = Vector2.new(0.5, 0.5)
 		label.Position = UDim2.fromScale(0.5, 0.36)
 		label.ZIndex = 30
+		-- Gasto que veio de uma ação no mundo (colocar no Construir): o valor
+		-- nasce junto do ponteiro, sobre o item, e não no meio da tela.
+		local anchor = player:GetAttribute("CashAnchor")
+		local anchorAt = player:GetAttribute("CashAnchorAt")
+		local goal = UDim2.fromScale(0.5, 0.22)
+		if
+			typeof(anchor) == "Vector2"
+			and type(anchorAt) == "number"
+			and os.clock() - anchorAt < 2
+		then
+			label.Position = UDim2.fromOffset(anchor.X, anchor.Y - 30)
+			goal = UDim2.fromOffset(anchor.X, anchor.Y - 90)
+			player:SetAttribute("CashAnchorAt", nil)
+		end
 		local tween = TweenService:Create(label, TweenInfo.new(1.35), {
-			Position = UDim2.fromScale(0.5, 0.22),
+			Position = goal,
 			TextTransparency = 1,
 			TextStrokeTransparency = 1,
 		})
@@ -791,8 +818,10 @@ local function render(state: Types.ClientState)
 	local locale = state.locale
 	cashLabel.Text = Format.money(state.personalCash, locale)
 	diamondLabel.Text = Format.integer(state.diamonds, locale)
-	envLabel.Text =
-		t("hud.environment", { env = string.upper(state.environment), rev = game.PlaceVersion })
+	envLabel.Text = t(
+		"hud.environment",
+		{ env = string.upper(state.environment), rev = game.PlaceVersion }
+	) .. (if state.sandbox then " · " .. t("hud.sandbox") else "")
 	envLabel.Visible = state.environment ~= "prod"
 	local m = state.mission
 	if m then
@@ -821,6 +850,7 @@ local function render(state: Types.ClientState)
 	devDemo.Text = t("dev.buildDemo")
 	devRush.Text = t("dev.rushDeliveries")
 	devPerf.Text = t("dev.perf")
+	devSandbox.Text = t(if state.sandbox then "dev.sandboxExit" else "dev.sandbox")
 	devDusk.Text = t("dev.dusk")
 
 	settingsTitle.Text = t("settings.title")
@@ -950,6 +980,7 @@ function renderMode(mode: Mode.Name)
 	devDemo.Visible = devCash.Visible
 	devRush.Visible = devCash.Visible
 	devPerf.Visible = devCash.Visible
+	devSandbox.Visible = devCash.Visible
 	devDusk.Visible = devCash.Visible
 	for name, b in buttons do
 		local on = (name == "finance" and financePanel.Visible)

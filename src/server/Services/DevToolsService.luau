@@ -25,6 +25,7 @@ local WorldService = require(script.Parent.WorldService)
 local ShopService = require(script.Parent.ShopService)
 
 local AdminCodes = require(script.Parent.Parent.Config.AdminCodes)
+local ProfileSchema = require(script.Parent.Parent.Core.ProfileSchema)
 
 local DevToolsService = {}
 
@@ -37,6 +38,8 @@ local COMMANDS = {
 	buildDemo = true,
 	rushDeliveries = true,
 	stockDemo = true,
+	sandbox = true,
+	sandboxExit = true,
 }
 
 local function isAllowed(player: Player): boolean
@@ -44,6 +47,78 @@ local function isAllowed(player: Player): boolean
 		return false
 	end
 	return RunService:IsStudio() or Admins[player.UserId] == true
+end
+
+-- Modo de teste: perfil novo só em memória (nunca salvo), com o
+-- supermercado demo e, nas parcelas vizinhas, oficina, cinema e academia
+-- prontos. O progresso de verdade fica intacto e volta ao sair (ou ao
+-- entrar de novo no jogo).
+local SANDBOX_PARCELS = { "2,0", "2,1", "1,0", "3,0", "1,1", "3,1" }
+local PARTS =
+	{ "part_oil", "part_oil_filter", "part_brake_pads", "part_tire", "part_battery", "part_wiper" }
+
+local function placeFirst(
+	player: Player,
+	id: string,
+	r: number,
+	x0: number,
+	x1: number,
+	z0: number,
+	z1: number
+): boolean
+	for z = z0, z1 do
+		for x = x0, x1 do
+			if BuildService.devBuild(player, { { i = id, x = x, z = z, f = 0, r = r } }) == 1 then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function enterSandbox(player: Player)
+	local real = DataService.getProfile(player)
+	if not real or DataService.inSandbox(player) then
+		return
+	end
+	local data = ProfileSchema.default(os.time())
+	data.personal.cash = 2_000_000
+	data.settings = ProfileSchema.deepCopy(real.settings)
+	data.tutorial = { step = "done", skipped = true }
+	(data.estate :: any).home = real.estate.home
+	data.shop.level = 12
+	data.shop.open = true
+	DataService.setSandbox(player, data)
+	EstateService.reload(player)
+	EstateService.devGrant(player, SANDBOX_PARCELS, DemoStore.FLOORS)
+	BuildService.devBuild(player, DemoStore.entries())
+	-- Oficina (parcela 1,0): dois boxes e peças no depósito.
+	placeFirst(player, "service_bay", 0, 21, 37, 2, 16)
+	placeFirst(player, "service_bay", 0, 21, 37, 2, 16)
+	for _, id in PARTS do
+		data.shop.stock[id] = (data.shop.stock[id] or 0) + 6
+	end
+	-- Cinema (parcela 3,0): tela no fundo e 3 fileiras viradas para ela.
+	placeFirst(player, "cinema_screen", 2, 62, 74, 16, 18)
+	for _ = 1, 3 do
+		placeFirst(player, "cinema_seats", 0, 63, 75, 4, 13)
+	end
+	-- Academia (parcela 1,1): armários e um de cada aparelho.
+	placeFirst(player, "locker_bank", 0, 21, 37, 22, 36)
+	for _, id in { "treadmill", "exercise_bike", "weight_bench" } do
+		placeFirst(player, id, 0, 21, 37, 22, 36)
+	end
+	ShopService.devStock(player)
+	NetService.get("Notify"):FireClient(player, "notify.dev.sandboxOn")
+end
+
+local function exitSandbox(player: Player)
+	if not DataService.inSandbox(player) then
+		return
+	end
+	DataService.setSandbox(player, nil)
+	EstateService.reload(player)
+	NetService.get("Notify"):FireClient(player, "notify.dev.sandboxOff")
 end
 
 function DevToolsService.init() end
@@ -115,6 +190,10 @@ function DevToolsService.start()
 			ShopService.devStock(player)
 		elseif command == "rushDeliveries" then
 			ShopService.devRush(player)
+		elseif command == "sandbox" then
+			enterSandbox(player)
+		elseif command == "sandboxExit" then
+			exitSandbox(player)
 		elseif command == "saveNow" then
 			print(`[DevTools] saveNow {player.UserId}: {DataService.saveNow(player.UserId)}`)
 		elseif command == "printProfile" then

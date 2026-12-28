@@ -2782,7 +2782,7 @@ local ITEMS: { Item } = {
 		d = 2,
 		h = 5,
 		price = 2200,
-		color = { 60, 40, 35 },
+		color = { 200, 170, 135 },
 		material = "Fabric",
 	},
 	{
@@ -2912,7 +2912,7 @@ local ITEMS: { Item } = {
 		shape = "gardenGnome",
 		w = 1,
 		d = 1,
-		h = 2,
+		h = 4.5,
 		price = 60,
 		color = { 200, 40, 40 },
 		material = "SmoothPlastic",

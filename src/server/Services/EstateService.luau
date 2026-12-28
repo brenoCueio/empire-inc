@@ -270,6 +270,16 @@ local function release(player: Player)
 	end
 end
 
+-- Refaz o território a partir do perfil em uso (modo de teste liga/desliga):
+-- solta como na saída e materializa de novo, no mesmo lugar.
+function EstateService.reload(player: Player)
+	release(player)
+	local profile = DataService.getProfile(player)
+	if profile then
+		onProfileLoaded(player, profile)
+	end
+end
+
 local function buyParcel(player: Player, px: number, pz: number)
 	local profile = DataService.getProfile(player)
 	if not profile or not assigned[player] then

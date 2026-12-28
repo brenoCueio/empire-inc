@@ -60,6 +60,12 @@ end
 
 function MonetizationService.start()
 	MarketplaceService.ProcessReceipt = function(receipt)
+		-- Modo de teste ativo: o perfil em uso é uma cópia que não é salva.
+		-- A compra espera (o Roblox tenta de novo) até o jogador sair dele.
+		local buyer = Players:GetPlayerByUserId(receipt.PlayerId)
+		if buyer and DataService.inSandbox(buyer) then
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
 		local ok, decision = pcall(ReceiptProcessor.process, receipt, {
 			ledgerStore = purchaseLedger,
 			getProfile = DataService.getProfileByUserId,
