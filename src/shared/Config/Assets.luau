@@ -72,6 +72,7 @@ Assets.SLOTS = table.freeze({
 local LICENSE = "Roblox Creator Store (modelo gratuito, uso em experiências)"
 local REVIEWER = "Claude"
 local DATE = "2026-12-20"
+local DATE_2 = "2026-12-28" -- segundo pacote (lista de prioridade A)
 
 local function store(
 	key: string,
@@ -80,7 +81,8 @@ local function store(
 	assetId: number,
 	creator: string,
 	scriptsRemoved: number,
-	notes: string?
+	notes: string?,
+	reviewedAt: string?
 ): Entry
 	return {
 		key = key,
@@ -92,7 +94,7 @@ local function store(
 		license = LICENSE,
 		url = `https://create.roblox.com/store/asset/{assetId}`,
 		reviewedBy = REVIEWER,
-		reviewedAt = DATE,
+		reviewedAt = reviewedAt or DATE,
 		scriptsRemoved = scriptsRemoved,
 		notes = notes,
 	}
@@ -204,6 +206,78 @@ Assets.ENTRIES = {
 		"hx_xr3i",
 		0,
 		"Fridges for Convenience Store, 72 peças"
+	),
+	-- Segundo pacote (2026-12-28): limpos no Studio (sem scripts, assentos,
+	-- texturas repetidas e avisos), virados para +Z e com o pivô na base.
+	store(
+		"furniture.freezer",
+		"Furniture",
+		"Freezer",
+		10784955262,
+		"pretztailz",
+		0,
+		"GASA4 Ice Cream Freezer, 94 peças; bilhete de defeito removido",
+		DATE_2
+	),
+	store(
+		"furniture.atm",
+		"Furniture",
+		"Atm",
+		16392449897,
+		"two_blacktea",
+		0,
+		"ATM machine, 20 peças; sem marca de banco",
+		DATE_2
+	),
+	store(
+		"furniture.rack",
+		"Furniture",
+		"PalletRack",
+		75551392146474,
+		"JEFFY19245",
+		0,
+		"Industrial Shelf, 40 peças; 360 texturas removidas; 10 caixas do Cardboard Box 12084344112",
+		DATE_2
+	),
+	store(
+		"props.cart",
+		"Props",
+		"CartRow",
+		440060223,
+		"UltimatDragon4",
+		0,
+		"Shopping Cart, 2 carrinhos encaixados e baia própria, 60 peças; assentos removidos",
+		DATE_2
+	),
+	store(
+		"props.awning",
+		"Props",
+		"Awning",
+		6198115651,
+		"Abnextro",
+		0,
+		"Store Awning, 4 peças; postes próprios para ficar em pé",
+		DATE_2
+	),
+	store(
+		"props.pallet",
+		"Props",
+		"PalletBoxes",
+		123396936487456,
+		"RustyPeanuts3",
+		0,
+		"Pallet (Large, Wooden), 28 peças; 5 caixas do Cardboard Box 12084344112, de NickiBreeki",
+		DATE_2
+	),
+	store(
+		"nature.pottedPlant",
+		"Nature",
+		"PottedPlant",
+		15415467,
+		"farinhimlich",
+		0,
+		"Potted Plant, 5 peças",
+		DATE_2
 	),
 } :: { Entry }
 

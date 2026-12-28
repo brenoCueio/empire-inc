@@ -377,6 +377,7 @@ local ITEMS: { Item } = {
 	-- Decoração
 	{
 		id = "plant",
+		asset = "nature.pottedPlant",
 		category = "decor",
 		layer = "object",
 		shape = "plant",
@@ -659,6 +660,7 @@ local ITEMS: { Item } = {
 	},
 	{
 		id = "plant_big",
+		asset = "nature.pottedPlant",
 		category = "decor",
 		layer = "object",
 		shape = "plant",
@@ -1801,7 +1803,6 @@ local ITEMS: { Item } = {
 	},
 	{
 		id = "potted_tree",
-		asset = "nature.pottedPlant",
 		category = "decor",
 		layer = "object",
 		shape = "pottedTree",
