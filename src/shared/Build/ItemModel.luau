@@ -370,6 +370,39 @@ function ItemModel.build(
 		end
 		part("Cups", 0.5, 1.1, 0.5, W / 2 - 0.4, 4.15, -0.2, { 246, 244, 238 }, "SmoothPlastic")
 		part("Sign", W - 0.4, 0.7, 0.15, 0, 4.9, -D / 2 + 0.1, { 120, 40, 150 }, "Neon")
+	elseif shape == "carShowcase" then
+		-- Vaga de exposição: piso claro, carro estilizado (o servidor esconde
+		-- as peças Car* quando a vaga está vazia) e placa com preço.
+		part("Base", W, 0.2, D, 0, 0.1, 0, { 226, 228, 232 }, "SmoothPlastic")
+		part("CarBody", W - 1.6, 1.6, D - 2.4, 0, 1.4, 0.4, c, "SmoothPlastic")
+		part("CarCabin", W - 2, 1.3, D * 0.4, 0, 2.85, 0.2, { 170, 200, 230 }, "Glass", {
+			Transparency = 0.3,
+		})
+		for n, off in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+			part(
+				`CarWheel{n}`,
+				0.6,
+				1.2,
+				1.2,
+				off[1] * (W / 2 - 0.9),
+				0.8,
+				0.4 + off[2] * (D / 2 - 2),
+				{ 30, 30, 34 },
+				"SmoothPlastic"
+			)
+		end
+		part("Post", 0.2, 3.2, 0.2, W / 2 - 0.4, 1.7, D / 2 - 0.4, { 60, 60, 66 }, "Metal")
+		part(
+			"Sign",
+			2.4,
+			1.2,
+			0.12,
+			W / 2 - 0.4,
+			3.8,
+			D / 2 - 0.3,
+			{ 250, 250, 250 },
+			"SmoothPlastic"
+		)
 	elseif shape == "iceFreezer" then
 		-- Freezer de cubas com tampa de vidro, cubas coloridas e casquinhas.
 		part("Body", W - 0.2, 3.2, D * 0.85, 0, 1.6, 0, c)
