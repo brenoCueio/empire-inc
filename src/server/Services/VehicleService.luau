@@ -22,6 +22,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local PromptText = require(ReplicatedStorage.Shared.Logic.PromptText)
 local City = require(ReplicatedStorage.Shared.Config.City)
 local ProfileSchema = require(script.Parent.Parent.Core.ProfileSchema)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
@@ -261,7 +262,7 @@ local function buildPickup(owner: Player, base: CFrame, PICKUP: Vehicles.Vehicle
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "EmpireUnload"
 	prompt:SetAttribute("Owner", owner.UserId)
-	prompt.ActionText = "Descarregar"
+	PromptText.set(prompt, "prompt.unload", "prompt.pickup")
 	prompt.HoldDuration = 0.5
 	prompt.MaxActivationDistance = 14
 	prompt.RequiresLineOfSight = false
@@ -600,7 +601,7 @@ local function buildLoadingBay()
 	bay.Parent = folder
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "EmpireLoad"
-	prompt.ActionText = "Comprar carga"
+	PromptText.set(prompt, "prompt.load", "supply.title")
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = 40
 	prompt.RequiresLineOfSight = false

@@ -24,6 +24,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local PromptText = require(ReplicatedStorage.Shared.Logic.PromptText)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
@@ -90,6 +91,8 @@ type Runtime = {
 	timers: { [string]: number },
 	jobs: { [string]: any },
 	idle: { [string]: number }, -- rodadas sem tarefa por funcionário (ronda)
+	fails: { [string]: number }, -- desistências seguidas por funcionário
+	blockedNotice: number?, -- último aviso de caminho bloqueado
 	sim: ShopLogic.Sim,
 	visuals: CustomerVisuals.Context,
 	rng: () -> number,
@@ -297,12 +300,9 @@ local function syncDirty(player: Player, rt: any, layout: { [string]: any })
 			if ok and cf and size then
 				dishes.CFrame = cf * CFrame.new(0, size.Y / 2 + 0.12, 0)
 			end
-			local profile = DataService.getProfile(player)
-			local loc = profile and profile.settings and profile.settings.locale or player.LocaleId
 			local prompt = Instance.new("ProximityPrompt")
 			prompt.Name = "Clean"
-			prompt.ActionText = Strings.get("store.cleanTable", loc)
-			prompt.ObjectText = Strings.get("store.dirtyTable", loc)
+			PromptText.set(prompt, "store.cleanTable", "store.dirtyTable")
 			prompt.KeyboardKeyCode = Enum.KeyCode.E
 			prompt.HoldDuration = 1
 			prompt.MaxActivationDistance = 8
@@ -378,8 +378,7 @@ local function atmScreen(player: Player, bank: BankLogic.Bank, pid: string)
 	if m and not screen:FindFirstChild("Refill") then
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "Refill"
-		prompt.ActionText = Strings.get("bank.refill", loc)
-		prompt.ObjectText = Strings.get("item.atm", loc)
+		PromptText.set(prompt, "bank.refill", "item.atm")
 		prompt.KeyboardKeyCode = Enum.KeyCode.E
 		prompt.HoldDuration = 1
 		prompt.MaxActivationDistance = 8
@@ -574,11 +573,13 @@ local function unitPrompt(player: Player, pid: string, m: Model, occupied: boole
 	if anchor:FindFirstChild(want) then
 		return
 	end
-	local loc = localeOf(player)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = want
-	prompt.ActionText = Strings.get(if occupied then "mall.end" else "mall.rent", loc)
-	prompt.ObjectText = Strings.get(`item.{m:GetAttribute("ItemId")}`, loc)
+	PromptText.set(
+		prompt,
+		if occupied then "mall.end" else "mall.rent",
+		`item.{m:GetAttribute("ItemId")}`
+	)
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.HoldDuration = if occupied then 2 else 1
 	prompt.MaxActivationDistance = 10
@@ -791,21 +792,19 @@ local function dealerPrompts(player: Player, rt: any, pid: string, m: Model, emp
 	if not empty or anchor:FindFirstChild("DealerBuy") then
 		return
 	end
-	local loc = localeOf(player)
 	rt.dealerPick = rt.dealerPick or {}
 	local function pick(): string
 		return rt.dealerPick[pid] or DealerLogic.MODELS[1].id
 	end
 	local function label(prompt: ProximityPrompt)
 		local id = pick()
-		prompt.ActionText = Strings.get("dealer.buy", loc, {
-			name = Strings.get(`dealer.model.{id}`, loc),
-			amount = Format.money(DealerLogic.stockCost(id) or 0, loc),
+		PromptText.set(prompt, "dealer.buy", "item.car_showcase", {
+			name = `@dealer.model.{id}`,
+			amount = `${DealerLogic.stockCost(id) or 0}`,
 		})
 	end
 	local buy = Instance.new("ProximityPrompt")
 	buy.Name = "DealerBuy"
-	buy.ObjectText = Strings.get("item.car_showcase", loc)
 	buy.KeyboardKeyCode = Enum.KeyCode.E
 	buy.HoldDuration = 1
 	buy.MaxActivationDistance = 12
@@ -814,8 +813,7 @@ local function dealerPrompts(player: Player, rt: any, pid: string, m: Model, emp
 	buy.Parent = anchor
 	local nextModel = Instance.new("ProximityPrompt")
 	nextModel.Name = "DealerNext"
-	nextModel.ActionText = Strings.get("dealer.next", loc)
-	nextModel.ObjectText = Strings.get("item.car_showcase", loc)
+	PromptText.set(nextModel, "dealer.next", "item.car_showcase")
 	nextModel.KeyboardKeyCode = Enum.KeyCode.R
 	nextModel.MaxActivationDistance = 12
 	nextModel.RequiresLineOfSight = false
@@ -1018,6 +1016,22 @@ workshopTick = function(player: Player, profile: any, rt: any, dt: number)
 			waiting += 1
 		end
 	end
+	-- Quais peças faltam (QA bloco 6: o número sozinho não dizia o que comprar).
+	local missing = {}
+	local needed = WorkshopLogic.neededParts(w)
+	local ids = {}
+	for id in needed do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	for _, id in ids do
+		if #missing >= 3 then
+			table.insert(missing, "…")
+			break
+		end
+		table.insert(missing, `{Strings.get(`product.{id}`, loc)} ×{needed[id]}`)
+	end
+	local partsText = table.concat(missing, ", ")
 	for _, pid in bays do
 		local m = tableModel(player, pid)
 		if m then
@@ -1026,7 +1040,11 @@ workshopTick = function(player: Player, profile: any, rt: any, dt: number)
 				then Strings.get(`workshop.{o.s}`, loc)
 				else Strings.get("workshop.free", loc)
 			if waiting > 0 then
-				text ..= "\n" .. Strings.get("workshop.waiting", loc, { n = waiting })
+				text ..= "\n" .. Strings.get(
+					"workshop.waiting",
+					loc,
+					{ n = waiting, parts = partsText }
+				)
 			end
 			signText(m:FindFirstChild("Sign"), text, 2)
 			showCar(m, o ~= nil)
@@ -1208,8 +1226,7 @@ hotelTick = function(player: Player, profile: any, rt: any, dt: number)
 			if r.status == "dirty" and anchor and not prompt then
 				local p = Instance.new("ProximityPrompt")
 				p.Name = "CleanRoom"
-				p.ActionText = Strings.get("hotel.cleanAction", loc)
-				p.ObjectText = Strings.get(`item.{m:GetAttribute("ItemId")}`, loc)
+				PromptText.set(p, "hotel.cleanAction", `item.{m:GetAttribute("ItemId")}`)
 				p.KeyboardKeyCode = Enum.KeyCode.E
 				p.HoldDuration = 1.5
 				p.MaxActivationDistance = 9
@@ -1455,7 +1472,6 @@ gymTick = function(player: Player, profile: any, rt: any, dt: number)
 	end
 	GymLogic.step(g, dt, rt.rng)
 	gymVisuals(player, layout, rt)
-	local loc = localeOf(player)
 	for pid, mach in g.machines do
 		local m = tableModel(player, pid)
 		local anchor = m and (m:FindFirstChild("Base") or m.PrimaryPart)
@@ -1463,8 +1479,7 @@ gymTick = function(player: Player, profile: any, rt: any, dt: number)
 		if anchor and mach.dirty and not prompt then
 			local p = Instance.new("ProximityPrompt")
 			p.Name = "Sanitize"
-			p.ActionText = Strings.get("gym.sanitize", loc)
-			p.ObjectText = Strings.get(`item.{(m :: Model):GetAttribute("ItemId")}`, loc)
+			PromptText.set(p, "gym.sanitize", `item.{(m :: Model):GetAttribute("ItemId")}`)
 			p.KeyboardKeyCode = Enum.KeyCode.E
 			p.HoldDuration = 1
 			p.MaxActivationDistance = 8
@@ -1730,6 +1745,7 @@ local function runtimeOf(player: Player): Runtime?
 		timers = {},
 		jobs = {},
 		idle = {},
+		fails = {},
 		sim = ShopLogic.newSim(),
 		visuals = CustomerVisuals.new(model),
 		rng = newRng(),
@@ -1903,7 +1919,7 @@ function refreshReceiving(player: Player, profile: any)
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "EmpireDock"
 		prompt:SetAttribute("Owner", player.UserId)
-		prompt.ActionText = "Pegar caixa"
+		PromptText.set(prompt, "store.takeBox", "store.receiving")
 		prompt.HoldDuration = 0
 		prompt.MaxActivationDistance = 10
 		prompt.RequiresLineOfSight = false
@@ -2110,6 +2126,10 @@ local function staffLabel(role: string, n: number): string
 end
 
 -- Faz o trabalho dos funcionários (regra) e mexe os bonecos (visual).
+-- Desistências seguidas até avisar "caminho bloqueado" e intervalo entre avisos.
+local STAFF_BLOCKED_AFTER = 3
+local STAFF_BLOCKED_COOLDOWN = 120
+
 local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 	local shop = profile.shop
 	local layout = layoutOf(profile)
@@ -2153,6 +2173,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 				rt.timers[key] = nil
 				rt.jobs[key] = nil
 				rt.idle[key] = nil
+				rt.fails[key] = nil
 			else
 				-- Nasce na calçada, em posição distinta para cada função e índice.
 				local wx, wz = City.staffSpawn(territory, roleIndex, i)
@@ -2189,6 +2210,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 								job.pid :: string,
 								job.product
 							)
+						rt.fails[key] = nil
 						if ok then
 							changed = true
 							if job.role == "restocker" and rt.sim.demand then
@@ -2203,6 +2225,19 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 						)
 					then
 						-- Caminho bloqueado ou demorado: desiste sem mover nada.
+						-- Três seguidas: avisa o dono e marca o ponto onde travou.
+						rt.fails[key] = (rt.fails[key] or 0) + 1
+						if
+							rt.fails[key] >= STAFF_BLOCKED_AFTER
+							and os.clock() - (rt.blockedNotice or -math.huge)
+								> STAFF_BLOCKED_COOLDOWN
+						then
+							rt.blockedNotice = os.clock()
+							rt.fails[key] = 0
+							notify(player, `notify.staff.blocked.{role}`, {
+								point = CustomerVisuals.positionOf(rt.visuals, key),
+							})
+						end
 						rt.jobs[key] = nil
 						CustomerVisuals.carry(rt.visuals, key, false)
 						CustomerVisuals.ensureAt(rt.visuals, key, home or waiting)
@@ -2281,7 +2316,8 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 								Products,
 								Store,
 								busy,
-								rt.sim.demand
+								rt.sim.demand,
+								WorkshopLogic.neededParts(shop.workshop)
 							)
 							if pid and id then
 								plan = { role = role, product = id, pid = pid }

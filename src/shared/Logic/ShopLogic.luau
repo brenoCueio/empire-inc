@@ -554,13 +554,19 @@ function ShopLogic.restockPlan(
 	products: any,
 	config: any,
 	reserved: { [string]: boolean }?,
-	demand: { [string]: number }?
+	demand: { [string]: number }?,
+	keep: { [string]: number }?
 ): (string?, string?)
+	-- keep: produtos que ordens abertas esperam (peças da oficina): ficam no
+	-- depósito, não vão para o expositor de venda.
 	-- reserved: expositores que outro repositor já está abastecendo (13.2/12.8:
 	-- cada transferência reserva o destino). demand: clientes que não acharam
 	-- o produto; entre expositores igualmente vazios, vai primeiro o procurado.
 	local partial = shop.partial or {}
 	local function have(id: string): number
+		if keep and (keep[id] or 0) > 0 then
+			return 0
+		end
 		return (shop.stock[id] or 0) + (if (partial[id] or 0) > 0 then 1 else 0)
 	end
 	local bestPid, bestProduct, bestFill = nil, nil, math.huge

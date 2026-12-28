@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local PromptText = require(ReplicatedStorage.Shared.Logic.PromptText)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local ClientState = require(script.Parent.Parent.ClientState)
@@ -87,8 +88,7 @@ local function addPrompts(territoryId: string, model: Instance)
 		then
 			local prompt = Instance.new("ProximityPrompt")
 			prompt.Name = "Use"
-			prompt.ActionText = t("elevator.prompt")
-			prompt.ObjectText = t("elevator.title")
+			PromptText.set(prompt, "elevator.prompt", "elevator.title")
 			prompt.KeyboardKeyCode = Enum.KeyCode.E
 			prompt.MaxActivationDistance = 8
 			prompt.RequiresLineOfSight = false

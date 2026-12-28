@@ -18,8 +18,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
-local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
-local ClientState = require(script.Parent.Parent.ClientState)
 local Net = require(script.Parent.Parent.Net)
 local SupplyController = require(script.Parent.SupplyController)
 
@@ -28,10 +26,6 @@ local VehicleController = {}
 local player = Players.LocalPlayer
 local speed = 0
 local lastSeat: Instance? = nil
-
-local function t(key: string): string
-	return Strings.get(key, ClientState.locale())
-end
 
 local function approach(current: number, target: number, step: number): number
 	if current < target then
@@ -81,13 +75,8 @@ local function drive(dt: number)
 end
 
 local function label(prompt: ProximityPrompt)
-	if prompt.Name == "EmpireLoad" then
-		prompt.ActionText = t("prompt.load")
-		prompt.ObjectText = t("supply.title")
-	elseif prompt.Name == "EmpireUnload" then
-		prompt.ActionText = t("prompt.unload")
-		prompt.ObjectText = t("prompt.pickup")
-		-- Só o dono vê o aviso da própria picape.
+	if prompt.Name == "EmpireUnload" then
+		-- Texto: PromptController. Só o dono vê o aviso da própria picape.
 		if prompt:GetAttribute("Owner") ~= player.UserId then
 			prompt.Enabled = false
 		end
