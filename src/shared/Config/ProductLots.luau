@@ -2214,20 +2214,11 @@ ProductLots.LOTS = table.freeze({
 				{ { "2kg", "2 kg", 1 }, { "5kg", "5 kg", 2.2, 6 } },
 				{ B.brisamar, B.quintal }
 			),
-			fam(
-				"air_freshener",
-				"household",
-				"shelf",
-				"🌸",
-				24,
-				9,
-				{
-					{ "lavender", "lavanda", 1 },
-					{ "citrus", "cítrico", 1 },
-					{ "baby", "talco", 1 },
-				},
-				{ B.limpax, B.brisol, B.aurel }
-			),
+			fam("air_freshener", "household", "shelf", "🌸", 24, 9, {
+				{ "lavender", "lavanda", 1 },
+				{ "citrus", "cítrico", 1 },
+				{ "baby", "talco", 1 },
+			}, { B.limpax, B.brisol, B.aurel }),
 			fam(
 				"insect_spray",
 				"household",
