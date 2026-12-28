@@ -520,6 +520,36 @@ bankTick = function(player: Player, profile: any, rt: any, dt: number)
 		end
 		StateService.markDirty(player)
 	end
+	-- Transporte de valores: cobra a taxa (id único) e só então repõe.
+	rt.citAcc = (rt.citAcc or 0) + dt
+	if rt.citAcc >= Store.BANK_CIT_SECONDS then
+		rt.citAcc = 0
+		local plan = BankLogic.transportPlan(bank)
+		if #plan > 0 then
+			bank.seq += 1
+			local paid = EconomyService.transact(player, {
+				id = `bankcit_{player.UserId}_{bank.seq}`,
+				from = ACCOUNT,
+				business = "bank",
+				amount = Store.BANK_CIT_FEE,
+				reason = "bank.cit",
+				category = "expense",
+			})
+			if paid then
+				local loc = (profile.settings and profile.settings.locale) or player.LocaleId
+				local moved = 0
+				for _, step in plan do
+					moved += BankLogic.refill(bank, step.atm, step.amount)
+				end
+				notify(player, "notify.bank.cit", {
+					n = #plan,
+					amount = Format.money(moved, loc),
+					fee = Format.money(Store.BANK_CIT_FEE, loc),
+				})
+				StateService.markDirty(player)
+			end
+		end
+	end
 	for pid in atms do
 		atmScreen(player, bank, pid)
 	end

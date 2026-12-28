@@ -8,6 +8,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ### V50 — fila 04, 05, 09, 13, 14 (2026-12-25)
 
+- Banco: carro-forte repõe sozinho os terminais com pouco dinheiro ou papel, usando o cofre, com taxa fixa avisada.
 - Visitantes com perfis (com lista, só olhando, retirada rápida, habitual); quem sai sem comprar diz o motivo num balão, e o gerente avisa quando vários saem pelo mesmo motivo.
 - Tutorial dos primeiros 30 minutos: 9 passos guiados do primeiro item à primeira contratação, reconhece o que você já fez, pode ser pulado e retomado em Ajustes.
 - Gerente avisa o gargalo da empresa em linguagem simples (ex.: "2 expositores vazios com 8 caixas no depósito. Falta um repositor."), no máximo a cada 45 s e sem repetir o mesmo aviso por 5 min.
