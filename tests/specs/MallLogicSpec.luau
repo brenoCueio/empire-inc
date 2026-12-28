@@ -63,5 +63,61 @@ return function(t)
 				t.truthy(MallLogic.isValid(mall))
 			end
 		)
+
+		t.it(
+			"áreas comuns: exigência cresce com as unidades e conforto mede o que falta",
+			function()
+				local empty = MallLogic.common({}, 0)
+				t.eq(empty.comfort, 1)
+				t.eq(#empty.missing, 0)
+				local one = MallLogic.common({}, 1)
+				-- 1 unidade: 1 banco, 1 lixeira, 1 planta; nada mais.
+				t.eq(one.comfort, 0)
+				t.eq(table.concat(one.missing, ","), "seat,bin,green")
+				local four = MallLogic.common({ seat = 2, bin = 2, green = 1, info = 1 }, 4)
+				-- 4 unidades: seat 2/2, bin 2/2, green 1/2, restroom 0/1, info 1/1, water 0/1.
+				t.truthy(math.abs(four.comfort - 3.5 / 6) < 1e-9, tostring(four.comfort))
+				t.eq(table.concat(four.missing, ","), "green,restroom,water")
+				-- Manutenção: lixeira 1, planta 1, totem 1 por minuto; banco 0.
+				t.eq(four.upkeep, 2 + 1 + 1)
+				local full = MallLogic.common(
+					{ seat = 9, bin = 9, green = 9, restroom = 1, info = 1, water = 1 },
+					6
+				)
+				t.eq(full.comfort, 1)
+				t.eq(#full.missing, 0)
+			end
+		)
+
+		t.it(
+			"conforto muda aluguel pedido e vendas do lojista, nunca o faturamento ao dono",
+			function()
+				local low = MallLogic.offers(MallLogic.new(), "u1", 9, 0)[1]
+				local mid = MallLogic.offers(MallLogic.new(), "u1", 9, nil)[1]
+				local high = MallLogic.offers(MallLogic.new(), "u1", 9, 1)[1]
+				t.eq(mid.rent, 9 * MallLogic.RENT_PER_CELL)
+				t.truthy(
+					low.rent < mid.rent and mid.rent < high.rent,
+					`{low.rent} {mid.rent} {high.rent}`
+				)
+				local function run(comfort: number?)
+					local mall = MallLogic.new()
+					MallLogic.sign(mall, "u1", mid, 0)
+					local pay, sales = 0, 0
+					for _ = 1, 600 do
+						local p, sv = MallLogic.tick(mall, { u1 = true }, 0.5, 1, 10, comfort)
+						pay += p
+						sales += sv
+					end
+					return pay, sales
+				end
+				local payLow, salesLow = run(0)
+				local payHigh, salesHigh = run(1)
+				t.truthy(salesHigh > salesLow * 1.4, `{salesLow} {salesHigh}`)
+				t.truthy(payHigh > payLow, `{payLow} {payHigh}`)
+				-- Dono recebe aluguel + participação, bem menos que o faturamento.
+				t.truthy(payHigh < salesHigh * 0.5, `{payHigh} {salesHigh}`)
+			end
+		)
 	end)
 end

@@ -2,10 +2,11 @@
 --[[
 	TrafficController: carros andando nas avenidas (fila 24), só no cliente.
 
-	Decorativo: as peças são locais (não vão pela rede) e a posição sai do
-	relógio do servidor (TrafficLogic), igual para todos. Só os carros perto
-	da câmera são atualizados; os longe ficam escondidos. Sem colisão: o
-	jogador não é atropelado nem empurrado.
+	Decorativo: as peças são locais (não vão pela rede). A partida sai do
+	relógio do servidor (TrafficLogic) e os semáforos também, iguais para
+	todos; os carros são simulados aqui (param no vermelho, mantêm distância).
+	Só os carros perto da câmera são desenhados; os longe ficam escondidos.
+	Sem colisão: o jogador não é atropelado nem empurrado.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -32,13 +33,28 @@ type Car = {
 	model: Model,
 	parts: { BasePart },
 	offsets: { CFrame },
+	state: TrafficLogic.Car,
 	route: TrafficLogic.Route,
-	index: number,
-	total: number,
 	visible: boolean,
 }
 local cars: { Car } = {}
 local folder: Folder
+local sim: TrafficLogic.Sim
+local lastTime = 0
+
+type Lamp = {
+	parts: { [string]: BasePart },
+	crossing: TrafficLogic.Crossing,
+	side: number,
+	shown: string,
+}
+local lamps: { Lamp } = {}
+local LAMP_ON = {
+	red = Color3.fromRGB(255, 50, 40),
+	yellow = Color3.fromRGB(255, 190, 40),
+	green = Color3.fromRGB(60, 230, 90),
+}
+local LAMP_OFF = Color3.fromRGB(40, 40, 40)
 
 local function part(
 	model: Model,
@@ -119,9 +135,24 @@ local function step()
 	end
 	local focus = camera.CFrame.Position
 	local time = Workspace:GetServerTimeNow()
+	-- Passo limitado: depois de uma pausa longa (aba minimizada) não salta.
+	local dt = math.clamp(time - lastTime, 0, 0.1)
+	lastTime = time
+	TrafficLogic.stepCars(sim, time, dt)
+	for _, lamp in lamps do
+		local light = TrafficLogic.signal(lamp.crossing, lamp.side, time)
+		if light ~= lamp.shown then
+			lamp.shown = light
+			for name, p in lamp.parts do
+				local on = name == light
+				p.Color = if on then LAMP_ON[name] else LAMP_OFF
+				p.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			end
+		end
+	end
 	local n = 0
 	for _, car in cars do
-		local x, z, dx, dz = TrafficLogic.position(car.route, car.index, car.total, time)
+		local x, z, dx, dz = TrafficLogic.at(car.route, car.state.u)
 		local near = math.abs(x - focus.X) < VIEW and math.abs(z - focus.Z) < VIEW
 		if near then
 			local pos = Vector3.new(x, City.GROUND_Y, z)
@@ -151,34 +182,88 @@ end
 
 function TrafficController.init() end
 
+-- Poste com 3 luzes na faixa de retenção, do lado direito da via, virado
+-- para quem chega.
+local function buildSignal(
+	route: TrafficLogic.Route,
+	gateU: number,
+	crossing: TrafficLogic.Crossing,
+	side: number
+)
+	local stopU = gateU - TrafficLogic.BOX - TrafficLogic.CAR / 2
+	local x, z, dx, dz = TrafficLogic.at(route, stopU)
+	local edge = City.ROAD_WIDTH / 2 - TrafficLogic.LANE + 1.5
+	local px, pz = x - dz * edge, z + dx * edge
+	local base = CFrame.lookAt(
+		Vector3.new(px, City.GROUND_Y, pz),
+		Vector3.new(px - dx, City.GROUND_Y, pz - dz)
+	)
+	local model = Instance.new("Model")
+	model.Name = `Semaforo{crossing.id}_{side}`
+	local dark = Color3.fromRGB(35, 37, 40)
+	part(
+		model,
+		"Pole",
+		Vector3.new(0.5, 11, 0.5),
+		base * CFrame.new(0, 5.5, 0),
+		dark,
+		Enum.Material.Metal
+	)
+	part(
+		model,
+		"Head",
+		Vector3.new(1.4, 3.6, 1),
+		base * CFrame.new(0, 12.6, 0),
+		dark,
+		Enum.Material.Metal
+	)
+	local parts = {}
+	for k, name in { "red", "yellow", "green" } do
+		local lampPart = part(
+			model,
+			name,
+			Vector3.new(0.8, 0.8, 0.2),
+			base * CFrame.new(0, 13.8 - (k - 1) * 1.15, -0.55),
+			LAMP_OFF
+		)
+		parts[name] = lampPart
+	end
+	model.Parent = folder
+	table.insert(lamps, { parts = parts, crossing = crossing, side = side, shown = "" })
+end
+
 function TrafficController.start()
 	folder = Instance.new("Folder")
 	folder.Name = "Traffic"
 	folder.Parent = Workspace
-	local n = 0
+	local routes = {}
 	for _, road in City.ROADS do
-		local route = TrafficLogic.route(City.roadPath(road))
-		local total = TrafficLogic.count(route)
-		for k = 1, total do
-			n += 1
-			local model = buildCar(n)
-			-- Peças e posição de cada uma em relação ao centro do carro.
-			local parts, offsets = {}, {}
-			for _, d in model:GetChildren() do
-				if d:IsA("BasePart") then
-					table.insert(parts, d)
-					table.insert(offsets, d.CFrame)
-				end
+		table.insert(routes, TrafficLogic.route(City.roadPath(road)))
+	end
+	lastTime = Workspace:GetServerTimeNow()
+	sim = TrafficLogic.newSim(routes, lastTime)
+	for n, state in sim.cars do
+		local model = buildCar(n)
+		-- Peças e posição de cada uma em relação ao centro do carro.
+		local parts, offsets = {}, {}
+		for _, d in model:GetChildren() do
+			if d:IsA("BasePart") then
+				table.insert(parts, d)
+				table.insert(offsets, d.CFrame)
 			end
-			table.insert(cars, {
-				model = model,
-				parts = parts,
-				offsets = offsets,
-				route = route,
-				index = k,
-				total = total,
-				visible = false,
-			})
+		end
+		table.insert(cars, {
+			model = model,
+			parts = parts,
+			offsets = offsets,
+			state = state,
+			route = routes[state.route],
+			visible = false,
+		})
+	end
+	for r, gates in sim.gates do
+		for _, g in gates do
+			buildSignal(routes[r], g.u, sim.crossings[g.crossing], g.side)
 		end
 	end
 	RunService.RenderStepped:Connect(step)

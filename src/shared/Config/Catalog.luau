@@ -1463,6 +1463,18 @@ local ITEMS: { Item } = {
 		material = "Metal",
 	},
 	{
+		id = "restroom",
+		category = "store",
+		layer = "object",
+		shape = "restroom",
+		w = 2,
+		d = 2,
+		h = 10,
+		price = 3500,
+		color = { 225, 228, 232 },
+		material = "SmoothPlastic",
+	},
+	{
 		id = "atm",
 		asset = "furniture.atm",
 		category = "store",

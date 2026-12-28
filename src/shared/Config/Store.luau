@@ -113,6 +113,33 @@ Store.DEALER_BUY_CHANCE = 0.55
 -- Shopping: unidades alugáveis (área em células) e totem de diretório.
 Store.MALL_UNITS = table.freeze({ mall_store = 9, mall_kiosk = 4 })
 Store.DIRECTORY = table.freeze({ directory_totem = true })
+-- Peças de área comum do shopping (MallLogic.common): item -> tipo.
+Store.MALL_COMMON = table.freeze({
+	bench = "seat",
+	garden_seat = "seat",
+	sofa = "seat",
+	sofa_three = "seat",
+	picnic_table = "seat",
+	parasol_table = "seat",
+	trash_bin = "bin",
+	recycling_bins = "bin",
+	plant = "green",
+	plant_big = "green",
+	planter = "green",
+	planter_box = "green",
+	palm_tree = "green",
+	flower_bed = "green",
+	hedge = "green",
+	vertical_garden = "green",
+	hanging_plant = "green",
+	bonsai_table = "green",
+	restroom = "restroom",
+	directory_totem = "info",
+	info_board = "info",
+	fountain = "water",
+	wall_fountain = "water",
+	drinking_fountain = "water",
+}) :: { [string]: string }
 -- Banco fictício: terminais e guichês; um cliente do banco a cada
 -- BANK_VISIT_SECONDS (com a empresa aberta). Valores em $ inteiros.
 Store.ATMS = table.freeze({ atm = true })

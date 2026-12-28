@@ -814,7 +814,8 @@ function ShopService.leaseUnit(player: Player, pid: string): boolean
 	end
 	profile.shop.mall = profile.shop.mall or MallLogic.new()
 	local mall = profile.shop.mall
-	local offer = MallLogic.offers(mall, pid, area)[1]
+	local rt = runtimes[player]
+	local offer = MallLogic.offers(mall, pid, area, rt and (rt :: any).mallComfort)[1]
 	if not offer then
 		notify(player, "notify.mall.noOffer")
 		return false
@@ -924,12 +925,19 @@ mallTick = function(player: Player, profile: any, rt: any, dt: number)
 	local layout = layoutOf(profile)
 	local units: { [string]: boolean } = {}
 	local totems = {}
+	local counts: { [string]: number } = {}
+	local unitCount = 0
 	for pid, entry in layout do
 		if type(entry) == "table" then
 			if Store.MALL_UNITS[entry.i] then
 				units[pid] = true
+				unitCount += 1
 			elseif Store.DIRECTORY[entry.i] then
 				table.insert(totems, pid)
+			end
+			local kind = Store.MALL_COMMON[entry.i]
+			if kind then
+				counts[kind] = (counts[kind] or 0) + 1
 			end
 		end
 	end
@@ -939,7 +947,10 @@ mallTick = function(player: Player, profile: any, rt: any, dt: number)
 	shop.mall = shop.mall or MallLogic.new()
 	local mall = shop.mall
 	local traffic = math.clamp(#rt.sim.customers / Store.MAX_CUSTOMERS, 0, 1)
-	local pay, _, ended = MallLogic.tick(mall, units, traffic, dt, os.time())
+	-- Áreas comuns só contam com pelo menos uma unidade de shopping.
+	local common = MallLogic.common(counts, unitCount)
+	rt.mallComfort = if unitCount > 0 then common.comfort else nil
+	local pay, _, ended = MallLogic.tick(mall, units, traffic, dt, os.time(), common.comfort)
 	if pay > 0 then
 		if not profile.businesses.mall then
 			profile.businesses.mall = ProfileSchema.defaultBusiness()
@@ -965,9 +976,42 @@ mallTick = function(player: Player, profile: any, rt: any, dt: number)
 	if #ended > 0 then
 		StateService.markDirty(player)
 	end
+	-- Custo comum: manutenção das peças, cobrada a cada minuto (só com
+	-- shopping de verdade, para não cobrar banco de praça de uma loja de rua).
+	local loc = localeOf(player)
+	if unitCount > 0 then
+		rt.mallCommonAcc = (rt.mallCommonAcc or 0) + common.upkeep * dt / 60
+		rt.mallCommonClock = (rt.mallCommonClock or 0) + dt
+		if rt.mallCommonClock >= 60 then
+			rt.mallCommonClock = 0
+			local whole = math.floor(rt.mallCommonAcc)
+			if whole > 0 then
+				rt.mallCommonAcc -= whole
+				mall.seq += 1
+				EconomyService.transact(player, {
+					id = `mallcommon_{player.UserId}_{mall.seq}`,
+					from = ACCOUNT,
+					business = "mall",
+					amount = whole,
+					reason = "mall.common",
+					category = "expense",
+				})
+				StateService.markDirty(player)
+			end
+		end
+		-- Aviso do que falta, no máximo a cada 10 min.
+		local now = os.clock()
+		if #common.missing > 0 and unitCount >= 2 and now - (rt.mallMissingAt or -1e9) >= 600 then
+			rt.mallMissingAt = now
+			local names = {}
+			for _, kind in common.missing do
+				table.insert(names, Strings.get(`mall.kind.{kind}`, loc))
+			end
+			notify(player, "notify.mall.missing", { list = table.concat(names, ", ") })
+		end
+	end
 	mallVisitors(player, layout, rt, mall, units, dt)
 	-- Letreiros, avisos e totens (refeitos se o modelo for redesenhado).
-	local loc = localeOf(player)
 	for pid in units do
 		local m = tableModel(player, pid)
 		if m then
@@ -986,6 +1030,22 @@ mallTick = function(player: Player, profile: any, rt: any, dt: number)
 		end
 		if #lines == 1 then
 			table.insert(lines, Strings.get("mall.empty", loc))
+		end
+		if unitCount > 0 then
+			table.insert(
+				lines,
+				Strings.get("mall.comfort", loc, { n = math.floor(common.comfort * 100 + 0.5) })
+			)
+			if #common.missing > 0 then
+				local names = {}
+				for _, kind in common.missing do
+					table.insert(names, Strings.get(`mall.kind.{kind}`, loc))
+				end
+				table.insert(
+					lines,
+					Strings.get("mall.missingShort", loc, { list = table.concat(names, ", ") })
+				)
+			end
 		end
 		local text = table.concat(lines, "\n")
 		for _, pid in totems do
