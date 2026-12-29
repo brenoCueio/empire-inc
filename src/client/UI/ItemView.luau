@@ -2,7 +2,8 @@
 --[[
 	ItemView: miniatura 3D de um item do catálogo (ViewportFrame).
 	Usada nos cartões do Construir e nas recompensas. Com `spin`, o item gira
-	devagar enquanto a miniatura existir.
+	devagar enquanto a miniatura existir. Com `drag`, arrastar por cima gira o
+	modelo e para o giro automático.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -45,7 +46,8 @@ function ItemView.show(
 	model: Model,
 	size: UDim2,
 	position: UDim2,
-	spin: boolean?
+	spin: boolean?,
+	drag: boolean?
 ): ViewportFrame
 	local viewport = Instance.new("ViewportFrame")
 	viewport.Name = "Thumb"
@@ -80,16 +82,53 @@ function ItemView.show(
 	camera.CFrame = CFrame.lookAt(center + dir * dist, center)
 	camera.Parent = viewport
 	viewport.CurrentCamera = camera
-	if spin then
+	if spin or drag then
 		local angle = 0
+		local tilt = math.asin(dir.Y)
+		local flatDir = Vector3.new(dir.X, 0, dir.Z).Unit
+		local held: InputObject? = nil
+		local last = Vector3.zero
+		if drag then
+			viewport.Active = true
+			viewport.InputBegan:Connect(function(input)
+				local kind = input.UserInputType
+				if
+					kind == Enum.UserInputType.MouseButton1
+					or (kind == Enum.UserInputType.Touch and not held)
+				then
+					held, last, spin = input, input.Position, false
+					local ended
+					ended = input.Changed:Connect(function()
+						if input.UserInputState == Enum.UserInputState.End then
+							ended:Disconnect()
+							if held == input then
+								held = nil
+							end
+						end
+					end)
+				end
+			end)
+			viewport.InputChanged:Connect(function(input)
+				local mouse = input.UserInputType == Enum.UserInputType.MouseMovement
+				if held and (input == held or mouse) then
+					local by = input.Position - last
+					last = input.Position
+					angle -= by.X * 0.012
+					tilt = math.clamp(tilt + by.Y * 0.01, -0.3, 1.45)
+				end
+			end)
+		end
 		local connection
 		connection = RunService.RenderStepped:Connect(function(dt)
 			if not viewport:IsDescendantOf(game) then
 				connection:Disconnect()
 				return
 			end
-			angle += dt * 0.9
-			local turned = CFrame.Angles(0, angle, 0):VectorToWorldSpace(dir)
+			if spin then
+				angle += dt * 0.9
+			end
+			local side = CFrame.Angles(0, angle, 0):VectorToWorldSpace(flatDir)
+			local turned = side * math.cos(tilt) + Vector3.new(0, math.sin(tilt), 0)
 			camera.CFrame = CFrame.lookAt(center + turned * dist * 1.1, center)
 		end)
 	end
@@ -102,7 +141,8 @@ function ItemView.new(
 	size: UDim2,
 	position: UDim2,
 	spin: boolean?,
-	style: { c: number?, m: number? }? -- cor e material (índices de Config/Build)
+	style: { c: number?, m: number? }?, -- cor e material (índices de Config/Build)
+	drag: boolean?
 ): ViewportFrame
 	local model = ItemModel.build(RBX, item, Estate.CELL, CFrame.new(), {
 		color = if style and style.c then Build.PALETTE[style.c] else nil,
@@ -111,7 +151,7 @@ function ItemView.new(
 		floorHeight = Estate.FLOOR_HEIGHT,
 		assets = ItemView.assetModel,
 	})
-	return ItemView.show(parent, model, size, position, spin)
+	return ItemView.show(parent, model, size, position, spin, drag)
 end
 
 return ItemView

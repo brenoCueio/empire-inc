@@ -51,7 +51,22 @@
   "id": "newyear",
   "ready": 3
  },
- "favorites": {},
+ "favorites": {
+  "wall": true
+ },
+ "folders": [
+  {
+   "i": {
+    "shelf_wide": true,
+    "stove": true
+   },
+   "n": "Restaurante"
+  },
+  {
+   "i": {},
+   "n": "Praça de alimentação"
+  }
+ ],
  "finance": [
   {
    "e": 369,

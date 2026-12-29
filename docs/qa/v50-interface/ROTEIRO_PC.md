@@ -32,5 +32,14 @@ Foto de cada tela em PC e no emulador de celular (deitado).
 - Recolher, colocar três peças, abrir: continua na mesma categoria. Duplicar uma peça do mapa abre a categoria dela.
 - Repetir no emulador de celular.
 
+**0fp. Ficha e pastas de favoritos**
+- Botão "i" de um cartão: a ficha abre, o modelo gira sozinho; arrastar gira para qualquer lado e a câmera do mapa não se mexe junto. Colocar fecha a ficha e traz o fantasma.
+- Favoritos, Nova pasta: digitar um nome e salvar; a pasta abre sozinha. Guardar três peças pela ficha, renomear, sair do jogo e voltar: a pasta e as peças continuam lá. Apagar pede confirmação.
+- No emulador de celular: o teclado não cobre o campo do nome; girar o modelo com o dedo.
+
+**0mp. Mapa com lista**
+- Abrir o mapa (M): Meu terreno vem primeiro; tocar em Banco central marca o destino e fecha o mapa. As distâncias batem com a do destino marcado.
+- No emulador de celular: deitado, lista e mapa lado a lado, nada cortado; em pé, só o mapa.
+
 **C. Conferir ao sair**
 11. Saldo, diamantes e território iguais aos de antes do Modo de teste.

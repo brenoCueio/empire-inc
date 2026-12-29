@@ -47,6 +47,7 @@ local ParkingGuide = require(script.Parent.Parent.UI.ParkingGuide)
 local BuildCamera = require(script.Parent.Parent.UI.BuildCamera)
 local ItemView = require(script.Parent.Parent.UI.ItemView)
 local CatalogPanel = require(script.Parent.Parent.UI.CatalogPanel)
+local ItemSheet = require(script.Parent.Parent.UI.ItemSheet)
 local Icon = require(script.Parent.Parent.UI.Icon)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
@@ -111,6 +112,7 @@ local uiScale: UIScale
 local toolRail: Frame
 local panel: Frame
 local catalog: any -- UI/CatalogPanel
+local sheet: any -- UI/ItemSheet (ficha da peça)
 local rescale: () -> ()
 local folded = false -- catálogo recolhido
 local detail: Frame
@@ -1471,6 +1473,7 @@ function BuildController.refresh()
 	refreshTools()
 	catalog.select(if tool == "place" then selected else nil, currentFinish())
 	catalog.refresh()
+	sheet.refresh()
 	refreshDetail()
 	drawGrid()
 end
@@ -1659,18 +1662,59 @@ local function buildPanel()
 	limit.MaxSize = Vector2.new(1180, PANEL_H)
 	limit.Parent = panel
 
+	local function price(id: string): (string, boolean)
+		local label, value = priceText(Catalog.get(id))
+		local state = ClientState.get()
+		return label, (state and state.personalCash or 0) >= value
+	end
+	local function favorites()
+		local state = ClientState.get()
+		return state and state.favorites or {}
+	end
+	local function foldersNow(): { any }
+		local state = ClientState.get()
+		return state and state.folders or {}
+	end
+	local function pick(id: string, finish: any?, reset: boolean)
+		selected = id
+		detailItem = nil
+		if finish then
+			styleColor, styleMaterial = finish.c, finish.m
+		elseif reset then
+			styleColor, styleMaterial = nil, nil
+		end
+		if tool ~= "place" or carrying then
+			carrying = nil
+			tool = "place"
+			applyFloorFade()
+		end
+		makeGhost()
+		BuildController.refresh()
+	end
+	sheet = ItemSheet.new(gui, {
+		touch = isTouch,
+		scale = function()
+			return uiScale.Scale
+		end,
+		text = t,
+		price = price,
+		favorites = favorites,
+		folders = foldersNow,
+		favorite = function(id)
+			Net.fire("ToggleFavorite", id)
+		end,
+		folder = function(name, id)
+			Net.fire("ToggleFolderItem", name, id)
+		end,
+		use = function(id, finish)
+			pick(id, finish, finish == nil)
+		end,
+	})
 	catalog = CatalogPanel.new(panel, {
 		touch = isTouch,
 		text = t,
-		price = function(id)
-			local label, value = priceText(Catalog.get(id))
-			local state = ClientState.get()
-			return label, (state and state.personalCash or 0) >= value
-		end,
-		favorites = function()
-			local state = ClientState.get()
-			return state and state.favorites or {}
-		end,
+		price = price,
+		favorites = favorites,
 		gifts = function()
 			local state = ClientState.get()
 			return state and state.rewards and state.rewards.inv or {}
@@ -1679,25 +1723,20 @@ local function buildPanel()
 			local state = ClientState.get()
 			return state and state.personalCash or 0
 		end,
+		folders = foldersNow,
+		saveFolder = function(name, old)
+			Net.fire("SaveFolder", name, old)
+		end,
+		removeFolder = function(name)
+			Net.fire("RemoveFolder", name)
+		end,
+		details = function(subject)
+			sheet.open(subject)
+		end,
 		favorite = function(id)
 			Net.fire("ToggleFavorite", id)
 		end,
-		pick = function(id, finish, reset)
-			selected = id
-			detailItem = nil
-			if finish then
-				styleColor, styleMaterial = finish.c, finish.m
-			elseif reset then
-				styleColor, styleMaterial = nil, nil
-			end
-			if tool ~= "place" or carrying then
-				carrying = nil
-				tool = "place"
-				applyFloorFade()
-			end
-			makeGhost()
-			BuildController.refresh()
-		end,
+		pick = pick,
 		collapse = function(on)
 			folded = on
 			local h = if on then (if isTouch then 56 else 46) else PANEL_H
@@ -2419,6 +2458,7 @@ local function exit()
 	end
 	if catalog then
 		catalog.closeSheets()
+		sheet.close()
 	end
 	for _, c in connections do
 		c:Disconnect()

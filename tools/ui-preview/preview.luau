@@ -410,6 +410,10 @@ local function emit(i, buffer, flow, cell)
 	local autoX, autoY = string.find(auto, "X") ~= nil, string.find(auto, "Y") ~= nil
 	add(if autoX then "min-width:%s;width:max-content" else "width:%s", len(size.X))
 	add(if autoY then "min-height:%s;height:max-content" else "height:%s", len(size.Y))
+	-- Proporção fixa: a altura manda (telas deitadas).
+	if mods.UIAspectRatioConstraint then
+		add("width:auto;aspect-ratio:%.3f", mods.UIAspectRatioConstraint.AspectRatio)
+	end
 	if mods.UISizeConstraint and mods.UISizeConstraint.MaxSize then
 		local m = mods.UISizeConstraint.MaxSize
 		add("max-width:%dpx;max-height:%dpx", math.min(m.X, 9999), math.min(m.Y, 9999))

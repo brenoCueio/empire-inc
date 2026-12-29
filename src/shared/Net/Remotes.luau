@@ -34,6 +34,9 @@ return table.freeze({
 	CopyItems = "toServer" :: Direction,
 	RestoreItem = "toServer" :: Direction,
 	ToggleFavorite = "toServer" :: Direction,
+	SaveFolder = "toServer" :: Direction, -- pasta de favoritos (nome, nome antigo?)
+	RemoveFolder = "toServer" :: Direction,
+	ToggleFolderItem = "toServer" :: Direction, -- (pasta, itemId)
 	SaveSwatch = "toServer" :: Direction,
 	CollectPickup = "toServer" :: Direction,
 	RemoveSwatch = "toServer" :: Direction,

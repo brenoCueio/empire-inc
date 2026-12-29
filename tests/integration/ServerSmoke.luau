@@ -1880,6 +1880,21 @@ waitFor(function()
 	return bobProfile.brand ~= nil and bobProfile.brand.n == "Mercado Bob"
 end, 3, "marca salva já limpa")
 check(bobProfile.brand.c == 3, "cor da marca salva")
+A:fire(p2, "SaveFolder", "  Minha   loja ")
+waitFor(function()
+	return bobProfile.settings.folders ~= nil
+end, 3, "pasta de favoritos criada")
+check(bobProfile.settings.folders[1].n == "Minha loja", "nome da pasta salvo limpo")
+A:fire(p2, "SaveFolder", "palavrao")
+A:fire(p2, "ToggleFolderItem", "Minha loja", "wall")
+A:fire(p2, "ToggleFolderItem", "Minha loja", "nao_existe")
+task.wait(0.1)
+check(
+	#bobProfile.settings.folders == 1
+		and bobProfile.settings.folders[1].i.wall == true
+		and bobProfile.settings.folders[1].i.nao_existe == nil,
+	"pasta: nome filtrado e peça inexistente recusados"
+)
 local _, bobModel = EstateService.territoryOf(p2)
 check(bobModel:GetAttribute("Brand") == "Mercado Bob", "placa do terreno com a marca")
 local fasciaFound = false
