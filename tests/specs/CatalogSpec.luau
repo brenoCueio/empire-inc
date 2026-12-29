@@ -175,7 +175,13 @@ return function(t)
 			-- QA 0k: seta de neon, churrasqueira e ponto de ônibus ficavam acesos de dia.
 			-- O WorldService só apaga de dia a luz marcada com Night.
 			-- Exceção de propósito: embaixo da laje da garagem é escuro de dia.
-			local always = { garage_light = true }
+			-- Rodada 15:40: luminárias de teto e forro iluminado ficam sob laje.
+			local always = {
+				garage_light = true,
+				ceiling_light = true,
+				ceiling_light_linear = true,
+				ceiling_grid_light = true,
+			}
 			local bad = {}
 			for _, item in Catalog.all() do
 				local model = ItemModel.build(rbx, item, Estate.CELL, roblox.CFrame.new(0, 0, 0), {

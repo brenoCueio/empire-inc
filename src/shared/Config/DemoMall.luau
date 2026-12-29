@@ -211,14 +211,20 @@ function DemoMall.entries(): { Entry }
 	add("pallet_rack", 33, 30, 3)
 	add("pallet", 48, 35)
 	add("pallet", 48, 36)
-	add("ceiling_light_linear", 40, 28)
-	add("ceiling_light_linear", 40, 34)
+	-- Forro com luminárias sobre o supermercado (quadros MC/MD: laje escura
+	-- com sobras pretas e pouca luz).
+	for x = BX0, 44, 4 do
+		for z = BZ0, 36, 4 do
+			add("ceiling_grid_light", x, z)
+		end
+	end
 
 	-- ----------------------------------------------------------- átrio
 	-- Portas viradas para o átrio (frente do item = +Z; r = 2 vira para -Z).
 	add("elevator", 51, 37, 2)
 	add("elevator", 55, 37, 2)
-	add("directory_totem", 50, 24)
+	-- Encostado na parede da entrada (no quadro ME tapava o átrio).
+	add("directory_totem", 50, 21)
 	add("plant_big", 50, 22)
 	add("plant_big", 57 - 0, 22)
 	add("bench", 51, 30, 1)
