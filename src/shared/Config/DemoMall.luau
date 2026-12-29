@@ -192,10 +192,13 @@ function DemoMall.entries(): { Entry }
 	-- A primeira coluna (x 34) só na fileira do fundo: as duas da frente
 	-- dariam lugar ao corredor do depósito (QA de tela f3213f5: estoquista
 	-- sem caminho até o porta-paletes encostado na gôndola).
+	-- Teste de 30 min: todas viradas para o fundo, de quem entrava só se via
+	-- o verso. Agora os corredores 28-29 e 34-37 têm gôndolas dos dois lados
+	-- (fileira 30 virada para a frente); o 31-32 fica de serviço.
 	for _, z in { 27, 30, 33 } do
 		for _, x in { 34, 37, 41, 44 } do
 			if x ~= 34 or z == 33 then
-				add("shelf_wide", x, z, 0)
+				add("shelf_wide", x, z, if z == 30 then 2 else 0)
 			end
 		end
 	end
@@ -423,9 +426,9 @@ function DemoMall.entries(): { Entry }
 	-- Vitrines preenchidas (rodada 15:40, acabamento): manequins na moda e
 	-- bustos com joias na joalheria, virados para o corredor, fora da faixa
 	-- da porta e dos provadores.
-	add("mannequin", 32, 26, 0, F1)
-	add("mannequin", 34, 26, 0, F1)
-	add("bust_statue", 38, 26, 0, F1)
+	-- (Teste de 30 min: os de (32,26), (34,26) e (38,26) fechavam a passagem
+	-- até a arara e as vitrines; ficam só nos cantos.)
+	add("mannequin", 37, 26, 0, F1)
 	add("bust_statue", 40, 26, 0, F1)
 	-- Letreiros das lojas acima das vitrines, do lado do corredor.
 	add("neon_sign", 33, 28, 0, F1)

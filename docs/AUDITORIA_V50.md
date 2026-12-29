@@ -99,6 +99,18 @@ complexidade: 🟢 = 100%, 🟡 = 75%, 🔵 = 40%, 🔴 = 50%, ⚪ = 0%. Itens g
 | Rotas atravessando paredes | Plano B andava em linha reta | Rota em células do Diagnóstico (PR 13) quando o PathfindingService falha, para clientes e funcionários | 🟡 |
 | Contagem e motivos | Não havia | EmpireVisits: entraram, compraram, desistiram por motivo, técnicas separadas | 🟡 |
 
+Teste real de 30 min (shopping, 100 clientes, 4 caixas): 2.200 entraram, 292 compraram (13%), 1.750 desistiram; fila cheia 1.249, fila lenta 261, técnicas 35. Carros, sacola até o carro, efeito do dinheiro e servidor a 37–59 Hz funcionaram. Correções da rodada seguinte (estado 🔴 até novo teste na tela):
+
+| Sintoma no teste | Causa | Correção | Estado |
+|---|---|---|---|
+| Fila cheia (1.249) | A lotação de teste trazia 50× mais chegadas do que 4 caixas atendem; a fila geral mandava o primeiro atravessar até o caixa livre | Só entra quem cabe (clientes com compra + fila ≤ 1,6 × 5 por caixa, Store.ENTRY_GATE); cada caixa tem a sua fila e chama a sua | 🔴 |
+| Caixa travado (p392) | Fila de 6 em linha reta: os últimos entravam na gôndola da frente | 3 em linha e o resto em colunas dos lados, dentro da largura do caixa | 🔴 |
+| Prateleira bloqueada (p399, p400) | Gôndolas viradas para o fundo; o corredor 31-32 servia frente de uma fileira e verso da outra | Fileira do meio virada: dois corredores com gôndolas dos dois lados, 31-32 de serviço | 🔴 |
+| Prateleira bloqueada (p825, arara no 2º piso) | Manequins e bustos fechavam a passagem | Ficam só nos cantos | 🔴 |
+| Cena "compra de um cliente" desligava a multidão (96 → 2) | A cena deixava a lotação em 1 | Guarda a lotação e volta a ela quando o cliente da cena sai | 🟡 |
+
+Simulação de 30 min do shopping (NavLogicSpec): como era, 3.489 entraram, 321 compraram, fila cheia 2.095 (mesmo padrão do teste real); agora, 1.380 entraram, 1.193 compraram, 151 desistiram (0 técnicas, 0 fila cheia, 1 fila lenta).
+
 ### 14. Cidade, veículos, vagas
 - 🟢 Trânsito com mão certa; estacionamento e manobra (tela f3213f5).
 - 🟡 Compra de vagas na curva (perfil v11), +10% após a 40ª (aprovado provisoriamente).

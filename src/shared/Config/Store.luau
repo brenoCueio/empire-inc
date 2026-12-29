@@ -201,6 +201,9 @@ Store.SPOT_CAPACITY = false
 -- o Modo de teste liga pelo painel ("Bonecos no aparelho").
 Store.CROWD_ON_DEVICE = false
 Store.QUEUE_PER_CHECKOUT = 5 -- fila máxima por caixa
+-- Teste de 30 min: com tantos compradores a caminho do caixa (fila mais
+-- quem ainda escolhe) quanto ENTRY_GATE x fila máxima, ninguém novo entra.
+Store.ENTRY_GATE = 1.6
 Store.QUEUE_PATIENCE = 60 -- segundos na fila até desistir
 
 -- Tempos (segundos) de cada etapa do cliente.

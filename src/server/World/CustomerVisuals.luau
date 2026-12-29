@@ -289,7 +289,6 @@ local SPAWN_GAP = 0.12
 local PATH_SLOTS = 3
 -- Lugares em fila reta na frente de cada caixa (2,6 studs cada).
 local QUEUE_DEPTH = 3
-local QUEUE_ROWS = 6
 local nextSpawnAt = 0
 local pathsBusy = 0
 
@@ -990,30 +989,36 @@ function CustomerVisuals.shop(
 	return true
 end
 
-function CustomerVisuals.queue(ctx: Context, id: number, position: number)
+-- Lugar na fila do caixa `lane` (mesma ordem de points.lanes), `behind` = 1
+-- logo atrás de quem paga. O serviço chama de novo quando a fila anda.
+function CustomerVisuals.queueAt(ctx: Context, id: number, lane: number, behind: number)
 	local npc, points = ctx.npcs[id], ctx.points
 	if not npc or not points or #points.lanes == 0 then
 		return
 	end
-	local index = 1 + (position - 1) % #points.lanes
-	local lane = points.lanes[index]
-	local behind = math.floor((position - 1) / #points.lanes) + 1
+	local index = 1 + (lane - 1) % #points.lanes
+	local at = points.lanes[index]
 	local dirs = points.laneDirs
 	local dir = dirs and dirs[index]
 	if not dir then
-		local away = (points.inside - lane)
+		local away = (points.inside - at)
 		dir = if away.Magnitude > 0.1 then away.Unit else Vector3.new(0, 0, 1)
 	end
 	local d = dir :: Vector3
-	-- Fila reta na frente do caixa. Com vários caixas ela cresce só para
-	-- trás (antes o excesso ia para o lado e entrava na fila do vizinho).
-	local row, lateral = NavLogic.queueSlot(behind, #points.lanes, QUEUE_DEPTH, QUEUE_ROWS)
+	-- Caixa de 3 células: 6 studs para cada lado do meio.
+	local row, lateral = NavLogic.queueSlot(behind, QUEUE_DEPTH, 4.4)
 	local side = Vector3.new(-d.Z, 0, d.X)
-	-- Quem passa do fim da fila fica um pouco de lado, não em cima do outro.
-	if behind > QUEUE_ROWS and #points.lanes > 1 then
-		lateral = NavLogic.lateral(id, 1, 3)
+	walk(npc, { at + d * (2.6 * row) + side * lateral })
+end
+
+-- Compatível com o formato antigo (posição na fila geral).
+function CustomerVisuals.queue(ctx: Context, id: number, position: number)
+	local points = ctx.points
+	if not points or #points.lanes == 0 then
+		return
 	end
-	walk(npc, { lane + d * (2.6 * row) + side * lateral })
+	local n = #points.lanes
+	CustomerVisuals.queueAt(ctx, id, 1 + (position - 1) % n, math.floor((position - 1) / n) + 1)
 end
 
 -- Leva o cliente ao balcão; onArrive quando chega (ou desiste de um caminho

@@ -62,6 +62,8 @@ export type Customer = {
 	expensive: number,
 	stars: number?,
 	lane: number?,
+	-- Caixa em cuja fila o cliente entrou (fila por caixa, teste de 30 min).
+	qlane: number?,
 	hold: boolean?,
 	holdTag: any?, -- marca da espera atual (ShopService)
 	seat: string?, -- mesa onde está comendo (restaurante)
@@ -1513,6 +1515,50 @@ local function starsFor(c: Customer, config: any): number
 	return math.max(1, stars)
 end
 
+local function findCustomer(sim: Sim, id: number): Customer?
+	for _, c in sim.customers do
+		if c.id == id then
+			return c
+		end
+	end
+	return nil
+end
+
+-- Caixa com a menor fila (quem paga conta como um na frente).
+function ShopLogic.shortestLane(sim: Sim, lanes: number): number
+	local load = table.create(lanes, 0)
+	for lane = 1, lanes do
+		load[lane] = if sim.lanes[lane] ~= nil then 1 else 0
+	end
+	for _, qid in sim.queue do
+		local qc = findCustomer(sim, qid)
+		local l = qc and qc.qlane
+		if l and load[l] then
+			load[l] += 1
+		end
+	end
+	local best = 1
+	for lane = 2, lanes do
+		if load[lane] < load[best] then
+			best = lane
+		end
+	end
+	return best
+end
+
+-- Lugar de cada um na fila: caixa e posição atrás de quem paga (1 = próximo).
+function ShopLogic.queueSlots(sim: Sim): { [number]: { lane: number, behind: number } }
+	local out = {}
+	local count: { [number]: number } = {}
+	for _, qid in sim.queue do
+		local qc = findCustomer(sim, qid)
+		local lane = (qc and qc.qlane) or 1
+		count[lane] = (count[lane] or 0) + 1
+		out[qid] = { lane = lane, behind = count[lane] }
+	end
+	return out
+end
+
 local function removeFromQueue(sim: Sim, id: number)
 	local i = table.find(sim.queue, id)
 	if i then
@@ -1635,14 +1681,36 @@ function ShopLogic.step(
 		layout = walkable
 	end
 
-	-- Chegadas (só com a loja aberta e dentro do limite).
+	-- Fila: cabe gente em todos os caixas; atendimento só nos que têm alguém.
+	local lanes = ShopLogic.checkouts(layout, config)
+	local serving = if staffedLanes then math.min(lanes, staffedLanes) else lanes
+
+	-- Chegadas (só com a loja aberta e dentro do limite). Teste de 30 min do
+	-- shopping: 71% das desistências eram "fila cheia" de quem entrou, comprou
+	-- e não coube. Com as filas quase cheias ninguém novo entra (quem não
+	-- cabe nem chega); a multidão que já está dentro continua.
+	-- Compradores a caminho do caixa (na fila ou ainda escolhendo) contra o
+	-- que os caixas atendem: fila cheia mais os que chegam enquanto ela anda.
+	local gate = math.max(1, serving) * config.QUEUE_PER_CHECKOUT * (config.ENTRY_GATE or 1)
+	local pipeline = #sim.queue
+	for _, c in sim.customers do
+		local st = c.state
+		if
+			(st == "walkIn" or st == "shopping" or st == "fitWait" or st == "fitting")
+			and (#c.wants > 0 or #c.basket > 0)
+		then
+			pipeline += 1
+		end
+	end
 	if shop.open then
 		sim.acc += ShopLogic.arrivalsPerMinute(shop, config) * (sim.boost or 1) * (sim.crowdBoost or 1) / 60 * dt
 		while
 			sim.acc >= 1
 			and #sim.customers < (sim.crowdCap or sim.spotCap or config.MAX_CUSTOMERS)
+			and (lanes == 0 or pipeline < gate)
 		do
 			sim.acc -= 1
+			pipeline += 1
 			sim.seq += 1
 			local kind = ShopLogic.visitorKind(sim.seq, config)
 			local wants: { string } = pickWants(shop, layout, products, rng, config, sim.hot)
@@ -1669,10 +1737,6 @@ function ShopLogic.step(
 	else
 		sim.acc = 0
 	end
-
-	-- Fila: cabe gente em todos os caixas; atendimento só nos que têm alguém.
-	local lanes = ShopLogic.checkouts(layout, config)
-	local serving = if staffedLanes then math.min(lanes, staffedLanes) else lanes
 
 	-- Provador removido no modo construção: quem estava nele sai de lá.
 	if sim.cabins then
@@ -1704,6 +1768,7 @@ function ShopLogic.step(
 			)
 		else
 			c.state = "queue"
+			c.qlane = ShopLogic.shortestLane(sim, math.max(1, serving))
 			table.insert(sim.queue, c.id)
 			table.insert(events, { kind = "queue", id = c.id })
 		end
@@ -1914,7 +1979,17 @@ function ShopLogic.step(
 	-- Caixas livres (com alguém atendendo) chamam o próximo da fila.
 	for lane = 1, serving do
 		if sim.lanes[lane] == nil and #sim.queue > 0 then
-			local id = table.remove(sim.queue, 1) :: number
+			-- Chama primeiro quem está na fila deste caixa (antes o primeiro
+			-- da fila geral atravessava a frente dos caixas até o livre).
+			local at = 1
+			for k, qid in sim.queue do
+				local qc = findCustomer(sim, qid)
+				if qc and qc.qlane == lane then
+					at = k
+					break
+				end
+			end
+			local id = table.remove(sim.queue, at) :: number
 			for _, c in sim.customers do
 				if c.id == id then
 					local units = basketUnits(c)
