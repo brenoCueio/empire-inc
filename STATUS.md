@@ -15,6 +15,14 @@ Atualizado em 2026-12-29.
    - Falta: geladeiras e máquinas animadas, rodas girando, setas e lanternas nos veículos, iluminação comercial embutida e fachadas.
 4. Interface: revisão completa, com ícones, miniaturas, abrir e fechar animados, organização dos menus, gráficos e responsividade.
 5. Empreendimento demonstrativo, prioridade do Breno: planta e lacunas em docs/DEMO_MALL_PLAN.md. É montado pelas mesmas regras de construção (devBuild, só em DEV e TESTE).
+6. Diretriz complementar de realismo (Breno, 2026-12-29 08:38 BRT). Texto integral em docs/prompts/DIRETRIZES_2026-12-29.md; plano em docs/REALISM_PLAN.md. Rodadas:
+   - R1: compra inteira no supermercado do térreo (unidade por unidade, cesta, esteira, reposição progressiva).
+   - R2: carrinho e carro na vaga.
+   - R3: doca.
+   - R4: funcionários.
+   - R5: segmentos.
+   - R6: ambiente.
+   A cada rodada, medir de novo com o roteiro 0bn.
 
 **Só código (segue sem ninguém):**
 - Decorações: 305 de 400 (levas de 8, uma por conferência nos quadros; D18 conferida no QA 0bj, D19 entregue, quadros BW/BX/BY/BZ no roteiro 0bm).
