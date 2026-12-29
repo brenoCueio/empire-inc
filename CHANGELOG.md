@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2026-12-29
+- Diagnóstico da empresa avisa quando um andar em uso só tem escada (cadeira de rodas e carrinho de carga não sobem). É só aviso; um elevador com a frente livre resolve.
 - Shopping demonstrativo com 40 vagas (antes 36): segundo piso de estacionamento sobre a rua lateral, com 9 vagas, rampa de carro, escada, colunas e guarda-corpo. Item novo na aba Ruas: mureta de garagem (3 células). Fica em 1.000 itens, no limite combinado para as partes 1 e 2.
 - Ajustes refeitos (🔧 ou F1) em três abas. Gráficos: Automático, Econômico, Baixo, Médio, Alto e Ultra, com oito opções trocáveis (distância, produtos, clientes, efeitos, partículas, sombras, decorações, luzes). Som: volume geral e por canal. A escolha fica salva e só muda o que o aparelho mostra; o servidor não a usa em nenhuma conta. Automático mede os quadros por segundo e troca um nível por vez. O medidor 📈 mostra o nível em uso (gfx=). Roteiro 0gx.
 - Segmentos sem acesso param de verdade: quarto de hotel, aparelho de academia, fileira de cinema, box da oficina, carro da concessionária, caixa eletrônico, guichê e loja do shopping cercados não recebem gente nova. Quem já estava em atendimento termina, a placa mostra "Sem acesso" e tudo volta sozinho com o caminho aberto. Banco sem nenhum terminal nem guichê deixou de ganhar tarifa.

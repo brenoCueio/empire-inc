@@ -95,7 +95,20 @@ return function(t)
 			local s = run(layout)
 			t.eq(of(s, "shelf").reason, "floor")
 			layout.up = { i = "stairs", x = 44, z = 22, f = 0, r = 0 }
+			t.eq(of(run(layout, s), "shelf"), nil)
+			-- Só degraus: um aviso por andar, sem parar nada; elevador resolve.
+			t.eq(#s.issues, 1)
+			t.eq(of(s, "up").reason, "steps")
+			t.eq(next(Access.inoperative(s)), nil)
+			for x = 40, 41 do
+				for z = 20, 21 do
+					layout[`f{x}_{z}`] = nil
+				end
+			end
+			layout.lift = { i = "elevator", x = 40, z = 20, f = 0, r = 0 }
 			t.eq(#run(layout, s).issues, 0)
+			t.truthy(s.stepFree[1])
+			layout.lift = nil
 			-- Chegada da escada tapada.
 			layout.c1 = { i = "column_square", x = 44, z = 21, f = 1, r = 0 }
 			layout.c2 = { i = "column_square", x = 45, z = 21, f = 1, r = 0 }
