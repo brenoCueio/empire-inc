@@ -72,5 +72,35 @@ return function(t)
 				table.insert(shop.crew[role], list[1 + seq % 3])
 			end
 		end)
+		t.it("hotel, concessionária e cinema: equipe melhora, nunca é exigência", function()
+			-- Sem ninguém: ritmo e chance de base (o negócio segue sozinho).
+			t.eq(StaffLogic.rate(0, Store.RECEPTION_RATE), 1)
+			t.eq(
+				StaffLogic.buyChance(Store.DEALER_BUY_CHANCE, 0, Store.SELLER_BONUS),
+				Store.DEALER_BUY_CHANCE
+			)
+			-- Cada atendente soma; vendedores têm teto.
+			t.eq(StaffLogic.rate(2, Store.RECEPTION_RATE), 1.5)
+			t.truthy(StaffLogic.rate(1, Store.BOXOFFICE_RATE) > 1)
+			t.truthy(StaffLogic.buyChance(0.55, 1, 0.15) > 0.55)
+			t.eq(StaffLogic.buyChance(0.9, 5, 0.15), 0.95)
+			t.eq(StaffLogic.rate(-3, 0.25), 1)
+			-- Funções novas na lista, com uniforme e símbolo próprios.
+			local UniformLogic = require("../../src/shared/Logic/UniformLogic")
+			local symbols = {}
+			for _, role in { "receptionist", "seller", "boxoffice" } do
+				t.truthy(table.find(Store.STAFF_ROLES, role), role)
+				t.truthy(Store.STAFF[role].max >= 1, role)
+				local sym = UniformLogic.SYMBOLS[role]
+				t.truthy(sym ~= nil and not symbols[sym], role)
+				symbols[sym] = true
+				local spec = UniformLogic.get(nil, role)
+				local hasSymbol = false
+				for _, part in UniformLogic.parts(spec, role) do
+					hasSymbol = hasSymbol or part.name == "UniSymbol"
+				end
+				t.truthy(hasSymbol, `{role} tem símbolo no crachá`)
+			end
+		end)
 	end)
 end

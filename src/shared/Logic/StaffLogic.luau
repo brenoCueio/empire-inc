@@ -153,6 +153,17 @@ function StaffLogic.taskSeconds(shop: any, role: string, i: number, base: number
 	return base * 100 / speed
 end
 
+-- Ritmo de chegada com `n` atendentes (cada um soma `per`). Sem ninguém o
+-- negócio segue no ritmo de base: a equipe melhora, nunca é exigência.
+function StaffLogic.rate(n: number, per: number): number
+	return 1 + math.max(0, n) * per
+end
+
+-- Chance de fechar a venda com `n` vendedores, com teto.
+function StaffLogic.buyChance(base: number, n: number, bonus: number): number
+	return math.min(0.95, base + math.max(0, n) * bonus)
+end
+
 function StaffLogic.isValidCrew(crew: any): boolean
 	if crew == nil then
 		return true

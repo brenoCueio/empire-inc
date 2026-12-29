@@ -4,7 +4,7 @@
 
 	Cada função tem peça (avental, colete, camisa social ou macacão), cor da
 	paleta e boné opcional. Crachá sempre. Além da cor, cada função tem um
-	símbolo no crachá com forma própria (moeda, caixa, seta, gota, engrenagem), para
+	símbolo no crachá com forma própria (moeda, caixa, seta, gota, engrenagem, chave, estrela, ingresso), para
 	quem não distingue cores. O jogador muda pelo painel; o servidor valida
 	e guarda em shop.uniforms[role] = { p, c, h }.
 
@@ -31,6 +31,9 @@ UniformLogic.SYMBOLS = table.freeze({
 	restocker = "arrow",
 	cleaner = "drop",
 	mechanic = "gear",
+	receptionist = "key",
+	seller = "star",
+	boxoffice = "ticket",
 })
 
 export type Spec = { p: string, c: number, h: boolean }
@@ -41,6 +44,9 @@ local DEFAULTS: { [string]: Spec } = {
 	restocker = { p = "apron", c = 3, h = true },
 	cleaner = { p = "overall", c = 4, h = false },
 	mechanic = { p = "overall", c = 5, h = true },
+	receptionist = { p = "shirt", c = 6, h = false },
+	seller = { p = "shirt", c = 5, h = false },
+	boxoffice = { p = "vest", c = 7, h = false },
 }
 
 local function isPiece(p: any): boolean
@@ -251,6 +257,51 @@ function UniformLogic.parts(spec: Spec, role: string): { Piece }
 			offset = { 0.5, 0.33, -0.64 },
 			color = { 60, 140, 230 },
 			shape = "Ball",
+		})
+	elseif symbol == "key" then
+		-- Chave: argola redonda e haste.
+		table.insert(out, {
+			anchor = "UpperTorso",
+			name = "UniSymbol",
+			size = { 0.04, 0.12, 0.12 },
+			offset = { 0.44, 0.35, -0.64 },
+			color = { 220, 180, 60 },
+			shape = "Cylinder",
+		})
+		table.insert(out, {
+			anchor = "UpperTorso",
+			name = "UniSymbol",
+			size = { 0.16, 0.04, 0.04 },
+			offset = { 0.56, 0.35, -0.64 },
+			color = { 220, 180, 60 },
+		})
+	elseif symbol == "star" then
+		-- Estrela: dois quadrados girados.
+		for _, a in { 0, 45 } do
+			table.insert(out, {
+				anchor = "UpperTorso",
+				name = "UniSymbol",
+				size = { 0.14, 0.14, 0.04 },
+				offset = { 0.5, 0.35, -0.64 },
+				color = { 240, 200, 70 },
+				angle = a,
+			})
+		end
+	elseif symbol == "ticket" then
+		-- Ingresso: retângulo largo com faixa escura.
+		table.insert(out, {
+			anchor = "UpperTorso",
+			name = "UniSymbol",
+			size = { 0.24, 0.12, 0.04 },
+			offset = { 0.5, 0.35, -0.64 },
+			color = { 230, 90, 90 },
+		})
+		table.insert(out, {
+			anchor = "UpperTorso",
+			name = "UniSymbol",
+			size = { 0.03, 0.12, 0.05 },
+			offset = { 0.56, 0.35, -0.64 },
+			color = { 90, 30, 30 },
 		})
 	elseif symbol == "gear" then
 		-- Engrenagem: disco com dois dentes cruzados.

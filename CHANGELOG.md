@@ -10,6 +10,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Nomes dos produtos em inglês: rótulos de tamanho e sabor traduzidos (Config/SizeLabels; teste barra rótulo em português sem tradução).
 - Perfil: cores salvas e pedido de retirada validados antes de salvar.
 - Equipe: mecânico (fica no box da oficina, serviço 1,5× mais rápido; gerente avisa fila sem mecânico).
+- Equipe: recepcionista do hotel (+25% check-ins cada), vendedor da concessionária (+15 pontos na chance de fechar, teto 95%) e bilheteiro do cinema (fila 25% mais rápida, quase ninguém desiste de pagar). Opcionais: sem eles tudo segue como antes.
 - Personalização no balcão: cardápio das estações de açaí, sorvete e lanches (liga/desliga tamanhos e adicionais; clientes só pedem o que está ligado).
 - Leva D3 de decorações (177); placa do outdoor e letreiros brilham à noite; prateleira em postes.
 - Cena piloto "loja de esquina ao entardecer" no Modo de teste.

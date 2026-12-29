@@ -1471,6 +1471,23 @@ check(
 	(bobProfile.businesses.hotel and bobProfile.businesses.hotel.revenue or 0) == hotelRevenue,
 	"quarto ocupado não é vendido de novo"
 )
+-- Equipe opcional (hotel, concessionária e cinema já funcionaram sem ela).
+for _, role in { "receptionist", "seller", "boxoffice" } do
+	task.wait(0.6)
+	A:fire(p2, "HireStaff", role, 1)
+end
+waitFor(function()
+	return (bobShop.staff.receptionist or 0) == 1
+		and (bobShop.staff.seller or 0) == 1
+		and (bobShop.staff.boxoffice or 0) == 1
+end, 5, "contratou recepcionista, vendedor e bilheteiro")
+for _ = 1, 30 do
+	ShopService._simulate(p2, 1)
+end
+check(
+	bobShop.crew.receptionist and #bobShop.crew.receptionist == 1 and bobShop.hotel ~= nil,
+	"recepcionista na equipe, hotel segue"
+)
 print("Contrato de fornecimento: pedido por ciclo, acréscimo menor")
 local lotsBefore = bobShop.lotSeq
 local cashBeforeContract = bobProfile.personal.cash

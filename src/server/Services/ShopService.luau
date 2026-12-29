@@ -1091,6 +1091,11 @@ local function showCar(m: Model, visible: boolean)
 	end
 end
 
+-- Quantos da função estão trabalhando (salário atrasado: ninguém).
+local function working(shop: any, rt: any, role: string): number
+	return if rt.unpaid then 0 else (shop.staff[role] or 0)
+end
+
 -- ------------------------------------------------------------ concessionária
 
 -- Põe um veículo no pátio: cobra aquisição + preparação da empresa e só
@@ -1262,7 +1267,12 @@ dealerTick = function(player: Player, profile: any, rt: any, dt: number)
 			b.phase, b.t = "test", Store.DEALER_TEST_SECONDS
 		elseif b.t <= 0 then
 			rt.dealerBuyers[id] = nil
-			if rt.rng() < Store.DEALER_BUY_CHANCE then
+			local chance = StaffLogic.buyChance(
+				Store.DEALER_BUY_CHANCE,
+				working(shop, rt, "seller"),
+				Store.SELLER_BONUS
+			)
+			if rt.rng() < chance then
 				local sale = DealerLogic.sell(dealer, b.pid, id, now)
 				if sale then
 					if not profile.businesses.dealer then
@@ -1475,7 +1485,9 @@ cinemaTick = function(player: Player, profile: any, rt: any, dt: number)
 	end
 	rt.cinemaAcc = (rt.cinemaAcc or 0) + dt
 	rt.cinemaGroups = rt.cinemaGroups or {}
-	if s.state == "selling" and rt.cinemaAcc >= Store.CINEMA_GROUP_SECONDS then
+	local clerks = working(profile.shop, rt, "boxoffice")
+	local groupEvery = Store.CINEMA_GROUP_SECONDS / StaffLogic.rate(clerks, Store.BOXOFFICE_RATE)
+	if s.state == "selling" and rt.cinemaAcc >= groupEvery then
 		rt.cinemaAcc = 0
 		local size = 1 + math.floor(rt.rng() * 4)
 		local ticket = CinemaLogic.reserve(c, s.id, size, now)
@@ -1489,7 +1501,9 @@ cinemaTick = function(player: Player, profile: any, rt: any, dt: number)
 		if g.t <= 0 then
 			if not g.paid then
 				-- Nove em cada dez pagam; os outros deixam a reserva vencer.
-				local amount = if rt.rng() < 0.9 then CinemaLogic.pay(c, g.id, now) else nil
+				-- Com bilheteiro quase todos pagam (BOXOFFICE_PAY).
+				local payChance = if clerks > 0 then Store.BOXOFFICE_PAY else 0.9
+				local amount = if rt.rng() < payChance then CinemaLogic.pay(c, g.id, now) else nil
 				if amount then
 					pay(amount, "cinema.ticket", "revenue")
 					g.paid, g.t = true, 5
@@ -1563,7 +1577,9 @@ hotelTick = function(player: Player, profile: any, rt: any, dt: number)
 		StateService.markDirty(player)
 	end
 	rt.hotelAcc = (rt.hotelAcc or 0) + dt
-	if next(rooms) ~= nil and rt.hotelAcc >= Store.HOTEL_GUEST_SECONDS then
+	local guestEvery = Store.HOTEL_GUEST_SECONDS
+		/ StaffLogic.rate(working(shop, rt, "receptionist"), Store.RECEPTION_RATE)
+	if next(rooms) ~= nil and rt.hotelAcc >= guestEvery then
 		rt.hotelAcc = 0
 		local guests = ({ 1, 1, 2, 2, 4 })[1 + math.floor(rt.rng() * 5)]
 		local pid, guest = HotelLogic.reserve(h, guests, now)
@@ -2747,6 +2763,9 @@ local function staffLabel(role: string, n: number): string
 		restocker = "Repositor",
 		cleaner = "Faxineiro",
 		mechanic = "Mecânico",
+		receptionist = "Recepcionista",
+		seller = "Vendedor",
+		boxoffice = "Bilheteiro",
 	}
 	return `{names[role] or role} {n}`
 end
@@ -2820,7 +2839,23 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 	-- O ponto de recebimento pode estar dentro da pilha de caixas. A equipe
 	-- usa a área de circulação ao lado, não o centro da doca.
 	local dockAccess = if receiving[1] then receiving[1] + side * 7 else nil
-	-- Mecânico i fica ao lado do box i (na ordem dos boxes).
+	-- Mecânico i fica ao lado do box i (na ordem dos boxes); recepcionista,
+	-- vendedor e bilheteiro ao lado do quarto, carro ou tela de número i (ou
+	-- do primeiro, se houver menos).
+	local function spotAt(kinds: any, i: number): Vector3?
+		local first, k = nil, 0
+		for _, pid in ShopLogic.sortedPids(layout) do
+			local entry = layout[pid]
+			if type(entry) == "table" and kinds[entry.i] then
+				k += 1
+				first = first or pid
+				if k == i then
+					return tablePoint(player, layout, pid, 1)
+				end
+			end
+		end
+		return if first then tablePoint(player, layout, first, 1) else nil
+	end
 	local function mechanicSpot(i: number): Vector3?
 		local k = 0
 		for _, pid in ShopLogic.sortedPids(layout) do
@@ -2856,6 +2891,9 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 					then points and points.cashiers[i]
 					elseif role == "stocker" then dockAccess
 					elseif role == "mechanic" then mechanicSpot(i)
+					elseif role == "receptionist" then spotAt(Store.HOTEL_ROOMS, i)
+					elseif role == "seller" then spotAt(Store.DEALER_SPOTS, i)
+					elseif role == "boxoffice" then spotAt(Store.CINEMA_SCREENS, i)
 					else storagePos
 				if not CustomerVisuals.has(rt.visuals, key) then
 					local member = shop.crew[role] and shop.crew[role][i]
