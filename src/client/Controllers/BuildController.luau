@@ -37,7 +37,6 @@ local Store = require(ReplicatedStorage.Shared.Config.Store)
 local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
 local SpotLogic = require(ReplicatedStorage.Shared.Logic.SpotLogic)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
-local AssetLibrary = require(ReplicatedStorage.Shared.Build.AssetLibrary)
 local ItemModel = require(ReplicatedStorage.Shared.Build.ItemModel)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local ClientState = require(script.Parent.Parent.ClientState)
@@ -47,6 +46,7 @@ local Net = require(script.Parent.Parent.Net)
 local Territory = require(script.Parent.Parent.Territory)
 local ParkingGuide = require(script.Parent.Parent.UI.ParkingGuide)
 local BuildCamera = require(script.Parent.Parent.UI.BuildCamera)
+local ItemView = require(script.Parent.Parent.UI.ItemView)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
 local BuildController = {}
@@ -67,16 +67,13 @@ local RED = Color3.fromRGB(240, 80, 80)
 local GOLD = Theme.colors.gold
 local BLUE = Color3.fromRGB(90, 170, 255)
 
--- Modelos auditados da biblioteca para itens com `asset` no catálogo.
-local function assetModel(key: string): Model?
-	local copy = AssetLibrary.get(key)
-	if copy and copy:IsA("Model") then
-		return copy
-	end
-	if copy then
-		copy:Destroy()
-	end
-	return nil
+local assetModel = ItemView.assetModel
+local thumbnail = ItemView.new
+
+-- Presentes guardados deste item (recompensas): a colocação sai de graça.
+local function giftsOf(itemId: string): number
+	local state = ClientState.get()
+	return state and state.rewards and state.rewards.inv[itemId] or 0
 end
 
 type Tool = "place" | "move" | "copy" | "paint" | "sell"
@@ -640,7 +637,9 @@ local function updateGhost()
 	-- Revalida só quando algo mudou: o layout pode ter 1.500 itens.
 	local items = Territory.items()
 	local signature =
-		`{item.id}|{carrying and carrying.pid or ""}|{x}|{z}|{floor}|{rotation}|{state and state.personalCash or 0}|{items and #items:GetChildren() or 0}|{outside}`
+		`{item.id}|{carrying and carrying.pid or ""}|{x}|{z}|{floor}|{rotation}|{state and state.personalCash or 0}|{giftsOf(
+			item.id
+		)}|{items and #items:GetChildren() or 0}|{outside}`
 	if signature == lastSignature then
 		return
 	end
@@ -673,7 +672,7 @@ local function updateGhost()
 				z,
 				floor,
 				rotation,
-				state.personalCash
+				if giftsOf(item.id) > 0 then math.huge else state.personalCash
 			)
 			reason = err
 			if not ok and err == "blocked" and item.layer == "edge" then
@@ -899,7 +898,7 @@ local function fillDrag(from: { x: number, z: number }, to: { x: number, z: numb
 	local dx, dz = to.x - from.x, to.z - from.z
 	local steps = math.max(math.abs(dx) // fw, math.abs(dz) // fd, 1)
 	local layout = Territory.layout()
-	local cash = state.personalCash
+	local cash = state.personalCash + giftsOf(item.id) * item.price
 	for n = 1, steps do
 		local x = from.x + math.floor(dx * n / steps + 0.5)
 		local z = from.z + math.floor(dz * n / steps + 0.5)
@@ -932,7 +931,7 @@ local function fillRect(from: { x: number, z: number }, to: { x: number, z: numb
 	end
 	local fw, fd = BuildLogic.footprint(item, rotation)
 	local layout = Territory.layout()
-	local cash = state.personalCash
+	local cash = state.personalCash + giftsOf(item.id) * item.price
 	local x0, x1 = math.min(from.x, to.x), math.max(from.x, to.x)
 	local z0, z1 = math.min(from.z, to.z), math.max(from.z, to.z)
 	local count = 0
@@ -1316,48 +1315,6 @@ local function list(parent: Instance, horizontal: boolean, padding: number): UIL
 end
 
 -- Miniatura 3D (ViewportFrame com o mesmo modelo do jogo).
-local function thumbnail(parent: Instance, item: any, size: UDim2, position: UDim2): ViewportFrame
-	local viewport = Instance.new("ViewportFrame")
-	viewport.Name = "Thumb"
-	viewport.Size = size
-	viewport.Position = position
-	viewport.BackgroundColor3 = Color3.fromRGB(46, 56, 86)
-	viewport.BackgroundTransparency = 0
-	viewport.Ambient = Color3.fromRGB(180, 180, 190)
-	viewport.LightColor = Color3.fromRGB(255, 255, 255)
-	viewport.LightDirection = Vector3.new(-1, -2, -1)
-	Theme.corner(viewport, 8)
-	viewport.Parent = parent
-	local model = ItemModel.build(RBX, item, Estate.CELL, CFrame.new(), {
-		floors = 2,
-		floorHeight = Estate.FLOOR_HEIGHT,
-		assets = assetModel,
-	})
-	for _, d in model:GetDescendants() do
-		if d:IsA("Light") then
-			d:Destroy()
-		end
-	end
-	model.Parent = viewport
-	-- Caixa alinhada ao mundo (assets com PrimaryPart girada enquadravam errado).
-	local ok, center, extents = pcall(ItemModel.worldBounds, RBX, model)
-	if not ok then
-		center, extents = model:GetBoundingBox()
-		center = (center :: CFrame).Position
-	end
-	-- Pisos são finos: olha mais de cima para aparecerem bem.
-	local flat = extents.Y < 1
-	local radius = math.max(extents.X, extents.Y, extents.Z) * 0.5
-	local camera = Instance.new("Camera")
-	camera.FieldOfView = 40
-	local dir = if flat then Vector3.new(0.6, 1.4, 0.8).Unit else Vector3.new(1, 0.75, 1.1).Unit
-	local dist = radius / math.tan(math.rad(20)) + radius * 0.35
-	camera.CFrame = CFrame.lookAt(center + dir * dist, center)
-	camera.Parent = viewport
-	viewport.CurrentCamera = camera
-	return viewport
-end
-
 local function iconButton(
 	parent: Instance,
 	name: string,
@@ -1423,9 +1380,12 @@ local function refreshDetail()
 	detailSize.Text = t("build.size", { w = item.w, d = item.d })
 	local state = ClientState.get()
 	local cash = state and state.personalCash or 0
+	local gifts = giftsOf(item.id)
 	local priceLabel, price = priceText(item)
-	detailPrice.Text = priceLabel
-	detailPrice.TextColor3 = if cash >= price then Theme.colors.positive else Theme.colors.negative
+	detailPrice.Text = if gifts > 0 then t("build.gift", { n = gifts }) else priceLabel
+	detailPrice.TextColor3 = if gifts > 0 or cash >= price
+		then Theme.colors.positive
+		else Theme.colors.negative
 end
 
 local function cardList(cat: string): ScrollingFrame
@@ -1590,13 +1550,58 @@ local function buildFavorites()
 	categoryLists._fav = scroll
 end
 
+-- Presentes guardados: a mesma lista de cartões, só com o que foi ganho.
+local showGifts = false
+local giftSignature = ""
+local sideTabs: { fav: TextButton, gift: TextButton }? = nil
+local function buildGifts()
+	local state = ClientState.get()
+	local ids = {}
+	for id in state and state.rewards and state.rewards.inv or {} do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	local signature = table.concat(ids, ",")
+	if signature == giftSignature and categoryLists._gift then
+		return
+	end
+	giftSignature = signature
+	local old = categoryLists._gift
+	if old then
+		for key, card in cards do
+			if string.sub(key, 1, 5) == "gift:" then
+				card:Destroy()
+				cards[key] = nil
+			end
+		end
+		old:Destroy()
+	end
+	local scroll = cardList("_gift")
+	for n, id in ids do
+		local item = Catalog.get(id)
+		if item then
+			makeCard(scroll, item, n, "gift:" .. id)
+		end
+	end
+	if #ids == 0 then
+		local empty = Theme.label(scroll, "Empty", 14, Theme.fonts.body, Theme.colors.textMuted)
+		empty.Size = UDim2.fromOffset(420, 60)
+		empty.Text = t("build.noGifts")
+	end
+	categoryLists._gift = scroll
+end
+
 local function refreshCards()
 	buildCards(category)
+	if showGifts then
+		buildGifts()
+	end
 	if showFavorites then
 		buildFavorites()
 	end
 	local showing = if searchText ~= "" and categoryLists._search
 		then "_search"
+		elseif showGifts then "_gift"
 		elseif showFavorites then "_fav"
 		else category
 	local state0 = ClientState.get()
@@ -1625,9 +1630,10 @@ local function refreshCards()
 		end
 		local price = card:FindFirstChild("Price") :: TextLabel?
 		if price and item then
+			local gifts = giftsOf(id)
 			local label, value = priceText(item)
-			price.Text = label
-			price.TextColor3 = if cash >= value
+			price.Text = if gifts > 0 then t("build.gift", { n = gifts }) else label
+			price.TextColor3 = if gifts > 0 or cash >= value
 				then Theme.colors.positive
 				else Theme.colors.negative
 		end
@@ -1644,9 +1650,16 @@ local function refreshTools()
 			caption.Text = t(info.label)
 		end
 	end
+	if sideTabs then
+		sideTabs.fav.BackgroundColor3 = if showFavorites then GOLD else Theme.colors.panelLight
+		sideTabs.fav.TextColor3 = if showFavorites
+			then Theme.colors.background
+			else Theme.colors.text
+		sideTabs.gift.BackgroundColor3 = if showGifts then GOLD else Theme.colors.panelLight
+	end
 	for _, cat in Catalog.CATEGORIES do
 		local b = tabButtons[cat]
-		local on = cat == category
+		local on = cat == category and not showFavorites and not showGifts
 		b.BackgroundColor3 = if on then GOLD else Theme.colors.panelLight
 		b.TextColor3 = if on then Theme.colors.background else Theme.colors.text
 		b.Text = `{CATEGORY_ICON[cat] or ""}  {t("build.cat." .. cat)}`
@@ -1908,7 +1921,7 @@ local function buildPanel()
 	searchRow.Size = UDim2.new(1, 0, 0, 22)
 	local search = Instance.new("TextBox")
 	search.Name = "Search"
-	search.Size = UDim2.new(1, -28, 1, 0)
+	search.Size = UDim2.new(1, -54, 1, 0)
 	search.BackgroundColor3 = Theme.colors.panel
 	search.TextColor3 = Theme.colors.text
 	search.PlaceholderColor3 = Theme.colors.textMuted
@@ -1940,6 +1953,7 @@ local function buildPanel()
 		b.Activated:Connect(function()
 			category = cat
 			showFavorites = false
+			showGifts = false
 			BuildController.refresh()
 		end)
 		tabButtons[cat] = b
@@ -1953,10 +1967,21 @@ local function buildPanel()
 	favTab.Text = "★"
 	favTab.Activated:Connect(function()
 		showFavorites = not showFavorites
-		favTab.BackgroundColor3 = if showFavorites then GOLD else Theme.colors.panelLight
-		favTab.TextColor3 = if showFavorites then Theme.colors.background else Theme.colors.text
+		showGifts = false
 		BuildController.refresh()
 	end)
+	local giftTab = Theme.button(searchRow, "Gifts", Theme.colors.panelLight)
+	giftTab.AnchorPoint = Vector2.new(1, 0)
+	giftTab.Position = UDim2.new(1, -26, 0, 0)
+	giftTab.Size = UDim2.fromOffset(24, 24)
+	giftTab.TextSize = 14
+	giftTab.Text = "🎁"
+	giftTab.Activated:Connect(function()
+		showGifts = not showGifts
+		showFavorites = false
+		BuildController.refresh()
+	end)
+	sideTabs = { fav = favTab, gift = giftTab }
 
 	-- Cartões (meio)
 	itemsHolder = frame(panel, "Items", Theme.colors.background, 1)

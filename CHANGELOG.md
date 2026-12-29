@@ -6,6 +6,9 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2026-12-29
+- Recompensas P2 (painel do presente): botão 🎁 no menu com ponto discreto, abas Diário, Sequência, Eventos e Códigos, calendário do mês com itens em 3D, próximos prêmios e contagem até a virada do dia. Resgate com a caixa abrindo, brilho, item girando e notas voando até o saldo, que agora corre até o valor novo. Construir mostra "Grátis" nos itens ganhos e tem a lista 🎁. O painel nunca abre sozinho. Roteiro 0rw.
+- Menu lateral em duas colunas quando a tela é baixa (celular deitado): antes ele cobria o saldo.
+- Prévia da interface sem Roblox (tools/ui-preview): monta as telas reais, tira imagens em PC, celular e tablet e lista textos cortados.
 - Recompensas P1 (só servidor, sem painel ainda): calendário mensal, sequência de 7 dias, inventário de presentes com colocação grátis, entregas sem taxa e impulso de movimento. Resgate único por dia, datas simuladas só no Modo de teste e nenhum diamante. Valores em Config/Rewards.
 - Rampas veiculares e vagas em qualquer andar: 8 rampas na aba Ruas (reta, subida, descida, larga de mão dupla, industrial, curvas de 90° e 180° e helicoidal). O mesmo traçado (Logic/RampPath) desenha a rampa e guia o carro, que sobe de verdade. A laje de cima abre sozinha. Rampa de mão única respeita o sentido: vaga em que o carro entra e não consegue sair fica parada com aviso. Rampa solta entra no Diagnóstico.
 - Regra de acesso dos objetos (Logic/Access, Config/AccessNeeds, AccessService): expositor, caixa, estação, depósito, vaga e outros objetos funcionais precisam de espaço de uso e de caminho até a rua. Sem isso param de atender e voltam sozinhos quando o acesso é refeito. ⚠ em cima do objeto e botão com o total de problemas, que abre o Diagnóstico da empresa: lista por tipo, motivo, solução e câmera até o local. Só o andar alterado é recalculado. Balcão sem espaço para o operador, doca e elevador bloqueados só avisam.

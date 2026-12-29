@@ -229,6 +229,27 @@ return function(t)
 			t.truthy(crowd > Store.MAX_CUSTOMERS and crowd <= 30, `lotação 30 chegou a {crowd}`)
 		end)
 
+		t.it("vagas: spotCap limita os clientes e crowdCap do teste vale antes", function()
+			local function peak(spot: number?, cap: number?): number
+				local shop = newShop()
+				shop.open = true
+				shop.shelves.s1 = { p = "pasta", u = 999 }
+				local sim = ShopLogic.newSim()
+				sim.spotCap, sim.crowdCap = spot, cap
+				sim.crowdBoost = if cap then 4 else nil
+				local rng = rngFrom(7)
+				local most = 0
+				for _ = 1, 400 do
+					ShopLogic.step(sim, shop, store(), 0.5, rng, Products, Store)
+					most = math.max(most, #sim.customers)
+				end
+				return most
+			end
+			local three = peak(3, nil)
+			t.truthy(three >= 1 and three <= 3, `3 clientes a pé chegou a {three}`)
+			t.truthy(peak(3, 8) > 3, "lotação de teste não valeu antes das vagas")
+		end)
+
 		t.it("varejo + cafeteria: venda dividida por produto, café demora mais", function()
 			local shop = newShop()
 			shop.open = true
