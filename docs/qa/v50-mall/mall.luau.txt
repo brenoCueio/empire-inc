@@ -1,0 +1,314 @@
+-- Quadros do shopping demonstrativo, parte 1 (Config/DemoMall): o térreo
+-- montado item por item como o jogo monta (ItemModel + mercadoria do
+-- GoodsBuild), sem a tela do jogo. Só QA visual. Rodar da raiz do repo:
+--   mkdir -p tools_tmp; cp docs/qa/v50-mall/mall.luau.txt tools_tmp/mall.luau && lune run tools_tmp/mall.luau; rm -rf tools_tmp
+-- Gera build/quadro_MA.rbxl ... MG.rbxl (abrir no Studio e tirar print da
+-- câmera salva, sem dar Play):
+--   MA fachada e estacionamento de dia     MB fachada e estacionamento à noite
+--   MC supermercado por dentro (caixas)    MD supermercado (corredor das gôndolas)
+--   ME átrio                               MF café
+--   MG banco
+-- Câmera na altura de quem anda (olho a ~5,5 studs do chão), menos MA/MB.
+-- As pessoas são bonecos simples de peças (o Lune não cria personagem R15):
+-- servem para ler escala e ocupação, não como modelo final.
+local roblox = require("@lune/roblox")
+local fs = require("@lune/fs")
+local Catalog = require("../src/shared/Config/Catalog")
+local Estate = require("../src/shared/Config/Estate")
+local Store = require("../src/shared/Config/Store")
+local Products = require("../src/shared/Config/Products")
+local Assets = require("../src/shared/Config/Assets")
+local DemoMall = require("../src/shared/Config/DemoMall")
+local ItemModel = require("../src/shared/Build/ItemModel")
+local GoodsBuild = require("../src/shared/Build/GoodsBuild")
+local GoodsLayout = require("../src/shared/Logic/GoodsLayout")
+local BuildLogic = require("../src/shared/Logic/BuildLogic")
+local NpcStyle = require("../src/shared/Logic/NpcStyle")
+
+local V3, CF, C3 = roblox.Vector3.new, roblox.CFrame, roblox.Color3
+local RBX = {
+	Instance = roblox.Instance,
+	Vector3 = roblox.Vector3,
+	CFrame = roblox.CFrame,
+	Color3 = roblox.Color3,
+	Enum = roblox.Enum,
+	UDim2 = roblox.UDim2,
+	Vector2 = roblox.Vector2,
+	Font = roblox.Font,
+}
+local CELL = Estate.CELL
+
+-- Território de mentira com frente para -Z (faceX = 0, faceZ = -1): local
+-- (x, z em studs) = mundo (x, z), giro do item = -r × 90° (como o
+-- BuildService.itemCFrame). A avenida fica no -Z.
+local function W(lx: number, lz: number, y: number?): any
+	return V3(lx, y or 0, lz)
+end
+local function cellW(cx: number, cz: number, y: number?): any
+	return W((cx + 0.5) * CELL, (cz + 0.5) * CELL, y)
+end
+
+local function loadAsset(key: string): any
+	local entry = Assets.byKey(key)
+	local path = entry and `assets/{entry.category}/{entry.name}.rbxm`
+	if not path or not fs.isFile(path) then
+		return nil
+	end
+	return roblox.deserializeModel(fs.readFile(path))[1]
+end
+
+local function productsFor(kind: string): { any }
+	local list = {}
+	for _, p in Products.LIST do
+		if p.display == kind and not p.segment then
+			table.insert(list, p)
+		end
+	end
+	return list
+end
+
+local function fillGoods(model: any, itemId: string, used: { [string]: number })
+	local spec = Store.DISPLAYS[itemId]
+	if not spec or not model.PrimaryPart then
+		return
+	end
+	local list = productsFor(spec.kind)
+	if #list == 0 then
+		return
+	end
+	local asset = model:FindFirstChild("Asset")
+	if asset then
+		local _, size = ItemModel.worldBounds(RBX, asset)
+		for _, d in GoodsBuild.assetGoods(asset, size) do
+			d.Transparency = 1
+		end
+	end
+	local sections = spec.sections or 1
+	local levels = GoodsBuild.levels(RBX, model)
+	local slots = GoodsLayout.slots(levels, spec.units, sections)
+	local folder = roblox.Instance.new("Folder")
+	folder.Name = "Goods"
+	folder.Parent = model
+	for s = 1, sections do
+		used[spec.kind] = (used[spec.kind] or 0) + 7
+		local product = list[1 + (used[spec.kind] % #list)]
+		local cap = math.ceil(spec.units / sections)
+		local mine = {}
+		for _, slot in slots do
+			if slot.section == s then
+				table.insert(mine, slot)
+			end
+		end
+		for i = 1, GoodsLayout.visible(cap, cap, #mine) do
+			GoodsBuild.unit(RBX, product, mine[i], model.PrimaryPart.CFrame).Parent = folder
+		end
+	end
+end
+
+local function nightOn(root: any)
+	for _, d in root:GetDescendants() do
+		if d:GetAttribute("Night") == true and (d:IsA("Light") or d:IsA("Fire")) then
+			d.Enabled = true
+		elseif d:GetAttribute("NightGlow") == true and d:IsA("BasePart") then
+			d.Material = roblox.Enum.Material.Neon
+		end
+	end
+end
+
+local function rgb(c: { number }): any
+	return C3.fromRGB(c[1], c[2], c[3])
+end
+
+local function block(parent: any, name: string, size: any, cf: any, color: any, shape: any?)
+	local p = roblox.Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = roblox.Enum.Material.SmoothPlastic
+	if shape then
+		p.Shape = shape
+	end
+	p.Parent = parent
+	return p
+end
+
+-- Boneco simples de peças em pé no ponto (mundo), virado para `face`.
+-- pose: "stand", "reach" (braço direito na prateleira), "basket" (cesta na
+-- mão esquerda), "work" (dois braços à frente, no balcão), "walk".
+local function person(parent: any, at: any, face: any, seed: number, pose: string, uniform: any?)
+	local style = NpcStyle.pick(seed)
+	local h = style.height
+	local skin, shirt, pants = rgb(style.skin), uniform or rgb(style.shirt), rgb(style.pants)
+	local model = roblox.Instance.new("Model")
+	model.Name = `Pessoa{seed}`
+	local base = CF.lookAt(at, V3(face.X, at.Y, face.Z))
+	local function rel(x: number, y: number, z: number): any
+		return base * CF.new(x * h, y * h, z * h)
+	end
+	local stride = if pose == "walk" then 0.35 else 0
+	block(model, "LeftLeg", V3(0.8, 2, 0.8) * h, rel(-0.45, 1, 0) * CF.Angles(stride, 0, 0), pants)
+	block(model, "RightLeg", V3(0.8, 2, 0.8) * h, rel(0.45, 1, 0) * CF.Angles(-stride, 0, 0), pants)
+	block(model, "Torso", V3(1.9, 1.9, 0.95) * h, rel(0, 2.95, 0), shirt)
+	block(model, "Head", V3(1.15, 1.2, 1.15) * h, rel(0, 4.5, 0), skin)
+	block(model, "Hair", V3(1.25, 0.4, 1.25) * h, rel(0, 5.05, 0.05), rgb(style.hairColor))
+	local left = rel(-1.25, 2.95, 0) * CF.Angles(-stride, 0, 0)
+	local right = rel(1.25, 2.95, 0) * CF.Angles(stride, 0, 0)
+	if pose == "reach" then
+		right = rel(1.25, 3.6, -0.75) * CF.Angles(math.rad(70), 0, 0)
+	elseif pose == "work" then
+		left = rel(-1.05, 3.1, -0.7) * CF.Angles(math.rad(70), 0, 0)
+		right = rel(1.05, 3.1, -0.7) * CF.Angles(math.rad(70), 0, 0)
+	end
+	block(model, "LeftArm", V3(0.6, 1.9, 0.7) * h, left, shirt)
+	block(model, "RightArm", V3(0.6, 1.9, 0.7) * h, right, shirt)
+	if pose == "basket" then
+		block(model, "Basket", V3(1.3, 0.8, 0.9), rel(-1.35, 1.6, -0.2), C3.fromRGB(200, 40, 40))
+	end
+	model.Parent = parent
+	return model
+end
+
+local UNIFORM = {
+	cashier = C3.fromRGB(210, 60, 60),
+	restocker = C3.fromRGB(46, 140, 90),
+	cleaner = C3.fromRGB(60, 120, 200),
+	barista = C3.fromRGB(120, 80, 50),
+	teller = C3.fromRGB(40, 44, 56),
+}
+
+local function people(ws: any)
+	local folder = roblox.Instance.new("Folder")
+	folder.Name = "Pessoas"
+	folder.Parent = ws
+	-- Caixas atrás dos balcões (balcão em z = 23; o operador fica do lado da rua).
+	for n, x in { 35.5, 39.5, 43.5 } do
+		person(folder, cellW(x, 22.3), cellW(x, 24), 100 + n, "work", UNIFORM.cashier)
+	end
+	-- Clientes na fila e com cesta.
+	person(folder, cellW(35.5, 24.4), cellW(35.5, 22), 11, "basket")
+	person(folder, cellW(39.5, 25.2), cellW(39.5, 22), 12, "stand")
+	person(folder, cellW(39.8, 24.3), cellW(39.5, 22), 13, "basket")
+	-- Corredores: pegando da prateleira e passando.
+	person(folder, cellW(36, 28.6), cellW(36, 27), 14, "reach")
+	person(folder, cellW(42.5, 31.6), cellW(42.5, 30), 15, "basket")
+	person(folder, cellW(40.5, 33), cellW(40.5, 26), 16, "walk")
+	person(folder, cellW(44.5, 36.4), cellW(44.5, 39), 17, "reach")
+	person(folder, cellW(38, 36.5), cellW(30, 36.5), 18, "walk")
+	person(folder, cellW(45.5, 34.6), cellW(45.5, 33), 19, "work", UNIFORM.restocker)
+	-- Átrio.
+	person(folder, cellW(51.4, 26.5), cellW(51.4, 34), 20, "walk")
+	person(folder, cellW(54.6, 27), cellW(50, 23), 21, "walk")
+	person(folder, cellW(51.6, 31.2), cellW(54, 31), 22, "stand")
+	person(folder, cellW(56, 33.5), cellW(56, 36), 23, "work", UNIFORM.cleaner)
+	-- Café: barista no balcão e clientes nas mesas.
+	person(folder, cellW(61.5, 28.6), cellW(61.5, 26), 24, "work", UNIFORM.barista)
+	person(folder, cellW(60.5, 26.6), cellW(60, 29), 25, "stand")
+	person(folder, cellW(64, 22.2), cellW(63, 23), 26, "stand")
+	-- Banco: atendentes e clientes nos guichês.
+	for n, x in { 60, 63, 66 } do
+		person(folder, cellW(x, 38.9), cellW(x, 35), 200 + n, "work", UNIFORM.teller)
+	end
+	person(folder, cellW(60, 36.6), cellW(60, 39), 27, "stand")
+	person(folder, cellW(63, 36.8), cellW(63, 39), 28, "stand")
+	person(folder, cellW(62, 35.8), cellW(62, 39), 29, "stand")
+	-- Estacionamento e calçada.
+	person(folder, cellW(52, 12), cellW(52, 20), 30, "walk")
+	person(folder, cellW(53.6, 7), cellW(53, 0), 31, "basket")
+	person(folder, cellW(44, 6.6), cellW(52, 6.6), 32, "walk")
+end
+
+local CARS = { "vehicles.carB", "vehicles.carC", "vehicles.carD", "vehicles.carE" }
+
+local function cars(ws: any)
+	local folder = roblox.Instance.new("Folder")
+	folder.Name = "Carros"
+	folder.Parent = ws
+	local n = 0
+	for _, e in DemoMall.entries() do
+		if e.i == "parking_spot" then
+			n += 1
+			-- Ocupação de ~60% das vagas, sem padrão óbvio.
+			if (n * 7) % 10 < 6 then
+				local item = Catalog.get(e.i)
+				local lx, lz = BuildLogic.localCenter(item, e.x, e.z, e.r, CELL)
+				local model = loadAsset(CARS[1 + n % #CARS])
+				if model then
+					for _, d in model:GetDescendants() do
+						if d:IsA("BasePart") then
+							d.Anchored = true
+						end
+					end
+					local base = CF.new(W(lx, lz, 0)) * CF.Angles(0, if n % 2 == 0 then 0 else math.pi, 0)
+					pcall(ItemModel.fitAsset, RBX, model, base, { height = 5, maxSide = 15 })
+					model.Parent = folder
+				end
+			end
+		end
+	end
+end
+
+local function make(clock: number, eye: any, at: any, fov: number?): any
+	local game = roblox.Instance.new("DataModel")
+	local ws = game:GetService("Workspace")
+	local lighting = game:GetService("Lighting")
+	lighting.ClockTime = clock
+	lighting.Technology = roblox.Enum.Technology.Future
+	if clock >= 19 or clock < 6 then
+		lighting.Brightness = 1
+		lighting.OutdoorAmbient = C3.fromRGB(70, 80, 110)
+	end
+	-- Chão da cidade (asfalto) e a avenida na frente.
+	block(ws, "Ground", V3(400, 1, 400), CF.new(200, -0.5, 200), C3.fromRGB(96, 110, 84))
+	block(ws, "Avenue", V3(400, 1, 40), CF.new(200, -0.45, -20), C3.fromRGB(60, 62, 66))
+	local items = roblox.Instance.new("Folder")
+	items.Name = "Items"
+	items.Parent = ws
+	local used: { [string]: number } = {}
+	for n, e in DemoMall.entries() do
+		local item = Catalog.get(e.i)
+		local lx, lz = BuildLogic.localCenter(item, e.x, e.z, e.r, CELL)
+		local base = CF.new(W(lx, lz, (e.f or 0) * Estate.FLOOR_HEIGHT))
+			* CF.Angles(0, -e.r * math.pi / 2, 0)
+		-- Como no jogo: elevador vai até o andar mais alto construído + 1
+		-- (laje no andar 1 = 2 pisos).
+		local model = ItemModel.build(RBX, item, CELL, base, {
+			floors = 2,
+			floorHeight = Estate.FLOOR_HEIGHT,
+			assets = loadAsset,
+		})
+		model.Name = `p{n}_{e.i}`
+		model.Parent = items
+		fillGoods(model, e.i, used)
+		if clock >= 19 then
+			nightOn(model)
+		end
+	end
+	people(ws)
+	cars(ws)
+	local cam = roblox.Instance.new("Camera")
+	cam.Name = "Camera"
+	cam.FieldOfView = fov or 70
+	cam.CFrame = CF.lookAt(eye, at)
+	cam.Parent = ws
+	ws.CurrentCamera = cam
+	return game
+end
+
+local EYE = 5.5
+local SHOTS = {
+	-- Fachada: da calçada da avenida, um pouco acima de quem anda.
+	{ "MA", 14, cellW(52.5, -3, 12), cellW(52.5, 22, 6), 70 },
+	{ "MB", 20.5, cellW(52.5, -3, 12), cellW(52.5, 22, 6), 70 },
+	-- Supermercado: da entrada pelo arco, olhando os caixas e o fundo.
+	{ "MC", 14, cellW(48.2, 21.5, EYE), cellW(36, 28, 3), 75 },
+	{ "MD", 14, cellW(33.4, 28.6, EYE), cellW(48, 29.2, 3.5), 75 },
+	{ "ME", 14, cellW(53.5, 21, EYE), cellW(53.5, 36, 5), 75 },
+	{ "MF", 14, cellW(57.5, 23.5, EYE), cellW(62, 27, 3), 75 },
+	{ "MG", 14, cellW(57.5, 33.5, EYE), cellW(63, 37.5, 3), 75 },
+}
+for _, s in SHOTS do
+	fs.writeFile(`build/quadro_{s[1]}.rbxl`, roblox.serializePlace(make(s[2], s[3], s[4], s[5])))
+end
+print("ok")
