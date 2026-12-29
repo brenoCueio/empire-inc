@@ -82,11 +82,17 @@ local function sortedPids(h: Hotel): { string }
 end
 
 -- Reserva o menor quarto livre que cabe o grupo. Devolve pid e hóspede.
-function HotelLogic.reserve(h: Hotel, guests: number, now: number): (string?, number?)
+-- off: quartos sem acesso agora (não recebem hóspede novo).
+function HotelLogic.reserve(
+	h: Hotel,
+	guests: number,
+	now: number,
+	off: { [string]: boolean }?
+): (string?, number?)
 	local best: string? = nil
 	for _, pid in sortedPids(h) do
 		local r = h.rooms[pid]
-		if r.status == "free" and r.cap >= guests then
+		if r.status == "free" and r.cap >= guests and not (off and off[pid]) then
 			if best == nil or r.cap < h.rooms[best].cap then
 				best = pid
 			end

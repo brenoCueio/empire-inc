@@ -597,4 +597,20 @@ function Parking.fits(vehicle: any, spotWidth: number, spotDepth: number, aisle:
 	return false
 end
 
+-- Quantos trechos do começo da saída o carro faz de ré: os que seguem reto
+-- desde o centro da vaga. Na primeira curva ele já está de frente.
+function Parking.backing(exit: { Point }): number
+	if #exit < 2 then
+		return 0
+	end
+	local dx, dz = exit[2].x - exit[1].x, exit[2].z - exit[1].z
+	for i = 2, #exit - 1 do
+		local ex, ez = exit[i + 1].x - exit[i].x, exit[i + 1].z - exit[i].z
+		if math.abs(dx * ez - dz * ex) > 1e-3 or dx * ex + dz * ez < 0 then
+			return i - 1
+		end
+	end
+	return #exit - 1
+end
+
 return Parking

@@ -137,7 +137,8 @@ function MallLogic.tick(
 	traffic: number,
 	dt: number,
 	now: number,
-	comfort: number?
+	comfort: number?,
+	off: { [string]: boolean }? -- unidades sem acesso: contrato fica, sem venda nem aluguel
 ): (number, number, { string })
 	-- Áreas comuns boas trazem mais movimento: 80% a 120% das vendas.
 	local salesK = 0.8 + 0.4 * math.clamp(comfort or 0.5, 0, 1)
@@ -146,6 +147,9 @@ function MallLogic.tick(
 	for pid, c in mall.contracts do
 		if not units[pid] or now >= c.ends then
 			table.insert(ended, pid)
+			continue
+		end
+		if off and off[pid] then
 			continue
 		end
 		local sales = c.area * MallLogic.TENANT_SALES_PER_CELL * (0.5 + traffic) * salesK * dt / 60

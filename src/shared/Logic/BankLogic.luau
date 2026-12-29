@@ -200,10 +200,15 @@ end
 -- nada (o servidor cobra a taxa antes e só então aplica com refill).
 BankLogic.CIT_LOW_CASH = 4_000
 BankLogic.CIT_LOW_PAPER = 20
-function BankLogic.transportPlan(bank: Bank): { { atm: string, amount: number } }
+function BankLogic.transportPlan(
+	bank: Bank,
+	off: { [string]: boolean }? -- terminais sem acesso: o carro-forte não chega
+): { { atm: string, amount: number } }
 	local ids = {}
 	for pid in bank.atms do
-		table.insert(ids, pid)
+		if not (off and off[pid]) then
+			table.insert(ids, pid)
+		end
 	end
 	table.sort(ids)
 	local vault = bank.vault
@@ -265,10 +270,12 @@ end
 
 -- Avança o tempo: devolve quem foi chamado (guichê, senha), quem terminou o
 -- atendimento e quem desistiu. Guichês além de `tellers` param de chamar.
+-- open: quantos têm acesso agora; os outros só terminam quem já atendem.
 function BankLogic.queueStep(
 	q: Queue,
 	tellers: number,
-	dt: number
+	dt: number,
+	open: number?
 ): {
 	called: { { teller: number, ticket: Ticket } },
 	done: { Ticket },
@@ -295,10 +302,18 @@ function BankLogic.queueStep(
 			table.insert(left, tk)
 		end
 	end
+	local serving = 0
+	for _ in q.serving do
+		serving += 1
+	end
 	for teller = 1, tellers do
+		if serving >= (open or tellers) then
+			break
+		end
 		if not q.serving[teller] and #q.waiting > 0 then
 			local tk = table.remove(q.waiting, 1) :: Ticket
 			q.serving[teller] = { ticket = tk, t = BankLogic.TELLER_SECONDS }
+			serving += 1
 			table.insert(called, { teller = teller, ticket = tk })
 		end
 	end

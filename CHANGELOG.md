@@ -6,6 +6,8 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2026-12-29
+- Segmentos sem acesso param de verdade: quarto de hotel, aparelho de academia, fileira de cinema, box da oficina, carro da concessionária, caixa eletrônico, guichê e loja do shopping cercados não recebem gente nova. Quem já estava em atendimento termina, a placa mostra "Sem acesso" e tudo volta sozinho com o caminho aberto. Banco sem nenhum terminal nem guichê deixou de ganhar tarifa.
+- Carro sai pela rampa de descida quando a de subida é de mão única, e só anda de ré até a primeira curva.
 - Recompensas P2 (painel do presente): botão 🎁 no menu com ponto discreto, abas Diário, Sequência, Eventos e Códigos, calendário do mês com itens em 3D, próximos prêmios e contagem até a virada do dia. Resgate com a caixa abrindo, brilho, item girando e notas voando até o saldo, que agora corre até o valor novo. Construir mostra "Grátis" nos itens ganhos e tem a lista 🎁. O painel nunca abre sozinho. Roteiro 0rw.
 - Menu lateral em duas colunas quando a tela é baixa (celular deitado): antes ele cobria o saldo.
 - Prévia da interface sem Roblox (tools/ui-preview): monta as telas reais, tira imagens em PC, celular e tablet e lista textos cortados.
