@@ -2288,13 +2288,32 @@ do
 			layout[id] = nil
 		end
 		AccessService.refresh(p2)
-		for _ = 1, 150 do
-			ShopService._simulate(p2, 1)
+		-- Aparelho que um aluno deixou sujo só volta depois da limpeza (regra do
+		-- jogo): guardar e recolocar deixa todos limpos, sem depender do sorteio.
+		local stored = {}
+		for pid, e in layout do
+			if Store.GYM_MACHINES[e.i] then
+				stored[pid] = e
+			end
 		end
-		check(
-			revenue().gym > after.gym and revenue().cinema > after.cinema,
-			"acesso: sem o vidro academia e cinema voltam a faturar"
-		)
+		for pid in stored do
+			layout[pid] = nil
+		end
+		ShopService._simulate(p2, 1)
+		for pid, e in stored do
+			layout[pid] = e
+		end
+		AccessService.refresh(p2)
+		for _ = 1, 600 do
+			ShopService._simulate(p2, 1)
+			local now = revenue()
+			if now.gym > after.gym and now.cinema > after.cinema then
+				break
+			end
+		end
+		for _, n in { "gym", "cinema" } do
+			check(revenue()[n] > after[n], `acesso: sem o vidro {n} volta a faturar`)
+		end
 	end
 	-- Cenas do Modo de teste: levam o jogador e preparam o estado.
 	local function rootPos(): Vector3?
