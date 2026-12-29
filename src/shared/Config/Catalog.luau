@@ -262,7 +262,6 @@ local ITEMS: { Item } = {
 	},
 	{
 		id = "fridge",
-		asset = "furniture.fridge",
 		category = "store",
 		layer = "object",
 		shape = "fridge",
@@ -316,7 +315,6 @@ local ITEMS: { Item } = {
 	},
 	{
 		id = "shelf_grocery",
-		asset = "furniture.shelfFood",
 		category = "store",
 		layer = "object",
 		shape = "shelf",

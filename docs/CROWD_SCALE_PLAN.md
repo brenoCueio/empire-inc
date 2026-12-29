@@ -15,6 +15,20 @@ lotação do sandbox (12 → 200, roteiro 0bn).
   celular. Na prática o limite atual fica perto de algumas dezenas por
   servidor; o 0bn com 60–200 vai mostrar onde quebra.
 
+## C1: medição do 0bn (2026-12-29, Studio em Play, PC da empresa, test 6628c74)
+
+| Clientes pedidos | fps | p95 do quadro | bonecos na cena |
+|---|---|---|---|
+| 12–40 | 58–59 | 18–20 ms | até ~45 |
+| 60 | 57 | 24,6 ms | 62 |
+| 100 | 47–49 | 39–44 ms | 93–98 |
+| 150 | 39–40 | 84–93 ms | 126–133 |
+| 200 | 29–32 | 136–143 ms | 156–168 |
+
+Memória de 3,55 a 3,85 GB, perto de 3 MB por boneco. A mediana do quadro fica em 17 ms; só o p95 sobe, então o problema são picos (hipótese: criação de bonecos e cálculo de rotas em rajada). Faltam o ritmo do servidor e o celular.
+
+**Por que 200 parou em 168.** Não é um teto de código. A população é chegadas por minuto × tempo dentro da loja. Na demo (2 caixas), com o reforço de chegadas ×3 do botão, a simulação estabiliza perto de 100 clientes (script Lune com a planta da demo, 10 min de jogo): uns 30 entrando, 22 comprando, 10 na fila, 2 pagando e 30 saindo. Quem encontra a fila cheia (5 por caixa) desiste ("Fila cheia demais"). Com o reforço ×6 a simulação chega a ~190–200. No Studio a caminhada real é mais lenta, por isso deu 156–168. Correção na hora: o botão de lotação usa ×6. A conta mostra também que o shopping precisa de caixas suficientes para a lotação (no mínimo 1 caixa para cada ~10 clientes na fila).
+
 ## Arquitetura alvo
 
 1. **Servidor guarda só dados.** O cliente da simulação (ShopLogic) já é uma

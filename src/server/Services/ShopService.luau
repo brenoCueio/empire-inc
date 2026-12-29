@@ -3679,7 +3679,9 @@ function ShopService.devCrowd(player: Player, n: number)
 		rt.sim.crowdCap, rt.sim.crowdBoost = nil, nil
 	else
 		rt.sim.crowdCap = n
-		rt.sim.crowdBoost = n / Store.MAX_CUSTOMERS * 3
+		-- População = chegadas × tempo na loja. Com ×3 a demo parava em ~100
+		-- (e o 0bn em 156–168 bonecos); ×6 chega ao teto (docs/CROWD_SCALE_PLAN.md).
+		rt.sim.crowdBoost = n / Store.MAX_CUSTOMERS * 6
 	end
 end
 
