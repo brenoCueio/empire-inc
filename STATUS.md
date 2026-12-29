@@ -11,7 +11,8 @@ Atualizado em 2026-12-29.
 ## Ruas, vagas e rampas (frente própria, 2026-12-29)
 
 - Parte 1, asfalto e manobra: implementada e com testes automáticos. Falta ver na tela (holograma da vaga girando e mudando de andar, aba "Ruas" no celular, estacionamento novo do shopping).
-- A seguir: compra das vagas pela curva aprovada (perfil v11); acesso dos objetos e Diagnóstico da empresa; rampas e vagas em qualquer andar. Hoje uma vaga em andar alto pode ser posta, mas fica inoperante até existir a rampa.
+- Parte 2, compra das vagas (perfil v11): implementada e com testes automáticos. Falta ver na tela (preço no catálogo, segundo toque para comprar, "Grátis (n guardadas)"). `SpotLogic.capacity(vagas funcionando)` dá o teto de clientes, mas ainda não está ligado ao movimento da loja.
+- A seguir: acesso dos objetos e Diagnóstico da empresa; rampas e vagas em qualquer andar. Hoje uma vaga em andar alto pode ser posta, mas fica inoperante até existir a rampa.
 - Já dá para usar: `Parking.find` (rota com `f`), `Parking.survey` (estado e motivo de cada vaga).
 
 ## O que falta para a V50 (lista curta, 2026-12-29)

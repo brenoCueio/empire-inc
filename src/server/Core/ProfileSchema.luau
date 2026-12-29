@@ -80,7 +80,7 @@ local DealerLogic = if script ~= nil
 
 local ProfileSchema = {}
 
-ProfileSchema.CURRENT_VERSION = 10
+ProfileSchema.CURRENT_VERSION = 11
 ProfileSchema.MAX_BALANCE = 1_000_000_000_000 -- $1 trilhão
 ProfileSchema.STARTING_CASH = 5000
 ProfileSchema.AUDIT_LOG_LIMIT = 50
@@ -125,6 +125,7 @@ export type Profile = {
 		passes: { [string]: boolean },
 		layout: { [string]: any },
 		seq: number,
+		spots: number, -- vagas compradas para sempre (SpotLogic)
 	},
 	progression: { xp: number, level: number },
 	settings: {
@@ -193,6 +194,7 @@ function ProfileSchema.defaultEstate(): any
 		passes = {},
 		layout = {},
 		seq = 0,
+		spots = 0,
 	}
 end
 
@@ -300,6 +302,23 @@ function ProfileSchema.v3EstateRefund(estate: any): number
 	return total
 end
 
+-- v10 -> v11: a vaga vira direito permanente. Quem já tinha vagas no terreno
+-- fica com esse número de desbloqueios sem pagar nada, e elas seguem valendo
+-- onde estão mesmo sem piso de asfalto embaixo (marca `o`).
+function ProfileSchema.migrateParking(p: any): any
+	local count = 0
+	for _, e in p.estate.layout do
+		if e.i == "parking_spot" then
+			count += 1
+			if (e.f or 0) == 0 then
+				e.o = true
+			end
+		end
+	end
+	p.estate.spots = count
+	return p
+end
+
 -- MIGRATIONS[n] recebe um perfil na versão n e devolve na versão n + 1.
 local MIGRATIONS: { [number]: (any) -> any } = {
 	-- v1 -> v2 (V0.1): tutorial introdutório.
@@ -397,6 +416,7 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 		p.shop.staff = { cashier = 0, stocker = 0, restocker = 0 }
 		return p
 	end,
+	[10] = ProfileSchema.migrateParking,
 }
 
 -- Permite que os testes troquem as migrações; devolve as anteriores para restaurar.
@@ -750,6 +770,7 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	if
 		not isCount(e.cashBought)
 		or not isCount(e.seq)
+		or not isCount(e.spots)
 		or not isCount(e.floors)
 		or e.floors < 1
 		or e.floors > ProfileSchema.ESTATE_MAX_FLOORS
@@ -769,6 +790,7 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 			or not isCount(item.r)
 			or (item.f ~= nil and not isCount(item.f))
 			or type(item.t) ~= "number"
+			or (item.o ~= nil and item.o ~= true)
 		then
 			return false, `estate.layout.{pid}`
 		end

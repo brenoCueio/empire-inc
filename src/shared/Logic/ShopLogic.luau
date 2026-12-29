@@ -75,6 +75,9 @@ export type Sim = {
 	-- Só no Modo de teste (medição de desempenho): teto de clientes e
 	-- multiplicador de chegadas. Fora dele ficam nil e valem as regras normais.
 	crowdCap: number?,
+	-- Limite pelas vagas operantes (SpotLogic.capacity); crowdCap (Modo de
+	-- teste) vale antes dele.
+	spotCap: number?,
 	crowdBoost: number?,
 	customers: { Customer },
 	queue: { number },
@@ -1629,7 +1632,10 @@ function ShopLogic.step(
 	-- Chegadas (só com a loja aberta e dentro do limite).
 	if shop.open then
 		sim.acc += ShopLogic.arrivalsPerMinute(shop, config) * (sim.boost or 1) * (sim.crowdBoost or 1) / 60 * dt
-		while sim.acc >= 1 and #sim.customers < (sim.crowdCap or config.MAX_CUSTOMERS) do
+		while
+			sim.acc >= 1
+			and #sim.customers < (sim.crowdCap or sim.spotCap or config.MAX_CUSTOMERS)
+		do
 			sim.acc -= 1
 			sim.seq += 1
 			local kind = ShopLogic.visitorKind(sim.seq, config)

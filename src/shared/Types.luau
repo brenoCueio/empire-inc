@@ -17,6 +17,8 @@ export type EstateState = {
 	itemCount: number,
 	maxItems: number,
 	passes: { string }, -- Game Passes de território já entregues
+	spots: number, -- vagas compradas (direito permanente)
+	spotsInstalled: number, -- vagas que estão no terreno agora
 }
 
 -- Estado que o servidor envia ao cliente pelo remote StateSync.
