@@ -30,6 +30,12 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   Observação: as garrafas e pacotes que vêm dentro desses modelos são cenário fixo; o estoque real continua na placa acima do expositor.
 0al. Geladeira de bebidas / gôndola de loja (modelos da Creator Store): vazias, não mostram garrafas nem pacotes; ao repor, os produtos aparecem de baixo para cima na proporção do estoque; vendendo, somem de cima para baixo até sumir tudo no zero. Conferir que vidro, prateleiras e etiquetas de preço nunca somem.
 0am. Carga no centro: cada caixa nova "cai" na caçamba com um quique e som de caixa; ao descarregar na doca toca o som de pegar. Com asset de van/caminhão (carroceria fechada) só o som aparece.
+0bc. Leva D14 (8 decorações novas, 265 no total) + observações do QA 0bb, pelo script de quadros:
+    { "BD", false, { "coin_binoculars", "flower_wall", "sailboat_display", "beach_bar" } },
+    { "BE", false, { "giant_dice", "pumpkin_patch", "bamboo_screen", "tic_tac_toe" } },
+    { "BF", false, { "observatory_dome", "anchor_display", "sailboat_display", "beach_bar" } },
+    { "BG", true, { "pumpkin_patch", "beach_bar", "observatory_dome", "flower_wall" } },
+  Ajustes: binóculo maior (corpo 1,9 de largura, lentes 0,85, h 6); placa da parede de flores maior (5,8 × 1,4) com fonte grossa, para ler "#EMPIRE". Novas: veleiro em berço (vela em cunha, proa em ponta), quiosque de praia (teto de palha, garrafas, banquetas, lanterna acesa), dados gigantes, canteiro de abóboras (rosto da abóbora grande acende à noite), biombo de bambu, jogo da velha gigante (X vermelho, O azul na frente), miniobservatório (cúpula com fenda e luneta, luz na porta) e âncora em pedestal. Conferir: vela do lado da proa (direita do barco), X/O legíveis de frente, nada flutua, BG à noite.
 0bb. Leva D13 (8 decorações novas, 257 no total) + correções do QA 0ba, pelo script de quadros:
     { "AZ", false, { "food_tent", "heart_sculpture", "mini_lighthouse", "balloon_display" } },
     { "BA", false, { "ferris_wheel", "beach_cabana", "flower_wall", "coin_binoculars" } },
