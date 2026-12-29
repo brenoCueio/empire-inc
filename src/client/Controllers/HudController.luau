@@ -50,6 +50,8 @@ local devScenes: { TextButton } = {}
 local devCrowd: TextButton
 local crowdSizes = { 12, 20, 30, 40, 60, 100, 150, 200 }
 local crowdIndex = 1
+local devCrowdDevice: TextButton
+local crowdOnDevice = false
 local devToggle: TextButton
 local devOpen = false
 local renderMode: (mode: Mode.Name) -> ()
@@ -408,9 +410,24 @@ local function buildCard()
 		crowdIndex = crowdIndex % #crowdSizes + 1
 		Net.fire("DevCommand", "crowd", crowdSizes[crowdIndex])
 		devCrowd.Text = t("dev.crowd", { n = crowdSizes[crowdIndex] })
+		devCrowdDevice.Text =
+			t(if crowdOnDevice then "dev.crowdDevice.on" else "dev.crowdDevice.off")
 		if not PerfController.isVisible() then
 			PerfController.toggle()
 		end
+	end)
+
+	-- C2: clientes desenhados no aparelho (níveis de detalhe) ou no servidor.
+	devCrowdDevice = Theme.button(dev, "DevCrowdDevice", Theme.colors.panelLight)
+	devCrowdDevice.LayoutOrder = 10
+	devCrowdDevice.Size = UDim2.new(1, 0, 0, 28)
+	devCrowdDevice.TextSize = 12
+	devCrowdDevice.Visible = false
+	devCrowdDevice.Activated:Connect(function()
+		crowdOnDevice = not crowdOnDevice
+		Net.fire("DevCommand", "crowdDevice", if crowdOnDevice then 1 else 0)
+		devCrowdDevice.Text =
+			t(if crowdOnDevice then "dev.crowdDevice.on" else "dev.crowdDevice.off")
 	end)
 
 	-- Cenas do Modo de teste: leva o jogador a cada cena já no estado certo.
@@ -1022,6 +1039,7 @@ function renderMode(mode: Mode.Name)
 		b.Visible = devCash.Visible and state ~= nil and state.sandbox == true
 	end
 	devCrowd.Visible = devCash.Visible and state ~= nil and state.sandbox == true
+	devCrowdDevice.Visible = devCrowd.Visible
 	for name, b in buttons do
 		local on = (name == "finance" and financePanel.Visible)
 		b.BackgroundColor3 = if on then Theme.colors.gold else Theme.colors.panelLight

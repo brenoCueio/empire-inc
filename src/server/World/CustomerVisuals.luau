@@ -17,6 +17,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local NpcStyle = require(ReplicatedStorage.Shared.Logic.NpcStyle)
 local UniformLogic = require(ReplicatedStorage.Shared.Logic.UniformLogic)
 local Sounds = require(ReplicatedStorage.Shared.Config.Sounds)
+local NpcBody = require(ReplicatedStorage.Shared.Build.NpcBody)
+local CrowdPath = require(ReplicatedStorage.Shared.Logic.CrowdPath)
+
+local rgb = NpcBody.rgb
+local attach = NpcBody.attach
+local dress = NpcBody.dress
 
 local CustomerVisuals = {}
 
@@ -83,9 +89,20 @@ export type Points = {
 	lanePids: { string }?,
 }
 
+-- C2: cliente só-dados. O servidor guarda o trecho atual (pontos, início e
+-- velocidade) e o aparelho de cada jogador desenha o boneco (CrowdController).
+type Ghost = {
+	points: { CrowdPath.Point },
+	speed: number,
+	t0: number,
+	moving: boolean,
+	pos: Vector3,
+}
+
 type Npc = {
 	model: Model,
-	humanoid: Humanoid,
+	humanoid: Humanoid?,
+	ghost: Ghost?,
 	pickPause: number?,
 	token: number,
 	walking: boolean,
@@ -106,6 +123,8 @@ export type Context = {
 	pickPause: number?,
 	-- A câmera da cena acompanha o cliente marcado com o atributo Solo.
 	solo: boolean?,
+	-- C2: clientes novos viram só dados e cada aparelho desenha o boneco.
+	ghosts: boolean?,
 }
 
 local PathfindingService: PathfindingService? = nil
@@ -129,42 +148,6 @@ local CLOTHES = {
 	Color3.fromRGB(60, 60, 70),
 	Color3.fromRGB(230, 230, 230),
 }
-
-local function rgb(c: { number }): Color3
-	return Color3.fromRGB(c[1], c[2], c[3])
-end
-
--- Peça presa à cabeça ou ao tronco (cabelo, boné, bolsa): sem colisão nem massa.
-local function attach(
-	model: Model,
-	anchorName: string,
-	name: string,
-	size: Vector3,
-	offset: CFrame,
-	color: Color3,
-	material: Enum.Material?
-): Part?
-	local anchor = model:FindFirstChild(anchorName)
-	if not anchor or not anchor:IsA("BasePart") then
-		return nil
-	end
-	local p = Instance.new("Part")
-	p.Name = name
-	p.Size = size
-	p.Color = color
-	p.Material = material or Enum.Material.SmoothPlastic
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.Massless = true
-	p.CFrame = anchor.CFrame * offset
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = anchor
-	weld.Part1 = p
-	weld.Parent = p
-	p.Parent = model
-	return p
-end
 
 -- Uniforme da função (13.6): cor do corpo, peças (UniformLogic.parts) e
 -- crachá com símbolo. Refeito por inteiro quando o jogador muda.
@@ -206,79 +189,6 @@ local function wearUniform(model: Model, role: string, spec: UniformLogic.Spec)
 		if p and piece.shape then
 			p.Shape = (Enum.PartType :: any)[piece.shape]
 		end
-	end
-end
-
--- Cabelo, chapéu e bolsa conforme o estilo sorteado (NpcStyle).
-local function dress(model: Model, style: NpcStyle.Style)
-	local hair = rgb(style.hairColor)
-	if style.hairStyle >= 1 and style.hat == 0 then
-		attach(
-			model,
-			"Head",
-			"Hair",
-			Vector3.new(1.25, 0.35, 1.25),
-			CFrame.new(0, 0.62, 0.05),
-			hair
-		)
-	end
-	if style.hairStyle == 2 then
-		attach(
-			model,
-			"Head",
-			"HairLong",
-			Vector3.new(1.2, 1.1, 0.3),
-			CFrame.new(0, 0.1, 0.55),
-			hair
-		)
-	elseif style.hairStyle == 3 and style.hat == 0 then
-		attach(model, "Head", "Bun", Vector3.new(0.55, 0.55, 0.55), CFrame.new(0, 0.75, 0.45), hair)
-	end
-	if style.hat == 1 then
-		attach(
-			model,
-			"Head",
-			"Cap",
-			Vector3.new(1.25, 0.4, 1.25),
-			CFrame.new(0, 0.65, 0),
-			rgb(style.hatColor)
-		)
-		attach(
-			model,
-			"Head",
-			"Brim",
-			Vector3.new(1, 0.1, 0.6),
-			CFrame.new(0, 0.5, -0.8),
-			rgb(style.hatColor)
-		)
-	elseif style.hat == 2 then
-		attach(
-			model,
-			"Head",
-			"HatTop",
-			Vector3.new(1.1, 0.6, 1.1),
-			CFrame.new(0, 0.85, 0),
-			rgb(style.hatColor)
-		)
-		attach(
-			model,
-			"Head",
-			"HatBrim",
-			Vector3.new(1.9, 0.08, 1.9),
-			CFrame.new(0, 0.58, 0),
-			rgb(style.hatColor)
-		)
-	end
-	if style.bag then
-		attach(
-			model,
-			"UpperTorso",
-			"Bag",
-			Vector3.new(1.2, 1.3, 0.5),
-			CFrame.new(0, 0, 0.75),
-			rgb(style.pants),
-			Enum.Material.Fabric
-		)
 	end
 end
 
@@ -351,6 +261,76 @@ end
 
 local computePath: (Vector3, Vector3, number) -> ({ Vector3 }, boolean)
 
+-- C2 (docs/CROWD_SCALE_PLAN.md): os picos do 0bn vinham de rajadas. Criar
+-- bonecos fica em fila (um a cada SPAWN_GAP s) e no máximo PATH_SLOTS rotas
+-- são calculadas ao mesmo tempo; o resto espera alguns quadros.
+local SPAWN_GAP = 0.12
+local PATH_SLOTS = 3
+local nextSpawnAt = 0
+local pathsBusy = 0
+
+local function serverNow(): number
+	local ok, t = pcall(function()
+		return workspace:GetServerTimeNow()
+	end)
+	return if ok and type(t) == "number" then t else os.clock()
+end
+
+-- Onde o cliente está agora (boneco do servidor ou trecho interpolado).
+local function where(npc: Npc): Vector3?
+	local g = npc.ghost
+	if g then
+		if g.moving then
+			local x, y, z = CrowdPath.at(g.points, g.speed, os.clock() - g.t0)
+			return Vector3.new(x, y, z)
+		end
+		return g.pos
+	end
+	local root = npc.model.PrimaryPart
+	return root and root.Position
+end
+
+-- Molde R15 que o aparelho copia para desenhar os clientes de perto (o
+-- aparelho não pode criar boneco a partir de HumanoidDescription). Sem
+-- scripts: só peças, juntas e o Humanoid.
+local rigReady = false
+local function ensureRig()
+	if rigReady or not supported then
+		return
+	end
+	rigReady = true
+	task.spawn(function()
+		local ok, rig = pcall(function()
+			local desc = Instance.new("HumanoidDescription")
+			return (Players :: any):CreateHumanoidModelFromDescription(
+				desc,
+				Enum.HumanoidRigType.R15
+			)
+		end)
+		if not ok or not rig then
+			rigReady = false
+			return
+		end
+		local model = rig :: Model
+		for _, d in model:GetDescendants() do
+			if d:IsA("LuaSourceContainer") or d:IsA("BodyColors") then
+				d:Destroy()
+			end
+		end
+		model.Name = "EmpireCrowdRig"
+		model.Parent = ReplicatedStorage
+	end)
+end
+
+local function spawnSlot()
+	local now = os.clock()
+	local at = math.max(now, nextSpawnAt)
+	nextSpawnAt = at + SPAWN_GAP
+	if at > now then
+		task.wait(at - now)
+	end
+end
+
 local function planPath(from: Vector3, target: Vector3, attempt: number): ({ Vector3 }, boolean)
 	if attempt > 1 then
 		return computePath(from, target, attempt)
@@ -384,6 +364,10 @@ computePath = function(from: Vector3, target: Vector3, attempt: number): ({ Vect
 	local radii = if attempt <= 1
 		then PATH_RADII
 		else { REPLAN_RADII[math.min(attempt - 1, #REPLAN_RADII)] }
+	while pathsBusy >= PATH_SLOTS do
+		task.wait()
+	end
+	pathsBusy += 1
 	for _, radius in radii do
 		local points: { Vector3 }? = nil
 		local ok = pcall(function()
@@ -402,17 +386,108 @@ computePath = function(from: Vector3, target: Vector3, attempt: number): ({ Vect
 			end
 		end)
 		if points then
+			pathsBusy -= 1
 			return points, false
 		end
 		if not ok then
 			-- Serviço indisponível (servidor de teste): vai reto, sem marcar bloqueio.
+			pathsBusy -= 1
 			return { target }, false
 		end
 	end
+	pathsBusy -= 1
 	return { target }, true
 end
 
+-- C2: o mesmo passeio de walk(), sem física. Para cada alvo calcula o
+-- caminho, publica o trecho no modelo-dado (Path, PathAt, Speed) e espera o
+-- tempo do trecho. Caminho bloqueado = mesma desistência do boneco.
+local function walkGhost(
+	npc: Npc,
+	g: Ghost,
+	targets: { Vector3 },
+	onDone: (() -> ())?,
+	onEach: ((number) -> ())?
+)
+	npc.token += 1
+	npc.walking = true
+	npc.reached = nil
+	npc.lastWalk = os.clock()
+	npc.lastProgress = os.clock()
+	local token = npc.token
+	local model = npc.model
+	local function alive(): boolean
+		return npc.token == token and model.Parent ~= nil
+	end
+	task.spawn(function()
+		for step, target in targets do
+			if not alive() then
+				return
+			end
+			if step > 1 and onEach then
+				pcall(onEach :: (number) -> (), step - 1)
+				task.wait(npc.pickPause or 0.8)
+				if not alive() then
+					return
+				end
+			end
+			local from = where(npc) or target
+			g.pos, g.moving = from, false
+			local waypoints, pathless = planPath(from, target, 1)
+			if not alive() then
+				return
+			end
+			if pathless then
+				npc.walking = false
+				npc.reached = false
+				if onDone then
+					onDone()
+				end
+				return
+			end
+			local raw: { CrowdPath.Point } = { { x = from.X, y = from.Y, z = from.Z } }
+			for _, w in waypoints do
+				table.insert(raw, { x = w.X, y = w.Y, z = w.Z })
+			end
+			-- O aparelho recebe o texto: o servidor usa os mesmos pontos.
+			local text = CrowdPath.encode(raw)
+			g.points = CrowdPath.decode(text)
+			g.t0, g.moving = os.clock(), true
+			pcall(function()
+				model:SetAttribute("Path", text)
+				model:SetAttribute("PathAt", serverNow())
+			end)
+			local finish = g.t0 + CrowdPath.duration(g.points, g.speed)
+			while os.clock() < finish do
+				task.wait(math.min(1, finish - os.clock()))
+				if not alive() then
+					return
+				end
+				npc.lastProgress = os.clock()
+			end
+			local last = g.points[#g.points]
+			g.pos = if last then Vector3.new(last.x, last.y, last.z) else target
+			g.moving = false
+		end
+		if npc.token == token then
+			npc.walking = false
+			npc.reached = true
+			if onEach then
+				pcall(onEach :: (number) -> (), #targets)
+			end
+			if onDone then
+				onDone()
+			end
+		end
+	end)
+end
+
 local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?, onEach: ((number) -> ())?)
+	if npc.ghost then
+		walkGhost(npc, npc.ghost, targets, onDone, onEach)
+		return
+	end
+	local humanoid = npc.humanoid :: Humanoid
 	npc.token += 1
 	npc.walking = true
 	npc.reached = nil
@@ -458,11 +533,11 @@ local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?, onEach:
 				local lastGap = (root.Position - point).Magnitude
 				while npc.token == token do
 					local finished = false
-					local conn = npc.humanoid.MoveToFinished:Connect(function(ok)
+					local conn = humanoid.MoveToFinished:Connect(function(ok)
 						finished = true
 						reached = ok
 					end)
-					npc.humanoid:MoveTo(point)
+					humanoid:MoveTo(point)
 					local started = os.clock()
 					while not finished and os.clock() - started < 6 and npc.token == token do
 						task.wait(0.1)
@@ -596,7 +671,7 @@ end
 
 function CustomerVisuals.spawn(ctx: Context, id: number)
 	local points = ctx.points
-	if not supported or not points then
+	if not points or (not supported and not ctx.ghosts) then
 		return
 	end
 	task.spawn(function()
@@ -606,6 +681,56 @@ function CustomerVisuals.spawn(ctx: Context, id: number)
 			if ctx.cars[id] ~= trip then
 				return
 			end
+		end
+		if ctx.ghosts then
+			-- Sorteio fixo pela semente (sem Random: também roda nos testes do Lune).
+			local function pick(k: number, lo: number, hi: number): number
+				local v = math.sin(id * 12.9898 + k * 78.233) * 43758.5453
+				return lo + (v - math.floor(v)) * (hi - lo)
+			end
+			local start = points.street + Vector3.new(pick(1, -3, 3), 0, pick(2, -3, 3))
+			if trip then
+				start = trip.pose.Position - trip.pose.LookVector * 6 + trip.pose.RightVector * 4
+				trip.exit = start
+			end
+			local data = Instance.new("Model")
+			data.Name = `Cliente{id}`
+			pcall(function()
+				data.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+			end)
+			local speed = ctx.walkSpeed or pick(3, 9, 12)
+			data:SetAttribute("Crowd", id)
+			data:SetAttribute("Speed", speed)
+			data:SetAttribute(
+				"Path",
+				CrowdPath.encode({ { x = start.X, y = start.Y, z = start.Z } })
+			)
+			data:SetAttribute("PathAt", serverNow())
+			if ctx.solo then
+				data:SetAttribute("Solo", true)
+			end
+			pcall(function()
+				data:AddTag("EmpireCrowd")
+			end)
+			data.Parent = ctx.folder
+			ensureRig()
+			local npc: Npc = {
+				model = data,
+				ghost = { points = {}, speed = speed, t0 = os.clock(), moving = false, pos = start },
+				pickPause = ctx.pickPause,
+				token = 0,
+				walking = false,
+				lastWalk = -math.huge,
+				lastProgress = nil,
+			}
+			ctx.npcs[id] = npc
+			walk(npc, { points.outside, points.inside })
+			return
+		end
+		spawnSlot()
+		if not ctx.folder.Parent or ctx.cars[id] ~= trip then
+			release(ctx, id)
+			return
 		end
 		local rng = Random.new(id * 7919)
 		local style = NpcStyle.pick(id)
@@ -652,7 +777,7 @@ function CustomerVisuals.spawn(ctx: Context, id: number)
 				root:SetNetworkOwner(nil)
 			end)
 		end
-		local npc = {
+		local npc: Npc = {
 			model = npcModel,
 			humanoid = humanoid,
 			pickPause = ctx.pickPause,
@@ -733,12 +858,12 @@ end
 -- Distância (studs, no plano) do boneco até o balcão da pista; nil sem boneco.
 function CustomerVisuals.distanceToLane(ctx: Context, id: number, lane: number): number?
 	local npc, points = ctx.npcs[id], ctx.points
-	local root = npc and npc.model.PrimaryPart
-	if not root or not points or #points.lanes == 0 then
+	local at = npc and where(npc)
+	if not at or not points or #points.lanes == 0 then
 		return nil
 	end
 	local target = points.lanes[1 + (lane - 1) % #points.lanes]
-	local d = root.Position - target
+	local d = at - target
 	return Vector3.new(d.X, 0, d.Z).Magnitude
 end
 
@@ -864,8 +989,7 @@ end
 -- Onde o boneco está agora (nil se não existe).
 function CustomerVisuals.positionOf(ctx: Context, key: any): Vector3?
 	local npc = ctx.npcs[key]
-	local root = npc and npc.model.PrimaryPart
-	return root and root.Position
+	return npc and where(npc)
 end
 
 function CustomerVisuals.isWalking(ctx: Context, key: any): boolean

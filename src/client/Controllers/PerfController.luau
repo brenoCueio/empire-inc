@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 
 local Theme = require(script.Parent.Parent.UI.Theme)
 local Territory = require(script.Parent.Parent.Territory)
+local CrowdController = require(script.Parent.CrowdController)
 
 local PerfController = {}
 
@@ -64,7 +65,14 @@ local function recount()
 	counts.at = os.clock()
 end
 
+-- Ritmo do servidor (DevToolsService publica só fora da produção).
+local function serverPace(): string
+	local v = game:GetService("ReplicatedStorage"):GetAttribute("EmpireServerPace")
+	return if type(v) == "string" then v else "?"
+end
+
 local function report(): string
+	local crowdTotal, crowdFull, crowdSimple = CrowdController.counts()
 	local sample = table.create(filled, 0)
 	for i = 1, filled do
 		sample[i] = frames[i]
@@ -81,7 +89,7 @@ local function report(): string
 	local view = Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize or Vector2.zero
 	local device = if UserInputService.TouchEnabled then "touch" else "pc"
 	return string.format(
-		"device=%s view=%dx%d fps=%.0f med=%.1fms p95=%.1fms mem=%.0fMB in=%.0fKB/s out=%.0fKB/s territorio=%d pecas_ws=%d npcs=%d",
+		"device=%s view=%dx%d fps=%.0f med=%.1fms p95=%.1fms mem=%.0fMB in=%.0fKB/s out=%.0fKB/s territorio=%d pecas_ws=%d npcs=%d c2=%d/%d/%d srv=%s",
 		device,
 		view.X,
 		view.Y,
@@ -93,7 +101,11 @@ local function report(): string
 		Stats.DataSendKbps,
 		counts.territory,
 		counts.workspace,
-		counts.npcs
+		counts.npcs,
+		crowdTotal,
+		crowdFull,
+		crowdSimple,
+		serverPace()
 	)
 end
 

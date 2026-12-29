@@ -190,6 +190,10 @@ Store.BASE_ARRIVALS_PER_MIN = 3
 Store.ARRIVALS_PER_PRODUCT = 0.6
 Store.MAX_ARRIVALS_PER_MIN = 12
 Store.MAX_CUSTOMERS = 12 -- ao mesmo tempo dentro de uma loja
+-- C2 (docs/CROWD_SCALE_PLAN.md): clientes só-dados no servidor, desenhados
+-- no aparelho com níveis de detalhe. Desligado no jogo normal até a medição;
+-- o Modo de teste liga pelo painel ("Bonecos no aparelho").
+Store.CROWD_ON_DEVICE = false
 Store.QUEUE_PER_CHECKOUT = 5 -- fila máxima por caixa
 Store.QUEUE_PATIENCE = 60 -- segundos na fila até desistir
 

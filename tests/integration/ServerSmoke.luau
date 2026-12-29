@@ -895,6 +895,7 @@ local bobProfile = DataService.getProfile(p2)
 local bobShop = bobProfile.shop
 local bobBiz = bobProfile.businesses.minimarket
 local Products = require("../../src/shared/Config/Products")
+local Store = require("../../src/shared/Config/Store")
 local Build = A:service("BuildService")
 local ShopService = A:service("ShopService")
 local bobTerritory = A:service("EstateService").territoryOf(p2)
@@ -2238,6 +2239,64 @@ do
 	end
 	check(soloMax == 1, `cena de compra única: um cliente por vez ({soloMax})`)
 	A:fire(p2, "DevCommand", "crowd", 12)
+	task.wait(0.1)
+	-- C2: clientes só-dados (desenhados no aparelho). Mesma venda, reserva e
+	-- desistência; no servidor só um Model sem peças por cliente.
+	A:fire(p2, "DevCommand", "crowdDevice", 1)
+	task.wait(0.1)
+	local vis = ShopService._visuals(p2)
+	vis.walkSpeed, vis.pickPause = 120, 0.05
+	local sb2 = DataService.getProfile(p2)
+	for pid, e in sb2.estate.layout do
+		local d = Store.DISPLAYS[e.i]
+		if d and not d.sections then
+			for _, p in Products.LIST do
+				if p.display == d.kind and (p.unlockLevel or 1) <= 1 and not p.segment then
+					sb2.shop.shelves[pid] = { p = p.id, u = 40 }
+					break
+				end
+			end
+		end
+	end
+	sb2.shop.staff.cashier = 2
+	ShopService.devRefresh(p2)
+	local sales0 = sb2.shop.stats.sales
+	local ghostSeen, partsSeen, pathSeen = 0, 0, false
+	for _ = 1, 160 do
+		ShopService._simulate(p2, 1)
+		task.wait(0.03)
+		for _, m in vis.folder:GetChildren() do
+			if m:IsA("Model") and m:GetAttribute("Crowd") ~= nil then
+				ghostSeen += 1
+				for _, d in m:GetDescendants() do
+					if d:IsA("BasePart") then
+						partsSeen += 1
+					end
+				end
+				if type(m:GetAttribute("Path")) == "string" and #m:GetAttribute("Path") > 12 then
+					pathSeen = true
+				end
+			end
+		end
+	end
+	check(
+		ghostSeen > 0 and partsSeen == 0,
+		`C2: clientes só-dados, sem peças ({ghostSeen}/{partsSeen})`
+	)
+	check(pathSeen, "C2: trecho publicado para o aparelho")
+	check(
+		sb2.shop.stats.sales > sales0,
+		`C2: venda com clientes só-dados ({sb2.shop.stats.sales - sales0})`
+	)
+	local reservedOk = true
+	for key, n in ShopService._sim(p2).reserved or {} do
+		local units = sb2.shop.shelves[key] and sb2.shop.shelves[key].u or 0
+		if n > units then
+			reservedOk = false
+		end
+	end
+	check(reservedOk, "C2: reserva nunca passa do estoque")
+	A:fire(p2, "DevCommand", "crowdDevice", 0)
 	task.wait(0.1)
 	A:fire(p2, "DevCommand", "scene", 99)
 	task.wait(0.1)

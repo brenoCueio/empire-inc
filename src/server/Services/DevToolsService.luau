@@ -50,6 +50,7 @@ local COMMANDS = {
 	sandboxExit = true,
 	scene = true,
 	crowd = true,
+	crowdDevice = true,
 }
 -- Lotação de teste que o painel oferece (medição de fps, roteiro 0bn).
 local CROWD_SIZES = {
@@ -355,6 +356,7 @@ local function exitSandbox(player: Player)
 	end
 	-- A lotação de teste nunca passa para a loja de verdade.
 	ShopService.devCrowd(player, Store.MAX_CUSTOMERS)
+	ShopService.devCrowdOnDevice(player, Store.CROWD_ON_DEVICE)
 	DataService.setSandbox(player, nil)
 	EstateService.reload(player)
 	NetService.get("Notify"):FireClient(player, "notify.dev.sandboxOff")
@@ -366,6 +368,29 @@ function DevToolsService.start()
 	if not Environment.devToolsAllowed(DataService.environment) then
 		return -- produção: nem escuta o remote
 	end
+	-- Ritmo do servidor para o medidor (PerfController, roteiro 0bn/C2):
+	-- passos por segundo e p95 do passo nos últimos 5 s, num atributo.
+	task.spawn(function()
+		-- Sem RunService (testes no Lune): fica sem medidor, em silêncio.
+		pcall(function()
+			local steps: { number } = {}
+			local since = os.clock()
+			RunService.Heartbeat:Connect(function(dt)
+				table.insert(steps, dt)
+				local now = os.clock()
+				if now - since >= 5 then
+					table.sort(steps)
+					local p95 = steps[math.max(1, math.ceil(#steps * 0.95))] or 0
+					ReplicatedStorage:SetAttribute(
+						"EmpireServerPace",
+						string.format("%.0fhz/%.0fms", #steps / (now - since), p95 * 1000)
+					)
+					table.clear(steps)
+					since = now
+				end
+			end)
+		end)
+	end)
 	-- Códigos de teste (texto conferido só aqui; o cliente só manda o que foi digitado).
 	SecurityService.listen("RedeemCode", {
 		capacity = 3,
@@ -403,6 +428,9 @@ function DevToolsService.start()
 			end
 			if command == "crowd" then
 				return Validate.integer(amount, 12, 200) and CROWD_SIZES[amount] == true
+			end
+			if command == "crowdDevice" then
+				return amount == 0 or amount == 1
 			end
 			if command == "scene" then
 				return Validate.integer(amount, 1, SCENE_COUNT)
@@ -447,6 +475,16 @@ function DevToolsService.start()
 			if DataService.inSandbox(player) then
 				ShopService.devCrowd(player, amount :: number)
 				NetService.get("Notify"):FireClient(player, "notify.dev.crowd", { n = amount })
+			else
+				NetService.get("Notify"):FireClient(player, "notify.dev.sceneSandbox")
+			end
+		elseif command == "crowdDevice" then
+			if DataService.inSandbox(player) then
+				ShopService.devCrowdOnDevice(player, amount == 1)
+				NetService.get("Notify"):FireClient(
+					player,
+					if amount == 1 then "notify.dev.crowdDeviceOn" else "notify.dev.crowdDeviceOff"
+				)
 			else
 				NetService.get("Notify"):FireClient(player, "notify.dev.sceneSandbox")
 			end
