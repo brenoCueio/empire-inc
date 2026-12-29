@@ -434,6 +434,8 @@ local function buildCard()
 	devCrowdDevice.Size = UDim2.new(1, 0, 0, 28)
 	devCrowdDevice.TextSize = 12
 	devCrowdDevice.Visible = false
+	-- QA de tela cb7785a: sem isto o botão ficava sem texto até o 1º clique.
+	devCrowdDevice.Text = t(if crowdOnDevice then "dev.crowdDevice.on" else "dev.crowdDevice.off")
 	devCrowdDevice.Activated:Connect(function()
 		crowdOnDevice = not crowdOnDevice
 		Net.fire("DevCommand", "crowdDevice", if crowdOnDevice then 1 else 0)
@@ -442,14 +444,19 @@ local function buildCard()
 	end)
 
 	-- Cenas do Modo de teste: leva o jogador a cada cena já no estado certo.
-	for n = 1, 8 do
+	-- 1 a 11 = cenas; 12 = todas em sequência.
+	for n = 1, 12 do
 		local b = Theme.button(dev, `DevScene{n}`, Theme.colors.panelLight)
 		b.LayoutOrder = 10 + n
 		b.Size = UDim2.new(1, 0, 0, 28)
 		b.TextSize = 12
 		b.Visible = false
 		b.Activated:Connect(function()
-			Net.fire("DevCommand", "scene", n)
+			if n == 12 then
+				Net.fire("DevCommand", "tour")
+			else
+				Net.fire("DevCommand", "scene", n)
+			end
 		end)
 		table.insert(devScenes, b)
 	end
