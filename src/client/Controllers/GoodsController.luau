@@ -26,7 +26,14 @@ local GoodsBuild = require(ReplicatedStorage.Shared.Build.GoodsBuild)
 
 local GoodsController = {}
 
-local NEAR = 70
+-- QA de tela 0bo: de longe as geladeiras do fundo pareciam vazias (70 studs
+-- era pouco). PC desenha até 150; celular até 90. Some só um pouco mais
+-- longe do que aparece, para não piscar na borda.
+local UserInputService = game:GetService("UserInputService")
+local NEAR = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	then 90
+	else 150
+local FAR = NEAR + 15
 local CHECK_EVERY = 0.5
 -- Tipos de expositor com mercadoria desenhada aqui.
 local KINDS = { shelf = true, fridge = true, bakery = true }
@@ -246,10 +253,10 @@ function GoodsController.start()
 			for model, disp in displays do
 				local root = model.PrimaryPart
 				if root then
-					local near = (root.Position - eye).Magnitude <= NEAR
-					if near and not disp.folder then
+					local gap = (root.Position - eye).Magnitude
+					if gap <= NEAR and not disp.folder then
 						pcall(build, disp)
-					elseif not near and disp.folder then
+					elseif gap > FAR and disp.folder then
 						unbuild(disp)
 					end
 				end

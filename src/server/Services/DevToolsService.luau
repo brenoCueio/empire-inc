@@ -203,7 +203,7 @@ end
 -- vazia/vazia, 7 cena piloto ao entardecer.
 local SCENE_COUNT = 8
 
-local function look(player: Player, from: Vector3, at: Vector3)
+local function look(player: Player, from: Vector3, at: Vector3, camera: Vector3?, follow: string?)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if root then
 		local part = root :: BasePart
@@ -213,7 +213,8 @@ local function look(player: Player, from: Vector3, at: Vector3)
 	-- cinema ela ficava de costas para a tela).
 	local flat = Vector3.new(at.X - from.X, 0, at.Z - from.Z)
 	local dir = if flat.Magnitude > 0.01 then flat.Unit else Vector3.new(0, 0, 1)
-	NetService.get("DevCamera"):FireClient(player, from - dir * 8 + Vector3.new(0, 3, 0), at)
+	NetService.get("DevCamera")
+		:FireClient(player, camera or (from - dir * 8 + Vector3.new(0, 3, 0)), at, follow)
 end
 
 -- Ponto do mundo de uma célula do terreno (célula x,z no andar 0).
@@ -318,24 +319,25 @@ local function scene(player: Player, n: number)
 			look(player, at + Vector3.new(0, 4, -12) + up, at)
 		end
 	elseif n == 8 then
-		-- Compra única: geladeira de bebidas cheia e um cliente só, devagar.
+		-- Compra única: geladeira de bebidas cheia e um cliente só, devagar,
+		-- que entra pela porta mais perto dela e paga no caixa mais perto.
+		-- QA de tela 0bo: o jogador ficava atrás de uma gôndola e o cliente
+		-- vinha da outra loja. Agora o jogador fica no corredor das
+		-- geladeiras, a câmera vem do alto e acompanha o cliente até o caixa.
 		local fridgeP = productFor("fridge")
 		local shop = profile.shop
-		local target: string? = nil
-		for pid, e in profile.estate.layout do
-			if e.i == "fridge_drinks" and fridgeP and not target then
-				shop.shelves[pid] = { p = fridgeP, u = 30 }
-				target = pid
-			end
-		end
-		ShopService.devRefresh(player)
-		if fridgeP and target then
-			ShopService.devSolo(player, fridgeP)
-			local _, cf = firstOf(profile, territory, { fridge_drinks = true })
-			if cf then
-				local at = cf.Position + Vector3.new(0, 3, 0)
-				look(player, cf.Position + cf:VectorToWorldSpace(Vector3.new(6, 0, 14)) + up, at)
-			end
+		local target, cf = firstOf(profile, territory, { fridge_drinks = true })
+		if fridgeP and target and cf then
+			shop.shelves[target] = { p = fridgeP, u = 30 }
+			ShopService.devRefresh(player)
+			ShopService.devSolo(player, fridgeP, target)
+			local front = cf:VectorToWorldSpace(Vector3.new(0, 0, 1))
+			local side = cf:VectorToWorldSpace(Vector3.new(1, 0, 0))
+			local at = cf.Position + Vector3.new(0, 3, 0)
+			-- De lado, no fim do corredor, sem tapar a passagem do cliente.
+			local stand = cf.Position + front * 10 - side * 14 + up
+			local eye = cf.Position + front * 14 - side * 4 + Vector3.new(0, 12, 0)
+			look(player, stand, at, eye, "solo")
 		end
 	elseif n == 7 then
 		WorldService.setClock(18.2)

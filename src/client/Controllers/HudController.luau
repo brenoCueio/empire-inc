@@ -1227,15 +1227,57 @@ local function celebrate()
 	game:GetService("Debris"):AddItem(attachment, 2.5)
 end
 
+-- Cena de compra única: a câmera acompanha o cliente marcado (atributo
+-- Solo) até ele sair, e depois volta para o jogador. Com o cliente atrás de
+-- uma gôndola, a câmera do Roblox se aproxima sozinha (nada na frente).
+local followToken = 0
+local function followSolo()
+	followToken += 1
+	local token = followToken
+	task.spawn(function()
+		local camera = workspace.CurrentCamera
+		local started = os.clock()
+		local target: Humanoid? = nil
+		while token == followToken and os.clock() - started < 120 do
+			if not target or not target.Parent or not target.Parent.Parent then
+				if target then
+					break
+				end
+				for _, d in workspace:GetDescendants() do
+					if d:IsA("Model") and d:GetAttribute("Solo") == true then
+						local h = d:FindFirstChildOfClass("Humanoid")
+						if h then
+							target = h
+							camera.CameraSubject = h
+							break
+						end
+					end
+				end
+			end
+			task.wait(0.5)
+		end
+		if token == followToken then
+			local character = Players.LocalPlayer.Character
+			local own = character and character:FindFirstChildOfClass("Humanoid")
+			if own then
+				camera.CameraSubject = own
+			end
+		end
+	end)
+end
+
 function HudController.start()
 	Net.remote("StateSync").OnClientEvent:Connect(function(state: Types.ClientState)
 		ClientState.set(state)
 	end)
 	-- Cenas do Modo de teste: o servidor manda de onde olhar (só DEV/TESTE).
-	Net.remote("DevCamera").OnClientEvent:Connect(function(from: any, at: any)
+	Net.remote("DevCamera").OnClientEvent:Connect(function(from: any, at: any, follow: any)
 		local camera = workspace.CurrentCamera
 		if camera and typeof(from) == "Vector3" and typeof(at) == "Vector3" then
 			camera.CFrame = CFrame.lookAt(from, at)
+		end
+		if follow == "solo" then
+			followSolo()
 		end
 	end)
 	Net.remote("Notify").OnClientEvent:Connect(function(key: string, params: { [string]: any }?)

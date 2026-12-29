@@ -109,7 +109,7 @@ type Runtime = {
 	rng: () -> number,
 	-- Cena de compra única (Modo de teste): produto que o cliente procura e
 	-- quanto o tempo da loja anda (0,4 = mais devagar, para capturas).
-	solo: { want: string, pace: number }?,
+	solo: { want: string, pace: number, focus: Vector3? }?,
 }
 local runtimes: { [Player]: Runtime } = {}
 -- Tempo máximo de uma tarefa de funcionário (ida, coleta e entrega).
@@ -2213,7 +2213,9 @@ function ShopService.servableLayout(profile: any): { [string]: any }
 	return out
 end
 
-local function computePoints(player: Player, profile: any): CustomerVisuals.Points?
+-- focus (cena de compra única): entra pela porta mais perto da prateleira
+-- da cena e paga no caixa mais perto dela, mesmo com outros prédios no terreno.
+local function computePoints(player: Player, profile: any, focus: Vector3?): CustomerVisuals.Points?
 	local territory = territoryEntry(player)
 	if not territory then
 		return nil
@@ -2252,6 +2254,16 @@ local function computePoints(player: Player, profile: any): CustomerVisuals.Poin
 		end
 	end
 	table.sort(pids)
+	if focus then
+		local dist: { [string]: number } = {}
+		for _, pid in pids do
+			local cf = cframe(pid)
+			dist[pid] = if cf then (cf.Position - focus).Magnitude else math.huge
+		end
+		table.sort(pids, function(a, b)
+			return dist[a] < dist[b]
+		end)
+	end
 	local lanePids = {}
 	for _, pid in pids do
 		local cf, depth = cframe(pid)
@@ -2268,11 +2280,21 @@ local function computePoints(player: Player, profile: any): CustomerVisuals.Poin
 		end
 	end
 	table.sort(doors)
+	if focus then
+		local dist: { [string]: number } = {}
+		for _, pid in doors do
+			local cf = cframe(pid)
+			dist[pid] = if cf then (cf.Position - focus).Magnitude else math.huge
+		end
+		table.sort(doors, function(a, b)
+			return dist[a] < dist[b]
+		end)
+	end
 	-- Funcionários precisam de pontos de trabalho mesmo antes de abrir a empresa.
 	local ex, ez = City.entrance(territory)
 	local front = Vector3.new(territory.faceX, 0, territory.faceZ)
 	local street = Vector3.new(ex, City.GROUND_Y, ez)
-	local center = if count > 0 then sum / count else street - front * 12
+	local center = focus or (if count > 0 then sum / count else street - front * 12)
 	local cf: CFrame? = nil
 	local depth = 0
 	if #doors > 0 then
@@ -3349,7 +3371,8 @@ local function simulate(player: Player, dt: number)
 			local territory = territoryEntry(player)
 			local spot =
 				Parking.find(layout, Catalog, BuildLogic, Estate.gridCells(), rt.visuals.busy)
-			if spot and territory then
+			-- A cena de compra única começa na calçada (sem carro), perto da porta.
+			if spot and territory and not rt.solo then
 				local route = {}
 				local function waypoint(x, z)
 					local wx, wz = City.localToWorld(territory, x, z)
@@ -3660,6 +3683,11 @@ function ShopService._sim(player: Player): any
 	return if rt then rt.sim else { customers = {} }
 end
 
+function ShopService._points(player: Player): any
+	local rt = runtimeOf(player)
+	return rt and rt.visuals.points
+end
+
 function ShopService._simulate(player: Player, dt: number)
 	simulate(player, dt)
 end
@@ -3674,7 +3702,7 @@ function ShopService.devCrowd(player: Player, n: number)
 		return
 	end
 	rt.solo = nil
-	rt.visuals.walkSpeed, rt.visuals.pickPause = nil, nil
+	rt.visuals.walkSpeed, rt.visuals.pickPause, rt.visuals.solo = nil, nil, nil
 	if n == Store.MAX_CUSTOMERS then
 		rt.sim.crowdCap, rt.sim.crowdBoost = nil, nil
 	else
@@ -3688,10 +3716,18 @@ end
 -- Modo de teste: cena de compra única. Os outros clientes vão embora, um
 -- só entra procurando `productId`, anda devagar e pausa em cada etapa
 -- (pega, cesta, fila, esteira, sacola). Só visual e só no perfil de teste.
-function ShopService.devSolo(player: Player, productId: string)
+function ShopService.devSolo(player: Player, productId: string, focusPid: string?)
 	local rt = runtimeOf(player)
 	if not rt then
 		return
+	end
+	local focus: Vector3? = nil
+	local profile = DataService.getProfile(player)
+	local territory = territoryEntry(player)
+	local entry = profile and focusPid and profile.estate.layout[focusPid]
+	if entry and territory then
+		local cf = BuildService.itemCFrame(territory, entry)
+		focus = cf and cf.Position
 	end
 	for _, c in rt.sim.customers do
 		local ev = ShopLogic.giveUp(rt.sim, c.id, Store)
@@ -3701,9 +3737,12 @@ function ShopService.devSolo(player: Player, productId: string)
 		CustomerVisuals.bag(rt.visuals, c.id, false)
 		CustomerVisuals.leave(rt.visuals, c.id)
 	end
-	rt.solo = { want = productId, pace = 0.45 }
+	rt.solo = { want = productId, pace = 0.45, focus = focus }
 	rt.sim.crowdCap, rt.sim.crowdBoost = 1, 20
-	rt.visuals.walkSpeed, rt.visuals.pickPause = 6, 2.5
+	rt.visuals.walkSpeed, rt.visuals.pickPause, rt.visuals.solo = 6, 2.5, true
+	if profile then
+		CustomerVisuals.setPoints(rt.visuals, computePoints(player, profile, focus))
+	end
 end
 
 function ShopService.devRush(player: Player)
@@ -4026,7 +4065,10 @@ function ShopService.start()
 						local rt = runtimes[player]
 						local profile = DataService.getProfile(player)
 						if rt and profile then
-							CustomerVisuals.setPoints(rt.visuals, computePoints(player, profile))
+							CustomerVisuals.setPoints(
+								rt.visuals,
+								computePoints(player, profile, rt.solo and rt.solo.focus)
+							)
 						end
 					end
 				end)

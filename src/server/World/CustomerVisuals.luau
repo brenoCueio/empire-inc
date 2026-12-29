@@ -104,6 +104,8 @@ export type Context = {
 	-- maiores em cada prateleira, para cada momento sair numa captura.
 	walkSpeed: number?,
 	pickPause: number?,
+	-- A câmera da cena acompanha o cliente marcado com o atributo Solo.
+	solo: boolean?,
 }
 
 local PathfindingService: PathfindingService? = nil
@@ -627,6 +629,9 @@ function CustomerVisuals.spawn(ctx: Context, id: number)
 		end
 		local npcModel = model :: Model
 		npcModel.Name = `Cliente{id}`
+		if ctx.solo then
+			npcModel:SetAttribute("Solo", true)
+		end
 		pcall(dress, npcModel, style)
 		local humanoid = npcModel:FindFirstChildOfClass("Humanoid") :: Humanoid
 		steady(humanoid)
