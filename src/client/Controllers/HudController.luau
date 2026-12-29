@@ -36,6 +36,7 @@ local card: Frame
 local menuRail: Frame
 local cashLabel: TextLabel
 local diamondLabel: TextLabel
+local rewardDot: TextLabel
 local envLabel: TextLabel
 local missionLabel: TextLabel
 local buttons: { [string]: TextButton } = {}
@@ -88,7 +89,7 @@ local storeToggle: (() -> ())? = nil
 
 local FINANCE_KEYS = { "personal", "businessCash", "revenue", "expenses", "profit" }
 local MONEY_PARAMS = { price = true, amount = true, owe = true, inst = true }
-local BUTTONS = { "home", "build", "expand", "store", "supply", "map", "finance", "codes" }
+local BUTTONS = { "home", "build", "expand", "store", "supply", "map", "finance", "rewards" }
 
 local function t(key: string, params: { [string]: any }?): string
 	return Strings.get(key, ClientState.locale(), params)
@@ -125,9 +126,18 @@ function HudController.setStoreToggle(callback: () -> ())
 	storeToggle = callback
 end
 
-local codesToggle: (() -> ())? = nil
-function HudController.setCodesToggle(callback: () -> ())
-	codesToggle = callback
+local rewardsToggle: (() -> ())? = nil
+function HudController.setRewardsToggle(callback: () -> ())
+	rewardsToggle = callback
+end
+
+-- Centro do saldo em pixels de tela (as notas dos prêmios voam até ele).
+function HudController.cashPosition(): UDim2
+	local scale = gui:FindFirstChildOfClass("UIScale")
+	local k = if scale then scale.Scale else 1
+	local pillFrame = cashLabel.Parent :: Frame
+	local at = pillFrame.AbsolutePosition + pillFrame.AbsoluteSize / 2
+	return UDim2.fromOffset(at.X / k, at.Y / k)
 end
 
 -- Abre o centro de distribuição (atalho do painel da loja).
@@ -155,9 +165,9 @@ local function onButton(name: string)
 		end
 	elseif name == "supply" then
 		HudController.openSupply()
-	elseif name == "codes" then
-		if codesToggle then
-			codesToggle()
+	elseif name == "rewards" then
+		if rewardsToggle then
+			rewardsToggle()
 		end
 	elseif name == "finance" then
 		financePanel.Visible = not financePanel.Visible
@@ -176,7 +186,7 @@ local ICONS: { [string]: string } = {
 	supply = "📦",
 	map = "🗺",
 	finance = "📊",
-	codes = "🎟",
+	rewards = "🎁",
 }
 
 local function pill(parent: Instance, name: string, icon: string, color: Color3): TextLabel
@@ -278,9 +288,10 @@ local function buildCard()
 	Theme.padding(rail, 5)
 	rail.Parent = gui
 	menuRail = rail
-	local layout = Instance.new("UIListLayout")
+	local layout = Instance.new("UIGridLayout")
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0, 6)
+	layout.CellSize = UDim2.fromOffset(74, 56)
+	layout.CellPadding = UDim2.fromOffset(6, 6)
 	layout.Parent = rail
 	for index, name in BUTTONS do
 		local b = Theme.button(rail, name, Theme.colors.panelLight)
@@ -305,6 +316,16 @@ local function buildCard()
 		end)
 		buttons[name] = b
 	end
+	-- Prêmio esperando: ponto discreto no botão do presente, sem piscar.
+	rewardDot = Theme.label(buttons.rewards, "Dot", 12, Theme.fonts.title)
+	rewardDot.AnchorPoint = Vector2.new(1, 0)
+	rewardDot.Position = UDim2.new(1, -4, 0, 4)
+	rewardDot.Size = UDim2.fromOffset(18, 18)
+	rewardDot.BackgroundTransparency = 0
+	rewardDot.BackgroundColor3 = Theme.colors.negative
+	rewardDot.TextXAlignment = Enum.TextXAlignment.Center
+	rewardDot.Visible = false
+	Theme.corner(rewardDot, 9)
 
 	-- Botões de teste (só fora da produção): um botão 🧪 ao lado do saldo abre
 	-- a lista. Fechada por padrão, para não cobrir o menu nem o saldo no celular.
@@ -840,6 +861,50 @@ local function renderRecent(state: Types.ClientState)
 	end
 end
 
+-- O menu se ajusta aos botões visíveis; em tela baixa (celular deitado) usa
+-- duas colunas em vez de cobrir o saldo.
+local function layoutRail()
+	local scale = gui:FindFirstChildOfClass("UIScale")
+	local height = workspace.CurrentCamera.ViewportSize.Y / (if scale then scale.Scale else 1)
+	local count = 0
+	for _, b in buttons do
+		if b.Visible then
+			count += 1
+		end
+	end
+	local fits = math.max(1, math.floor((height - 2 * 102) / 62))
+	local columns = if count > fits then 2 else 1
+	local rows = math.ceil(count / columns)
+	menuRail.Size = UDim2.fromOffset(columns * 80 + 4, rows * 62 + 4)
+end
+
+-- Saldo que corre até o valor novo em vez de pular.
+local shownCash: number? = nil
+local countToken = 0
+local function countCash(target: number)
+	countToken += 1
+	local token = countToken
+	local from = shownCash
+	if from == nil or from == target then
+		shownCash = target
+		cashLabel.Text = Format.money(target, ClientState.locale())
+		return
+	end
+	task.spawn(function()
+		local started = os.clock()
+		while token == countToken do
+			local k = math.min(1, (os.clock() - started) / 0.6)
+			local value = math.floor(from + (target - from) * (1 - (1 - k) ^ 2) + 0.5)
+			shownCash = value
+			cashLabel.Text = Format.money(value, ClientState.locale())
+			if k >= 1 then
+				return
+			end
+			task.wait()
+		end
+	end)
+end
+
 local previousCash: number? = nil
 local cashEffect: TextLabel? = nil
 
@@ -883,7 +948,10 @@ local function render(state: Types.ClientState)
 		game:GetService("Debris"):AddItem(label, 1.5)
 	end
 	local locale = state.locale
-	cashLabel.Text = Format.money(state.personalCash, locale)
+	countCash(state.personalCash)
+	local waiting = state.rewards and state.rewards.ready or 0
+	rewardDot.Visible = waiting > 0
+	rewardDot.Text = tostring(waiting)
 	diamondLabel.Text = Format.integer(state.diamonds, locale)
 	envLabel.Text = t(
 		"hud.environment",
@@ -912,6 +980,7 @@ local function render(state: Types.ClientState)
 	buttons.home.Visible = hasLand
 	buttons.build.Visible = hasLand
 	buttons.expand.Visible = hasLand
+	layoutRail()
 	devCash.Text = t("dev.addCash")
 	devPremium.Text = t("dev.unlockPremium")
 	devDemo.Text = t("dev.buildDemo")
@@ -1101,6 +1170,9 @@ function HudController.init()
 		local touch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 		scale.Scale =
 			math.clamp(math.min(size.X / 1280, size.Y / 760), if touch then 0.8 else 0.6, 1.15)
+		if menuRail then
+			layoutRail()
+		end
 	end
 	rescale()
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)

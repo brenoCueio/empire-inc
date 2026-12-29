@@ -6,6 +6,9 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2026-12-29
+- Recompensas P2 (painel do presente): botão 🎁 no menu com ponto discreto, abas Diário, Sequência, Eventos e Códigos, calendário do mês com itens em 3D, próximos prêmios e contagem até a virada do dia. Resgate com a caixa abrindo, brilho, item girando e notas voando até o saldo, que agora corre até o valor novo. Construir mostra "Grátis" nos itens ganhos e tem a lista 🎁. O painel nunca abre sozinho. Roteiro 0rw.
+- Menu lateral em duas colunas quando a tela é baixa (celular deitado): antes ele cobria o saldo.
+- Prévia da interface sem Roblox (tools/ui-preview): monta as telas reais, tira imagens em PC, celular e tablet e lista textos cortados.
 - Recompensas P1 (só servidor, sem painel ainda): calendário mensal, sequência de 7 dias, inventário de presentes com colocação grátis, entregas sem taxa e impulso de movimento. Resgate único por dia, datas simuladas só no Modo de teste e nenhum diamante. Valores em Config/Rewards.
 - Ruas e Infraestrutura (parte 1): aba "Ruas" no Construir com 10 pavimentos em 4 tamanhos e propriedades por material (Config/Infra); vaga só sobre asfalto e com 3 blocos de manobra livres, que as vagas podem dividir; vaga sem ligação com a rua pode ser posta e fica inoperante; holograma da vaga com blocos, carro, setas e caminho até a rua (UI/ParkingGuide); Parking.survey dá o estado e o motivo de cada vaga; paredes agora fecham a passagem dos carros; estacionamento do shopping refeito (36 vagas, todas ligadas à avenida)
 - Realismo R1: montagem da mercadoria em Build/GoodsBuild (usada pelo jogo e pelos quadros GA-GE de QA, docs/qa/v50-goods); geladeira própria aberta por dentro com 4 prateleiras, porta de vidro clara e puxador.
