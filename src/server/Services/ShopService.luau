@@ -3361,6 +3361,19 @@ end
 -- Ferramenta de teste: abastece a loja demo para jogar na hora. Usa o mesmo
 -- caminho do jogo (aporte de teste no caixa da loja, pedidos validados,
 -- entrega e reposição); só pula a espera dos 5 minutos.
+-- Modo de teste: redesenha etiquetas/atributos dos expositores agora.
+function ShopService.devRefresh(player: Player)
+	refreshVisual(player)
+	StateService.markDirty(player)
+end
+
+-- Modo de teste: há uma sessão de cinema em exibição?
+function ShopService.cinemaShowing(player: Player): boolean
+	local rt = runtimes[player]
+	local c = rt and (rt :: any).cinema
+	return c ~= nil and CinemaLogic.showing(c) ~= nil
+end
+
 function ShopService.devStock(player: Player)
 	local profile = DataService.getProfile(player)
 	if not profile then

@@ -547,6 +547,7 @@ local function saveSwatch(player: Player, c: number, m: number?)
 	end
 	profile.settings.sw = sw
 	StateService.markDirty(player)
+	notify(player, "notify.build.swatchSaved", { n = #sw })
 end
 
 local function removeSwatch(player: Player, index: number)

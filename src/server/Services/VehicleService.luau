@@ -376,13 +376,36 @@ local function refreshCrates(player: Player)
 	ride.model:SetAttribute("Cargo", boxes)
 end
 
--- Rua em frente ao terreno, picape alinhada com a rua.
-local function spawnCFrame(territory: any): CFrame
+-- Rua em frente ao terreno, picape alinhada com a rua. QA 0ak: antes nascia
+-- no meio da frente do território (400 studs), longe da loja. Agora para na
+-- altura da doca do jogador (ou de onde ele está), sem sair da frente do terreno.
+local function spawnCFrame(territory: any, near: Vector3?): CFrame
 	local d = City.TERRITORY / 2 + territory.driveLength + City.ROAD_WIDTH / 4
-	local x, z = territory.x + territory.faceX * d, territory.z + territory.faceZ * d
-	local pos = Vector3.new(x, City.GROUND_Y + 0.6, z)
 	local along = Vector3.new(-territory.faceZ, 0, territory.faceX)
+	local offset = 0
+	if near then
+		local rel = Vector3.new(near.X - territory.x, 0, near.Z - territory.z)
+		offset = math.clamp(rel:Dot(along), -City.TERRITORY / 2 + 12, City.TERRITORY / 2 - 12)
+	end
+	local x = territory.x + territory.faceX * d + along.X * offset
+	local z = territory.z + territory.faceZ * d + along.Z * offset
+	local pos = Vector3.new(x, City.GROUND_Y + 0.6, z)
 	return CFrame.lookAt(pos, pos + along)
+end
+
+-- Onde a picape deve parar: na frente da primeira doca; sem doca, na
+-- frente do jogador.
+local function spawnNear(player: Player, territory: any, profile: any): Vector3?
+	for _, entry in profile.estate.layout do
+		if Products.DOCK_ITEMS[entry.i] then
+			local cf = BuildService.itemCFrame(territory, entry)
+			if cf then
+				return cf.Position
+			end
+		end
+	end
+	local root = rootOf(player)
+	return if root then root.Position else nil
 end
 
 local function despawn(player: Player)
@@ -406,7 +429,11 @@ local function call(player: Player)
 	end
 	lastCall[player] = now
 	despawn(player)
-	rides[player] = buildPickup(player, spawnCFrame(territory), activeVehicle(profile))
+	rides[player] = buildPickup(
+		player,
+		spawnCFrame(territory, spawnNear(player, territory, profile)),
+		activeVehicle(profile)
+	)
 	refreshCrates(player)
 	notify(player, "notify.vehicle.called")
 	StateService.markDirty(player)
@@ -430,7 +457,7 @@ local function nearDock(player: Player, ride: Ride, profile: any): boolean
 		return false
 	end
 	for _, entry in profile.estate.layout do
-		if Products.DOCK_ITEMS[entry.i] then
+		if (Products.DOCK_ITEMS :: any)[entry.i] then
 			local cf = BuildService.itemCFrame(territory, entry)
 			if cf and flat(cf.Position, ride.chassis.CFrame.Position) <= Vehicles.UNLOAD_RADIUS then
 				return true
@@ -707,6 +734,22 @@ local function buildLoadingBay()
 	prompt.MaxActivationDistance = 40
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = bay
+end
+
+-- Modo de teste (cena "picape carregando"): chama o veículo, leva veículo e
+-- jogador ao pátio do centro e carrega caixas pelo caminho normal (cobra).
+function VehicleService.devLoadScene(player: Player, productId: string, boxes: number): Vector3
+	lastCall[player] = nil
+	call(player)
+	local loading = Vehicles.LOADING
+	local bay = Vector3.new(loading.x, City.GROUND_Y + 2, loading.z)
+	VehicleService._place(player, bay)
+	local root = rootOf(player)
+	if root then
+		root.CFrame = CFrame.lookAt(bay + Vector3.new(10, 1, 10), bay)
+	end
+	loadCargo(player, productId, boxes)
+	return bay
 end
 
 -- Testes de integração: posiciona a picape sem dirigir.

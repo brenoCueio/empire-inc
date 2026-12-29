@@ -2098,6 +2098,30 @@ do
 	local gym = sb.businesses.gym
 	check(cine ~= nil and cine.revenue > 0, "cinema vende no modo de teste")
 	check(gym ~= nil and gym.revenue > 0, "academia vende no modo de teste")
+	-- Cenas do Modo de teste: levam o jogador e preparam o estado.
+	local function rootPos(): Vector3?
+		local r = p2.Character and p2.Character:FindFirstChild("HumanoidRootPart")
+		return if r then (r :: any).CFrame.Position else nil
+	end
+	local before = rootPos()
+	A:fire(p2, "DevCommand", "scene", 6)
+	task.wait(0.3)
+	local half, empty = false, true
+	for pid, e in sb.estate.layout do
+		if e.i == "fridge_drinks" then
+			half = sb.shop.shelves[pid] ~= nil and sb.shop.shelves[pid].u == 30
+		elseif e.i == "fridge_dairy" then
+			empty = sb.shop.shelves[pid] == nil
+		end
+	end
+	check(half and empty, "cena das geladeiras: meia e vazia")
+	local after = rootPos()
+	check(before == nil or (after ~= nil and (after - before).Magnitude > 1), "cena leva o jogador")
+	A:fire(p2, "DevCommand", "scene", 4)
+	task.wait(0.5)
+	check(ShopService.cinemaShowing(p2), "cena do cinema: sessão em exibição")
+	A:fire(p2, "DevCommand", "scene", 99)
+	task.wait(0.1)
 	-- Salvar no meio grava o perfil verdadeiro, nunca a cópia.
 	A:service("DataService").saveNow(p2.UserId)
 	local stored = dataStores:peek("dev_Profiles_v1", "user_202")
