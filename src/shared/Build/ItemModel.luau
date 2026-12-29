@@ -9150,29 +9150,39 @@ function ItemModel.build(
 					"SmoothPlastic"
 				)
 				local mark = marks[row][col]
-				local UDim2 = rbx.UDim2
-				if mark ~= "" and UDim2 then
-					local gui = rbx.Instance.new("SurfaceGui")
-					gui.Name = "Mark"
-					gui.Face = rbx.Enum.NormalId.Back
-					local label = rbx.Instance.new("TextLabel")
-					label.Name = "Label"
-					label.BackgroundTransparency = 1
-					label.Size = UDim2.fromScale(0.9, 0.9)
-					label.Position = UDim2.fromScale(0.05, 0.05)
-					label.TextScaled = true
-					if rbx.Font then
-						label.FontFace = rbx.Font.fromEnum(rbx.Enum.Font.GothamBlack)
-					else
-						label.Font = rbx.Enum.Font.GothamBlack
+				-- QA 0bc: texto num cubo de 1,4 stud não se lia; X e O agora são
+				-- peças coloridas na face da frente.
+				local x, y0 = (col - 2) * 1.6, y
+				if mark == "X" then
+					for _, rot in { math.pi / 4, -math.pi / 4 } do
+						part("MarkX", 1.3, 0.28, 0.1, 0, 0, 0, { 220, 50, 60 }, "SmoothPlastic").CFrame = base
+							* rbx.CFrame.new(x, y0, 0.74)
+							* rbx.CFrame.Angles(0, 0, rot)
 					end
-					label.Text = mark
-					label.TextColor3 = if mark == "X"
-						then rbx.Color3.fromRGB(220, 50, 60)
-						else rbx.Color3.fromRGB(40, 90, 200)
-					label.Parent = gui
-					gui.Parent = cube
+				elseif mark == "O" then
+					part("MarkO", 0.08, 1.15, 1.15, 0, 0, 0, { 40, 90, 200 }, "SmoothPlastic", {
+						Shape = rbx.Enum.PartType.Cylinder,
+					}).CFrame = base
+						* rbx.CFrame.new(x, y0, 0.73)
+						* rbx.CFrame.Angles(0, math.pi / 2, 0)
+					part(
+						"MarkOHole",
+						0.08,
+						0.62,
+						0.62,
+						0,
+						0,
+						0,
+						if (row + col) % 2 == 0 then c else { 245, 245, 240 },
+						"SmoothPlastic",
+						{
+							Shape = rbx.Enum.PartType.Cylinder,
+						}
+					).CFrame = base
+						* rbx.CFrame.new(x, y0, 0.77)
+						* rbx.CFrame.Angles(0, math.pi / 2, 0)
 				end
+				local _ = cube
 			end
 		end
 	elseif shape == "observatoryDome" then
@@ -9246,6 +9256,437 @@ function ItemModel.build(
 				* rbx.CFrame.Angles(0, 0, th)
 				* rbx.CFrame.new(0.42, 0, 0)
 				* rbx.CFrame.Angles(0, 0, math.pi / 2)
+		end
+	elseif shape == "lemonadeStand" then
+		-- Barraca de limonada: balcão de madeira com limão pintado na frente,
+		-- toldo listrado inclinado, jarra, copos e tigela de limões.
+		local white = { 248, 248, 244 }
+		part("Stand", 5, 2.6, 1.8, 0, 1.3, 0.3, white, "WoodPlanks")
+		part("CounterTop", 5.4, 0.2, 2.2, 0, 2.7, 0.3, { 150, 110, 70 }, "WoodPlanks")
+		part("FrontBand", 5.05, 0.5, 0.06, 0, 2.2, 1.22, c, "SmoothPlastic")
+		part("Lemon", 0.08, 1.4, 1.4, 0, 0, 0, { 250, 220, 50 }, "SmoothPlastic", {
+			Shape = rbx.Enum.PartType.Cylinder,
+		}).CFrame = base
+			* rbx.CFrame.new(0, 1.15, 1.23)
+			* rbx.CFrame.Angles(0, math.pi / 2, 0)
+		for _, sx in { -1, 1 } do
+			part("Leaf", 0.5, 0.25, 0.06, sx * 0.55, 1.95, 1.25, { 80, 160, 70 }, "SmoothPlastic").CFrame = base
+				* rbx.CFrame.new(sx * 0.55, 1.95, 1.25)
+				* rbx.CFrame.Angles(0, 0, sx * 0.5)
+			part("Post", 0.25, 3.6, 0.25, sx * 2.5, 4.6, -0.45, { 150, 110, 70 }, "WoodPlanks")
+		end
+		for k = 0, 4 do
+			part(`Awning{k}`, 1.1, 0.12, 2.6, 0, 0, 0, if k % 2 == 0 then c else white, "Fabric").CFrame = base
+				* rbx.CFrame.new(-2.2 + k * 1.1, 6.15, 0.35)
+				* rbx.CFrame.Angles(0.3, 0, 0)
+		end
+		part("Jug", 1.1, 0.8, 0.8, 0, 0, 0, { 250, 235, 120 }, "Glass", {
+			Shape = rbx.Enum.PartType.Cylinder,
+			Transparency = 0.25,
+		}).CFrame = base
+			* rbx.CFrame.new(-1.3, 3.35, 0.3)
+			* rbx.CFrame.Angles(0, 0, math.pi / 2)
+		for k = 0, 2 do
+			part(`Cup{k}`, 0.45, 0.35, 0.35, 0, 0, 0, { 250, 250, 245 }, "SmoothPlastic", {
+				Shape = rbx.Enum.PartType.Cylinder,
+			}).CFrame = base
+				* rbx.CFrame.new(0.2 + k * 0.5, 3.03, 0.7)
+				* rbx.CFrame.Angles(0, 0, math.pi / 2)
+		end
+		part("Bowl", 0.3, 1, 1, 0, 0, 0, { 120, 170, 220 }, "SmoothPlastic", {
+			Shape = rbx.Enum.PartType.Cylinder,
+		}).CFrame = base
+			* rbx.CFrame.new(1.8, 2.95, 0.1)
+			* rbx.CFrame.Angles(0, 0, math.pi / 2)
+		for k = 0, 2 do
+			part(
+				`LemonBall{k}`,
+				0.42,
+				0.42,
+				0.42,
+				1.6 + (k % 2) * 0.35,
+				3.2 + (if k == 2 then 0.25 else 0),
+				0.1,
+				{
+					250,
+					220,
+					50,
+				},
+				"SmoothPlastic",
+				{ Shape = rbx.Enum.PartType.Ball }
+			)
+		end
+	elseif shape == "waterWheel" then
+		-- Roda d'água: leito de pedra com canal de água, dois cavaletes, eixo,
+		-- aro de 12 segmentos, raios e pás de madeira.
+		part("Bed", W - 0.4, 0.3, D - 0.4, 0, 0.15, 0, { 130, 130, 125 }, "Slate")
+		part("Water", W - 1, 0.2, 1.6, 0, 0.4, 0, { 70, 140, 200 }, "Glass", { Transparency = 0.3 })
+		local hy, R = 3.7, 3.1
+		for _, sz in { -1, 1 } do
+			part(
+				"Trestle",
+				0.45,
+				hy,
+				0.45,
+				0,
+				hy / 2 + 0.3,
+				sz * 1.05,
+				{ 90, 65, 45 },
+				"WoodPlanks"
+			)
+		end
+		part("Axle", 2.6, 0.45, 0.45, 0, 0, 0, { 60, 60, 65 }, "Metal", {
+			Shape = rbx.Enum.PartType.Cylinder,
+		}).CFrame = base
+			* rbx.CFrame.new(0, hy, 0)
+			* rbx.CFrame.Angles(0, math.pi / 2, 0)
+		local seg = 2 * R * math.sin(math.pi / 12) + 0.1
+		for i = 0, 11 do
+			part(`Rim{i}`, seg, 0.3, 1, 0, 0, 0, c, "WoodPlanks").CFrame = base
+				* rbx.CFrame.new(0, hy, 0)
+				* rbx.CFrame.Angles(0, 0, (i + 0.5) * math.pi / 6)
+				* rbx.CFrame.new(R * math.cos(math.pi / 12), 0, 0)
+				* rbx.CFrame.Angles(0, 0, math.pi / 2)
+		end
+		for i = 0, 3 do
+			part(`Spoke{i}`, 2 * R, 0.22, 0.22, 0, 0, 0, shade(c, 0.85), "WoodPlanks").CFrame = base
+				* rbx.CFrame.new(0, hy, 0)
+				* rbx.CFrame.Angles(0, 0, i * math.pi / 4)
+		end
+		for i = 0, 7 do
+			part(`Paddle{i}`, 0.9, 0.12, 1.1, 0, 0, 0, shade(c, 1.1), "WoodPlanks").CFrame = base
+				* rbx.CFrame.new(0, hy, 0)
+				* rbx.CFrame.Angles(0, 0, i * math.pi / 4 + math.pi / 8)
+				* rbx.CFrame.new(R + 0.35, 0, 0)
+		end
+		part("Hub", 0.9, 0.9, 1.2, 0, hy, 0, { 60, 60, 65 }, "Metal")
+	elseif shape == "strengthTester" then
+		-- Teste de força de parque: alvo na base, torre com régua, trilho e
+		-- disco, lâmpadas do verde ao vermelho, sino no alto e marreta.
+		part("Pad", W - 0.6, 0.4, D - 0.6, 0, 0.2, 0, { 120, 120, 125 }, "Concrete")
+		part("Target", 0.4, 1.3, 1.3, 0, 0, 0, c, "SmoothPlastic", {
+			Shape = rbx.Enum.PartType.Cylinder,
+		}).CFrame = base
+			* rbx.CFrame.new(0, 0.6, 0.6)
+			* rbx.CFrame.Angles(0, 0, math.pi / 2)
+		part("Tower", 1, 10, 0.4, 0, 5.4, -0.7, { 248, 248, 244 }, "WoodPlanks")
+		part("Rail", 0.15, 9.4, 0.15, 0, 5.6, -0.42, { 60, 60, 65 }, "Metal")
+		part("Puck", 0.3, 0.5, 0.5, 0, 0, 0, { 250, 200, 50 }, "Metal", {
+			Shape = rbx.Enum.PartType.Cylinder,
+		}).CFrame = base
+			* rbx.CFrame.new(0, 4.6, -0.3)
+			* rbx.CFrame.Angles(0, math.pi / 2, 0)
+		local scale = {
+			{ 80, 200, 90 },
+			{ 160, 220, 70 },
+			{ 250, 220, 60 },
+			{ 250, 160, 50 },
+			{ 240, 90, 50 },
+			{ 230, 40, 50 },
+		}
+		for k = 1, 6 do
+			local bulb = part(
+				`Bulb{k}`,
+				0.6,
+				0.6,
+				0.6,
+				if k % 2 == 0 then 0.8 else -0.8,
+				1.6 + k * 1.35,
+				-0.7,
+				scale[k],
+				"Neon",
+				{ Shape = rbx.Enum.PartType.Ball }
+			)
+			bulb:SetAttribute("NightGlow", true)
+		end
+		part("BellArm", 0.25, 0.6, 0.25, 0, 10.6, -0.7, { 60, 60, 65 }, "Metal")
+		local bell = part("Bell", 1.1, 1.1, 1.1, 0, 11.3, -0.6, { 230, 190, 70 }, "Metal", {
+			Shape = rbx.Enum.PartType.Ball,
+		})
+		local light = rbx.Instance.new("PointLight")
+		light.Range = 12
+		light.Brightness = 1.5
+		light.Color = rbx.Color3.fromRGB(255, 220, 150)
+		light.Enabled = false
+		light:SetAttribute("Night", true)
+		light.Parent = bell
+		part("MalletHandle", 0.2, 2.6, 0.2, 0, 0, 0, { 150, 110, 70 }, "Wood").CFrame = base
+			* rbx.CFrame.new(1.1, 1.6, 0.9)
+			* rbx.CFrame.Angles(0, 0, 0.35)
+		part("MalletHead", 0.8, 0.5, 0.5, 0, 0, 0, { 110, 75, 50 }, "Wood").CFrame = base
+			* rbx.CFrame.new(1.1, 1.6, 0.9)
+			* rbx.CFrame.Angles(0, 0, 0.35)
+			* rbx.CFrame.new(0, 1.3, 0)
+	elseif shape == "entranceArch" then
+		-- Arco de entrada iluminado: pilares com capitel, arco de segmentos,
+		-- lâmpadas na frente, faixa colorida e floreiras nos pés.
+		local hx, py, R = 4.5, 5, 4.5
+		for _, sx in { -1, 1 } do
+			part("Pillar", 1, py, 1, sx * hx, py / 2, 0, { 245, 240, 230 }, "Concrete")
+			part("Cap", 1.3, 0.3, 1.3, sx * hx, py + 0.15, 0, { 210, 180, 90 }, "Metal")
+			part("Planter", 1.4, 0.8, 1.4, sx * (hx + 1.3), 0.4, 0, { 90, 70, 55 }, "WoodPlanks")
+			part("Bush", 1.4, 1.4, 1.4, sx * (hx + 1.3), 1.3, 0, { 70, 145, 70 }, "Grass", {
+				Shape = rbx.Enum.PartType.Ball,
+			})
+		end
+		local seg = 2 * R * math.sin(math.pi / 20) + 0.12
+		for i = 0, 9 do
+			part(`Arc{i}`, seg, 0.7, 0.8, 0, 0, 0, c, "SmoothPlastic").CFrame = base
+				* rbx.CFrame.new(0, py + 0.3, 0)
+				* rbx.CFrame.Angles(0, 0, (i + 0.5) * math.pi / 10)
+				* rbx.CFrame.new(R * math.cos(math.pi / 20), 0, 0)
+				* rbx.CFrame.Angles(0, 0, math.pi / 2)
+		end
+		for i = 1, 9 do
+			local th = i * math.pi / 10
+			local bulb = part(
+				`Bulb{i}`,
+				0.6,
+				0.6,
+				0.6,
+				R * math.cos(th),
+				py + 0.3 + R * math.sin(th),
+				0.5,
+				{ 255, 235, 170 },
+				"Neon",
+				{ Shape = rbx.Enum.PartType.Ball }
+			)
+			bulb:SetAttribute("NightGlow", true)
+		end
+		local banner = part("Banner", 4.6, 1, 0.2, 0, py + 2.4, 0, { 250, 245, 235 }, "Fabric")
+		part("BannerTrim", 4.8, 0.2, 0.25, 0, py + 1.9, 0, c, "Fabric")
+		for _, sx in { -1, 1 } do
+			part("Hanger", 0.1, 1.2, 0.1, sx * 1.8, py + 3.45, 0, { 90, 90, 96 }, "Metal")
+		end
+		local light = rbx.Instance.new("PointLight")
+		light.Range = 16
+		light.Brightness = 1.5
+		light.Color = rbx.Color3.fromRGB(255, 230, 170)
+		light.Enabled = false
+		light:SetAttribute("Night", true)
+		light.Parent = banner
+	elseif shape == "treeHouse" then
+		-- Casa na árvore: tronco, plataforma, casinha com porta e janela,
+		-- telhado de duas águas, escada na frente e copa em quatro bolas.
+		part("Trunk", 11.5, 1.6, 1.6, 0, 0, 0, { 110, 80, 55 }, "Wood", {
+			Shape = rbx.Enum.PartType.Cylinder,
+		}).CFrame = base
+			* rbx.CFrame.new(0, 5.75, -0.6)
+			* rbx.CFrame.Angles(0, 0, math.pi / 2)
+		part("Platform", 5.6, 0.3, 5.6, 0, 5.15, 0, { 150, 110, 70 }, "WoodPlanks")
+		for _, sx in { -1, 1 } do
+			part("Brace", 0.3, 3.4, 0.3, 0, 0, 0, { 110, 80, 55 }, "Wood").CFrame = base
+				* rbx.CFrame.new(sx * 1.2, 3.7, -0.6)
+				* rbx.CFrame.Angles(0, 0, -sx * 0.6)
+		end
+		part("Hut", 4, 3, 3.6, 0, 6.8, -0.4, c, "WoodPlanks")
+		part("Door", 1, 1.9, 0.1, -0.8, 6.25, 1.42, { 80, 55, 40 }, "WoodPlanks")
+		part("Window", 1, 0.9, 0.1, 1, 7, 1.42, { 150, 200, 230 }, "Glass")
+		local run, rise = 2.2, 1.3
+		local ang = math.atan2(rise, run)
+		local len = math.sqrt(run * run + rise * rise) + 0.3
+		for _, sz in { -1, 1 } do
+			part("Roof", 4.6, 0.25, len, 0, 0, 0, { 170, 70, 55 }, "WoodPlanks").CFrame = base
+				* rbx.CFrame.new(0, 8.3 + rise / 2 + 0.1, -0.4 + sz * run / 2)
+				* rbx.CFrame.Angles(sz * ang, 0, 0)
+		end
+		for _, sx in { -1, 1 } do
+			part("LadderRail", 0.2, 5.3, 0.2, sx * 0.6, 2.65, 3.1, { 150, 110, 70 }, "Wood")
+		end
+		for k = 1, 5 do
+			part(`Rung{k}`, 1.2, 0.15, 0.15, 0, k * 0.9, 3.1, { 150, 110, 70 }, "Wood")
+		end
+		local leaves =
+			{ { -1.6, 11.6, -1.2 }, { 1.7, 11.4, -0.9 }, { 0, 12.4, -1.8 }, { 0.2, 11.2, 0.9 } }
+		for k, lf in leaves do
+			part(
+				`Leaves{k}`,
+				3.8,
+				3.8,
+				3.8,
+				lf[1],
+				lf[2],
+				lf[3],
+				if k % 2 == 0 then { 70, 140, 65 } else { 85, 160, 75 },
+				"Grass",
+				{
+					Shape = rbx.Enum.PartType.Ball,
+				}
+			)
+		end
+	elseif shape == "mushroomCluster" then
+		-- Cogumelos gigantes: três tamanhos, chapéu em disco com cúpula e
+		-- pintas brancas que acendem à noite, sobre um tapete de grama.
+		part("Lawn", W - 0.6, 0.2, D - 0.6, 0, 0.1, 0, { 90, 150, 70 }, "Grass")
+		local mush =
+			{ { -1.8, -0.2, 3.4, 3.2, 3 }, { 1.4, -0.5, 2.3, 2.4, 2 }, { 2.9, 0.9, 1.2, 1.6, 1 } }
+		local n = 0
+		for k, m in mush do
+			local x, z, sh, cap, spots = m[1], m[2], m[3], m[4], m[5]
+			part(
+				`Stem{k}`,
+				sh,
+				cap * 0.32,
+				cap * 0.32,
+				0,
+				0,
+				0,
+				{ 245, 240, 225 },
+				"SmoothPlastic",
+				{
+					Shape = rbx.Enum.PartType.Cylinder,
+				}
+			).CFrame = base
+				* rbx.CFrame.new(x, 0.2 + sh / 2, z)
+				* rbx.CFrame.Angles(0, 0, math.pi / 2)
+			local cy = 0.2 + sh + 0.1
+			part(`CapRim{k}`, 0.5, cap, cap, 0, 0, 0, c, "SmoothPlastic", {
+				Shape = rbx.Enum.PartType.Cylinder,
+			}).CFrame = base
+				* rbx.CFrame.new(x, cy, z)
+				* rbx.CFrame.Angles(0, 0, math.pi / 2)
+			part(
+				`CapDome{k}`,
+				cap * 0.8,
+				cap * 0.8,
+				cap * 0.8,
+				x,
+				cy - 0.05,
+				z,
+				c,
+				"SmoothPlastic",
+				{
+					Shape = rbx.Enum.PartType.Ball,
+				}
+			)
+			for s = 1, spots do
+				n += 1
+				local a = s * 2.1 + k
+				local r = cap * 0.22
+				local spot = part(
+					`Spot{n}`,
+					0.6,
+					0.6,
+					0.6,
+					x + math.cos(a) * r,
+					cy + cap * 0.27,
+					z + math.sin(a) * r,
+					{ 250, 250, 245 },
+					"SmoothPlastic",
+					{ Shape = rbx.Enum.PartType.Ball }
+				)
+				spot:SetAttribute("NightGlow", true)
+			end
+		end
+		local light = rbx.Instance.new("PointLight")
+		light.Range = 12
+		light.Brightness = 1.4
+		light.Color = rbx.Color3.fromRGB(200, 220, 255)
+		light.Enabled = false
+		light:SetAttribute("Night", true)
+		light.Parent = part(
+			"GlowCore",
+			0.2,
+			0.2,
+			0.2,
+			0,
+			2,
+			1,
+			{ 250, 250, 245 },
+			"SmoothPlastic",
+			{ Transparency = 1 }
+		)
+	elseif shape == "pinwheelGarden" then
+		-- Cata-ventos: floreira com flores e três cata-ventos de alturas
+		-- diferentes, pás coloridas viradas para a frente.
+		part("Planter", W - 1, 0.8, D - 1.6, 0, 0.4, 0, { 120, 85, 55 }, "WoodPlanks")
+		part("Soil", W - 1.3, 0.1, D - 1.9, 0, 0.82, 0, { 90, 65, 45 }, "Ground")
+		local wheels = {
+			{ -0.9, 3.6, { 240, 80, 80 }, { 250, 210, 60 } },
+			{ 0.2, 5, c, { 250, 250, 245 } },
+			{ 1.1, 3, { 120, 200, 90 }, { 200, 110, 230 } },
+		}
+		for k, wv in wheels do
+			local x, hy = wv[1], wv[2]
+			part(
+				`Stick{k}`,
+				0.12,
+				hy - 0.8,
+				0.12,
+				x,
+				0.8 + (hy - 0.8) / 2,
+				0,
+				{ 230, 230, 230 },
+				"Metal"
+			)
+			for b = 0, 3 do
+				part(
+					`Blade{k}_{b}`,
+					0.8,
+					0.38,
+					0.05,
+					0,
+					0,
+					0,
+					if b % 2 == 0 then wv[3] else wv[4],
+					"SmoothPlastic"
+				).CFrame = base
+					* rbx.CFrame.new(x, hy, 0.12)
+					* rbx.CFrame.Angles(0, 0, b * math.pi / 2 + 0.3)
+					* rbx.CFrame.new(0.42, 0, 0)
+					* rbx.CFrame.Angles(0.45, 0, 0)
+			end
+			part(`Hub{k}`, 0.25, 0.25, 0.25, x, hy, 0.18, { 250, 250, 245 }, "SmoothPlastic", {
+				Shape = rbx.Enum.PartType.Ball,
+			})
+		end
+		for k = -1, 1, 2 do
+			part("Flower", 0.6, 0.6, 0.6, k * 1.1, 1.1, 0.5, { 250, 150, 190 }, "SmoothPlastic", {
+				Shape = rbx.Enum.PartType.Ball,
+			})
+		end
+	elseif shape == "giantTeacup" then
+		-- Xícara gigante: pires, xícara com bolinhas, borda branca, chá por
+		-- cima e alça em três peças.
+		part("Saucer", 0.4, D - 0.6, D - 0.6, 0, 0, 0, { 248, 248, 244 }, "SmoothPlastic", {
+			Shape = rbx.Enum.PartType.Cylinder,
+		}).CFrame = base
+			* rbx.CFrame.new(0, 0.2, 0)
+			* rbx.CFrame.Angles(0, 0, math.pi / 2)
+		part("Cup", 3, 5, 5, 0, 0, 0, c, "SmoothPlastic", {
+			Shape = rbx.Enum.PartType.Cylinder,
+		}).CFrame = base
+			* rbx.CFrame.new(0, 1.9, 0)
+			* rbx.CFrame.Angles(0, 0, math.pi / 2)
+		part("Rim", 0.3, 5.2, 5.2, 0, 0, 0, { 248, 248, 244 }, "SmoothPlastic", {
+			Shape = rbx.Enum.PartType.Cylinder,
+		}).CFrame = base
+			* rbx.CFrame.new(0, 3.35, 0)
+			* rbx.CFrame.Angles(0, 0, math.pi / 2)
+		part("Tea", 0.05, 4.6, 4.6, 0, 0, 0, { 150, 90, 50 }, "SmoothPlastic", {
+			Shape = rbx.Enum.PartType.Cylinder,
+		}).CFrame = base
+			* rbx.CFrame.new(0, 3.52, 0)
+			* rbx.CFrame.Angles(0, 0, math.pi / 2)
+		part("HandleTop", 1.1, 0.4, 0.5, 3, 2.8, 0, c, "SmoothPlastic")
+		part("HandleLow", 1.1, 0.4, 0.5, 3, 1.2, 0, c, "SmoothPlastic")
+		part("HandleSide", 0.4, 2, 0.5, 3.4, 2, 0, c, "SmoothPlastic")
+		for k = 0, 5 do
+			local a = k * math.pi / 3 + math.pi / 6
+			part(
+				`Dot{k}`,
+				0.7,
+				0.7,
+				0.7,
+				math.cos(a) * 2.45,
+				1.9,
+				math.sin(a) * 2.45,
+				{ 248, 248, 244 },
+				"SmoothPlastic",
+				{
+					Shape = rbx.Enum.PartType.Ball,
+				}
+			)
 		end
 	elseif shape == "restroom" then
 		-- Banheiros acessíveis do shopping: duas portas na frente (+Z) com placas.
