@@ -188,6 +188,39 @@ return function(t)
 			t.eq(a.b, 2)
 		end)
 
+		t.it("12.4: endereço por rack, zonas separadas e caixa aberta junto do produto", function()
+			local storages = {}
+			for k = 1, 5 do
+				table.insert(storages, { pid = `r{k}`, capacity = 6 })
+			end
+			local shop = StockLogic.newShop()
+			-- soda_can é de geladeira (resfriado); pasta é seco.
+			shop.stock = { soda_can = 3, pasta = 8 }
+			shop.partial = { pasta = 5, rice = 4 }
+			local plans = StockLogic.addresses(storages, shop, Products)
+			t.eq(StockLogic.addressCode(plans.r1), "A-01-01")
+			t.eq(StockLogic.addressCode(plans.r5), "A-02-01")
+			-- Seco primeiro: pasta enche o rack 1 e passa ao 2 com a aberta.
+			t.eq(plans.r1.slots[1].p, "pasta")
+			t.eq(plans.r1.slots[1].n, 6)
+			t.eq(plans.r2.slots[1].p, "pasta")
+			t.eq(plans.r2.slots[1].n, 2)
+			t.eq(plans.r2.slots[1].open, 5)
+			-- Arroz só tem caixa aberta: ocupa uma posição.
+			t.eq(plans.r2.slots[2].p, "rice")
+			t.eq(plans.r2.slots[2].open, 4)
+			-- Resfriado depois do seco.
+			t.eq(plans.r2.slots[3].p, "soda_can")
+			t.eq(StockLogic.zoneOf(Products.get("soda_can")), "cold")
+			local total = 0
+			for _, plan in plans do
+				for _, slot in plan.slots do
+					total += slot.n
+				end
+			end
+			t.eq(total, 11)
+		end)
+
 		t.it("formato salvo validado", function()
 			t.truthy(StockLogic.isValid(StockLogic.newShop()))
 			t.falsy(StockLogic.isValid({ stock = { x = -1 }, deliveries = {}, lotSeq = 0 }))

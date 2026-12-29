@@ -201,10 +201,25 @@ local function refreshVisual(player: Player)
 		end
 	end
 	refreshReceiving(player, profile)
-	local allocation = StockLogic.allocate(storages, StockLogic.stored(profile.shop))
+	local plans = StockLogic.addresses(storages, profile.shop, Products)
 	for _, s in storages do
 		local storage = models[s.pid]
-		local boxes = allocation[s.pid] or 0
+		local plan = plans[s.pid]
+		local boxes = math.min(s.capacity, plan.boxes)
+		-- Endereço e conteúdo (o cliente mostra a etiqueta ao chegar perto):
+		-- "produto:caixas:unidades da aberta;..."
+		local parts = {}
+		for _, slot in plan.slots do
+			table.insert(parts, `{slot.p}:{slot.n}:{slot.open or 0}`)
+		end
+		local contents = table.concat(parts, ";")
+		local address = StockLogic.addressCode(plan)
+		if storage:GetAttribute("Address") ~= address then
+			storage:SetAttribute("Address", address)
+		end
+		if storage:GetAttribute("Contents") ~= contents then
+			storage:SetAttribute("Contents", contents)
+		end
 		if storage:GetAttribute("Boxes") ~= boxes then
 			storage:SetAttribute("Boxes", boxes)
 			local fill = boxes / s.capacity
@@ -2490,6 +2505,22 @@ local function storeBox(player: Player, pid: string)
 		return
 	end
 	local ok, err = StockLogic.store(profile.shop, layoutOf(profile), Products, Products)
+	if not ok and err == "no_space" and profile.shop.hand then
+		-- 12.5: depósito cheio. A caixa fechada vai para a área de recebimento
+		-- da doca (reservada no terreno e já contada na capacidade, então não
+		-- cria espaço novo); as mãos ficam livres e, com estoquista, ele guarda
+		-- assim que abrir espaço. Nada se perde nem duplica.
+		StockLogic.drop(profile.shop, Products)
+		local staff = profile.shop.staff or {}
+		notify(
+			player,
+			if (staff.stocker or 0) > 0 then "notify.carry.stagedStaff" else "notify.carry.staged"
+		)
+		refreshCarry(player)
+		refreshVisual(player)
+		StateService.markDirty(player)
+		return
+	end
 	if not ok then
 		notify(player, `notify.carry.{err}`)
 		return

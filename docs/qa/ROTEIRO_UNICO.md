@@ -30,6 +30,7 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   Observação: as garrafas e pacotes que vêm dentro desses modelos são cenário fixo; o estoque real continua na placa acima do expositor.
 0al. Geladeira de bebidas / gôndola de loja (modelos da Creator Store): vazias, não mostram garrafas nem pacotes; ao repor, os produtos aparecem de baixo para cima na proporção do estoque; vendendo, somem de cima para baixo até sumir tudo no zero. Conferir que vidro, prateleiras e etiquetas de preço nunca somem.
 0am. Carga no centro: cada caixa nova "cai" na caçamba com um quique e som de caixa; ao descarregar na doca toca o som de pegar. Com asset de van/caminhão (carroceria fechada) só o som aparece.
+0aq. Depósito endereçado (12.4/12.5): Modo de teste, guardar caixas de seco e de geladeira em porta-paletes. Chegando a ~18 studs do rack aparece a etiqueta "Depósito A · Corredor 01 · Rack 01" com cada produto e caixas, "(resfriado)"/"(congelado)" para os frios e "+ aberta com N un" para a caixa aberta. Encher o depósito e tentar guardar mais uma caixa fechada: aviso de área de recebimento da doca, mãos livres, a caixa aparece na doca (com estoquista ele guarda quando abrir espaço).
 0ap. Leva D4 (8 decorações, 185 no total) pelo script de quadros (lineup.luau.txt agora passa UDim2/Vector2):
     { "S", false, { "bike_share_dock", "led_totem", "bistro_set", "market_stall" } },
     { "T", false, { "pet_fountain", "tree_grate", "parking_meter", "bunting_flags" } },
