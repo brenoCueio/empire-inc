@@ -46,4 +46,23 @@ function Environment.devToolsAllowed(env: Name): boolean
 	return env ~= "prod"
 end
 
+-- Quem vê e usa as ferramentas de teste: no Studio, qualquer um; fora dele,
+-- só os administradores e só na experiência de TESTE. Um PlaceId
+-- desconhecido resolve "dev" e pode ser a produção sem PlaceId preenchido,
+-- então lá ninguém usa.
+function Environment.devToolsAllowedFor(
+	env: Name,
+	isStudio: boolean,
+	userId: number,
+	admins: { [number]: boolean }
+): boolean
+	if env == "prod" then
+		return false
+	end
+	if isStudio then
+		return true
+	end
+	return env == "test" and admins[userId] == true
+end
+
 return Environment

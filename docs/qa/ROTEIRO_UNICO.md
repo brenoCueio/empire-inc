@@ -30,6 +30,7 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   Observação: as garrafas e pacotes que vêm dentro desses modelos são cenário fixo; o estoque real continua na placa acima do expositor.
 0al. Geladeira de bebidas / gôndola de loja (modelos da Creator Store): vazias, não mostram garrafas nem pacotes; ao repor, os produtos aparecem de baixo para cima na proporção do estoque; vendendo, somem de cima para baixo até sumir tudo no zero. Conferir que vidro, prateleiras e etiquetas de preço nunca somem.
 0am. Carga no centro: cada caixa nova "cai" na caçamba com um quique e som de caixa; ao descarregar na doca toca o som de pegar. Com asset de van/caminhão (carroceria fechada) só o som aparece.
+0bh. Administrador da TESTE pelo app (precisa de tela; quando o Breno puder): entrar na TESTE privada pelo app Roblox com a conta do Breno e ver o botão 🧪 ao lado do saldo; usar "+$1.000" e o modo de teste. Com outra conta, o botão 🧪 não aparece e os comandos são recusados. No Studio continua liberado para todos; em produção, para ninguém.
 0bg. Leva D18 (8 decorações novas, 297 no total) + ajustes do QA 0bf, pelo script de quadros:
     { "BS", false, { "volcano_fountain", "rowboat_planter", "lollipop_trees", "windsock_pole" } },
     { "BT", false, { "giant_chair", "rocking_horse", "lantern_tree", "cannon_display" } },
