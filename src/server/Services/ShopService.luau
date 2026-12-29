@@ -2283,12 +2283,18 @@ local function computePoints(player: Player, profile: any, focus: Vector3?): Cus
 		end)
 	end
 	local lanePids = {}
+	local laneDirs = {}
 	for _, pid in pids do
 		local cf, depth = cframe(pid)
 		if cf then
 			table.insert(lanePids, pid)
 			table.insert(lanes, (cf * CFrame.new(0, 0, depth / 2 + 2)).Position)
 			table.insert(cashiers, (cf * CFrame.new(0, 0, -depth / 2 - 1.5)).Position)
+			-- Fila sai pela frente do caixa (para dentro da loja), não na
+			-- direção da porta: no shopping ela atravessava os outros caixas
+			-- e a parede até a entrada (QA de tela cb7785a).
+			local look = cf:VectorToWorldSpace(Vector3.new(0, 0, 1))
+			table.insert(laneDirs, Vector3.new(look.X, 0, look.Z).Unit)
 		end
 	end
 	local doors = {}
@@ -2333,6 +2339,7 @@ local function computePoints(player: Player, profile: any, focus: Vector3?): Cus
 			lanes = lanes,
 			cashiers = cashiers,
 			lanePids = lanePids,
+			laneDirs = laneDirs,
 		}
 	end
 	local a = (cf * CFrame.new(0, 0, -depth / 2 + 3)).Position
@@ -2351,6 +2358,7 @@ local function computePoints(player: Player, profile: any, focus: Vector3?): Cus
 		lanes = lanes,
 		cashiers = cashiers,
 		lanePids = lanePids,
+		laneDirs = laneDirs,
 	}
 end
 
@@ -3794,6 +3802,28 @@ function ShopService.devRush(player: Player)
 		StockLogic.rushAll(profile.shop, os.time())
 		ShopService.deliver(player)
 	end
+end
+
+-- Medidor da multidão (pedido do Breno, 2026-12-29): quantos clientes a
+-- simulação tem, quantos estão em atividade comercial (escolhendo, na fila,
+-- pagando, provando) e quantos o servidor desenha como boneco com física.
+local COMMERCIAL = { shopping = true, queue = true, paying = true, fitWait = true, fitting = true }
+function ShopService.crowdStats(): (number, number, number)
+	local sim, active, drawn = 0, 0, 0
+	for _, rt in runtimes do
+		for _, c in rt.sim.customers do
+			sim += 1
+			if COMMERCIAL[c.state] then
+				active += 1
+			end
+		end
+		for _, npc in (rt.visuals :: any).npcs or {} do
+			if npc.humanoid then
+				drawn += 1
+			end
+		end
+	end
+	return sim, active, drawn
 end
 
 function ShopService.init()

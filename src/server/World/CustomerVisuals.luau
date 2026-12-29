@@ -87,6 +87,8 @@ export type Points = {
 	cashiers: { Vector3 },
 	-- Item de cada caixa (mesma ordem de lanes), para o desenho do caixa.
 	lanePids: { string }?,
+	-- Frente de cada caixa (para onde a fila cresce), mesma ordem de lanes.
+	laneDirs: { Vector3 }?,
 }
 
 -- C2: cliente só-dados. O servidor guarda o trecho atual (pontos, início e
@@ -266,6 +268,8 @@ local computePath: (Vector3, Vector3, number) -> ({ Vector3 }, boolean)
 -- são calculadas ao mesmo tempo; o resto espera alguns quadros.
 local SPAWN_GAP = 0.12
 local PATH_SLOTS = 3
+-- Lugares em fila reta na frente de cada caixa (2,6 studs cada).
+local QUEUE_DEPTH = 3
 local nextSpawnAt = 0
 local pathsBusy = 0
 
@@ -830,11 +834,28 @@ function CustomerVisuals.queue(ctx: Context, id: number, position: number)
 	if not npc or not points or #points.lanes == 0 then
 		return
 	end
-	local lane = points.lanes[1 + (position - 1) % #points.lanes]
+	local index = 1 + (position - 1) % #points.lanes
+	local lane = points.lanes[index]
 	local behind = math.floor((position - 1) / #points.lanes) + 1
-	local away = (points.inside - lane)
-	local dir = if away.Magnitude > 0.1 then away.Unit else Vector3.new(0, 0, 1)
-	walk(npc, { lane + dir * (2.6 * behind) })
+	local dirs = points.laneDirs
+	local dir = dirs and dirs[index]
+	if not dir then
+		local away = (points.inside - lane)
+		dir = if away.Magnitude > 0.1 then away.Unit else Vector3.new(0, 0, 1)
+	end
+	local d = dir :: Vector3
+	-- Fila curta na frente do caixa (QUEUE_DEPTH lugares); quem passa disso
+	-- espera ao lado, dentro da largura do caixa, sem invadir a gôndola.
+	local row = math.min(behind, QUEUE_DEPTH)
+	local extra = behind - QUEUE_DEPTH
+	local side = Vector3.new(-d.Z, 0, d.X)
+	local offset = Vector3.zero
+	if extra > 0 then
+		local k = math.min(math.ceil(extra / QUEUE_DEPTH), 4)
+		row = 1 + (extra - 1) % QUEUE_DEPTH
+		offset = side * (if k % 2 == 1 then 1 else -1) * 2.2 * math.ceil(k / 2)
+	end
+	walk(npc, { lane + d * (2.6 * row) + offset })
 end
 
 -- Leva o cliente ao balcão; onArrive quando chega (ou desiste de um caminho

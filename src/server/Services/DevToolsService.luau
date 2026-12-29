@@ -55,6 +55,7 @@ local COMMANDS = {
 	crowdDevice = true,
 	mall = true,
 	reward = true,
+	tour = true,
 }
 -- Lotação de teste que o painel oferece (medição de fps, roteiro 0bn).
 local CROWD_SIZES = {
@@ -212,7 +213,12 @@ end
 -- cena, e deixa a cena no estado certo. 1 semáforo, 2 shopping, 3 doca
 -- abrindo, 4 cinema em exibição, 5 picape carregando, 6 geladeiras meio
 -- vazia/vazia, 7 cena piloto ao entardecer.
-local SCENE_COUNT = 8
+-- 8 compra de um cliente, 9 reposição de perto, 10 escada rolante e átrio,
+-- 11 enfeites animados da praça.
+local SCENE_COUNT = 11
+-- Volta por todas as cenas: segundos em cada uma (tempo de um print).
+local TOUR_SECONDS = 14
+local tourToken: { [Player]: number } = {}
 
 local function look(player: Player, from: Vector3, at: Vector3, camera: Vector3?, follow: string?)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -312,6 +318,9 @@ buildMall = function(player: Player, data: any)
 		local spec = (Store.STAFF :: any)[role]
 		data.shop.staff[role] = math.min(n, spec and spec.max or n)
 	end
+	-- Depósito abastecido (QA de tela cb7785a: porta-paletes vazios, sem
+	-- reposição para ver).
+	ShopService.devStock(player)
 	ShopService.devRefresh(player)
 	local territory = EstateService.territoryOf(player)
 	if territory then
@@ -361,6 +370,16 @@ local function scene(player: Player, n: number)
 		if cf then
 			local at = cf.Position + Vector3.new(0, 3, 0)
 			look(player, cf.Position + cf:VectorToWorldSpace(Vector3.new(4, 0, 24)) + up, at)
+		else
+			-- Shopping demonstrativo (sem lojinhas de rua): fachada vista da
+			-- calçada. Antes não fazia nada (QA de tela cb7785a).
+			local from = cellPos(territory, "floor_slab", 52, 4)
+			local at = cellPos(territory, "floor_slab", 52, 22)
+			if from and at then
+				look(player, from + Vector3.new(0, 5, 0), at + Vector3.new(0, 9, 0))
+			else
+				NetService.get("Notify"):FireClient(player, "notify.dev.sceneMissing")
+			end
 		end
 	elseif n == 3 then
 		local _, cf = firstOf(profile, territory, Products.DOCK_ITEMS :: any)
@@ -431,6 +450,75 @@ local function scene(player: Player, n: number)
 		if at then
 			look(player, at + Vector3.new(14, 4, -34) + up, at)
 		end
+	elseif n == 9 then
+		-- Reposição de perto: depósito abastecido, repositor contratado e o
+		-- expositor mais perto do depósito quase vazio, com produto que o
+		-- depósito tem. A câmera fica entre os dois.
+		ShopService.devStock(player)
+		local shop = profile.shop
+		shop.staff.restocker = math.max(shop.staff.restocker or 0, 1)
+		local _, rackCf = firstOf(profile, territory, Products.STORAGE :: any)
+		local best, bestCf, bestD = nil, nil, math.huge
+		if rackCf then
+			for pid, e in profile.estate.layout do
+				local d = Store.DISPLAYS[e.i]
+				if d and d.kind == "shelf" and (e.f or 0) == 0 then
+					local cf = BuildService.itemCFrame(territory, e)
+					local gap = cf and (cf.Position - rackCf.Position).Magnitude or math.huge
+					if gap < bestD then
+						best, bestCf, bestD = pid, cf, gap
+					end
+				end
+			end
+		end
+		if best and bestCf and rackCf then
+			local d = Store.DISPLAYS[profile.estate.layout[best].i]
+			local key = if d and d.sections then `{best}-s1` else best
+			shop.shelves[key] = { p = "pasta", u = 1 }
+			ShopService.devRefresh(player)
+			local front = bestCf:VectorToWorldSpace(Vector3.new(0, 0, 1))
+			local mid = (bestCf.Position + rackCf.Position) / 2
+			look(player, bestCf.Position + front * 12 + up, mid + Vector3.new(0, 3, 0))
+		else
+			NetService.get("Notify"):FireClient(player, "notify.dev.sceneMissing")
+			return
+		end
+	elseif n == 10 then
+		-- Escada rolante em movimento e o átrio (shopping demonstrativo).
+		local _, cf = firstOf(profile, territory, { escalator = true })
+		if cf then
+			local side = cf:VectorToWorldSpace(Vector3.new(1, 0, 0))
+			local at = cf.Position + Vector3.new(0, 6, 0)
+			look(
+				player,
+				cf.Position + side * 16 + up,
+				at,
+				cf.Position + side * 18 + Vector3.new(0, 10, 0)
+			)
+		else
+			NetService.get("Notify"):FireClient(player, "notify.dev.sceneMissing")
+			return
+		end
+	elseif n == 11 then
+		-- Enfeites animados da praça (carrossel, cata-ventos, moinho, biruta).
+		local _, cf = firstOf(profile, territory, {
+			mini_carousel = true,
+			pinwheel_garden = true,
+			mini_windmill = true,
+			windsock_pole = true,
+		})
+		local _, fountain = firstOf(profile, territory, { fountain = true })
+		local at = fountain or cf
+		if at then
+			look(
+				player,
+				at.Position + Vector3.new(0, 0, -22) + up,
+				at.Position + Vector3.new(0, 3, 6)
+			)
+		else
+			NetService.get("Notify"):FireClient(player, "notify.dev.sceneMissing")
+			return
+		end
 	end
 	NetService.get("Notify"):FireClient(player, "notify.dev.scene", { n = n })
 end
@@ -450,6 +538,12 @@ end
 function DevToolsService.init() end
 
 function DevToolsService.start()
+	-- Sem Players no teste do Lune: fica sem limpeza, em silêncio.
+	pcall(function()
+		game:GetService("Players").PlayerRemoving:Connect(function(player: Player)
+			tourToken[player] = nil
+		end)
+	end)
 	if not Environment.devToolsAllowed(DataService.environment) then
 		return -- produção: nem escuta o remote
 	end
@@ -469,6 +563,11 @@ function DevToolsService.start()
 					ReplicatedStorage:SetAttribute(
 						"EmpireServerPace",
 						string.format("%.0fhz/%.0fms", #steps / (now - since), p95 * 1000)
+					)
+					local sim, active, drawn = ShopService.crowdStats()
+					ReplicatedStorage:SetAttribute(
+						"EmpireCrowd",
+						string.format("%d/%d/%d", sim, active, drawn)
 					)
 					table.clear(steps)
 					since = now
@@ -568,6 +667,32 @@ function DevToolsService.start()
 			else
 				NetService.get("Notify"):FireClient(player, "notify.dev.sceneSandbox")
 			end
+		elseif command == "tour" then
+			-- Todas as cenas em sequência, com tempo para um print em cada
+			-- (gasta o mínimo da tela do Breno). Apertar de novo para.
+			if not DataService.inSandbox(player) then
+				NetService.get("Notify"):FireClient(player, "notify.dev.sceneSandbox")
+				return
+			end
+			local token = (tourToken[player] or 0) + 1
+			tourToken[player] = token
+			if token % 2 == 0 then
+				NetService.get("Notify"):FireClient(player, "notify.dev.tourStop")
+				return
+			end
+			task.spawn(function()
+				for n = 1, SCENE_COUNT do
+					if tourToken[player] ~= token or not DataService.inSandbox(player) then
+						return
+					end
+					scene(player, n)
+					task.wait(TOUR_SECONDS)
+				end
+				if tourToken[player] == token then
+					tourToken[player] = token + 1
+					NetService.get("Notify"):FireClient(player, "notify.dev.tourDone")
+				end
+			end)
 		elseif command == "mall" then
 			if DataService.inSandbox(player) then
 				exitSandbox(player)
