@@ -106,11 +106,9 @@ local function make(ids: { string }, night: boolean)
 end
 
 local FRAMES = {
-	{ "J", false, { "newspaper_stand", "planter_box", "wall_lamp", "wall_fountain" } },
-	{ "K", false, { "hanging_plant", "candy_jars", "menu_board", "rocket_rider" } },
-	{ "L", true, { "wall_lamp", "billboard", "bbq_grill", "dj_booth" } },
-	{ "M", false, { "garden_gnome", "bean_bag", "projector_screen", "hammock_stand" } },
-	{ "N", false, { "massage_chair", "dj_booth", "billboard", "bbq_grill" } },
+	{ "M", false, { "chess_table", "abstract_sculpture", "stone_vase", "wall_shelf" } },
+	{ "N", false, { "tree_bench", "double_lamp", "sign_post", "trash_sorter" } },
+	{ "O", true, { "double_lamp", "billboard", "rocket_rider", "wall_shelf" } },
 }
 for _, f in FRAMES do
 	fs.writeFile(`build/quadro_{f[1]}.rbxl`, roblox.serializePlace(make(f[3], f[2])))
