@@ -40,3 +40,12 @@ Com o C2, 200 clientes rodam como 60. O servidor e o p95 deixam de travar.
 - Reposição: o expositor pede "Pegue uma caixa no depósito", mas os racks estavam vazios, e "Entregar pedidos agora" não trouxe caixas.
 - 0bj e escada rolante: não há roda-gigante, carrossel nem escada rolante no mundo (busca por ItemId deu 0). A "Cena: shopping" respondeu "Fila cheia".
 - 0bh no app (Roblox Player): Breno testa.
+
+## Quadros MA a MG (docs/qa/v50-mall, main 04b4f0b)
+- MC, supermercado (bom): caixas com operadores, fila com cestas e a fachada de vidro para o estacionamento.
+- ME, átrio (bom): o supermercado aparece pelo arco, e o estacionamento pela entrada.
+- MA e MB, fachada de dia e de noite: a câmera não pega a fachada. Aparecem o estacionamento à esquerda e uma faixa escura que segue reto até o horizonte.
+- MD, corredor: a câmera nasce dentro de um porta-pallets e só mostra caixas e a parede.
+- MF, café: mostra o átrio com a porta do supermercado. Não aparece balcão nem mesa de café.
+- MG, banco: mostra o átrio com bancos e pessoas. Não aparecem os guichês.
+As câmeras de MA, MB, MD, MF e MG precisam ser reajustadas.
