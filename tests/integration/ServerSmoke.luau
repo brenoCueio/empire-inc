@@ -1348,6 +1348,17 @@ local function partUnits()
 			part_wiper = 10,
 		})[id]
 		n += (bobShop.stock[id] or 0) * per + ((bobShop.partial or {})[id] or 0)
+		-- Na doca e na mão também contam (o estoquista guarda durante o teste).
+		n += (bobShop.dock[id] or 0) * per
+		if bobShop.hand and bobShop.hand.p == id then
+			n += bobShop.hand.u
+		end
+	end
+	-- Peças expostas em prateleira (repor tira do depósito e põe aqui).
+	for _, sh in bobShop.shelves do
+		if string.sub(sh.p or "", 1, 5) == "part_" then
+			n += sh.u or 0
+		end
 	end
 	for _, o in bobShop.workshop and bobShop.workshop.orders or {} do
 		for _, k in o.held do
@@ -1388,6 +1399,9 @@ end
 local wsBiz = bobProfile.businesses.workshop
 check(bobShop.workshop ~= nil and bobShop.workshop.done > 0, "ordens de serviço concluídas")
 check(wsBiz ~= nil and wsBiz.revenue > wsBefore, "serviços pagos no relatório da Oficina")
+if partUnits() >= partsBefore then
+	print(`   peças antes {partsBefore}, depois {partUnits()}`)
+end
 check(partUnits() < partsBefore, "peças saíram do depósito para os serviços")
 print("Cinema: tela, fileiras, ingressos pagos e sessões")
 local function placeAnywhere(itemId: string): number
