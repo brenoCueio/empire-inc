@@ -56,6 +56,7 @@ local function make(state: string, close: boolean)
 	local game = roblox.Instance.new("DataModel")
 	local ws = game:GetService("Workspace")
 	game:GetService("Lighting").ClockTime = 14
+	game:GetService("Lighting").Technology = roblox.Enum.Technology.Future
 	local ground = roblox.Instance.new("Part")
 	ground.Anchored = true
 	ground.Size = roblox.Vector3.new(200, 1, 200)
@@ -105,6 +106,8 @@ local function make(state: string, close: boolean)
 end
 
 -- Modelos importados (QA 0bp: latas no chão em volta da geladeira importada).
+-- fridge (4 portas opacas) e shelf_grocery (malha única) voltaram ao modelo
+-- próprio no QA v50-goods-a71a5e3; ficam aqui para comparação.
 local IMPORTED = {
 	{ "fridge_drinks", "cola" },
 	{ "fridge_dairy", "chocolate_milk" },
@@ -127,6 +130,7 @@ local function makeImported(state: string, turn: number)
 	local game = roblox.Instance.new("DataModel")
 	local ws = game:GetService("Workspace")
 	game:GetService("Lighting").ClockTime = 14
+	game:GetService("Lighting").Technology = roblox.Enum.Technology.Future
 	local ground = roblox.Instance.new("Part")
 	ground.Anchored = true
 	ground.Size = roblox.Vector3.new(200, 1, 200)
@@ -148,7 +152,7 @@ local function makeImported(state: string, turn: number)
 			for _, d in GoodsBuild.assetGoods(asset, size) do
 				d.Transparency = 1
 			end
-		else
+		elseif item.asset then
 			print(`sem modelo importado: {case[1]}`)
 		end
 		local sections = spec.sections or 1
