@@ -6,7 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2026-12-29
-- Lotes L07 a L10: 3.624 produtos no total.
+- Lotes L07 a L11: 4.323 produtos no total.
 - Leva D3 de decorações (177); placa do outdoor e letreiros brilham à noite; prateleira em postes.
 - Cena piloto "loja de esquina ao entardecer" no Modo de teste.
 - Porta de doca com lâmina animada e luz de sinal.
