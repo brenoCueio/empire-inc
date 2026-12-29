@@ -169,6 +169,23 @@ local function grantPasses(player: Player, estate: any): boolean
 	return changed
 end
 
+-- Game Pass simulado pela loja premium: só no Modo de teste.
+function EstateService.simulatePass(player: Player, key: string): boolean
+	local estate = EstateService.getEstate(player)
+	if not estate or not DataService.inSandbox(player) then
+		return false
+	end
+	if key == Estate.PREMIUM_FLOOR_PASS then
+		EstateLogic.grantPremiumFloors(estate)
+	elseif Estate.PREMIUM_PARCEL_PASSES[key] then
+		EstateLogic.grantPremiumParcels(estate, key, Estate)
+	else
+		return false
+	end
+	fireChanged(player)
+	return true
+end
+
 -- Libera tudo o que é premium (ferramenta de teste, nunca em produção).
 function EstateService.devUnlockPremium(player: Player)
 	local estate = EstateService.getEstate(player)

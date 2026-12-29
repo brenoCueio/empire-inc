@@ -120,6 +120,11 @@ function HudController.setStoreToggle(callback: () -> ())
 	storeToggle = callback
 end
 
+local premiumOpen: ((tab: string) -> ())? = nil
+function HudController.setPremiumOpen(callback: (tab: string) -> ())
+	premiumOpen = callback
+end
+
 local settingsToggle: (() -> ())? = nil
 function HudController.setSettingsToggle(callback: () -> ())
 	settingsToggle = callback
@@ -232,6 +237,22 @@ local function buildCard()
 	local diamondPill = diamondLabel.Parent :: Frame
 	diamondPill.LayoutOrder = 2
 	diamondPill.Size = UDim2.fromOffset(170, 36)
+	-- "+" ao lado de cada saldo: abre a loja premium na aba certa.
+	for _, entry in { { cashLabel, "cash", 40 }, { diamondLabel, "diamonds", 36 } } do
+		local label = entry[1] :: TextLabel
+		label.Size = UDim2.new(1, -52 - 38, 1, 0)
+		local plus = Theme.button(label.Parent :: Instance, "Plus", Theme.colors.action)
+		plus.AnchorPoint = Vector2.new(1, 0.5)
+		plus.Position = UDim2.new(1, -4, 0.5, 0)
+		plus.Size = UDim2.fromOffset(38, (entry[3] :: number) - 8)
+		plus.TextSize = 20
+		plus.Text = "+"
+		plus.Activated:Connect(function()
+			if premiumOpen then
+				premiumOpen(entry[2] :: string)
+			end
+		end)
+	end
 	-- Ajustes (idioma e atalhos): botão ao lado dos diamantes.
 	settingsButton = Theme.button(diamondPill, "Settings", Theme.colors.panelLight)
 	settingsButton.Position = UDim2.fromOffset(176, 0)
@@ -711,8 +732,11 @@ local function buildToasts()
 	list.Parent = toastHolder
 end
 
-function HudController.toast(text: string)
-	local toast = Instance.new("TextLabel")
+function HudController.toast(text: string, onTap: (() -> ())?)
+	local toast: any = Instance.new(if onTap then "TextButton" else "TextLabel")
+	if onTap then
+		toast.Activated:Connect(onTap)
+	end
 	toast.Size = UDim2.new(1, 0, 0, 40)
 	toast.BackgroundColor3 = Theme.colors.background
 	toast.BackgroundTransparency = 0.05
@@ -727,7 +751,7 @@ function HudController.toast(text: string)
 	-- No máximo 4 avisos na tela.
 	local children = {}
 	for _, c in toastHolder:GetChildren() do
-		if c:IsA("TextLabel") then
+		if c:IsA("TextLabel") or c:IsA("TextButton") then
 			table.insert(children, c)
 		end
 	end
@@ -747,6 +771,38 @@ function HudController.toast(text: string)
 		fade:Play()
 		fade.Completed:Wait()
 		toast:Destroy()
+	end)
+end
+
+-- Faltou dinheiro: diz quanto falta e oferece a loja, no máximo uma vez a
+-- cada 2 minutos e só quando dá para comprar.
+local OFFER_GAP = 120
+local lastOffer = -OFFER_GAP
+local function offerStore(key: string, params: { [string]: any }?)
+	local state = ClientState.get()
+	local price = params and (params.amount or params.price)
+	if
+		not state
+		or not state.premium
+		or state.premium.mode == "off"
+		or type(price) ~= "number"
+		or price <= state.personalCash
+		or not (string.find(key, "no_funds", 1, true) or string.find(
+			key,
+			"insufficient_funds",
+			1,
+			true
+		))
+		or os.clock() - lastOffer < OFFER_GAP
+	then
+		return
+	end
+	lastOffer = os.clock()
+	local missing = Format.money(price - state.personalCash, ClientState.locale())
+	HudController.toast(t("premium.missing", { missing = missing }), function()
+		if premiumOpen then
+			premiumOpen("cash")
+		end
 	end)
 end
 
@@ -1346,6 +1402,7 @@ function HudController.start()
 		elseif type(key) == "string" then
 			HudController.toast(t(key, formatParams(params)))
 			SoundController.notify(key)
+			offerStore(key, params)
 			if key == "notify.shop.levelUp" or key == "notify.mission.done" then
 				celebrate()
 			end
