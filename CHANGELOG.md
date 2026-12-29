@@ -6,6 +6,9 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2026-12-29
+- Lote L07: 2.182 produtos no total.
+- Cena piloto "loja de esquina ao entardecer" no Modo de teste.
+- Porta de doca com lâmina animada e luz de sinal.
 - Construir: seleção de vários itens por toque.
 - Pincel: conta-gotas e cores salvas.
 - Retirada no centro: pedidos maiores que a caçamba em viagens parciais, sem cobrar de novo.

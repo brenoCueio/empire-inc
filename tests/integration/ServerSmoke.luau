@@ -1392,16 +1392,14 @@ local wsBefore = bobProfile.businesses.workshop and bobProfile.businesses.worksh
 -- Serviço e chegada são sorteados: simula até concluir (com teto).
 for _ = 1, 1500 do
 	ShopService._simulate(p2, 1)
-	if bobShop.workshop ~= nil and bobShop.workshop.done > 0 then
+	-- A lavagem não usa peças: segue até uma ordem com peças terminar.
+	if bobShop.workshop ~= nil and bobShop.workshop.done > 0 and partUnits() < partsBefore then
 		break
 	end
 end
 local wsBiz = bobProfile.businesses.workshop
 check(bobShop.workshop ~= nil and bobShop.workshop.done > 0, "ordens de serviço concluídas")
 check(wsBiz ~= nil and wsBiz.revenue > wsBefore, "serviços pagos no relatório da Oficina")
-if partUnits() >= partsBefore then
-	print(`   peças antes {partsBefore}, depois {partUnits()}`)
-end
 check(partUnits() < partsBefore, "peças saíram do depósito para os serviços")
 print("Cinema: tela, fileiras, ingressos pagos e sessões")
 local function placeAnywhere(itemId: string): number

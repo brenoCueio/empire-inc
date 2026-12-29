@@ -865,6 +865,36 @@ function ItemModel.build(
 			)
 		end
 		part("Sill", opening, 0.12, 2, 0, 0.06, edgeZ + 1, { 245, 196, 40 }, "SmoothPlastic")
+		-- Lâmina que desce e sobe (DoorController, atributo Lift): sem colisão,
+		-- então nunca prende caixa, NPC nem veículo; luz vermelha/verde ao lado.
+		local curtainH = dh - 1.5
+		local curtain = part(
+			"Curtain",
+			opening - 0.1,
+			curtainH,
+			0.12,
+			0,
+			curtainH / 2,
+			edgeZ + T * 0.3,
+			{ 150, 158, 168 },
+			"DiamondPlate",
+			{ CanCollide = false, CanQuery = false, CanTouch = false }
+		)
+		curtain:SetAttribute("Lift", curtainH)
+		pcall(function()
+			curtain:AddTag("EmpireAutoDoor")
+		end)
+		part(
+			"Signal",
+			0.5,
+			0.5,
+			0.3,
+			opening / 2 + 0.9,
+			dh + 0.6,
+			edgeZ + T / 2 + 0.2,
+			{ 220, 50, 40 },
+			"Neon"
+		)
 	elseif shape == "counter" then
 		part("Body", W - 0.2, h - 0.3, D * 0.8, 0, (h - 0.3) / 2, 0, c)
 		part("Top", W, 0.3, D, 0, h - 0.15, 0, { 214, 168, 52 }, "SmoothPlastic")
