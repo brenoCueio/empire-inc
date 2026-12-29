@@ -1033,11 +1033,35 @@ function ItemModel.build(
 			part(`Board{n}`, W - 0.6, 0.2, D - 0.6, 0, y, 0.1, c)
 		end
 	elseif shape == "fridge" then
-		part("Body", W - 0.4, h, D - 0.4, 0, h / 2, 0, c)
-		part("Door", W - 0.8, h - 1, 0.1, 0, h / 2, D / 2 - 0.15, { 170, 214, 240 }, "Glass", {
-			Transparency = 0.3,
-		})
-		part("Glow", W - 1, 0.2, D - 1, 0, h - 0.6, 0, { 200, 240, 255 }, "Neon")
+		-- Geladeira vertical aberta por dentro (realismo R1): gabinete, quatro
+		-- prateleiras aramadas onde a mercadoria assenta, porta de vidro clara,
+		-- puxador e luz no teto interno.
+		local inner = { 235, 238, 242 }
+		part("Back", W - 0.4, h, 0.3, 0, h / 2, -D / 2 + 0.35, c)
+		part("SideL", 0.3, h, D - 0.4, -W / 2 + 0.35, h / 2, 0, c)
+		part("SideR", 0.3, h, D - 0.4, W / 2 - 0.35, h / 2, 0, c)
+		part("Top", W - 0.4, 0.4, D - 0.4, 0, h - 0.2, 0, c)
+		part("Kick", W - 0.4, 0.6, D - 0.4, 0, 0.3, 0, dark)
+		part("Liner", W - 1, h - 1.2, 0.05, 0, h / 2, -D / 2 + 0.52, inner, "SmoothPlastic")
+		for n, y in { 0.75, 2.15, 3.55, 4.95 } do
+			part(`Board{n}`, W - 1, 0.12, D - 1.2, 0, y, -0.05, { 190, 195, 200 }, "Metal")
+		end
+		part(
+			"Door",
+			W - 0.8,
+			h - 1,
+			0.1,
+			0,
+			h / 2 + 0.1,
+			D / 2 - 0.15,
+			{ 190, 225, 245 },
+			"Glass",
+			{
+				Transparency = 0.65,
+			}
+		)
+		part("Handle", 0.15, 2.2, 0.15, W / 2 - 0.7, h / 2, D / 2 - 0.02, { 60, 60, 65 }, "Metal")
+		part("Glow", W - 1, 0.2, D - 1.2, 0, h - 0.55, -0.05, { 200, 240, 255 }, "Neon")
 	elseif shape == "table" then
 		part("Top", W - 0.4, 0.3, D - 0.4, 0, h, 0, c)
 		local lx, lz = W / 2 - 0.6, D / 2 - 0.6
