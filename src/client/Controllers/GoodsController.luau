@@ -31,7 +31,7 @@ local CHECK_EVERY = 0.5
 -- Tipos de expositor com mercadoria desenhada aqui.
 local KINDS = { shelf = true, fridge = true, bakery = true }
 
-type Section = { product: string?, parts: { BasePart } }
+type Section = { product: string?, parts: { BasePart }, token: number? }
 type Display = {
 	model: Model,
 	spec: { kind: string, units: number, sections: number? },
@@ -102,11 +102,25 @@ local function refresh(disp: Display, animate: boolean)
 		local capacity = math.ceil(disp.spec.units / sections)
 		local show =
 			GoodsLayout.visible(if type(units) == "number" then units else 0, capacity, #sec.parts)
+		-- Reposição de perto: as unidades novas entram uma a uma, como se o
+		-- repositor pusesse cada uma (diretriz R1: "uma unidade por gesto").
+		sec.token = (sec.token or 0) + 1
+		local token = sec.token
+		local added = 0
 		for i, p in sec.parts do
 			local want = i <= show
 			local now = p.Parent == folder
 			if want and not now then
-				p.Parent = folder
+				if animate then
+					added += 1
+					task.delay(math.min(added * 0.12, 6), function()
+						if sec.token == token and disp.folder == folder then
+							p.Parent = folder
+						end
+					end)
+				else
+					p.Parent = folder
+				end
 			elseif not want and now then
 				if animate then
 					local size = p.Size
