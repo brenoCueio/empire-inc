@@ -2197,6 +2197,105 @@ do
 	local gym = sb.businesses.gym
 	check(cine ~= nil and cine.revenue > 0, "cinema vende no modo de teste")
 	check(gym ~= nil and gym.revenue > 0, "academia vende no modo de teste")
+	-- Cerca com vidro todo objeto de hotel, academia, cinema, oficina,
+	-- concessionária e banco: param de receber gente e voltam sem o vidro.
+	do
+		local AccessService = A:service("AccessService")
+		local shared = A.place:GetService("ReplicatedStorage").Shared
+		local Catalog = A.require(shared.Config.Catalog)
+		local BuildLogic = A.require(shared.Logic.BuildLogic)
+		local Store = A.require(shared.Config.Store)
+		local groups = {
+			Store.HOTEL_ROOMS,
+			Store.GYM_MACHINES,
+			Store.CINEMA_ROWS,
+			Store.WORKSHOP_BAYS,
+			Store.DEALER_SPOTS,
+			Store.ATMS,
+			Store.TELLERS,
+		}
+		local layout = sb.estate.layout
+		local fenced, added, total = {}, {}, 0
+		AccessService.refresh(p2)
+		for pid, e in table.clone(layout) do
+			local mine = false
+			for _, set in groups do
+				mine = mine or set[e.i] ~= nil
+			end
+			if mine then
+				total += 1
+				check(
+					not AccessService.inoperative(sb)[pid],
+					`acesso: {e.i} do modo de teste funciona`
+				)
+				fenced[pid] = true
+				local inside = {}
+				local cells = BuildLogic.cells(Catalog.get(e.i), e.x, e.z, e.r)
+				for _, c in cells do
+					inside[`{c[1]}_{c[2]}`] = true
+				end
+				for _, c in cells do
+					for r, d in { [0] = { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } } do
+						if not inside[`{c[1] + d[1]}_{c[2] + d[2]}`] then
+							local id = `p9{#added + 10000}`
+							layout[id] =
+								{ i = "wall_glass", x = c[1], z = c[2], f = e.f or 0, r = r, t = 0 }
+							table.insert(added, id)
+						end
+					end
+				end
+			end
+		end
+		AccessService.refresh(p2)
+		local stopped = 0
+		for pid in fenced do
+			stopped += if AccessService.inoperative(sb)[pid] then 1 else 0
+		end
+		check(total > 0 and stopped == total, `acesso: {stopped} de {total} objetos cercados param`)
+		-- Deixa terminar quem já estava lá dentro.
+		for _ = 1, 150 do
+			ShopService._simulate(p2, 1)
+		end
+		local names = { "hotel", "gym", "cinema", "workshop", "dealer", "bank" }
+		local function revenue(): { [string]: number }
+			local out = {}
+			for _, n in names do
+				out[n] = sb.businesses[n] and sb.businesses[n].revenue or 0
+			end
+			return out
+		end
+		local lot = 0
+		for _ in sb.shop.dealer and sb.shop.dealer.lot or {} do
+			lot += 1
+		end
+		local closed = revenue()
+		for _ = 1, 150 do
+			ShopService._simulate(p2, 1)
+		end
+		local after = revenue()
+		for _, n in names do
+			check(
+				after[n] == closed[n],
+				`acesso: {n} não fatura cercado ({closed[n]} -> {after[n]})`
+			)
+		end
+		local lotAfter = 0
+		for _ in sb.shop.dealer and sb.shop.dealer.lot or {} do
+			lotAfter += 1
+		end
+		check(lotAfter == lot, "acesso: carros do pátio não somem")
+		for _, id in added do
+			layout[id] = nil
+		end
+		AccessService.refresh(p2)
+		for _ = 1, 150 do
+			ShopService._simulate(p2, 1)
+		end
+		check(
+			revenue().gym > after.gym and revenue().cinema > after.cinema,
+			"acesso: sem o vidro academia e cinema voltam a faturar"
+		)
+	end
 	-- Cenas do Modo de teste: levam o jogador e preparam o estado.
 	local function rootPos(): Vector3?
 		local r = p2.Character and p2.Character:FindFirstChild("HumanoidRootPart")
