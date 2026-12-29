@@ -406,6 +406,32 @@ return function(t)
 			end
 		)
 
+		t.it("açaiteria: tamanho desligado no cardápio nunca é vendido (QA 0ar)", function()
+			local shop = newShop()
+			shop.open = true
+			local layout = {
+				door = { i = "wall_door", x = 1, z = 0, r = 0, t = 1 },
+				till = { i = "checkout", x = 2, z = 2, r = 0, t = 1 },
+				ac = { i = "acai_station", x = 6, z = 3, r = 0, t = 1 },
+			}
+			shop.station = {
+				ac = { acai = 8000, cream = 3000, cup_300 = 25, cup_500 = 25, cup_700 = 25 },
+			}
+			t.truthy(ShopLogic.setMenu(shop, layout, "ac", "acai_700", false, Store))
+			local sim = ShopLogic.newSim()
+			local sold = 0
+			for _, e in run(sim, shop, layout, 400, rngFrom(7)) do
+				if e.kind == "sale" then
+					for id in e.byProduct do
+						t.truthy(id ~= "acai_700", "vendeu o 700 ml desligado")
+						sold += 1
+					end
+				end
+			end
+			t.truthy(sold > 5, `copos vendidos {sold}`)
+			t.eq(shop.station.ac.cup_700, 25, "nenhum copo de 700 ml saiu")
+		end)
+
 		t.it("açaiteria: última porção disputada; quem perde leva o tamanho menor", function()
 			local shop = newShop()
 			local sim = ShopLogic.newSim()

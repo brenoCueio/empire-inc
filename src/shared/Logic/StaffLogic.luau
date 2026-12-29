@@ -164,6 +164,20 @@ function StaffLogic.buyChance(base: number, n: number, bonus: number): number
 	return math.min(0.95, base + math.max(0, n) * bonus)
 end
 
+-- A função tem onde trabalhar? Sem exigência (caixa, repositor...), sempre.
+function StaffLogic.hasWorkplace(role: string, layout: { [string]: any }, needs: any): boolean
+	local kinds = needs[role]
+	if not kinds then
+		return true
+	end
+	for _, entry in layout do
+		if type(entry) == "table" and kinds[entry.i] then
+			return true
+		end
+	end
+	return false
+end
+
 function StaffLogic.isValidCrew(crew: any): boolean
 	if crew == nil then
 		return true

@@ -49,6 +49,8 @@ return table.freeze({
 	TutorialResume = "toServer" :: Direction,
 	-- cliente -> servidor: comandos de teste (só admins, nunca em produção)
 	DevCommand = "toServer" :: Direction,
+	-- servidor -> cliente (só DEV/TESTE): aponta a câmera para uma cena de teste
+	DevCamera = "toClient" :: Direction,
 	SupplyBuy = "toServer" :: Direction,
 	SetContract = "toServer" :: Direction,
 	-- cliente -> servidor: motorista da frota busca este produto (liga/desliga)
