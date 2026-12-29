@@ -69,6 +69,12 @@ export type ClientState = {
 		free: number,
 		boost: { pct: number, left: number }?,
 	}?,
+	-- Loja premium: modo de compra, vagas do jogador e últimas compras.
+	premium: {
+		mode: string,
+		spots: number,
+		hist: { { id: string, o: string, a: number, r: number, t: number, s: boolean } },
+	}?,
 	-- Missão de introdução atual (nil quando todas acabaram).
 	mission: {
 		id: string,

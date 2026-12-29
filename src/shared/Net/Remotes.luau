@@ -88,4 +88,7 @@ return table.freeze({
 	-- servidor -> cliente: mês, sequência e histórico / prêmios recém-entregues
 	RewardsSync = "toClient" :: Direction,
 	RewardGranted = "toClient" :: Direction,
+	-- Loja premium: pede uma oferta pelo id / oferta entregue (id, simulada)
+	PremiumBuy = "toServer" :: Direction,
+	PremiumGranted = "toClient" :: Direction,
 })
