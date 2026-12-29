@@ -5,14 +5,14 @@ Atualizado em 2026-12-29.
 ## O que falta para a V50 (lista curta, 2026-12-29)
 
 **Só código (segue sem ninguém):**
-- Decorações: 209 de 400 (levas de 8, uma por conferência nos quadros; D6 conferida no QA 0au sem defeitos, D7 entregue, D8 espera os quadros AD/AE/AF).
+- Decorações: 217 de 400 (levas de 8, uma por conferência nos quadros; D7 conferida no QA 0av, D8 entregue com a correção da amarelinha, D9 espera os quadros AG/AH/AI/AJ).
 - Produtos: 5.025 SKUs, meta da V50 cumprida (lotes L01 a L12, nomes e preços coerentes).
 - Capítulo 23 restante: agenda e espera na doca compartilhada (B10, depende de unidades separadas no mesmo terreno). Feitos: endereço de depósito com etiqueta e zonas (12.4) e depósito cheio → área de recebimento da doca, com estoquista guardando depois (12.5); roteiro 0aq.
 - Segmentos parte 2 e personalização no balcão: feitos (mecânico na oficina, faxineiro já cobre academia e hotel; cardápio das estações de receita pelo jogador; roteiro 0ar). Recepcionista, vendedor e bilheteiro feitos (opcionais: melhoram o atendimento, os negócios seguem sem eles; roteiro 0as).
 
 **Depende da tela (Studio/PC, roteiro único):**
 - Retestes 0ad a 0am (frota com carroceria, conta-gotas, retirada em viagens, cena piloto, doca animada, 0ak do QA 0ac, produtos fixos que somem, efeito de carga).
-- Quadros AD/AE/AF da D7 vistos na tela (roteiro 0av), depósito endereçado (0aq).
+- Quadros AG/AH/AI/AJ da D8 vistos na tela (roteiro 0aw), depósito endereçado (0aq).
 - Roteiro 0ao: correções do QA 0ak (Selecionar vários na barra de cima, Salvar cor com aviso, picape em frente à doca) e 7 botões de cena no Modo de teste.
 - Ainda sem teste (as cenas do 0ao levam direto a cada uma): 0y semáforos, 0z shopping, cinema durante uma sessão, placas em inglês no mundo, 0i 2-3 (oficina esperando peça), visual dos uniformes.
 - Sons A19: áudios auditados escolhidos no PC.

@@ -30,6 +30,12 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   Observação: as garrafas e pacotes que vêm dentro desses modelos são cenário fixo; o estoque real continua na placa acima do expositor.
 0al. Geladeira de bebidas / gôndola de loja (modelos da Creator Store): vazias, não mostram garrafas nem pacotes; ao repor, os produtos aparecem de baixo para cima na proporção do estoque; vendendo, somem de cima para baixo até sumir tudo no zero. Conferir que vidro, prateleiras e etiquetas de preço nunca somem.
 0am. Carga no centro: cada caixa nova "cai" na caçamba com um quique e som de caixa; ao descarregar na doca toca o som de pegar. Com asset de van/caminhão (carroceria fechada) só o som aparece.
+0aw. Leva D8 (8 decorações novas, 217 no total) + correção do QA 0av, pelo script de quadros:
+    { "AG", false, { "hopscotch", "ac_unit", "drinks_kiosk", "bike_shelter" } },
+    { "AH", false, { "monkey_bars", "mural_wall", "ticket_booth", "luggage_cart" } },
+    { "AI", false, { "car_lift", "hopscotch", "mural_wall", "drinks_kiosk" } },
+    { "AJ", true, { "drinks_kiosk", "mural_wall", "ticket_booth", "car_lift" } },
+  Amarelinha: ladrilhos girados -90° em Y; os números (inclusive o 10 do céu) devem ficar de pé para quem olha da frente. Novas: condensadora de ar (hélice atrás da grade), quiosque de bebidas (telhado de duas águas, cardápio aceso à noite pendurado na testeira, cocos), bicicletário coberto (cobertura translúcida, 5 arcos, 2 bikes), escada horizontal, muro com mural colorido (luminárias à noite), bilheteria (marquise com lâmpadas e cordão de fila), carrinho de bagagem dourado (malas e casaco) e elevador automotivo com carro erguido. Conferir: nada flutua, frente do lado da seta, mural na face da frente, AJ à noite.
 0av. Leva D7 (8 decorações novas, 209 no total), pelo script de quadros:
     { "AD", false, { "hopscotch", "flower_clock", "climbing_dome", "giant_chess" } },
     { "AE", false, { "solar_tree", "letter_sign", "skate_ramp", "dumpster" } },
