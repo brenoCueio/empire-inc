@@ -13,6 +13,9 @@ local RBX = {
 	Color3 = roblox.Color3,
 	Enum = roblox.Enum,
 	UDim2 = roblox.UDim2,
+	Vector2 = roblox.Vector2,
+	Font = roblox.Font,
+	UDim2 = roblox.UDim2,
 }
 local CELL = Estate.CELL
 
@@ -106,9 +109,9 @@ local function make(ids: { string }, night: boolean)
 end
 
 local FRAMES = {
-	{ "P", false, { "street_clock", "light_bollard", "planter_bench", "menu_lightbox" } },
-	{ "Q", false, { "tiered_planter", "parcel_lockers", "hanging_sign", "patio_heater" } },
-	{ "R", true, { "street_clock", "menu_lightbox", "billboard", "wall_shelf" } },
+	{ "S", false, { "bike_share_dock", "led_totem", "bistro_set", "market_stall" } },
+	{ "T", false, { "pet_fountain", "tree_grate", "parking_meter", "bunting_flags" } },
+	{ "U", true, { "led_totem", "parking_meter", "billboard", "tiered_planter" } },
 }
 for _, f in FRAMES do
 	fs.writeFile(`build/quadro_{f[1]}.rbxl`, roblox.serializePlace(make(f[3], f[2])))

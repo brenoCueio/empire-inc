@@ -13,6 +13,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Modo de teste: 7 atalhos de cena (semáforo, shopping, doca, cinema em sessão, picape carregando, geladeiras, esquina ao entardecer); shopping pequeno montado no sandbox.
 - Construir: "Selecionar vários" na barra de cima; "Salvar cor" confirma com aviso; conta-gotas usa a cor do catálogo quando o item não tem cor própria.
 - Picape chamada aparece na rua em frente à doca.
+- Leva D4 de decorações (185): estação de bicicletas, totem de LED, conjunto bistrô, barraca de feira, bebedouro para pets, árvore com grade, parquímetro, bandeirinhas. Outdoor com painel iluminado já no modelo; floreira em degraus com flores em tufos.
 - Construir: seleção de vários itens por toque.
 - Pincel: conta-gotas e cores salvas.
 - Retirada no centro: pedidos maiores que a caçamba em viagens parciais, sem cobrar de novo.

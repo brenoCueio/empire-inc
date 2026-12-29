@@ -33,6 +33,10 @@ type Rbx = {
 	CFrame: any,
 	Color3: any,
 	Enum: any,
+	-- Opcionais (painéis com texto); quem não passa fica sem o texto padrão.
+	UDim2: any?,
+	Vector2: any?,
+	Font: any?,
 }
 
 local function shade(color: { number }, k: number): { number }
@@ -754,7 +758,42 @@ function ItemModel.build(
 			part("Leg", 0.6, h - 6, 0.6, s * (W / 4), (h - 6) / 2, 0, dark, "Metal")
 		end
 		part("Frame", W, 6, 0.6, 0, h - 3, 0, c, "Metal")
-		part("Sign", W - 0.6, 5.4, 0.1, 0, h - 3, 0.35, { 16, 18, 26 }, "SmoothPlastic")
+		local sign =
+			part("Sign", W - 0.6, 5.4, 0.1, 0, h - 3, 0.35, { 16, 18, 26 }, "SmoothPlastic")
+		-- Painel com luz própria já no modelo: fundo azulado iluminado e um
+		-- texto padrão. No jogo o BrandService troca o texto pelo nome e a cor
+		-- da marca (mesma estrutura "Brand"/"Label").
+		local UDim2, Vector2 = rbx.UDim2, rbx.Vector2
+		if UDim2 and Vector2 then
+			local gui = rbx.Instance.new("SurfaceGui")
+			gui.Name = "Brand"
+			gui.Face = rbx.Enum.NormalId.Back
+			gui.CanvasSize = Vector2.new(600, 120)
+			gui.LightInfluence = 0
+			gui.Brightness = 1.6
+			local backlight = rbx.Instance.new("Frame")
+			backlight.Name = "Backlight"
+			backlight.Size = UDim2.fromScale(1, 1)
+			backlight.BorderSizePixel = 0
+			backlight.BackgroundColor3 = rbx.Color3.fromRGB(22, 26, 40)
+			backlight.Parent = gui
+			local label = rbx.Instance.new("TextLabel")
+			label.Name = "Label"
+			label.BackgroundTransparency = 1
+			label.Size = UDim2.fromScale(0.94, 0.8)
+			label.Position = UDim2.fromScale(0.03, 0.1)
+			label.TextScaled = true
+			if rbx.Font then
+				label.FontFace = rbx.Font.fromEnum(rbx.Enum.Font.GothamBlack)
+			else
+				label.Font = rbx.Enum.Font.GothamBlack
+			end
+			label.Text = "Empire Tycoon Inc."
+			label.TextColor3 = rbx.Color3.fromRGB(255, 200, 70)
+			label.ZIndex = 2
+			label.Parent = gui
+			gui.Parent = sign
+		end
 		part("Walkway", W, 0.2, 1, 0, h - 6.1, 0.6, dark, "Metal")
 		-- Refletores em braços à frente do painel, virados para ele (-Z): de
 		-- noite a luz bate na face do outdoor (antes apontava para baixo).
@@ -3998,24 +4037,36 @@ function ItemModel.build(
 			)
 		end
 	elseif shape == "tieredPlanter" then
-		-- Floreira em três degraus com flores de cores diferentes.
+		-- Floreira em três degraus: em cada degrau uma faixa de folhagem e
+		-- tufos de flores (bolinhas de tamanhos e alturas alternados) em vez
+		-- de uma faixa chapada (quadros da D3).
 		local flowers = { { 220, 70, 90 }, { 250, 200, 60 }, { 150, 90, 200 } }
+		local leaf = { 70, 120, 60 }
 		for k = 1, 3 do
 			local y = (k - 1) * 1.1
 			local depth = (D - 0.8) * (1 - (k - 1) * 0.3)
 			local z = -D / 2 + 0.4 + depth / 2
+			local rowZ = -D / 2 + 0.4 + depth - 0.5
 			part(`Step{k}`, W - 0.6, 1.1, depth, 0, y + 0.55, z, c, "WoodPlanks")
-			part(
-				`Bloom{k}`,
-				W - 1,
-				0.5,
-				0.8,
-				0,
-				y + 1.35,
-				-D / 2 + 0.4 + depth - 0.5,
-				flowers[k],
-				"Grass"
-			)
+			part(`Leaves{k}`, W - 1, 0.35, 0.8, 0, y + 1.27, rowZ, leaf, "Grass")
+			local n = math.max(3, math.floor((W - 1.4) / 0.9))
+			local step = (W - 1.6) / (n - 1)
+			for i = 1, n do
+				local size = if i % 2 == 0 then 0.55 else 0.75
+				local lift = if i % 3 == 0 then 0.25 else 0
+				part(
+					`Bloom{k}_{i}`,
+					size,
+					size,
+					size,
+					-(W - 1.6) / 2 + (i - 1) * step,
+					y + 1.45 + size / 2 + lift,
+					rowZ + (if i % 2 == 0 then 0.15 else -0.15),
+					flowers[k],
+					"SmoothPlastic",
+					{ Shape = rbx.Enum.PartType.Ball }
+				)
+			end
 		end
 	elseif shape == "parcelLockers" then
 		-- Armário de encomendas: blocos de portas com teclado e tela.
@@ -4101,6 +4152,202 @@ function ItemModel.build(
 		light.Enabled = false
 		light:SetAttribute("Night", true)
 		light.Parent = ember
+	elseif shape == "bikeShareDock" then
+		-- Estação de bicicletas compartilhadas: totem com tela, trilho de travas
+		-- e três bicicletas (quadro, rodas e guidão) encaixadas.
+		part("Rail", W - 0.6, 0.3, 0.6, 0, 0.15, -D / 2 + 0.6, dark, "Metal")
+		part("Kiosk", 1, h - 0.4, 0.8, -W / 2 + 0.8, (h - 0.4) / 2 + 0.3, -D / 2 + 0.6, c, "Metal")
+		local screen = part(
+			"Screen",
+			0.8,
+			1,
+			0.05,
+			-W / 2 + 0.8,
+			h - 1.2,
+			-D / 2 + 1.03,
+			{ 60, 170, 220 },
+			"Neon"
+		)
+		screen:SetAttribute("NightGlow", true)
+		for k = 1, 3 do
+			local x = -W / 2 + 2.2 + (k - 1) * 1.9
+			part(`Lock{k}`, 0.3, 1.2, 0.3, x, 0.9, -D / 2 + 0.6, c, "Metal")
+			for _, wz in { -1, 1 } do
+				part(
+					`Wheel{k}`,
+					0.15,
+					1.3,
+					1.3,
+					x,
+					0.75,
+					-D / 2 + 1.4 + wz * 0.9,
+					{ 25, 25, 28 },
+					"Rubber",
+					{
+						Shape = rbx.Enum.PartType.Cylinder,
+					}
+				)
+			end
+			part(`Frame{k}`, 0.15, 0.15, 1.8, x, 1.3, -D / 2 + 1.4, c, "Metal")
+			part(`Seat{k}`, 0.3, 0.12, 0.5, x, 1.75, -D / 2 + 0.85, { 30, 30, 34 }, "Fabric")
+			part(`Bars{k}`, 0.9, 0.12, 0.12, x, 1.9, -D / 2 + 2.25, dark, "Metal")
+		end
+	elseif shape == "ledTotem" then
+		-- Totem de LED: base de concreto, coluna fina e tela dupla que acende.
+		part("Base", 1.6, 0.4, 1.4, 0, 0.2, 0, { 150, 150, 150 }, "Concrete")
+		part("Body", 1.4, h - 0.4, 0.7, 0, (h - 0.4) / 2 + 0.4, 0, c, "Metal")
+		for _, sz in { 1 } do
+			local screen = part(
+				"Screen",
+				1.15,
+				h - 2.2,
+				0.05,
+				0,
+				(h - 2.2) / 2 + 1.2,
+				sz * 0.37,
+				{ 255, 120, 60 },
+				"Neon"
+			)
+			screen:SetAttribute("NightGlow", true)
+		end
+		part("Cap", 1.5, 0.2, 0.8, 0, h + 0.1, 0, dark, "Metal")
+	elseif shape == "bistroSet" then
+		-- Mesa bistrô redonda (tampo de mármore) com duas cadeiras de ferro.
+		part("Foot", 1.2, 0.1, 1.2, 0, 0.05, 0, c, "Metal")
+		part("Stem", 0.2, 2.4, 0.2, 0, 1.3, 0, c, "Metal")
+		part("Top", 0.12, 1.8, 1.8, 0, 2.55, 0, { 235, 232, 225 }, "Marble", {
+			Shape = rbx.Enum.PartType.Cylinder,
+		}).CFrame = base
+			* rbx.CFrame.new(0, 2.55, 0)
+			* rbx.CFrame.Angles(0, 0, math.pi / 2)
+		for _, sx in { -1, 1 } do
+			local x = sx * 1.35
+			part("ChairSeat", 1, 0.12, 1, x, 1.5, 0, c, "Metal")
+			for _, lz in { -0.4, 0.4 } do
+				part("ChairLeg", 0.1, 1.45, 0.1, x - sx * 0.4, 0.75, lz, c, "Metal")
+				part("ChairLeg", 0.1, 1.45, 0.1, x + sx * 0.4, 0.75, lz, c, "Metal")
+			end
+			part("ChairBack", 0.1, 1.2, 1, x + sx * 0.45, 2.15, 0, c, "Metal")
+		end
+	elseif shape == "marketStall" then
+		-- Barraca de feira: bancada com caixotes de frutas e toldo listrado.
+		part("Counter", W - 0.4, 2.6, D - 1.2, 0, 1.3, -0.2, c, "Wood")
+		local fruit = { { 230, 60, 50 }, { 250, 170, 40 }, { 120, 180, 60 } }
+		for k = 1, 3 do
+			local x = -W / 2 + 1.4 + (k - 1) * ((W - 2.8) / 2)
+			part(`Crate{k}`, 1.8, 0.6, 1.6, x, 2.9, 0.1, { 190, 150, 100 }, "WoodPlanks")
+			for i = 1, 4 do
+				part(
+					`Fruit{k}_{i}`,
+					0.55,
+					0.55,
+					0.55,
+					x + ((i - 1) % 2 - 0.5) * 0.7,
+					3.35,
+					0.1 + (math.floor((i - 1) / 2) - 0.5) * 0.6,
+					fruit[k],
+					"SmoothPlastic",
+					{ Shape = rbx.Enum.PartType.Ball }
+				)
+			end
+		end
+		for _, sx in { -1, 1 } do
+			part(
+				"Post",
+				0.3,
+				h - 0.4,
+				0.3,
+				sx * (W / 2 - 0.3),
+				(h - 0.4) / 2,
+				-D / 2 + 0.4,
+				dark,
+				"Wood"
+			)
+		end
+		local stripes = 6
+		for k = 1, stripes do
+			local col = if k % 2 == 0 then { 245, 245, 240 } else { 200, 60, 60 }
+			part(
+				`Awning{k}`,
+				W / stripes,
+				0.15,
+				D + 0.4,
+				-W / 2 + (k - 0.5) * (W / stripes),
+				h - 0.4,
+				0.2,
+				col,
+				"Fabric"
+			).CFrame = base
+				* rbx.CFrame.new(-W / 2 + (k - 0.5) * (W / stripes), h - 0.6, 0.2)
+				* rbx.CFrame.Angles(-0.18, 0, 0)
+		end
+	elseif shape == "petFountain" then
+		-- Bebedouro de calçada: coluna com bica no alto e tigela baixa com água.
+		part("Base", 1.6, 0.3, 1.8, 0, 0.15, 0, { 150, 150, 150 }, "Concrete")
+		part("Column", 0.8, 3, 0.8, 0, 1.8, -0.4, c, "Metal")
+		part("Basin", 1.4, 0.3, 1, 0, 3.1, -0.1, c, "Metal")
+		part("Spout", 0.15, 0.3, 0.15, 0, 3.4, -0.1, dark, "Metal")
+		part("Bowl", 1.2, 0.35, 0.9, 0, 0.45, 0.4, c, "Metal")
+		part("Water", 1, 0.05, 0.7, 0, 0.6, 0.4, { 90, 160, 220 }, "Glass", { Transparency = 0.3 })
+	elseif shape == "treeGrate" then
+		-- Árvore de calçada: grade de ferro no chão, tronco e copa em três
+		-- camadas de bolas (forma orgânica, não um bloco).
+		part("Grate", W - 0.2, 0.1, D - 0.2, 0, 0.05, 0, { 50, 50, 54 }, "DiamondPlate")
+		part("Trunk", 0.7, h * 0.55, 0.7, 0, h * 0.275, 0, { 100, 75, 50 }, "Wood")
+		local crown = {
+			{ 0, h * 0.62, 0, 3.2 },
+			{ -0.9, h * 0.72, 0.4, 2.6 },
+			{ 0.9, h * 0.74, -0.3, 2.6 },
+			{ 0, h * 0.86, 0, 2.2 },
+		}
+		for k, b in crown do
+			part(`Crown{k}`, b[4], b[4], b[4], b[1], b[2], b[3], c, "Grass", {
+				Shape = rbx.Enum.PartType.Ball,
+			})
+		end
+	elseif shape == "parkingMeter" then
+		-- Parquímetro: coluna, cabeça com visor (acende à noite), fenda de
+		-- moedas e faixa de cor na frente.
+		part("Base", 0.9, 0.2, 0.9, 0, 0.1, 0, dark, "Metal")
+		part("Pole", 0.3, h - 1.6, 0.3, 0, 0.2 + (h - 1.6) / 2, 0, c, "Metal")
+		part("Head", 1, 1.3, 0.7, 0, h - 0.75, 0, c, "Metal")
+		local screen = part("Display", 0.7, 0.4, 0.05, 0, h - 0.5, 0.37, { 120, 220, 160 }, "Neon")
+		screen:SetAttribute("NightGlow", true)
+		part("Slot", 0.3, 0.06, 0.05, 0, h - 1, 0.37, { 20, 20, 22 }, "Metal")
+		part("Band", 1.02, 0.15, 0.72, 0, h - 1.25, 0, { 240, 190, 40 }, "SmoothPlastic")
+		part("Dome", 1, 0.2, 0.7, 0, h - 0.0, 0, dark, "Metal")
+	elseif shape == "buntingFlags" then
+		-- Bandeirinhas: dois postes e três fileiras de bandeirinhas coloridas.
+		for _, sx in { -1, 1 } do
+			part("Post", 0.3, h, 0.3, sx * (W / 2 - 0.3), h / 2, 0, c, "Wood")
+		end
+		local colors = {
+			{ 230, 60, 60 },
+			{ 250, 200, 50 },
+			{ 60, 150, 220 },
+			{ 70, 180, 90 },
+			{ 240, 120, 180 },
+		}
+		for row = 1, 3 do
+			local y = h - 0.6 - (row - 1) * 1.6
+			part(`Cord{row}`, W - 0.6, 0.05, 0.05, 0, y, 0, { 240, 240, 240 }, "SmoothPlastic")
+			local n = math.floor((W - 1) / 0.8)
+			for i = 1, n do
+				local x = -(W - 1) / 2 + (i - 0.5) * ((W - 1) / n)
+				local sag = math.sin((i - 0.5) / n * math.pi) * 0.35
+				part(
+					`Flag{row}_{i}`,
+					0.45,
+					0.55,
+					0.04,
+					x,
+					y - 0.3 - sag,
+					0,
+					colors[(i + row) % #colors + 1],
+					"Fabric"
+				)
+			end
+		end
 	elseif shape == "restroom" then
 		-- Banheiros acessíveis do shopping: duas portas na frente (+Z) com placas.
 		local t = 0.4

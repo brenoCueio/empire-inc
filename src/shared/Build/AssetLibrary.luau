@@ -12,8 +12,16 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Assets = require(script.Parent.Parent.Config.Assets)
 local ItemModel = require(script.Parent.ItemModel)
 
-local RBX =
-	{ Instance = Instance, Vector3 = Vector3, CFrame = CFrame, Color3 = Color3, Enum = Enum }
+local RBX = {
+	Instance = Instance,
+	Vector3 = Vector3,
+	CFrame = CFrame,
+	Color3 = Color3,
+	Enum = Enum,
+	UDim2 = UDim2,
+	Vector2 = Vector2,
+	Font = Font,
+}
 
 -- Objetos que não fazem sentido num enfeite parado (carros da Creator Store
 -- trazem eventos, sons, prompts e restrições de física).
