@@ -220,7 +220,8 @@ function WorkshopLogic.step(
 	shop: any,
 	bays: { string },
 	dt: number,
-	products: any
+	products: any,
+	speed: { [string]: number }? -- box -> multiplicador (mecânico)
 ): { { id: string, service: string, price: number, seq: number } }
 	local done = {}
 	local busy: { [string]: boolean } = {}
@@ -260,7 +261,7 @@ function WorkshopLogic.step(
 	for _, id in sortedIds(w) do
 		local o = w.orders[id]
 		if o.status == "bay" then
-			o.t -= dt
+			o.t -= dt * (if speed and o.bay then speed[o.bay] or 1 else 1)
 			if o.t <= 0 then
 				local svc = WorkshopLogic.service(o.s) :: Service
 				w.orders[id] = nil

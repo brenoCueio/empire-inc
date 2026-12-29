@@ -145,6 +145,20 @@ function ManagerLogic.analyze(
 		)
 	end
 
+	-- Oficina com fila de carros e nenhum mecânico.
+	local queued = 0
+	for _, o in (shop.workshop and shop.workshop.orders) or {} do
+		if type(o) == "table" and o.status == "queued" then
+			queued += 1
+		end
+	end
+	if queued >= 2 and (staff.mechanic or 0) == 0 then
+		table.insert(
+			out,
+			{ key = "manager.needMechanic", params = { n = queued }, score = 32 + queued }
+		)
+	end
+
 	-- Clientes saindo sem comprar por um motivo que se resolve na loja.
 	local exits = (sim and sim.exits) or {}
 	for _, cause in ManagerLogic.EXIT_CAUSES do

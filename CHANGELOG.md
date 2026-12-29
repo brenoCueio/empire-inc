@@ -9,6 +9,8 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Lotes L07 a L12: 5.025 produtos no total (meta de 5.000 da V50).
 - Nomes dos produtos em inglês: rótulos de tamanho e sabor traduzidos (Config/SizeLabels; teste barra rótulo em português sem tradução).
 - Perfil: cores salvas e pedido de retirada validados antes de salvar.
+- Equipe: mecânico (fica no box da oficina, serviço 1,5× mais rápido; gerente avisa fila sem mecânico).
+- Personalização no balcão: cardápio das estações de açaí, sorvete e lanches (liga/desliga tamanhos e adicionais; clientes só pedem o que está ligado).
 - Leva D3 de decorações (177); placa do outdoor e letreiros brilham à noite; prateleira em postes.
 - Cena piloto "loja de esquina ao entardecer" no Modo de teste.
 - Porta de doca com lâmina animada e luz de sinal.

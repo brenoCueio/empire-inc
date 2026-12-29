@@ -1350,7 +1350,15 @@ workshopTick = function(player: Player, profile: any, rt: any, dt: number)
 			StateService.markDirty(player)
 		end
 	end
-	local done = WorkshopLogic.step(w, shop, bays, dt, Products)
+	-- Mecânicos (segmentos parte 2): um por box, na ordem dos boxes.
+	local speed: { [string]: number } = {}
+	local mechanics = if rt.unpaid then 0 else (shop.staff.mechanic or 0)
+	for k, bay in bays do
+		if k <= mechanics then
+			speed[bay] = Store.MECHANIC_SPEED
+		end
+	end
+	local done = WorkshopLogic.step(w, shop, bays, dt, Products, speed)
 	local loc = localeOf(player)
 	for _, d in done do
 		if not profile.businesses.workshop then
@@ -2552,6 +2560,22 @@ local function setDisplayProduct(player: Player, pid: string, productId: string)
 	StateService.markDirty(player)
 end
 
+-- Cardápio da estação (personalização no balcão): liga/desliga um tamanho
+-- ou adicional. Decisão de gestão, pelo painel da empresa.
+local function setMenuItem(player: Player, pid: string, id: string, on: boolean)
+	local profile = DataService.getProfile(player)
+	if not profile then
+		return
+	end
+	local ok, err = ShopLogic.setMenu(profile.shop, layoutOf(profile), pid, id, on, Store)
+	if not ok then
+		notify(player, `notify.menu.{err}`)
+		return
+	end
+	refreshVisual(player)
+	StateService.markDirty(player)
+end
+
 local function fillShelf(player: Player, pid: string)
 	local profile = DataService.getProfile(player)
 	if not profile then
@@ -2722,6 +2746,7 @@ local function staffLabel(role: string, n: number): string
 		stocker = "Estoquista",
 		restocker = "Repositor",
 		cleaner = "Faxineiro",
+		mechanic = "Mecânico",
 	}
 	return `{names[role] or role} {n}`
 end
@@ -2795,6 +2820,20 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 	-- O ponto de recebimento pode estar dentro da pilha de caixas. A equipe
 	-- usa a área de circulação ao lado, não o centro da doca.
 	local dockAccess = if receiving[1] then receiving[1] + side * 7 else nil
+	-- Mecânico i fica ao lado do box i (na ordem dos boxes).
+	local function mechanicSpot(i: number): Vector3?
+		local k = 0
+		for _, pid in ShopLogic.sortedPids(layout) do
+			local entry = layout[pid]
+			if type(entry) == "table" and (Store.WORKSHOP_BAYS :: any)[entry.i] then
+				k += 1
+				if k == i then
+					return tablePoint(player, layout, pid, 1)
+				end
+			end
+		end
+		return nil
+	end
 	local changed = false
 	for roleIndex, role in Store.STAFF_ROLES do
 		local spec = Store.STAFF[role]
@@ -2816,6 +2855,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 				local home = if role == "cashier"
 					then points and points.cashiers[i]
 					elseif role == "stocker" then dockAccess
+					elseif role == "mechanic" then mechanicSpot(i)
 					else storagePos
 				if not CustomerVisuals.has(rt.visuals, key) then
 					local member = shop.crew[role] and shop.crew[role][i]
@@ -3488,6 +3528,16 @@ function ShopService.init()
 				assign = ShopLogic.assigned(shop, d.pid),
 			})
 		end
+		-- Estações de receita com o cardápio (o que o jogador desligou).
+		local stations = {}
+		for _, st in ShopLogic.stations(layout, Store) do
+			local off = {}
+			for id in (shop.menuOff and shop.menuOff[st.pid]) or {} do
+				table.insert(off, id)
+			end
+			table.sort(off)
+			table.insert(stations, { pid = st.pid, menu = st.menu, off = off })
+		end
 		-- Preços só do que o negócio tem (com centenas de SKUs, mandar todos
 		-- pesaria a sincronização): estoque, prateleiras e caixa aberta.
 		local prices = {}
@@ -3531,6 +3581,7 @@ function ShopService.init()
 			upkeep = ShopLogic.openCostPerMinute(layout, Store),
 			salary = salaryPerMinute(shop),
 			staff = table.clone(shop.staff),
+			stations = stations,
 			crew = shop.crew,
 			uniforms = (function()
 				local out = {}
@@ -3655,6 +3706,16 @@ function ShopService.start()
 			return select("#", ...) == 0 and Validate.identifier(pid, 32)
 		end,
 	}, fillShelf)
+	SecurityService.listen("SetMenuItem", {
+		capacity = 8,
+		perSecond = 4,
+		validate = function(pid: any, id: any, on: any, ...)
+			return select("#", ...) == 0
+				and Validate.identifier(pid, 32)
+				and Validate.identifier(id, 24)
+				and type(on) == "boolean"
+		end,
+	}, setMenuItem)
 	SecurityService.listen("SetDisplayProduct", {
 		capacity = 6,
 		perSecond = 3,

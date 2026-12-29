@@ -4,7 +4,7 @@
 
 	Cada função tem peça (avental, colete, camisa social ou macacão), cor da
 	paleta e boné opcional. Crachá sempre. Além da cor, cada função tem um
-	símbolo no crachá com forma própria (moeda, caixa, seta, gota), para
+	símbolo no crachá com forma própria (moeda, caixa, seta, gota, engrenagem), para
 	quem não distingue cores. O jogador muda pelo painel; o servidor valida
 	e guarda em shop.uniforms[role] = { p, c, h }.
 
@@ -30,6 +30,7 @@ UniformLogic.SYMBOLS = table.freeze({
 	stocker = "box",
 	restocker = "arrow",
 	cleaner = "drop",
+	mechanic = "gear",
 })
 
 export type Spec = { p: string, c: number, h: boolean }
@@ -39,6 +40,7 @@ local DEFAULTS: { [string]: Spec } = {
 	stocker = { p = "overall", c = 2, h = true },
 	restocker = { p = "apron", c = 3, h = true },
 	cleaner = { p = "overall", c = 4, h = false },
+	mechanic = { p = "overall", c = 5, h = true },
 }
 
 local function isPiece(p: any): boolean
@@ -250,6 +252,26 @@ function UniformLogic.parts(spec: Spec, role: string): { Piece }
 			color = { 60, 140, 230 },
 			shape = "Ball",
 		})
+	elseif symbol == "gear" then
+		-- Engrenagem: disco com dois dentes cruzados.
+		table.insert(out, {
+			anchor = "UpperTorso",
+			name = "UniSymbol",
+			size = { 0.04, 0.16, 0.16 },
+			offset = { 0.5, 0.35, -0.64 },
+			color = { 120, 124, 134 },
+			shape = "Cylinder",
+		})
+		for _, a in { 0, 90 } do
+			table.insert(out, {
+				anchor = "UpperTorso",
+				name = "UniSymbol",
+				size = { 0.24, 0.05, 0.04 },
+				offset = { 0.5, 0.35, -0.64 },
+				color = { 120, 124, 134 },
+				angle = a,
+			})
+		end
 	end
 	return out
 end

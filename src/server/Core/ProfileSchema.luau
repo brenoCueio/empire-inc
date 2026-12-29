@@ -23,6 +23,9 @@ local DriverLogic = if script ~= nil
 local VehiclesConfig = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Config.Vehicles)
 	else (require :: any)("../../shared/Config/Vehicles")
+local ShopLogic = if script ~= nil
+	then require(game:GetService("ReplicatedStorage").Shared.Logic.ShopLogic)
+	else (require :: any)("../../shared/Logic/ShopLogic")
 local StockLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.StockLogic)
 	else (require :: any)("../../shared/Logic/StockLogic")
@@ -650,6 +653,9 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	end
 	if shop.campaignSeq ~= nil and (type(shop.campaignSeq) ~= "number" or shop.campaignSeq < 0) then
 		return false, "shop.campaignSeq"
+	end
+	if not ShopLogic.isMenuValid(shop.menuOff) then
+		return false, "shop.menuOff"
 	end
 	if not StockLogic.isPickupValid(shop.pickup) then
 		return false, "shop.pickup"
