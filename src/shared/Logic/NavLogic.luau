@@ -112,22 +112,21 @@ function NavLogic.checkoutCause(reached: boolean?, walking: boolean): string
 end
 
 -- Lugar na fila do caixa: `row` (1 = logo atrás de quem paga) e
--- deslocamento lateral em studs. Com vários caixas, a fila cresce só para
--- trás (para não invadir a do vizinho); com um caixa, abre colunas dos lados.
-function NavLogic.queueSlot(
-	behind: number,
-	lanes: number,
-	depth: number,
-	maxRows: number
-): (number, number)
+-- deslocamento lateral em studs. Teste de 30 min: com fila de 6 em linha
+-- reta, os últimos entravam na gôndola da frente e travavam ("caixa
+-- travado"). Agora a fila tem no máximo `depth` lugares em linha e o resto
+-- espera em colunas dos lados, dentro da largura do próprio caixa
+-- (`half` studs para cada lado), sem invadir o vizinho.
+function NavLogic.queueSlot(behind: number, depth: number, half: number): (number, number)
 	if behind <= depth then
 		return behind, 0
 	end
-	if lanes > 1 then
-		return math.min(behind, maxRows), 0
-	end
 	local extra = behind - depth
-	local k = math.min(math.ceil(extra / depth), 4)
+	local maxK = math.max(0, math.floor(half / 2.2)) * 2
+	local k = math.min(math.ceil(extra / depth), maxK)
+	if k == 0 then
+		return depth, 0
+	end
 	local row = 1 + (extra - 1) % depth
 	return row, (if k % 2 == 1 then 1 else -1) * 2.2 * math.ceil(k / 2)
 end

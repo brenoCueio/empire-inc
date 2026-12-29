@@ -113,10 +113,12 @@ type Runtime = {
 	rng: () -> number,
 	-- Cena de compra única (Modo de teste): produto que o cliente procura e
 	-- quanto o tempo da loja anda (0,4 = mais devagar, para capturas).
-	solo: { want: string, pace: number, focus: Vector3? }?,
+	solo: { want: string, pace: number, focus: Vector3?, since: number?, prev: { any }? }?,
 	-- Quem entrou, comprou e desistiu (e por quê) desde que a empresa abriu.
 	report: NavLogic.Report?,
 	reportAt: number?,
+	-- Último lugar mandado a cada um da fila (caixa*100 + posição).
+	qslot: { [number]: number }?,
 }
 local runtimes: { [Player]: Runtime } = {}
 -- Tempo máximo de uma tarefa de funcionário (ida, coleta e entrega).
@@ -223,6 +225,26 @@ function ShopService.resetVisits(player: Player)
 		pcall(function()
 			ReplicatedStorage:SetAttribute("EmpireVisits", nil)
 		end)
+	end
+end
+
+-- A fila anda: cada um vai para o seu lugar na fila do seu caixa (só quem
+-- mudou de lugar recebe o caminho de novo).
+local function relayQueue(rt: Runtime)
+	local slots = ShopLogic.queueSlots(rt.sim)
+	local sent = rt.qslot or {}
+	rt.qslot = sent
+	for id in sent do
+		if not slots[id] then
+			sent[id] = nil
+		end
+	end
+	for id, slot in slots do
+		local key = slot.lane * 100 + slot.behind
+		if sent[id] ~= key then
+			sent[id] = key
+			CustomerVisuals.queueAt(rt.visuals, id, slot.lane, slot.behind)
+		end
 	end
 end
 
@@ -3703,7 +3725,6 @@ local function simulate(player: Player, dt: number)
 			if visitor then
 				CustomerVisuals.basket(rt.visuals, e.id, basketItems(visitor))
 			end
-			CustomerVisuals.queue(rt.visuals, e.id, #rt.sim.queue)
 			changed = true
 		elseif e.kind == "pay" then
 			local lane = 1
@@ -3876,8 +3897,19 @@ local function simulate(player: Player, dt: number)
 			end)
 		elseif e.kind == "leave" then
 			CustomerVisuals.remove(rt.visuals, e.id)
+			local solo = rt.solo
+			if solo and solo.since and e.id > solo.since then
+				-- Fim da cena de compra única: a multidão de antes volta.
+				local prev = solo.prev or {}
+				rt.solo = nil
+				rt.sim.crowdCap, rt.sim.crowdBoost = prev[1], prev[2]
+				rt.visuals.walkSpeed, rt.visuals.pickPause, rt.visuals.solo = nil, nil, nil
+				CustomerVisuals.setPoints(rt.visuals, computePoints(player, profile))
+			end
 		end
 	end
+	-- Fila por caixa: quem mudou de lugar anda para o novo (teste de 30 min).
+	relayQueue(rt)
 	if changed then
 		StateService.markDirty(player)
 		refreshVisual(player)
@@ -4045,7 +4077,12 @@ function ShopService.devSolo(player: Player, productId: string, focusPid: string
 		CustomerVisuals.bag(rt.visuals, c.id, false)
 		CustomerVisuals.leave(rt.visuals, c.id)
 	end
-	rt.solo = { want = productId, pace = 0.45, focus = focus }
+	-- Teste de 30 min: a cena desligava a multidão para sempre (96 -> 2).
+	-- Guarda a lotação e volta a ela quando o cliente da cena vai embora.
+	local prev = if rt.solo and rt.solo.prev
+		then rt.solo.prev
+		else { rt.sim.crowdCap, rt.sim.crowdBoost }
+	rt.solo = { want = productId, pace = 0.45, focus = focus, since = rt.sim.seq, prev = prev }
 	rt.sim.crowdCap, rt.sim.crowdBoost = 1, 20
 	rt.visuals.walkSpeed, rt.visuals.pickPause, rt.visuals.solo = 6, 2.5, true
 	if profile then

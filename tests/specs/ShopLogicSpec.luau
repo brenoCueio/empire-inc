@@ -218,8 +218,10 @@ return function(t)
 				sim.crowdBoost = if cap then cap / Store.MAX_CUSTOMERS * 3 else nil
 				local rng = rngFrom(5)
 				local most = 0
+				-- Só o teto conta aqui: sem a porta que fecha com a fila cheia.
+				local open = setmetatable({ ENTRY_GATE = 100 }, { __index = Store })
 				for _ = 1, 400 do
-					ShopLogic.step(sim, shop, store(), 0.5, rng, Products, Store)
+					ShopLogic.step(sim, shop, store(), 0.5, rng, Products, open)
 					most = math.max(most, #sim.customers)
 				end
 				return most
