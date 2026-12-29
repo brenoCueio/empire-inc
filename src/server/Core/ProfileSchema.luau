@@ -62,6 +62,9 @@ local Vehicles = if script ~= nil
 local ContractLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.ContractLogic)
 	else (require :: any)("../../shared/Logic/ContractLogic")
+local GraphicsLogic = if script ~= nil
+	then require(game:GetService("ReplicatedStorage").Shared.Logic.GraphicsLogic)
+	else (require :: any)("../../shared/Logic/GraphicsLogic")
 local RewardLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.RewardLogic)
 	else (require :: any)("../../shared/Logic/RewardLogic")
@@ -462,6 +465,10 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	end
 	if type(p.businesses) ~= "table" then
 		return false, "businesses missing"
+	end
+	local gfx = type(p.settings) == "table" and p.settings.gfx
+	if gfx and not GraphicsLogic.isValid(gfx) then
+		return false, "settings.gfx"
 	end
 	-- Cores salvas do pincel (fila 14): até 8, índices inteiros da paleta.
 	local sw = type(p.settings) == "table" and p.settings.sw

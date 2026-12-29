@@ -77,6 +77,7 @@ return table.freeze({
 	StartCampaign = "toServer" :: Direction,
 	TakeLoan = "toServer" :: Direction,
 	SetLocale = "toServer" :: Direction,
+	SetGraphics = "toServer" :: Direction, -- nível, opções e volumes (só guarda)
 	RepayLoan = "toServer" :: Direction,
 	-- Recompensas: pede o painel; resgata ("daily" | "streak"). O servidor
 	-- decide o dia e o prêmio.

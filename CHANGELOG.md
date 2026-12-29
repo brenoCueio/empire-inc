@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2026-12-29
+- Ajustes refeitos (🔧 ou F1) em três abas. Gráficos: Automático, Econômico, Baixo, Médio, Alto e Ultra, com oito opções trocáveis (distância, produtos, clientes, efeitos, partículas, sombras, decorações, luzes). Som: volume geral e por canal. A escolha fica salva e só muda o que o aparelho mostra; o servidor não a usa em nenhuma conta. Automático mede os quadros por segundo e troca um nível por vez. O medidor 📈 mostra o nível em uso (gfx=). Roteiro 0gx.
 - Recompensas P2 (painel do presente): botão 🎁 no menu com ponto discreto, abas Diário, Sequência, Eventos e Códigos, calendário do mês com itens em 3D, próximos prêmios e contagem até a virada do dia. Resgate com a caixa abrindo, brilho, item girando e notas voando até o saldo, que agora corre até o valor novo. Construir mostra "Grátis" nos itens ganhos e tem a lista 🎁. O painel nunca abre sozinho. Roteiro 0rw.
 - Menu lateral em duas colunas quando a tela é baixa (celular deitado): antes ele cobria o saldo.
 - Prévia da interface sem Roblox (tools/ui-preview): monta as telas reais, tira imagens em PC, celular e tablet e lista textos cortados.

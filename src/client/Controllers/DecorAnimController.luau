@@ -15,6 +15,7 @@ local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Quality = require(script.Parent.Parent.Quality)
 local SoundController = require(script.Parent.SoundController)
 
 local DecorAnimController = {}
@@ -26,7 +27,6 @@ local loopParts: { [BasePart]: Sound | false } = {}
 
 local TAG = "EmpireSpin"
 local VIEW_RADIUS = 160
-local STEP = 1 / 30 -- 30 quadros por segundo bastam e poupam o celular
 
 type Anim = {
 	part: BasePart,
@@ -168,7 +168,9 @@ function DecorAnimController.start()
 	local acc = 0
 	RunService.Heartbeat:Connect(function(dt: number)
 		acc += dt
-		if acc < STEP then
+		-- Quadros por segundo das decorações (Ajustes; 0 = paradas).
+		local rate = Quality.value("decor")
+		if rate <= 0 or acc < 1 / rate then
 			return
 		end
 		acc = 0
@@ -178,10 +180,11 @@ function DecorAnimController.start()
 		end
 		local eye = camera.CFrame.Position
 		local t = os.clock()
+		local view = VIEW_RADIUS * Quality.value("distance")
 		for part, anim in anims do
 			if not part.Parent then
 				anims[part] = nil
-			elseif (anim.pivot - eye).Magnitude <= VIEW_RADIUS then
+			elseif (anim.pivot - eye).Magnitude <= view then
 				apply(anim, t)
 			end
 		end
