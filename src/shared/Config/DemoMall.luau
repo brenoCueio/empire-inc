@@ -192,8 +192,10 @@ function DemoMall.entries(): { Entry }
 	add("bench", 55, 30, 3)
 	add("plant_big", 53, 33)
 	add("floor_clock", 50, 35)
-	add("ceiling_light", 53, 25)
-	add("ceiling_light", 53, 31)
+	-- Sem luminária de teto no átrio: ele não tem laje em cima (ficaria
+	-- solta no ar); a luz vem do vidro e das lojas.
+	add("lamp", 50, 33)
+	add("lamp", 57, 33)
 	add("wall_fountain", 52, 36, 0)
 
 	-- ------------------------------------------------------------ café
