@@ -19,6 +19,9 @@ local Build = require(ReplicatedStorage.Shared.Config.Build)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local CatalogTags = require(ReplicatedStorage.Shared.Config.CatalogTags)
 local CatalogIndex = require(ReplicatedStorage.Shared.Logic.CatalogIndex)
+local SearchWords = require(ReplicatedStorage.Shared.Config.SearchWords)
+local CatalogFind = require(ReplicatedStorage.Shared.Logic.CatalogFind)
+local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local Icon = require(script.Parent.Icon)
 local ItemView = require(script.Parent.ItemView)
 local Theme = require(script.Parent.Theme)
@@ -47,7 +50,7 @@ export type Options = {
 	price: (id: string) -> (string, boolean), -- texto e se dá para pagar
 	favorites: () -> { [string]: any },
 	gifts: () -> { [string]: number },
-	search: (query: string) -> { string },
+	cash: () -> number,
 	favorite: (id: string) -> (),
 	-- Escolheu uma versão. `finish`: desenho pronto; `reset`: o cartão tem
 	-- desenhos e a versão escolhida é a original (volta à cor de fábrica).
@@ -69,6 +72,32 @@ for _, group in CatalogTags.DESIGNS do
 	end
 end
 
+-- Textos das 580 peças para a busca: montados só na primeira pesquisa.
+local finder: any = nil
+local lastQuery: string? = nil
+local lastFound: { string } = {}
+local function search(query: string): { string }
+	if query == lastQuery then
+		return lastFound
+	end
+	if not finder then
+		finder = CatalogFind.new(
+			CatalogIndex.docs(index, function(key, locale)
+				return Strings.get(key, locale)
+			end),
+			SearchWords
+		)
+	end
+	lastQuery, lastFound = query, CatalogFind.find(finder, query)
+	return lastFound
+end
+
+local function info(id: string)
+	local item = Catalog.get(id) :: any
+	local tags = index.tags[id]
+	return { item = item, at = tags.at, seg = tags.seg, price = item.price }
+end
+
 -- Versões de um cartão: cada modelo, seguido dos desenhos dele.
 local function versionsOf(ids: { string }): { Version }
 	local out: { Version } = {}
@@ -86,10 +115,14 @@ function CatalogPanel.new(parent: Instance, o: Options)
 	local self = {}
 
 	-- ---------------------------------------------------------- estado
-	local mode = "browse" -- "browse" | "favorites" | "recent" | "gifts"
+	local mode = "browse" -- "browse" | "favorites" | "recent" | "gifts" | "all"
 	local path = "structure.floors"
 	local group: { [string]: string } = {} -- categoria -> modo da linha
 	local query = ""
+	local found: { string } = {} -- resultado inteiro da busca
+	local foundGroup: string? = nil -- assunto aberto dentro da busca
+	local filter: any = { traits = {}, segments = {} }
+	local filterOpen = false
 	local recent: { string } = {}
 	local scrollAt: { [string]: number } = {}
 	local lists: { { string } } = {} -- cartões da lista aberta
@@ -97,6 +130,7 @@ function CatalogPanel.new(parent: Instance, o: Options)
 	local selected: string? = nil
 	local selectedFinish: any? = nil
 	local signature, chipSignature = "", ""
+	local filterChanged = false
 	local listKey = ""
 
 	-- ---------------------------------------------------------- peças da tela
@@ -157,6 +191,8 @@ function CatalogPanel.new(parent: Instance, o: Options)
 	searchBox.Parent = parent
 	local fold = Theme.button(row, "Fold", Theme.colors.panelLight)
 	fold.TextSize = 12
+	local filterButton = Theme.button(row, "Filter", Theme.colors.panelLight)
+	filterButton.TextSize = 12
 	local folded = false
 	local lastSide, lastRight = 0, 0
 
@@ -181,6 +217,10 @@ function CatalogPanel.new(parent: Instance, o: Options)
 		fold.AnchorPoint = Vector2.new(1, 0)
 		fold.Position = UDim2.fromScale(1, 0)
 		fold.Size = UDim2.fromOffset(78, rowH)
+		filterButton.Visible = not folded
+		filterButton.AnchorPoint = Vector2.new(1, 0)
+		filterButton.Position = UDim2.new(1, -82, 0, 0)
+		filterButton.Size = UDim2.fromOffset(84, rowH)
 		side.Position = UDim2.fromOffset(0, rowH + 4)
 		side.Size = UDim2.new(0, sideW, 1, -(rowH + 4))
 		row.Position = UDim2.fromOffset(left, 0)
@@ -188,7 +228,7 @@ function CatalogPanel.new(parent: Instance, o: Options)
 		searchBox.Visible = not folded
 		searchBox.Size = UDim2.fromOffset(sideW - 8, rowH)
 		chips.Position = UDim2.fromOffset(rowH + 10, 0)
-		chips.Size = UDim2.new(1, -(rowH + 92), 1, 0)
+		chips.Size = UDim2.new(1, -(rowH + 180), 1, 0)
 		scroll.Position = UDim2.fromOffset(left, rowH + 5)
 		scroll.Size = UDim2.new(1, -(left + rightGap), 0, CatalogPanel.CARD_H + 8)
 		empty.Position = UDim2.fromOffset(left + 8, rowH + 30)
@@ -507,6 +547,9 @@ function CatalogPanel.new(parent: Instance, o: Options)
 	local function setFolded(on: boolean)
 		if folded ~= on then
 			folded = on
+			if on then
+				self.closeSheets()
+			end
 			self.layout(lastSide, lastRight)
 			o.collapse(on)
 		end
@@ -571,13 +614,16 @@ function CatalogPanel.new(parent: Instance, o: Options)
 	sideRow(3, "gifts", function()
 		open("gifts")
 	end)
+	sideRow(4, "all", function()
+		open("all")
+	end)
 	local mains = CatalogIndex.mains(index)
 	for n, node in mains do
-		sideRow(3 + n, node.path, function()
+		sideRow(4 + n, node.path, function()
 			open("browse", node.path)
 		end)
 	end
-	side.CanvasSize = UDim2.fromOffset(0, (3 + #mains) * (mainRowH + 3))
+	side.CanvasSize = UDim2.fromOffset(0, (4 + #mains) * (mainRowH + 3))
 
 	-- A linha mostra o próximo nível; no último, as divisões irmãs.
 	local function levelPath(): string
@@ -594,6 +640,7 @@ function CatalogPanel.new(parent: Instance, o: Options)
 			end
 		end
 		local width = 0
+		local filtering = CatalogFind.active(filter) > 0
 		if mode == "browse" and query == "" then
 			local level = levelPath()
 			local main = mainOf(level)
@@ -623,13 +670,39 @@ function CatalogPanel.new(parent: Instance, o: Options)
 				if wanted == nil or node.group == wanted then
 					order += 1
 					local on = node.path == path
-					width += chip(order, `{t(node.label)} ({node.count})`, on, false, function()
+					local count = if filtering then "" else ` ({node.count})`
+					width += chip(order, t(node.label) .. count, on, false, function()
 						open("browse", if on then level else node.path)
 					end)
 				end
 			end
+		elseif query ~= "" then
+			-- Resultados separados por assunto ("banco": assentos, bancos...).
+			local order, total = 1, #CatalogIndex.cards(index, found)
+			width = chip(1, `{t("cat.results")} ({total})`, foundGroup == nil, false, function()
+				foundGroup = nil
+				self.refresh()
+			end)
+			local groups, byGroup = {}, {}
+			for _, id in found do
+				local g = CatalogIndex.origin(index, id, "")
+				if not byGroup[g] then
+					byGroup[g] = {}
+					table.insert(groups, g)
+				end
+				table.insert(byGroup[g], id)
+			end
+			for _, g in if #groups > 1 then groups else {} do
+				order += 1
+				local n = #CatalogIndex.cards(index, byGroup[g])
+				local label = t("cat." .. (string.gsub(g, "_", ".", 1)))
+				width += chip(order, `{label} ({n})`, foundGroup == g, false, function()
+					foundGroup = if foundGroup == g then nil else g
+					self.refresh()
+				end)
+			end
 		else
-			local label = if query ~= "" then "cat.results" else "cat." .. mode
+			local label = "cat." .. mode
 			width = chip(1, `{t(label)} ({#lists})`, true, false, function() end)
 		end
 		chips.CanvasSize = UDim2.fromOffset(width, 0)
@@ -654,16 +727,29 @@ function CatalogPanel.new(parent: Instance, o: Options)
 				scrollAt[listKey] = scroll.CanvasPosition.X
 			end
 			query = text
+			foundGroup = nil
 			setFolded(false)
 			self.refresh()
 		end
 	end)
 
-	local function idsNow(): { string }
+	local function rawIds(): { string }
 		if query ~= "" then
-			return o.search(query)
+			found = CatalogFind.filter(search(query), filter, info, o.cash())
+			if not foundGroup then
+				return found
+			end
+			local out = {}
+			for _, id in found do
+				if CatalogIndex.origin(index, id, "") == foundGroup then
+					table.insert(out, id)
+				end
+			end
+			return out
 		elseif mode == "recent" then
 			return recent
+		elseif mode == "all" then
+			return index.order
 		elseif mode == "favorites" or mode == "gifts" then
 			local set: { [string]: any } = if mode == "favorites" then o.favorites() else o.gifts()
 			local ids = {}
@@ -677,13 +763,28 @@ function CatalogPanel.new(parent: Instance, o: Options)
 		return CatalogIndex.items(index, path)
 	end
 
+	local function idsNow(): { string }
+		local ids = rawIds()
+		if query ~= "" or CatalogFind.active(filter) == 0 then
+			return ids
+		end
+		return CatalogFind.filter(ids, filter, info, o.cash())
+	end
+
 	local lastLocale = ""
 	function self.refresh()
 		local locale = t("cat.structure")
 		local key = if query ~= ""
 			then "search:" .. query
 			else `{mode}:{if mode == "browse" then path else ""}`
-		local ids = if mode == "browse" and query == "" and key == listKey then nil else idsNow()
+		-- Categoria aberta sem filtro não muda sozinha: não refaz a conta.
+		local still = mode == "browse"
+			and query == ""
+			and key == listKey
+			and CatalogFind.active(filter) == 0
+			and not filterChanged
+		filterChanged = false
+		local ids = if still then nil else idsNow()
 		if ids then
 			local newSignature = key .. "|" .. table.concat(ids, ",")
 			if newSignature ~= signature then
@@ -698,7 +799,8 @@ function CatalogPanel.new(parent: Instance, o: Options)
 				end
 			end
 		end
-		local chipKey = `{signature}|{group[mainOf(path)]}|{locale}`
+		local chipKey =
+			`{signature}|{group[mainOf(path)]}|{locale}|{foundGroup}|{CatalogFind.active(filter)}`
 		if chipKey ~= chipSignature then
 			chipSignature = chipKey
 			buildChips()
@@ -706,7 +808,7 @@ function CatalogPanel.new(parent: Instance, o: Options)
 		back.Visible = query ~= "" or mode ~= "browse" or string.find(path, "%.") ~= nil
 		local before = if back.Visible then rowH + 10 else 0
 		chips.Position = UDim2.fromOffset(before, 0)
-		chips.Size = UDim2.new(1, -(before + 82), 1, 0)
+		chips.Size = UDim2.new(1, -(before + (if folded then 84 else 172)), 1, 0)
 		for id, b in sideButtons do
 			local on = query == "" and (if mode == "browse" then id == mainOf(path) else id == mode)
 			b.BackgroundColor3 = if on then GOLD else Theme.colors.panelLight
@@ -722,14 +824,171 @@ function CatalogPanel.new(parent: Instance, o: Options)
 		searchBox.PlaceholderText = t("build.search")
 		fold.Text = t(if folded then "cat.show" else "cat.hide")
 		empty.Visible = #lists == 0 and not folded
+		local on = CatalogFind.active(filter)
+		filterButton.Text = if on > 0 then `{t("cat.filters")} ({on})` else t("cat.filters")
+		filterButton.BackgroundColor3 = if on > 0 then GOLD else Theme.colors.panelLight
 		empty.Text = t(
-			if query ~= ""
-				then "cat.empty.search"
+			if on > 0
+				then "cat.empty.filter"
+				elseif query ~= "" then "cat.empty.search"
 				elseif mode == "gifts" then "build.noGifts"
 				elseif mode == "favorites" then "cat.empty.favorites"
 				else "cat.empty.recent"
 		)
 		render(true)
+	end
+
+	-- ---------------------------------------------------------- filtros
+	local sheet = Instance.new("Frame")
+	sheet.Name = "FilterSheet"
+	sheet.BackgroundColor3 = Theme.colors.background
+	sheet.BackgroundTransparency = 0.04
+	sheet.AnchorPoint = Vector2.new(0, 1)
+	sheet.Position = UDim2.fromOffset(190, -16)
+	sheet.Size = UDim2.fromOffset(640, 236)
+	sheet.Visible = false
+	sheet.ZIndex = 6
+	Theme.corner(sheet, 14)
+	Theme.stroke(sheet)
+	Theme.padding(sheet, 10)
+	sheet.Parent = parent
+	local body = Instance.new("ScrollingFrame")
+	body.Name = "Body"
+	body.BackgroundTransparency = 1
+	body.BorderSizePixel = 0
+	body.ScrollBarThickness = 5
+	body.ScrollBarImageColor3 = GOLD
+	body.ScrollingDirection = Enum.ScrollingDirection.Y
+	body.Size = UDim2.fromScale(1, 1)
+	body.Parent = sheet
+
+	local buildSheet: () -> ()
+	local function changed()
+		filterChanged = true
+		buildSheet()
+		self.refresh()
+		-- Nada nesta categoria: procura no catálogo inteiro.
+		if #lists == 0 and mode == "browse" and query == "" then
+			self.open("all")
+		end
+	end
+
+	function buildSheet()
+		body:ClearAllChildren()
+		local h = if o.touch then 38 else 26
+		local x, y = 0, 0
+		local FULL, NAME = 610, 96
+		local function section(key: string)
+			if y > 0 or x > 0 then
+				y += h + 7
+			end
+			x = NAME
+			local label = Theme.label(body, key, 12, Theme.fonts.bold, Theme.colors.textMuted)
+			label.Position = UDim2.fromOffset(0, y)
+			label.Size = UDim2.fromOffset(NAME - 6, h)
+			label.Text = t("cat.filter." .. key)
+		end
+		local function option(name: string, text: string, on: boolean, act: () -> ())
+			local w = math.ceil((utf8.len(text) or #text) * 7) + 18
+			if x + w > FULL then
+				x = NAME
+				y += h + 4
+			end
+			local b = Theme.button(body, name, if on then GOLD else Theme.colors.panelLight)
+			b.TextSize = 12
+			b.Text = text
+			b.Position = UDim2.fromOffset(x, y)
+			b.Size = UDim2.fromOffset(w, h)
+			b.Activated:Connect(function()
+				act()
+				changed()
+			end)
+			x += w + 5
+		end
+		local function limit(field: string)
+			local box = Instance.new("TextBox")
+			box.Name = "Box_" .. field
+			box.BackgroundColor3 = Theme.colors.panel
+			box.TextColor3 = Theme.colors.text
+			box.PlaceholderColor3 = Theme.colors.textMuted
+			box.PlaceholderText = t("cat.filter." .. field)
+			box.Font = Theme.fonts.body
+			box.TextSize = 12
+			box.ClearTextOnFocus = false
+			box.Text = if filter[field] then tostring(filter[field]) else ""
+			box.Position = UDim2.fromOffset(x, y)
+			box.Size = UDim2.fromOffset(84, h)
+			Theme.corner(box, 8)
+			box.Parent = body
+			box.FocusLost:Connect(function()
+				-- "1.500" e "$1.500" valem 1500.
+				local digits = string.sub((string.gsub(box.Text, "%D", "")), 1, 9)
+				local value = tonumber(digits)
+				if value ~= filter[field] then
+					filter[field] = value
+					changed()
+				end
+			end)
+			x += 89
+		end
+		section("done")
+		option("ClearFilters", t("cat.filter.clear"), false, function()
+			filter = { traits = {}, segments = {} }
+		end)
+		option("CloseFilters", t("cat.filter.close"), false, function()
+			filterOpen = false
+			sheet.Visible = false
+		end)
+		section("price")
+		for _, order in { "cheap", "expensive" } do
+			option("Order_" .. order, t("cat.filter." .. order), filter.order == order, function()
+				filter.order = if filter.order == order then nil else order
+			end)
+		end
+		option("Affordable", t("cat.filter.affordable"), filter.affordable == true, function()
+			filter.affordable = not filter.affordable or nil
+		end)
+		limit("min")
+		limit("max")
+		section("size")
+		for _, size in CatalogFind.SIZES do
+			local text = if size == "big"
+				then t("cat.filter.big")
+				else (string.gsub(size, "x", "×"))
+			option("Size_" .. size, text, filter.size == size, function()
+				filter.size = if filter.size == size then nil else size
+			end)
+		end
+		section("trait")
+		for _, key in CatalogFind.TRAITS do
+			option("Trait_" .. key, t("cat.trait." .. key), filter.traits[key] == true, function()
+				filter.traits[key] = not filter.traits[key] or nil
+			end)
+		end
+		section("segment")
+		for _, seg in CatalogTags.SEGMENT_ORDER do
+			local key = seg[1] :: string
+			if seg[2] then
+				option("Seg_" .. key, t("cat.seg." .. key), filter.segments[key] == true, function()
+					filter.segments[key] = not filter.segments[key] or nil
+				end)
+			end
+		end
+		body.CanvasSize = UDim2.fromOffset(0, y + h)
+	end
+
+	filterButton.Activated:Connect(function()
+		filterOpen = not filterOpen
+		sheet.Visible = filterOpen
+		if filterOpen then
+			buildSheet()
+		end
+	end)
+
+	-- Fecha o que abre por cima (sair do Construir).
+	function self.closeSheets()
+		filterOpen = false
+		sheet.Visible = false
 	end
 
 	-- Peça escolhida no jogo (nil = nenhuma), com o desenho pronto dela.
@@ -768,7 +1027,7 @@ function CatalogPanel.new(parent: Instance, o: Options)
 
 	-- Abre um caminho ou lista pelo nome (prévia e atalhos).
 	function self.open(where: string)
-		if where == "favorites" or where == "recent" or where == "gifts" then
+		if where == "favorites" or where == "recent" or where == "gifts" or where == "all" then
 			open(where)
 		else
 			open("browse", where)

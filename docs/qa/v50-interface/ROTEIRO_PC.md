@@ -24,5 +24,13 @@ Foto de cada tela em PC e no emulador de celular (deitado).
 - Emulador de celular: um dedo gira, dois movem, pinça aproxima. Com Retirar escolhido, arrastar sobre peças não retira nada; toque curto retira.
 - Comprar um balcão, esperar 2 minutos, retirar: volta o preço inteiro. Trocar parede de vidro por comum: volta a diferença.
 
+**0ct. Catálogo do Construir**
+- Funcionalidades, Por negócio, Restaurante, Produção: aparecem fogão e chapa. Voltar volta um nível e mantém a rolagem.
+- Estrutura, Pisos, Madeira: as setinhas trocam o desenho no cartão e no fantasma; colocar e conferir a cor no chão. Placas, Letreiros de loja: 12 modelos num cartão.
+- Rolar rápido em Tudo: as miniaturas aparecem em seguida, sem travar; anotar fps. Nenhum cartão repetido ou vazio no fim da lista.
+- Busca: "geladera", "banco", "luz"; tocar num assunto dos resultados. Filtros: Supermercado mais Cafeteria, menor preço.
+- Recolher, colocar três peças, abrir: continua na mesma categoria. Duplicar uma peça do mapa abre a categoria dela.
+- Repetir no emulador de celular.
+
 **C. Conferir ao sair**
 11. Saldo, diamantes e território iguais aos de antes do Modo de teste.

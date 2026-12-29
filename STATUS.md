@@ -49,7 +49,7 @@ Atualizado em 2026-12-29.
    Painel administrativo FEITO em código (roteiro 0ad), fechado na produção.
    Loja premium em simulação FEITA em código (roteiro 0lj); cobrança real desligada. Pacotes com a regra oficial do Breno (docs/CASH_PACKS.md). Falta ver no Roblox.
    Menu de gráficos e volumes FEITO em código (roteiro 0gx); falta ver no Roblox.
-   Revisão da interface FEITA em código (roteiro 0if): Finanças, Minha empresa, Fornecedor, ícones do menu e animação de abrir. Falta ver no Roblox. Construir ganhou alvos de toque maiores e ícones próprios nas ferramentas. Câmera livre e devolução integral ao retirar FEITAS em código (roteiro 0cm). Não haverá inventário de construção. Próximo: reestruturação do Construir em quatro níveis (docs/prompts/DIRETRIZ_2026-12-29_CONSTRUIR.md). Tudo o que falta ver desta frente: docs/qa/v50-interface/ROTEIRO_PC.md.
+   Revisão da interface FEITA em código (roteiro 0if): Finanças, Minha empresa, Fornecedor, ícones do menu e animação de abrir. Falta ver no Roblox. Construir ganhou alvos de toque maiores e ícones próprios nas ferramentas. Câmera livre e devolução integral ao retirar FEITAS em código (roteiro 0cm). Não haverá inventário de construção. Catálogo em níveis, variações, busca e filtros FEITOS em código (roteiro 0ct); peça nova precisa de etiqueta em Config/CatalogTags ou no campo `tags`. Próximo: ficha com modelo que gira e pastas de favoritos (docs/prompts/DIRETRIZ_2026-12-29_CONSTRUIR.md). Tudo o que falta ver desta frente: docs/qa/v50-interface/ROTEIRO_PC.md.
 8. Multidão em grande escala (Breno, 2026-12-29: "100 clientes, teto 200"). Plano em docs/CROWD_SCALE_PLAN.md:
    - servidor só com dados e reservas, trajetos interpolados em cada aparelho;
    - bonecos simples ao longe e limite por aparelho;

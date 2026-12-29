@@ -152,6 +152,11 @@ function methods:GetDescendants()
 	walk(self)
 	return all
 end
+function methods:ClearAllChildren()
+	for _, k in table.clone(self._kids) do
+		k:Destroy()
+	end
+end
 function methods:FindFirstChild(name, deep)
 	for _, k in if deep then self:GetDescendants() else self._kids do
 		if k._p.Name == name then
@@ -590,6 +595,15 @@ scene({
 		overrides[path] = module
 	end,
 	-- Toca num botão pelo nome, como o jogador faria.
+	type = function(name, text)
+		for _, d in playerGui:GetDescendants() do
+			if d.Name == name and d.ClassName == "TextBox" then
+				d.Text = text
+				return
+			end
+		end
+		error(`caixa não encontrada: {name}`)
+	end,
 	press = function(name)
 		for _, d in playerGui:GetDescendants() do
 			if d.Name == name and d.ClassName == "TextButton" then

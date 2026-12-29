@@ -110,6 +110,12 @@ local SHAPES: { [string]: { Shape } } = {
 		{ 17.5, 2, 5, 5, GREEN, 1, 45 },
 	},
 	-- Categorias do Construir.
+	all = {
+		{ 3, 3, 8, 8, GOLD, 2 },
+		{ 13, 3, 8, 8, BLUE, 2 },
+		{ 3, 13, 8, 8, GREEN, 2 },
+		{ 13, 13, 8, 8, RED, 2 },
+	},
 	favorites = {
 		{ 6, 6, 12, 12, GOLD, 1, 45 },
 		{ 6, 6, 12, 12, GOLD, 1 },

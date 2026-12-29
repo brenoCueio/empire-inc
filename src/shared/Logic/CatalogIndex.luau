@@ -310,6 +310,41 @@ function CatalogIndex.parent(path: string): string?
 	return string.match(path, "^(.+)%.[^%.]+$")
 end
 
+-- Textos de cada peça para a busca (CatalogFind.new).
+function CatalogIndex.docs(
+	index: Index,
+	get: (key: string, locale: string) -> string
+): { { id: string, names: string, extra: string, labels: { string } } }
+	local out = {}
+	for _, id in index.order do
+		local tag = index.tags[id]
+		local keys: { [string]: boolean } = {}
+		for _, at in tag.at do
+			local main, sub, div = parts(at)
+			keys[`cat.{main}.{sub}`] = true
+			if div ~= "all" then
+				keys["cat." .. at] = true
+			end
+		end
+		for _, seg in tag.seg do
+			keys["cat.seg." .. seg] = true
+		end
+		local labels = {}
+		for key in keys do
+			table.insert(labels, get(key, "pt-br"))
+			table.insert(labels, get(key, "en"))
+		end
+		local name = "item." .. id
+		table.insert(out, {
+			id = id,
+			names = `{id} {get(name, "pt-br")} {get(name, "en")}`,
+			extra = tag.words,
+			labels = labels,
+		})
+	end
+	return out
+end
+
 -- Todas as chaves de texto que a navegação usa (o teste confere em Strings).
 function CatalogIndex.labels(index: Index): { string }
 	local out = {}

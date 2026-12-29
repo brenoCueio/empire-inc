@@ -29,7 +29,6 @@ local Workspace = game:GetService("Workspace")
 
 local Build = require(ReplicatedStorage.Shared.Config.Build)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
-local CatalogSearch = require(ReplicatedStorage.Shared.Logic.CatalogSearch)
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
@@ -1393,19 +1392,6 @@ local function refreshDetail()
 		else Theme.colors.negative
 end
 
--- Busca no catálogo inteiro, pelo nome em português e em inglês e pelo id.
-local function searchItems(query: string): { string }
-	local ids = {}
-	for _, item in Catalog.all() do
-		local key = "item." .. item.id
-		local hay = `{item.id} {Strings.get(key, "pt-br")} {Strings.get(key, "en")}`
-		if CatalogSearch.matches(query, hay) then
-			table.insert(ids, item.id)
-		end
-	end
-	return ids
-end
-
 -- O acabamento pronto que combina com a cor e o material de agora.
 local function currentFinish(): any?
 	for _, f in Build.FINISHES do
@@ -1689,7 +1675,10 @@ local function buildPanel()
 			local state = ClientState.get()
 			return state and state.rewards and state.rewards.inv or {}
 		end,
-		search = searchItems,
+		cash = function()
+			local state = ClientState.get()
+			return state and state.personalCash or 0
+		end,
 		favorite = function(id)
 			Net.fire("ToggleFavorite", id)
 		end,
@@ -2427,6 +2416,9 @@ local function exit()
 	boxStart = nil
 	if finishPanel then
 		finishPanel.Visible = false
+	end
+	if catalog then
+		catalog.closeSheets()
 	end
 	for _, c in connections do
 		c:Disconnect()
