@@ -58,7 +58,7 @@ Atualizado em 2026-12-28.
 - Fila 21 parte 1: shopping (MallLogic, loja/quiosque/totem, alugar/encerrar). Falta: renomear pela interface, visitantes com vários destinos, áreas comuns e custo comum.
 - Fila 20 parte 1: banco (BankLogic, terminal, guichê, tarifas, reabastecer). Falta: bonecos indo ao terminal/guichê, senha e espera sentada, equipe do banco (caixa, tesoureiro, transporte de valores).
 - Fila 19 parte 1: restaurante com fogão, 4 pratos, mesa (4 lugares), mesa suja e limpar (E).
-- Fila 17: medidor 📊 no painel de teste e régua de peças do demo (587). Falta a medição real no celular (PC/QA) antes de ampliar a biblioteca.
+- Fila 17: medidor 📊 no painel de teste e régua de peças do demo (587). Cena piloto "loja de esquina ao entardecer" (Config/CornerShop, parcela 3,0 do Modo de teste; 92 itens, 330 peças, 6 luzes; CornerShopSpec com orçamento de 900 peças/16 luzes). Falta a medição real no celular (roteiro 0ai) antes de ampliar a biblioteca.
 - Retomada (primeira ação): ler docs/qa/v50-a e v50-b (reteste das correções desta rodada) e a medição [Perf] do celular; depois 17 conjunto visual piloto (loja de esquina ao entardecer), 19 restante (cadeiras/assentos de verdade, pedido entregue na mesa), 20 restante, 21 restante, 22 demais segmentos, mais lotes de SKUs.
 
 ## Acesso e efeitos no TESTE
