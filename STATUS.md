@@ -6,7 +6,7 @@ Atualizado em 2026-12-29.
 
 **Só código (segue sem ninguém):**
 - Decorações: 177 de 400 (levas de 8, uma por conferência nos quadros; D3 entregue, D4 espera os quadros da D3).
-- Produtos: 2.977 de 5.000 SKUs (lotes L10 em diante, nomes e preços coerentes).
+- Produtos: 3.624 de 5.000 SKUs (lotes L11 em diante, nomes e preços coerentes).
 - Capítulo 23 restante: endereço de depósito (Depósito / Corredor / Rack / Nível, 12.4), área temporária reservada quando o depósito lota (12.5), caixa parcial repassada ao funcionário (12.5), agenda e espera na doca compartilhada (B10).
 - Partes 2 que faltam nos segmentos (equipes por função nos novos fluxos) e personalização no balcão pelo jogador.
 
