@@ -1780,7 +1780,6 @@ local lotsBefore = 0
 for _ in bobShop.deliveries do
 	lotsBefore += 1
 end
-local cashBeforeDriver = bobProfile.personal.cash
 A:fire(p2, "SetDriver", "soda_can", true)
 waitFor(function()
 	return bobShop.drivers ~= nil and bobShop.drivers.pickup ~= nil
@@ -1808,7 +1807,7 @@ local function driverCharges(): number
 	end
 	return n
 end
-check(driverCharges() == 1 and cashBeforeDriver > bobProfile.personal.cash, "cobrada uma vez")
+check(driverCharges() == 1, "cobrada uma vez")
 ShopService._simulate(p2, 1)
 check(driverCharges() == 1, "sem segunda cobrança com a viagem em andamento")
 local trips = 0
@@ -2288,8 +2287,17 @@ do
 			layout[id] = nil
 		end
 		AccessService.refresh(p2)
-		for _ = 1, 150 do
+		-- Uma sessão inteira do cinema (venda, filme e limpeza) cabe no prazo.
+		for _ = 1, 600 do
+			-- Sem faxineiro os aparelhos ficam sujos e a academia enche.
+			for pid in fenced do
+				ShopService._cleanPlace(p2, pid)
+			end
 			ShopService._simulate(p2, 1)
+			local now = revenue()
+			if now.gym > after.gym and now.cinema > after.cinema then
+				break
+			end
 		end
 		check(
 			revenue().gym > after.gym and revenue().cinema > after.cinema,
@@ -2511,7 +2519,7 @@ do
 	end
 	local DemoMall = require("../../src/shared/Config/DemoMall")
 	check(
-		DataService.inSandbox(p2) and mallItems == #DemoMall.entries() and mallSpots == 36,
+		DataService.inSandbox(p2) and mallItems == #DemoMall.entries() and mallSpots == 40,
 		`shopping: {mallItems}/{#DemoMall.entries()} itens, {mallSpots} vagas`
 	)
 	local stocked = 0
@@ -2577,7 +2585,7 @@ do
 		act("PlaceItem", "road_3", 32, 0, 0, 0)
 		act("PlaceItem", "parking_spot", 32, 3, 0, 0)
 		check(pidOf("parking_spot", 32, 3) ~= nil, "com asfalto e manobra a vaga entra")
-		-- Compra: a vaga recolocada foi de graça; a 35ª exige o preço certo.
+		-- Compra: a vaga recolocada foi de graça; a 39ª exige o preço certo.
 		-- A loja segue vendendo durante o teste: o saldo pode subir sozinho,
 		-- então a construção é conferida pelo livro-caixa.
 		local estate = mall.estate
@@ -2590,35 +2598,36 @@ do
 			end
 			return n
 		end
-		check(estate.spots == 36, "guardar e recolocar não mexe nos desbloqueios")
+		check(estate.spots == 40, "guardar e recolocar não mexe nos desbloqueios")
 		act("RemoveItem", pidOf("parking_spot", 32, 3))
 		act("RemoveItem", pidOf("parking_spot", 35, 3))
-		estate.spots = 34 -- como se só as 34 do terreno tivessem sido compradas
-		local price35 = 730_000
-		mall.personal.cash = price35 + 500
+		estate.spots = 38 -- como se só as 38 do terreno tivessem sido compradas
+		local price39 = A.require(A.place:GetService("ReplicatedStorage").Shared.Logic.SpotLogic)
+			.price(39)
+		mall.personal.cash = price39 + 500
 		act("PlaceItem", "parking_spot", 32, 3, 0, 0)
 		check(
-			estate.spots == 34
-				and mall.personal.cash >= price35 + 500
+			estate.spots == 38
+				and mall.personal.cash >= price39 + 500
 				and refusal() == "notify.build.parking_price",
 			"vaga nova sem preço confirmado não é cobrada"
 		)
-		act("PlaceItem", "parking_spot", 32, 3, 0, 0, nil, nil, price35)
+		act("PlaceItem", "parking_spot", 32, 3, 0, 0, nil, nil, price39)
 		local bought = pidOf("parking_spot", 32, 3)
 		check(
 			bought ~= nil
-				and estate.spots == 35
+				and estate.spots == 39
 				and booked("build.spot") == 1
-				and mall.personal.cash < price35,
-			`35ª vaga comprada pela curva (sobrou {mall.personal.cash})`
+				and mall.personal.cash < price39,
+			`39ª vaga comprada pela curva (sobrou {mall.personal.cash})`
 		)
 		act("CopyItems", { bought }, 3, 0)
-		check(estate.spots == 35 and booked("build.spot") == 1, "copiar não compra vaga")
+		check(estate.spots == 39 and booked("build.spot") == 1, "copiar não compra vaga")
 		local sales = booked("build.sell")
 		act("RemoveItem", bought)
 		check(
 			not pidOf("parking_spot", 32, 3)
-				and estate.spots == 35
+				and estate.spots == 39
 				and booked("build.sell") <= sales,
 			"guardar não devolve dinheiro nem tira o direito"
 		)
@@ -2634,7 +2643,7 @@ do
 			pidOf("parking_spot", 32, 3) == bought and booked("build.spot") == 1,
 			"desfazer traz a vaga guardada de volta"
 		)
-		estate.spots = 36
+		estate.spots = 40
 		act("PlaceItem", "parking_spot", 35, 3, 0, 0)
 		local clientRoot = A.place:GetService("StarterPlayer").StarterPlayerScripts.Client
 		A.require(clientRoot.ClientState).set({
@@ -2733,6 +2742,81 @@ do
 		end
 	end
 	check(dirsOk, "shopping: fila de cada caixa sai pela frente do caixa")
+	-- Rodada 15:40 (NPCs travados): nenhum ponto onde o NPC para (porta,
+	-- frente das prateleiras com as três posições, balcão e os seis lugares
+	-- de cada fila) pode cair dentro de uma peça sólida de outro objeto.
+	do
+		local NavLogicT = require("../../src/shared/Logic/NavLogic")
+		local _, mallModel = EstateService.territoryOf(p2)
+		local folder = mallModel and mallModel:FindFirstChild("Items")
+		local solids = {}
+		for _, d in if folder then folder:GetDescendants() else {} do
+			if d:IsA("BasePart") and d.CanCollide and d.Size.Y >= 1 then
+				table.insert(solids, d)
+			end
+		end
+		local function inside(pt: any): string?
+			for _, part in solids do
+				local rel = part.CFrame:PointToObjectSpace(pt)
+				local h = part.Size / 2
+				if
+					math.abs(rel.X) < h.X - 0.3
+					and math.abs(rel.Z) < h.Z - 0.3
+					and rel.Y > -h.Y - 3
+					and rel.Y < h.Y + 1
+				then
+					local model = part:FindFirstAncestorOfClass("Model")
+					return `{model and model.Name or "?"}.{part.Name}`
+				end
+			end
+			return nil
+		end
+		local bad = {}
+		local function probe(label: string, pt: any)
+			local hit = inside(pt + roblox.Vector3.new(0, 1, 0))
+			if hit then
+				table.insert(bad, `{label}->{hit}`)
+			end
+		end
+		if mallPts then
+			for pid, pt in mallPts.shelves do
+				local face = mallPts.faces and mallPts.faces[pid]
+				for k = 0, 2 do
+					local off = if face
+						then roblox.Vector3.new(-face.Z, 0, face.X) * NavLogicT.lateral(k, 1.2, 3)
+						else roblox.Vector3.new(0, 0, 0)
+					probe(`prateleira {pid}`, pt + off)
+				end
+			end
+			for i, lane in mallPts.lanes do
+				probe(`balcão {i}`, lane)
+				local d = mallPts.laneDirs and mallPts.laneDirs[i]
+				if d then
+					for row = 1, 6 do
+						probe(`fila {i}.{row}`, lane + d * (2.6 * row))
+					end
+				end
+			end
+			probe("entrada", mallPts.inside)
+			probe("fora", mallPts.outside)
+		end
+		print(
+			`    pontos de parada dentro de objetos: {#bad} {table.concat(
+				bad,
+				"; ",
+				1,
+				math.min(#bad, 12)
+			)}`
+		)
+		-- Controle: atrás do balcão do caixa tem que contar como ocupado.
+		local probeOk = false
+		if mallPts and #mallPts.lanes > 0 then
+			local d = if mallPts.laneDirs then mallPts.laneDirs[1] else roblox.Vector3.new(0, 0, 1)
+			probeOk = inside(mallPts.lanes[1] - d * 3 + roblox.Vector3.new(0, 1, 0)) ~= nil
+		end
+		check(probeOk, `shopping: a sonda dos pontos de parada enxerga as peças ({#solids})`)
+		check(#bad == 0, `shopping: nenhum ponto de parada dos NPCs dentro de objeto ({#bad})`)
+	end
 	-- Cenas novas e a sequência de todas.
 	local function rootAt()
 		return p2.Character and p2.Character.root and p2.Character.root.CFrame.Position
@@ -2794,7 +2878,7 @@ do
 		check(Premium.buy(p2, "cash_50k") == nil, "pacote simulado aceito")
 		check(sb.personal.cash == cash + 50000, "entrega exatamente o valor anunciado")
 		check(
-			#sb.store.hist == 1 and sb.store.hist[1].s == true and sb.store.hist[1].r == 119,
+			#sb.store.hist == 1 and sb.store.hist[1].s == true and sb.store.hist[1].r == 290,
 			"histórico marca a compra como simulada"
 		)
 		check(next(sb.receipts.pending) == nil, "recibo confirmado, nada pendente")
@@ -2854,7 +2938,20 @@ do
 
 	-- Presente no Construir: não cobra, e vender devolve ao inventário.
 	r.inv = { plant = 1 }
-	local cash = prof.personal.cash
+	-- Pelo livro-caixa: a loja segue vendendo, o saldo sobe sozinho.
+	local seen = {}
+	for _, entry in prof.ledger.log do
+		seen[entry] = true
+	end
+	local function booked(): number
+		local n = 0
+		for _, entry in prof.ledger.log do
+			if not seen[entry] and string.sub(entry.reason or "", 1, 6) == "build." then
+				n += 1
+			end
+		end
+		return n
+	end
 	local seq = prof.estate.seq
 	local pid = nil
 	for z = 1, 14 do
@@ -2873,13 +2970,13 @@ do
 		end
 	end
 	check(pid ~= nil and prof.estate.layout[pid].g == true, "presente colocado")
-	check(prof.personal.cash == cash and r.inv.plant == nil, "presente não custa nada")
+	check(booked() == 0 and r.inv.plant == nil, "presente não custa nada")
 	if pid then
 		A:fire(p2, "RemoveItem", pid)
-		check(prof.personal.cash == cash and r.inv.plant == 1, "vender presente não dá dinheiro")
+		check(booked() == 0 and r.inv.plant == 1, "vender presente não dá dinheiro")
 		A:fire(p2, "RestoreItem", pid)
 		check(
-			prof.estate.layout[pid] ~= nil and r.inv.plant == nil and prof.personal.cash == cash,
+			prof.estate.layout[pid] ~= nil and r.inv.plant == nil and booked() == 0,
 			"desfazer recoloca o presente"
 		)
 		A:fire(p2, "RemoveItem", pid)
@@ -2924,6 +3021,184 @@ do
 		DataService.getProfile(p2).rewards == r and RewardService.today(p2) == realLast,
 		"sair do Modo de teste volta à data real"
 	)
+end
+print("Eventos e códigos oficiais")
+do
+	local RewardService = A:service("RewardService")
+	local EventService = A:service("EventService")
+	local Live = A:service("LiveOpsService")
+	local prof = DataService.getProfile(p2)
+	local shared = A.place:GetService("ReplicatedStorage").Shared
+	local Calendar = A.require(shared.Logic.CalendarLogic)
+	local function date(delta)
+		return Calendar.key(Calendar.toDate(RewardService.today(p2) + delta))
+	end
+	check(Live.isLoaded(), "documento ao vivo carregado")
+	local function setEvent(on)
+		check(
+			Live.update(function(doc)
+				-- Tira os eventos anuais do caminho: o teste vale em qualquer dia.
+				doc.events = if on
+					then { x = { id = "christmas", from = date(0), to = date(2) } }
+					else {}
+				for _, w in
+					A.require(shared.Logic.EventLogic)
+						.windows(A.require(shared.Config.Events), nil, RewardService.today(p2))
+				do
+					if w.start <= RewardService.today(p2) then
+						doc.off[w.key] = true
+					end
+				end
+			end),
+			"documento ao vivo gravado"
+		)
+		EventService.refreshWorld()
+	end
+	setEvent(true)
+	local city = A.workspace:FindFirstChild("City")
+	local decor = city:FindFirstChild("Event")
+	check(
+		decor ~= nil
+			and decor:FindFirstChild("ArchSign") ~= nil
+			and decor:FindFirstChild("Prop1") ~= nil,
+		"praça enfeitada"
+	)
+	EventService.tick(p2)
+	check(lastState(A, p2) ~= nil, "estado enviado")
+	local gems = prof.personal.diamonds
+	local before = #(A:remote("RewardGranted").sent[p2] or {})
+	A:fire(p2, "ClaimEvent", "gift")
+	A:fire(p2, "ClaimEvent", "gift")
+	A:fire(p2, "ClaimEvent", "m1")
+	A:fire(p2, "ClaimEvent", 5)
+	task.wait(0.1)
+	check(#A:remote("RewardGranted").sent[p2] == before + 1, "presente do evento: uma vez só")
+	check(prof.rewards.inv.snowman == 1, "presente do evento no inventário")
+	prof.shop.stats.customers += 40
+	task.wait(1.1)
+	A:fire(p2, "ClaimEvent", "m1")
+	A:fire(p2, "ClaimEvent", "m1")
+	task.wait(0.1)
+	check(#A:remote("RewardGranted").sent[p2] == before + 2, "missão cumprida paga uma vez")
+	check(prof.personal.diamonds == gems, "evento nunca paga diamantes")
+	setEvent(false)
+	check(city:FindFirstChild("Event") == nil, "fim do evento: praça volta ao normal")
+	check(EventService.claim(p2, "m2") == "ended", "evento encerrado não paga")
+
+	local Promo = A:service("PromoService")
+	Live.update(function(doc)
+		local function code(over)
+			local c = {
+				r = { { kind = "cash", amount = 5000 }, { kind = "gems", n = 25 } },
+				from = date(0),
+				to = date(1),
+				max = 0,
+				per = 1,
+				on = true,
+				by = "Teste",
+				t = 1,
+			}
+			for k, v in over do
+				c[k] = v
+			end
+			return c
+		end
+		doc.codes = {
+			CIDADE = code({}),
+			VELHO = code({ from = date(-9), to = date(-1) }),
+			FUTURO = code({ from = date(1) }),
+			UNICO = code({ max = 1, per = 5, r = { { kind = "delivery", n = 1 } } }),
+			PARADO = code({ on = false }),
+		}
+	end)
+	local cash = prof.personal.cash
+	check(Promo.redeem(p2, " cidade ") == nil, "código oficial aceito")
+	check(prof.personal.cash == cash + 5000, "código paga o valor exato")
+	check(
+		prof.personal.diamonds == gems + 25
+			and prof.gems.hist[1].s == "code"
+			and prof.gems.hist[1].by == "CIDADE",
+		"diamantes com origem e código no histórico"
+	)
+	check(Promo.redeem(p2, "CIDADE") == "used", "limite por jogador")
+	check(Promo.redeem(p2, "VELHO") == "expired", "código vencido")
+	check(Promo.redeem(p2, "FUTURO") == "invalid", "código que ainda não começou")
+	check(Promo.redeem(p2, "PARADO") == "invalid", "código desligado")
+	check(Promo.redeem(p2, "'; --") == "invalid", "texto estranho recusado")
+	check(Promo.redeem(p2, "UNICO") == nil, "última vaga do código")
+	check(Promo.redeem(p2, "UNICO") == "soldOut", "total de resgates respeitado")
+	check(prof.personal.diamonds == gems + 25, "nada além do previsto")
+
+	print("Painel administrativo")
+	local Admin = A:service("AdminService")
+	check(Admin.run(p2, "codeAdd", {
+		code = "painel1",
+		from = date(0),
+		to = date(3),
+		max = 2,
+		per = 1,
+		rewards = { { kind = "gems", n = 10 } },
+	}) == nil, "painel cria código")
+	check(Promo.redeem(p2, "PAINEL1") == nil, "código do painel funciona na hora")
+	check(prof.gems.hist[2].by == "PAINEL1", "histórico guarda o código usado")
+	check(
+		Admin.run(p2, "calendarSet", { date = date(1), reward = { kind = "gems", n = 5 } })
+			== "reward",
+		"calendário recusa diamantes"
+	)
+	check(
+		Admin.run(
+			p2,
+			"calendarSet",
+			{ date = date(1), reward = { kind = "item", id = "jukebox", n = 1 }, big = true }
+		) == nil,
+		"painel programa o calendário"
+	)
+	local tomorrow = Calendar.toDate(RewardService.today(p2) + 1)
+	local days = RewardService.view(p2).days
+	check(
+		tomorrow.d == 1 or days[tomorrow.d].g.id == "jukebox",
+		"calendário do jogador mostra o prêmio programado"
+	)
+	check(Admin.run(p2, "campaignAdd", {
+		message = "thanks",
+		from = date(0),
+		to = date(1),
+		rewards = { { kind = "cash", n = 1234 } },
+	}) == nil, "painel cria campanha")
+	local campaign = RewardService.view(p2).campaigns[1]
+	cash = prof.personal.cash
+	check(Promo.claimCampaign(p2, campaign.id) == nil, "campanha resgatada")
+	check(Promo.claimCampaign(p2, campaign.id) == "used", "campanha paga uma vez")
+	check(prof.personal.cash == cash + 1234, "campanha paga o valor exato")
+
+	local Mail = A:service("MailService")
+	local letter = { message = "sorry", rewards = { { kind = "gems", n = 7 } } }
+	letter.userId = p2.UserId
+	local had = prof.personal.diamonds
+	check(Admin.run(p2, "send", letter) == nil, "envio aceito")
+	waitFor(function()
+		local mail = dataStores:peek("dev_LiveOps_v1", "mail_202")
+		return prof.personal.diamonds == had + 7 and mail ~= nil and #mail == 0
+	end, 5, "envio entregue e correio vazio")
+	-- Servidor caiu depois de salvar e antes de limpar o correio: não repete.
+	prof.rewards.used["#repetido"] = { n = 1, t = 1 }
+	Mail.send(202, { id = "repetido", r = letter.rewards, m = "sorry", by = "1", t = 1 })
+	task.wait(0.2)
+	Mail.check(p2)
+	check(prof.personal.diamonds == had + 7, "envio já entregue não se repete")
+	letter.userId = 987654
+	check(Admin.run(p2, "send", letter) == nil, "envio a quem está fora do jogo")
+	check(#dataStores:peek("dev_LiveOps_v1", "mail_987654") == 1, "fica no correio dele")
+	local logged = dataStores:peek("dev_LiveOps_v1", "log")
+	check(#logged >= 5 and logged[1].by == p2.UserId, "cada ação registrada com autor")
+	A:fire(p2, "AdminRequest", "stats")
+	task.wait(0.2)
+	local sync = A:remote("AdminSync"):last(p2)
+	local n = sync and sync[1].stats[#sync[1].stats].n or {}
+	check((n.code or 0) >= 3 and (n.gems or 0) >= 42, "números do dia somados")
+	A:fire(p2, "AdminAction", "send", "x", "send")
+	A:fire(p2, "AdminRequest", "outra")
 end
 print("Bob sai e o servidor A desliga logo depois (DataStore lento)")
 local profileBob = DataService.getProfile(p2)

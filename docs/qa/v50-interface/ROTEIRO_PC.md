@@ -1,0 +1,21 @@
+# Roteiro único da frente de recompensas, loja e menus
+
+Ordem pensada para uma sessão só no PC, na TESTE, com a conta do Breno. Cada
+bloco aponta o roteiro completo; aqui fica o mínimo que decide se está bom.
+Foto de cada tela em PC e no emulador de celular (deitado).
+
+**A. Fora do Modo de teste**
+1. Praça enfeitada pelo evento do dia, com dois pórticos e luzes; foto de dia e de noite (0ev, 1 e 2).
+2. 🎁: resgatar o prêmio do dia e o da sequência. Caixa abre, item gira, notas voam até o saldo (0rw).
+3. 🎁, Eventos: resgatar o presente; missões com barra (0ev, 3 e 4).
+4. "+" do dinheiro: a loja diz que as compras não estão abertas (0lj, 1).
+5. 🔧, Gráficos: do Econômico ao Ultra com o medidor de fps; cada volume no Som (0gx).
+6. 🔧, Geral, Painel administrativo: criar um código de 1 resgate, usar, ver Registro e Números (0ad, 3 e 8).
+
+**B. No Modo de teste**
+7. Loja: comprar $50.000 simulado e a Expansão I (0lj, 2 a 7). Se a janela oficial de compra do Roblox abrir, pare: ela não pode aparecer.
+8. 🎁, Diário: datas simuladas, 7º dia, "Próximo evento" e "Cumprir missões" (0rw e 0ev, 5).
+9. Construir: colocar um presente grátis, vender e ver voltar ao inventário (0rw).
+
+**C. Conferir ao sair**
+10. Saldo, diamantes e território iguais aos de antes do Modo de teste.

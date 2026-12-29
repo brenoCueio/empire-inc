@@ -17,6 +17,7 @@ local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local ClientState = require(script.Parent.Parent.ClientState)
 local Net = require(script.Parent.Parent.Net)
 local Celebration = require(script.Parent.Parent.UI.Celebration)
+local EventPage = require(script.Parent.Parent.UI.EventPage)
 local ItemView = require(script.Parent.Parent.UI.ItemView)
 local Panel = require(script.Parent.Parent.UI.Panel)
 local Theme = require(script.Parent.Parent.UI.Theme)
@@ -24,9 +25,15 @@ local HudController = require(script.Parent.HudController)
 
 local RewardsController = {}
 
-local ICONS: { [string]: string } =
-	{ cash = "💵", item = "🎁", goods = "📦", delivery = "🚚", boost = "📣" }
-local SIMS = 10
+local ICONS: { [string]: string } = {
+	cash = "💵",
+	item = "🎁",
+	goods = "📦",
+	delivery = "🚚",
+	boost = "📣",
+	gems = "💎",
+}
+local SIMS = 12
 local BLUE = Color3.fromRGB(58, 84, 140)
 local GOLD_DARK = Color3.fromRGB(92, 74, 30)
 local GREEN_DARK = Color3.fromRGB(28, 78, 54)
@@ -54,11 +61,14 @@ local streakInfo: TextLabel
 local streakRow: Frame
 local streakBar: Frame
 local claimStreak: TextButton
--- Eventos e códigos
-local eventsEmpty: TextLabel
+-- Códigos
 local codeLabel: TextLabel
 local codeBox: TextBox
 local codeButton: TextButton
+local giftsTitle: TextLabel
+local giftsList: ScrollingFrame
+local gemsTitle: TextLabel
+local gemsList: ScrollingFrame
 
 local function t(key: string, params: { [string]: any }?): string
 	return Strings.get(key, ClientState.locale(), params)
@@ -85,6 +95,8 @@ local function describe(g: any): string
 		return t("reward.delivery", { n = g.n })
 	elseif g.kind == "boost" then
 		return t("reward.boost", { pct = g.pct, min = math.floor((g.sec or 0) / 60) })
+	elseif g.kind == "gems" then
+		return t("reward.gems", { n = Format.integer(g.n or 0, ClientState.locale()) })
 	end
 	return ""
 end
@@ -238,10 +250,30 @@ local function buildStreak(page: Frame)
 	claimStreak.Size = UDim2.fromOffset(320, 48)
 end
 
-local function buildOthers(events: Frame, codes: Frame)
-	eventsEmpty = Theme.label(events, "Empty", 16, Theme.fonts.body, Theme.colors.textMuted)
-	eventsEmpty.Size = UDim2.fromScale(1, 0.6)
-	eventsEmpty.TextXAlignment = Enum.TextXAlignment.Center
+-- Metade de baixo da aba Códigos: título e lista rolável.
+local function column(page: Frame, name: string, x: number): (TextLabel, ScrollingFrame)
+	local title = Theme.label(page, name .. "Title", 16, Theme.fonts.title, Theme.colors.gold)
+	title.Position = UDim2.new(x, if x > 0 then 6 else 0, 0, 106)
+	title.Size = UDim2.new(0.5, -6, 0, 22)
+	local s = Instance.new("ScrollingFrame")
+	s.Name = name
+	s.Position = UDim2.new(x, if x > 0 then 6 else 0, 0, 134)
+	s.Size = UDim2.new(0.5, -6, 1, -134)
+	s.BackgroundTransparency = 1
+	s.BorderSizePixel = 0
+	s.ScrollBarThickness = 5
+	s.ScrollingDirection = Enum.ScrollingDirection.Y
+	s.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	s.CanvasSize = UDim2.new()
+	s.Parent = page
+	local layout = Instance.new("UIListLayout")
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, 6)
+	layout.Parent = s
+	return title, s
+end
+
+local function buildCodes(codes: Frame)
 	codeLabel = Theme.label(codes, "Hint", 15, Theme.fonts.body, Theme.colors.textMuted)
 	codeLabel.Size = UDim2.new(1, 0, 0, 40)
 	codeBox = Instance.new("TextBox")
@@ -266,9 +298,84 @@ local function buildOthers(events: Frame, codes: Frame)
 			Net.fire("RedeemCode", string.sub(codeBox.Text, 1, 40))
 		end
 	end)
+	giftsTitle, giftsList = column(codes, "Gifts", 0)
+	gemsTitle, gemsList = column(codes, "Gems", 0.5)
 end
 
 -- ------------------------------------------------------------------ desenhar
+
+local function line(parent: Instance, order: number, title: string, detail: string): Frame
+	local f = Instance.new("Frame")
+	f.Name = `Row{order}`
+	f.LayoutOrder = order
+	f.BackgroundColor3 = Theme.colors.panel
+	f.Size = UDim2.new(1, -8, 0, 54)
+	Theme.corner(f, 10)
+	f.Parent = parent
+	local a = Theme.label(f, "Title", 14, Theme.fonts.bold)
+	a.Position = UDim2.fromOffset(10, 6)
+	a.Size = UDim2.new(1, -20, 0, 20)
+	a.TextWrapped = false
+	a.TextTruncate = Enum.TextTruncate.AtEnd
+	a.Text = title
+	local b = Theme.label(f, "Detail", 13, Theme.fonts.body, Theme.colors.textMuted)
+	b.Position = UDim2.fromOffset(10, 28)
+	b.Size = UDim2.new(1, -20, 0, 18)
+	b.TextWrapped = false
+	b.TextTruncate = Enum.TextTruncate.AtEnd
+	b.Text = detail
+	return f
+end
+
+local function nothing(parent: Instance, key: string)
+	local l = Theme.label(parent, "Empty", 14, Theme.fonts.body, Theme.colors.textMuted)
+	l.Size = UDim2.new(1, -8, 0, 44)
+	l.Text = t(key)
+end
+
+-- Presentes de campanha para resgatar e de onde veio cada diamante.
+local function renderCodes()
+	giftsTitle.Text = t("gift.title")
+	gemsTitle.Text = t("gems.title")
+	clear(giftsList)
+	clear(gemsList)
+	for i, c in view.campaigns or {} do
+		local names = {}
+		for _, g in c.g do
+			table.insert(names, describe(g))
+		end
+		local row = line(giftsList, i, t("gift.msg." .. c.m), table.concat(names, ", "))
+		for _, name in { "Title", "Detail" } do
+			(row:FindFirstChild(name) :: TextLabel).Size = UDim2.new(1, -130, 0, 20)
+		end
+		local b = Theme.button(row, "Claim")
+		b.AnchorPoint = Vector2.new(1, 0.5)
+		b.Position = UDim2.new(1, -6, 0.5, 0)
+		b.Size = UDim2.fromOffset(108, Theme.TOUCH_MIN)
+		b.TextSize = 14
+		b.Text = t("reward.claim")
+		b.Activated:Connect(function()
+			if os.clock() - claimAt >= 1 then
+				claimAt = os.clock()
+				Net.fire("ClaimCampaign", c.id)
+			end
+		end)
+	end
+	if #(view.campaigns or {}) == 0 then
+		nothing(giftsList, "gift.none")
+	end
+	for i, g in view.gems or {} do
+		line(
+			gemsList,
+			i,
+			"💎 +" .. Format.integer(g.n, ClientState.locale()),
+			`{t("gems.from." .. g.s)} · {os.date("%Y-%m-%d", g.t)}`
+		)
+	end
+	if #(view.gems or {}) == 0 then
+		nothing(gemsList, "gems.none")
+	end
+end
 
 local function dayCell(index: number, day: any)
 	local slot = view.first + index - 1
@@ -434,7 +541,6 @@ local function render()
 		return
 	end
 	panel.refresh()
-	eventsEmpty.Text = t("reward.noEvents")
 	codeLabel.Text = t("codes.hint")
 	codeBox.PlaceholderText = t("codes.placeholder")
 	codeButton.Text = t("codes.redeem")
@@ -445,6 +551,23 @@ local function render()
 		renderDaily()
 	elseif panel.tab == "streak" then
 		renderStreak()
+	elseif panel.tab == "codes" then
+		renderCodes()
+	elseif panel.tab == "events" then
+		EventPage.render(panel.pages.events, view, {
+			text = t,
+			describe = describe,
+			picture = picture,
+			claim = function(what: string)
+				if os.clock() - claimAt >= 1 then
+					claimAt = os.clock()
+					Net.fire("ClaimEvent", what)
+				end
+			end,
+			store = function()
+				HudController.openPremium("highlights")
+			end,
+		})
 	end
 end
 
@@ -526,7 +649,7 @@ function RewardsController.init()
 	})
 	buildDaily(panel.pages.daily)
 	buildStreak(panel.pages.streak)
-	buildOthers(panel.pages.events, panel.pages.codes)
+	buildCodes(panel.pages.codes)
 	claimDaily.Activated:Connect(function()
 		claim("daily", view ~= nil and view.daily)
 	end)

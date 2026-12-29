@@ -4,6 +4,7 @@ local DemoMall = require("../../src/shared/Config/DemoMall")
 local Estate = require("../../src/shared/Config/Estate")
 local Store = require("../../src/shared/Config/Store")
 local BuildLogic = require("../../src/shared/Logic/BuildLogic")
+local Access = require("../../src/shared/Logic/Access")
 local Parking = require("../../src/shared/Logic/Parking")
 local EstateLogic = require("../../src/shared/Logic/EstateLogic")
 
@@ -69,9 +70,29 @@ return function(t)
 				end
 			end
 			t.eq(table.concat(bad, "; "), "")
+			-- Montado: nas 40 vagas o carro entra e sai, e a pé se chega à rua.
+			local survey = Parking.survey(e.layout, Catalog, BuildLogic, Estate.gridCells())
+			local upper = 0
+			for pid, s in survey do
+				t.truthy(s.ok, `{pid} ({e.layout[pid].x},{e.layout[pid].z}): {s.reason}`)
+				if e.layout[pid].f == 1 then
+					upper += 1
+					t.eq((s.route :: any)[#(s.route :: any)].y, Estate.FLOOR_HEIGHT)
+				end
+			end
+			t.eq(upper, 9)
+			local state = Access.new()
+			Access.update(
+				state,
+				e.layout,
+				{ catalog = Catalog, build = BuildLogic, size = Estate.gridCells() },
+				function() end
+			)
+			t.eq(next(Access.inoperative(state)), nil)
+			t.truthy(state.arrives[1])
 		end)
 
-		t.it("36 vagas, 4 caixas, uma só porta para a rua e folga de itens", function()
+		t.it("40 vagas, 4 caixas, uma só porta para a rua e folga de itens", function()
 			local spots, checkouts, outside, items = 0, 0, 0, 0
 			for _, entry in DemoMall.entries() do
 				items += 1
@@ -84,7 +105,7 @@ return function(t)
 				end
 			end
 			print(`    shopping partes 1 e 2: {items} itens`)
-			t.eq(spots, 36)
+			t.eq(spots, 40)
 			t.eq(checkouts, 4)
 			t.eq(outside, 1)
 			-- Planta inteira fecha em 1.350 itens; partes 1 e 2 deixam espaço

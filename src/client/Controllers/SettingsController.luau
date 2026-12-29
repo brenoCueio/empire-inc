@@ -199,7 +199,24 @@ local function buildSound(page: Frame)
 	end
 end
 
+-- Painel administrativo: botão só para as contas que o servidor autoriza.
+local adminOpen: (() -> ())? = nil
+local adminButton: TextButton
+function SettingsController.setAdminOpen(callback: () -> ())
+	adminOpen = callback
+end
+
 local function buildGeneral(page: Frame)
+	adminButton = Theme.button(page, "Admin", Theme.colors.panelLight)
+	adminButton.AnchorPoint = Vector2.new(0, 1)
+	adminButton.Position = UDim2.fromScale(0, 1)
+	adminButton.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
+	adminButton.Visible = false
+	adminButton.Activated:Connect(function()
+		if adminOpen then
+			adminOpen()
+		end
+	end)
 	langTitle = Theme.label(page, "LangTitle", 15, Theme.fonts.bold)
 	langTitle.Size = UDim2.new(1, 0, 0, 20)
 	for n, entry in { { "pt-br", "Português" }, { "en", "English" } } do
@@ -282,6 +299,8 @@ render = function()
 		tutorialButton.Visible = state ~= nil and state.tutorialStep == "done"
 		keysLabel.Position = UDim2.fromOffset(0, if tutorialButton.Visible then 134 else 84)
 		keysLabel.Text = t("settings.keys")
+		adminButton.Text = `🔑 {t("admin.title")}`
+		adminButton.Visible = state ~= nil and state.admin == true
 	end
 end
 
