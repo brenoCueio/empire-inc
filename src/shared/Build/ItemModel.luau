@@ -1417,6 +1417,12 @@ function ItemModel.build(
 		local jet = part("Jet", 0.3, 1.2, 0.3, 0, 3.8, 0, { 200, 230, 255 }, "Glass")
 		jet.Transparency = 0.4
 		jet.CanCollide = false
+		-- Bloco invisível na altura de uma pessoa: as rotas dos clientes
+		-- contornam o chafariz em vez de subir a borda de 1,2 (QA de tela
+		-- cb7785a: boneco andando por cima da água).
+		local guard = part("NavGuard", W - 0.2, 5, D - 0.2, 0, 2.5, 0, c, "SmoothPlastic")
+		guard.Transparency = 1
+		guard.CastShadow = false
 	elseif shape == "neonSign" then
 		-- Placa de neon "ABERTO" (o texto vem do idioma do cliente pela SignController).
 		part("Back", W, h - 0.6, 0.2, 0, (h - 0.6) / 2 + 0.6, -0.2, { 20, 20, 26 }, "SmoothPlastic")

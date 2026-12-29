@@ -71,8 +71,16 @@ local function serverPace(): string
 	return if type(v) == "string" then v else "?"
 end
 
+-- Clientes no servidor: simulados / em atividade comercial / bonecos com física.
+local function serverCrowd(): (string, string, string)
+	local v = game:GetService("ReplicatedStorage"):GetAttribute("EmpireCrowd")
+	local a, b, c = string.match(if type(v) == "string" then v else "", "^(%d+)/(%d+)/(%d+)$")
+	return a or "?", b or "?", c or "?"
+end
+
 local function report(): string
-	local crowdTotal, crowdFull, crowdSimple = CrowdController.counts()
+	local crowdTotal, crowdFull, crowdSimple, crowdFar = CrowdController.counts()
+	local simN, activeN, drawnN = serverCrowd()
 	local sample = table.create(filled, 0)
 	for i = 1, filled do
 		sample[i] = frames[i]
@@ -89,7 +97,7 @@ local function report(): string
 	local view = Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize or Vector2.zero
 	local device = if UserInputService.TouchEnabled then "touch" else "pc"
 	return string.format(
-		"device=%s view=%dx%d fps=%.0f med=%.1fms p95=%.1fms mem=%.0fMB in=%.0fKB/s out=%.0fKB/s territorio=%d pecas_ws=%d npcs=%d c2=%d/%d/%d srv=%s",
+		"device=%s view=%dx%d fps=%.0f med=%.1fms p95=%.1fms mem=%.0fMB in=%.0fKB/s out=%.0fKB/s territorio=%d pecas_ws=%d npcs=%d c2=%d/%d/%d srv=%s clientes: simulados=%s comercial=%s desenhados_aqui=%d (servidor=%s c2_completos=%d c2_simples=%d c2_longe=%d)",
 		device,
 		view.X,
 		view.Y,
@@ -105,7 +113,14 @@ local function report(): string
 		crowdTotal,
 		crowdFull,
 		crowdSimple,
-		serverPace()
+		serverPace(),
+		simN,
+		activeN,
+		counts.npcs + crowdSimple + crowdFar,
+		drawnN,
+		crowdFull,
+		crowdSimple,
+		crowdFar
 	)
 end
 

@@ -244,6 +244,12 @@ function DemoMall.entries(): { Entry }
 
 	-- ----------------------------------------------------------- praça
 	add("fountain", 72, 28)
+	-- Enfeites animados (cena 10 do Modo de teste).
+	add("mini_carousel", 77, 36)
+	add("pinwheel_garden", 70, 26)
+	add("pinwheel_garden", 75, 26)
+	add("mini_windmill", 78, 32)
+	add("windsock_pole", 69, 37)
 	for _, spot in { { 69, 22 }, { 75, 22 }, { 69, 34 }, { 75, 34 } } do
 		add("parasol_table", spot[1], spot[2])
 	end
