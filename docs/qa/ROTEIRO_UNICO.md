@@ -30,6 +30,12 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   Observação: as garrafas e pacotes que vêm dentro desses modelos são cenário fixo; o estoque real continua na placa acima do expositor.
 0al. Geladeira de bebidas / gôndola de loja (modelos da Creator Store): vazias, não mostram garrafas nem pacotes; ao repor, os produtos aparecem de baixo para cima na proporção do estoque; vendendo, somem de cima para baixo até sumir tudo no zero. Conferir que vidro, prateleiras e etiquetas de preço nunca somem.
 0am. Carga no centro: cada caixa nova "cai" na caçamba com um quique e som de caixa; ao descarregar na doca toca o som de pegar. Com asset de van/caminhão (carroceria fechada) só o som aparece.
+0az. Leva D11 (8 decorações novas, 241 no total) + correções do QA 0ay, pelo script de quadros:
+    { "AR", false, { "photo_cutout", "fruit_tree", "garden_shed", "greenhouse" } },
+    { "AS", false, { "little_library", "neon_wings", "ice_rink", "foosball" } },
+    { "AT", false, { "utility_pole", "photo_cutout", "garden_shed", "ice_rink" } },
+    { "AU", true, { "small_pool", "neon_wings", "ice_rink", "utility_pole" } },
+  Painel de fotos: dois buracos escuros com aro claro bem visíveis na frente. Piscina à noite (AU): o fundo inteiro acende em azul e a água fica claramente iluminada. Novas: laranjeira em vaso, casinha de ferramentas (oitões fechados por cunhas: conferir que o triângulo sob o telhado fica fechado e não invertido), estufa de vidro com bancadas, minibiblioteca de rua, asas de neon (6 penas por asa, acendem à noite), pista de patinação (postes acesos à noite), poste de fiação (luminária acesa à noite) e pebolim. Conferir: nada flutua, frente do lado da seta.
 0ay. Leva D10 (8 decorações novas, 233 no total) + leão refeito, pelo script de quadros:
     { "AN", false, { "lion_statue", "christmas_tree", "snowman", "pizza_oven" } },
     { "AO", false, { "barrel_table", "small_pool", "cactus_garden", "photo_cutout" } },
