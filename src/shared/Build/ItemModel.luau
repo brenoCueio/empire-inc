@@ -3764,10 +3764,12 @@ function ItemModel.build(
 	elseif shape == "wallShelf" then
 		-- Encostada no fundo; objetos virados para +Z.
 		local z = -D / 2 + 0.7
-		part("Bracket", 0.2, 3.4, 0.2, -W / 2 + 0.8, 3.6, -D / 2 + 0.15, { 40, 40, 44 }, "Metal")
-		part("Bracket", 0.2, 3.4, 0.2, W / 2 - 0.8, 3.6, -D / 2 + 0.15, { 40, 40, 44 }, "Metal")
-		part("Post", 0.2, 2, 0.2, -W / 2 + 0.8, 1, -D / 2 + 0.15, { 40, 40, 44 }, "Metal")
-		part("Post", 0.2, 2, 0.2, W / 2 - 0.8, 1, -D / 2 + 0.15, { 40, 40, 44 }, "Metal")
+		-- QA 0ae: fica de pé sozinha sobre dois postes com pé (sem parede atrás).
+		for _, sx in { -1, 1 } do
+			local x = sx * (W / 2 - 0.5)
+			part("Post", 0.3, 5.2, 0.3, x, 2.6, z, { 40, 40, 44 }, "Metal")
+			part("Foot", 0.4, 0.2, 1.4, x, 0.1, z, { 40, 40, 44 }, "Metal")
+		end
 		for k, y in { 2.6, 4.4 } do
 			part("Board", W - 0.6, 0.2, 1.2, 0, y, z, c, "WoodPlanks")
 			if k == 1 then
@@ -3925,6 +3927,180 @@ function ItemModel.build(
 				"SmoothPlastic"
 			)
 		end
+	elseif shape == "streetClock" then
+		-- Relógio de rua: poste de ferro, caixa com dois mostradores (frente e
+		-- verso) e coroa; mostrador acende à noite.
+		part("Base", 1.4, 0.6, 1.4, 0, 0.3, 0, dark, "Metal")
+		part("Pole", 0.5, h - 2.6, 0.5, 0, 0.6 + (h - 2.6) / 2, 0, c, "Metal")
+		part("Case", 2.2, 2.2, 0.9, 0, h - 1.3, 0, c, "Metal")
+		for _, sz in { -1, 1 } do
+			local face = part(
+				"Face",
+				1.8,
+				1.8,
+				0.08,
+				0,
+				h - 1.3,
+				sz * 0.48,
+				{ 245, 240, 225 },
+				"SmoothPlastic"
+			)
+			face:SetAttribute("NightGlow", true)
+			part("HandH", 0.12, 0.6, 0.06, 0.12, h - 1.1, sz * 0.54, { 30, 30, 34 }, "Metal")
+			part("HandM", 0.7, 0.1, 0.06, -0.3, h - 1.3, sz * 0.54, { 30, 30, 34 }, "Metal")
+		end
+		part("Crown", 0.6, 0.4, 0.6, 0, h - 0.0, 0, dark, "Metal")
+	elseif shape == "lightBollard" then
+		-- Balizador luminoso de calçada: corpo baixo com anel de luz.
+		part("Body", 1.2, h - 0.8, 1.2, 0, (h - 0.8) / 2, 0, c, "Metal")
+		local ring = part("Glow", 1.25, 0.5, 1.25, 0, h - 0.55, 0, { 255, 236, 200 }, "Neon")
+		ring:SetAttribute("NightGlow", true)
+		part("Cap", 1.4, 0.3, 1.4, 0, h - 0.15, 0, dark, "Metal")
+		local light = rbx.Instance.new("PointLight")
+		light.Range = 10
+		light.Brightness = 1.5
+		light.Color = rbx.Color3.fromRGB(255, 236, 200)
+		light.Enabled = false
+		light:SetAttribute("Night", true)
+		light.Parent = ring
+	elseif shape == "planterBench" then
+		-- Banco de madeira entre duas floreiras de concreto.
+		for _, sx in { -1, 1 } do
+			local x = sx * (W / 2 - 1)
+			part("Planter", 1.8, 1.8, D - 1.2, x, 0.9, 0, { 170, 168, 160 }, "Concrete")
+			part("Soil", 1.5, 0.1, D - 1.5, x, 1.82, 0, { 70, 50, 35 }, "Ground")
+			part("Shrub", 1.4, 1.2, D - 1.8, x, 2.4, 0, { 70, 130, 70 }, "Grass")
+		end
+		part("Seat", W - 4, 0.3, D - 1.8, 0, 1.6, 0, c, "WoodPlanks")
+		for _, sx in { -1, 1 } do
+			part("Leg", 0.3, 1.45, D - 2.2, sx * (W / 2 - 2.4), 0.72, 0, dark, "Metal")
+		end
+	elseif shape == "menuLightbox" then
+		-- Painel luminoso de cardápio em pé: moldura, tela clara com linhas e pés.
+		for _, sx in { -1, 1 } do
+			part("Leg", 0.3, h - 3.6, 0.3, sx * 1.1, (h - 3.6) / 2, 0, dark, "Metal")
+		end
+		part("Frame", 3, 3.6, 0.5, 0, h - 1.8, 0, dark, "Metal")
+		local screen =
+			part("Screen", 2.6, 3.2, 0.08, 0, h - 1.8, 0.27, { 250, 246, 232 }, "SmoothPlastic")
+		screen:SetAttribute("NightGlow", true)
+		for k = 0, 4 do
+			part(
+				`Line{k}`,
+				2 - (k % 2) * 0.5,
+				0.12,
+				0.04,
+				-0.1,
+				h - 0.6 - k * 0.55,
+				0.33,
+				{ 60, 50, 40 },
+				"SmoothPlastic"
+			)
+		end
+	elseif shape == "tieredPlanter" then
+		-- Floreira em três degraus com flores de cores diferentes.
+		local flowers = { { 220, 70, 90 }, { 250, 200, 60 }, { 150, 90, 200 } }
+		for k = 1, 3 do
+			local y = (k - 1) * 1.1
+			local depth = (D - 0.8) * (1 - (k - 1) * 0.3)
+			local z = -D / 2 + 0.4 + depth / 2
+			part(`Step{k}`, W - 0.6, 1.1, depth, 0, y + 0.55, z, c, "WoodPlanks")
+			part(
+				`Bloom{k}`,
+				W - 1,
+				0.5,
+				0.8,
+				0,
+				y + 1.35,
+				-D / 2 + 0.4 + depth - 0.5,
+				flowers[k],
+				"Grass"
+			)
+		end
+	elseif shape == "parcelLockers" then
+		-- Armário de encomendas: blocos de portas com teclado e tela.
+		part("Body", W - 0.4, h - 0.3, D - 1.6, 0, (h - 0.3) / 2 + 0.3, -0.4, c, "Metal")
+		part("Plinth", W - 0.2, 0.3, D - 1.4, 0, 0.15, -0.4, dark, "Metal")
+		local fz = -0.4 + (D - 1.6) / 2 + 0.05
+		local cols, rows = 4, 4
+		local cw, rh = (W - 1) / cols, (h - 1) / rows
+		for cx = 1, cols do
+			for ry = 1, rows do
+				if not (cx == 2 and ry == 2) then
+					part(
+						"Door",
+						cw - 0.12,
+						rh - 0.12,
+						0.06,
+						-W / 2 + 0.5 + cw * (cx - 0.5),
+						0.6 + rh * (ry - 0.5),
+						fz,
+						shade(c, 0.85),
+						"Metal"
+					)
+				end
+			end
+		end
+		local screen = part(
+			"Screen",
+			cw - 0.3,
+			rh - 0.5,
+			0.06,
+			-W / 2 + 0.5 + cw * 1.5,
+			0.6 + rh * 1.6,
+			fz,
+			{ 30, 90, 140 },
+			"Neon"
+		)
+		screen:SetAttribute("NightGlow", true)
+		part(
+			"Keypad",
+			cw - 0.6,
+			0.5,
+			0.06,
+			-W / 2 + 0.5 + cw * 1.5,
+			0.6 + rh * 1.15,
+			fz,
+			{ 40, 40, 44 },
+			"Metal"
+		)
+	elseif shape == "hangingSign" then
+		-- Placa pendurada num braço de ferro, com lâmpada que acende à noite.
+		part("Pole", 0.4, h, 0.4, -W / 2 + 0.6, h / 2, 0, dark, "Metal")
+		part("Arm", W - 1, 0.25, 0.25, 0.1, h - 0.4, 0, dark, "Metal")
+		for _, sx in { -1, 1 } do
+			part("Chain", 0.08, 0.6, 0.08, sx * 1, h - 0.8, 0, { 60, 60, 64 }, "Metal")
+		end
+		part("Board", 2.6, 1.6, 0.25, 0, h - 1.9, 0, c, "WoodPlanks")
+		part("Trim", 2.8, 0.15, 0.3, 0, h - 1.05, 0, dark, "Metal")
+		local lamp =
+			part("Lamp", 0.4, 0.3, 0.4, W / 2 - 0.9, h - 0.6, 0.2, { 255, 230, 180 }, "Neon")
+		lamp:SetAttribute("NightGlow", true)
+		local light = rbx.Instance.new("SpotLight")
+		light.Face = rbx.Enum.NormalId.Bottom
+		light.Angle = 70
+		light.Range = 10
+		light.Brightness = 2
+		light.Color = rbx.Color3.fromRGB(255, 230, 180)
+		light.Enabled = false
+		light:SetAttribute("Night", true)
+		light.Parent = lamp
+	elseif shape == "patioHeater" then
+		-- Aquecedor de área externa: base, coluna, cúpula refletora e brasa.
+		part("Base", 1.8, 0.4, 1.8, 0, 0.2, 0, dark, "Metal")
+		part("Tank", 1.2, 2.2, 1.2, 0, 1.5, 0, c, "Metal")
+		part("Column", 0.4, h - 4.4, 0.4, 0, 2.6 + (h - 4.4) / 2, 0, c, "Metal")
+		local ember = part("Ember", 0.9, 0.9, 0.9, 0, h - 1.6, 0, { 255, 120, 40 }, "Neon")
+		ember:SetAttribute("NightGlow", true)
+		part("Hood", 3, 0.3, 3, 0, h - 0.9, 0, c, "Metal")
+		part("Top", 0.6, 0.5, 0.6, 0, h - 0.5, 0, dark, "Metal")
+		local light = rbx.Instance.new("PointLight")
+		light.Range = 9
+		light.Brightness = 1.2
+		light.Color = rbx.Color3.fromRGB(255, 150, 70)
+		light.Enabled = false
+		light:SetAttribute("Night", true)
+		light.Parent = ember
 	elseif shape == "restroom" then
 		-- Banheiros acessíveis do shopping: duas portas na frente (+Z) com placas.
 		local t = 0.4
