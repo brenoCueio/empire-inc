@@ -1208,6 +1208,13 @@ function HudController.start()
 	Net.remote("StateSync").OnClientEvent:Connect(function(state: Types.ClientState)
 		ClientState.set(state)
 	end)
+	-- Cenas do Modo de teste: o servidor manda de onde olhar (só DEV/TESTE).
+	Net.remote("DevCamera").OnClientEvent:Connect(function(from: any, at: any)
+		local camera = workspace.CurrentCamera
+		if camera and typeof(from) == "Vector3" and typeof(at) == "Vector3" then
+			camera.CFrame = CFrame.lookAt(from, at)
+		end
+	end)
 	Net.remote("Notify").OnClientEvent:Connect(function(key: string, params: { [string]: any }?)
 		if key == "fx.sale" and params then
 			saleFx(params)

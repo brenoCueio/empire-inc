@@ -1488,6 +1488,27 @@ check(
 	bobShop.crew.receptionist and #bobShop.crew.receptionist == 1 and bobShop.hotel ~= nil,
 	"recepcionista na equipe, hotel segue"
 )
+-- Sem quarto de hotel, recepcionista não é contratado (ficaria parado na calçada).
+do
+	local anaProfile = DataService.getProfile(p1)
+	local hasRoom = false
+	for _, e in anaProfile.estate.layout do
+		hasRoom = hasRoom
+			or e.i == "hotel_room_single"
+			or e.i == "hotel_room_double"
+			or e.i == "hotel_suite"
+	end
+	if not hasRoom then
+		local before = anaProfile.shop.staff.receptionist or 0
+		task.wait(0.6)
+		A:fire(p1, "HireStaff", "receptionist", 1)
+		task.wait(0.3)
+		check(
+			(anaProfile.shop.staff.receptionist or 0) == before,
+			"sem hotel, recepcionista é recusado"
+		)
+	end
+end
 print("Contrato de fornecimento: pedido por ciclo, acréscimo menor")
 local lotsBefore = bobShop.lotSeq
 local cashBeforeContract = bobProfile.personal.cash
@@ -2122,6 +2143,35 @@ do
 	check((have.service_bay or 0) >= 1, "oficina montada")
 	check((have.cinema_screen or 0) == 1 and (have.cinema_seats or 0) >= 1, "cinema montado")
 	check((have.locker_bank or 0) == 1 and (have.treadmill or 0) == 1, "academia montada")
+	check(
+		(have.hotel_room_single or 0) >= 1 and (have.hotel_room_double or 0) >= 1,
+		"hotel montado no modo de teste"
+	)
+	check((have.car_showcase or 0) >= 1, "concessionária montada no modo de teste")
+	check((have.acai_station or 0) >= 1, "estação de açaí montada no modo de teste")
+	local stocked = false
+	for pid, e in sb.estate.layout do
+		if e.i == "acai_station" then
+			local st = sb.shop.station and sb.shop.station[pid]
+			stocked = st ~= nil and (st.acai or 0) > 0 and (st.cup_500 or 0) > 0
+		end
+	end
+	check(stocked, "estação de açaí abastecida")
+	local roof, walls = 0, 0
+	for _, e in sb.estate.layout do
+		if e.i == "floor_slab" and e.f == 1 and e.x >= 66 and e.z >= 28 then
+			roof += 1
+		elseif
+			(e.i == "wall" or e.i == "wall_door")
+			and e.x >= 66
+			and e.x <= 73
+			and e.z >= 28
+			and e.z <= 38
+		then
+			walls += 1
+		end
+	end
+	check(roof == 6 and walls >= 38, `cinema fechado: teto {roof}, paredes {walls}`)
 	check(
 		(have.awning or 0) == 2 and (have.pastry_case or 0) == 1 and (have.lantern_post or 0) == 2,
 		"loja de esquina montada (cena piloto)"

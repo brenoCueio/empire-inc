@@ -72,6 +72,40 @@ return function(t)
 				table.insert(shop.crew[role], list[1 + seq % 3])
 			end
 		end)
+		t.it("recepcionista, vendedor, bilheteiro e mecânico só com onde trabalhar", function()
+			local empty = { a = { i = "checkout" } }
+			for _, role in { "receptionist", "seller", "boxoffice", "mechanic" } do
+				t.falsy(StaffLogic.hasWorkplace(role, empty, Store.STAFF_NEEDS), role)
+			end
+			t.truthy(StaffLogic.hasWorkplace("cashier", empty, Store.STAFF_NEEDS))
+			t.truthy(
+				StaffLogic.hasWorkplace(
+					"receptionist",
+					{ r = { i = "hotel_room_single" } },
+					Store.STAFF_NEEDS
+				)
+			)
+			t.truthy(
+				StaffLogic.hasWorkplace("seller", { c = { i = "car_showcase" } }, Store.STAFF_NEEDS)
+			)
+			t.truthy(
+				StaffLogic.hasWorkplace(
+					"boxoffice",
+					{ s = { i = "cinema_screen" } },
+					Store.STAFF_NEEDS
+				)
+			)
+			t.truthy(
+				StaffLogic.hasWorkplace(
+					"mechanic",
+					{ b = { i = "service_bay" } },
+					Store.STAFF_NEEDS
+				)
+			)
+			for role in Store.STAFF_NEEDS do
+				t.truthy(Store.STAFF[role] ~= nil, role)
+			end
+		end)
 		t.it("hotel, concessionária e cinema: equipe melhora, nunca é exigência", function()
 			-- Sem ninguém: ritmo e chance de base (o negócio segue sozinho).
 			t.eq(StaffLogic.rate(0, Store.RECEPTION_RATE), 1)

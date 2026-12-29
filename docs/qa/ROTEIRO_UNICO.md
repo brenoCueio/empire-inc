@@ -30,6 +30,12 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   Observação: as garrafas e pacotes que vêm dentro desses modelos são cenário fixo; o estoque real continua na placa acima do expositor.
 0al. Geladeira de bebidas / gôndola de loja (modelos da Creator Store): vazias, não mostram garrafas nem pacotes; ao repor, os produtos aparecem de baixo para cima na proporção do estoque; vendendo, somem de cima para baixo até sumir tudo no zero. Conferir que vidro, prateleiras e etiquetas de preço nunca somem.
 0am. Carga no centro: cada caixa nova "cai" na caçamba com um quique e som de caixa; ao descarregar na doca toca o som de pegar. Com asset de van/caminhão (carroceria fechada) só o som aparece.
+0bi. Correções dos testes de tela 0ao/0ar/0as (Studio, Play, Modo de teste; precisa de tela):
+  1. Cena 4 (cinema): sala fechada com paredes, porta no fundo e teto; a câmera fica atrás do jogador, olhando para a tela. Conferir: escuro dentro e filme visível.
+  2. Cena 7 (entardecer): às 18:12 do jogo o céu fica em 17:30 (sol baixo e alaranjado) e a imagem fica mais quente e um pouco mais escura. Conferir no print.
+  3. Cena 2 (shopping): câmera de frente para as vitrines; as lojas têm teto, luminárias (acendem à noite) e prateleira no fundo.
+  4. Modo de teste: hotel (quarto simples e duplo) e concessionária (dois expositores) na parcela 2,1, atrás do supermercado; estação de açaí abastecida dentro do supermercado. Contratar recepcionista e vendedor: os dois saem da calçada até o quarto e o expositor.
+  5. Jogo normal sem hotel: contratar recepcionista mostra "Para contratar Recepcionista, coloque antes um quarto de hotel no terreno." (vale também para vendedor, bilheteiro e mecânico).
 0bh. Administrador da TESTE pelo app (precisa de tela; quando o Breno puder): entrar na TESTE privada pelo app Roblox com a conta do Breno e ver o botão 🧪 ao lado do saldo; usar "+$1.000" e o modo de teste. Com outra conta, o botão 🧪 não aparece e os comandos são recusados. No Studio continua liberado para todos; em produção, para ninguém.
 0bg. Leva D18 (8 decorações novas, 297 no total) + ajustes do QA 0bf, pelo script de quadros:
     { "BS", false, { "volcano_fountain", "rowboat_planter", "lollipop_trees", "windsock_pole" } },

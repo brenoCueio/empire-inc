@@ -16,6 +16,8 @@ local Admins = require(ReplicatedStorage.Shared.Config.Admins)
 local Environment = require(ReplicatedStorage.Shared.Config.Environment)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
 local DemoStore = require(ReplicatedStorage.Shared.Config.DemoStore)
+local Store = require(ReplicatedStorage.Shared.Config.Store)
+local RecipeLogic = require(ReplicatedStorage.Shared.Logic.RecipeLogic)
 local CornerShop = require(ReplicatedStorage.Shared.Config.CornerShop)
 local BuildService = require(script.Parent.BuildService)
 local DataService = require(script.Parent.DataService)
@@ -122,7 +124,46 @@ local function enterSandbox(player: Player)
 	for _, z in { 30, 32, 34 } do
 		table.insert(room, { i = "cinema_seats", x = 68, z = z, f = 0, r = 0 })
 	end
+	-- Sala fechada e escura (QA de tela 0ao: era um carpete ao ar livre):
+	-- paredes nos quatro lados, porta no fundo da plateia e teto (laje no
+	-- andar de cima).
+	for x = 66, 73 do
+		table.insert(
+			room,
+			{ i = if x == 69 then "wall_door" else "wall", x = x, z = 28, f = 0, r = 0 }
+		)
+		table.insert(room, { i = "wall", x = x, z = 38, f = 0, r = 2 })
+	end
+	for z = 28, 38 do
+		table.insert(room, { i = "wall", x = 66, z = z, f = 0, r = 3 })
+		table.insert(room, { i = "wall", x = 73, z = z, f = 0, r = 1 })
+	end
+	for _, x in { 66, 70 } do
+		for _, z in { 28, 32, 36 } do
+			table.insert(room, { i = "floor_slab", x = x, z = z, f = 1, r = 0 })
+		end
+	end
 	BuildService.devBuild(player, room)
+	-- Hotel e concessionária (parcela 2,1, atrás do supermercado) e estação
+	-- de açaí abastecida (QA de tela 0as/0ar: o Modo de teste não montava,
+	-- e o recepcionista e o vendedor ficavam parados na calçada).
+	placeFirst(player, "hotel_room_single", 0, 41, 58, 28, 37)
+	placeFirst(player, "hotel_room_double", 0, 41, 58, 28, 37)
+	placeFirst(player, "car_showcase", 0, 41, 58, 28, 37)
+	placeFirst(player, "car_showcase", 0, 41, 58, 28, 37)
+	placeFirst(player, "acai_station", 0, 43, 52, 8, 24)
+	for pid, e in data.estate.layout do
+		local st = (Store.STATIONS :: any)[e.i]
+		local menu = st and (RecipeLogic.MENUS :: any)[st.menu]
+		if menu then
+			local stock = {}
+			for key in menu.cost do
+				stock[key] = (Store.STATION_CAP :: any)[key] or 0
+			end
+			data.shop.station = data.shop.station or {}
+			data.shop.station[pid] = stock
+		end
+	end
 	-- Academia (parcela 1,1): armários e um de cada aparelho.
 	placeFirst(player, "locker_bank", 0, 21, 37, 22, 36)
 	for _, id in { "treadmill", "exercise_bike", "weight_bench" } do
@@ -156,6 +197,11 @@ local function look(player: Player, from: Vector3, at: Vector3)
 		local part = root :: BasePart
 		part.CFrame = CFrame.lookAt(from, Vector3.new(at.X, from.Y, at.Z))
 	end
+	-- A câmera fica atrás do jogador, olhando para a cena (QA de tela 0ao: no
+	-- cinema ela ficava de costas para a tela).
+	local flat = Vector3.new(at.X - from.X, 0, at.Z - from.Z)
+	local dir = if flat.Magnitude > 0.01 then flat.Unit else Vector3.new(0, 0, 1)
+	NetService.get("DevCamera"):FireClient(player, from - dir * 8 + Vector3.new(0, 3, 0), at)
 end
 
 -- Ponto do mundo de uma célula do terreno (célula x,z no andar 0).
@@ -210,9 +256,12 @@ local function scene(player: Player, n: number)
 			look(player, at + Vector3.new(26, 4, 26), at)
 		end
 	elseif n == 2 then
-		local at = cellPos(territory, "mall_store", 26, 34)
-		if at then
-			look(player, at + Vector3.new(0, 4, -26) + up, at)
+		-- De frente para as vitrines (a frente dos itens é o +Z do modelo;
+		-- QA de tela 0ao: a câmera via só o fundo branco das lojas).
+		local _, cf = firstOf(profile, territory, { mall_store = true })
+		if cf then
+			local at = cf.Position + Vector3.new(0, 3, 0)
+			look(player, cf.Position + cf:VectorToWorldSpace(Vector3.new(4, 0, 24)) + up, at)
 		end
 	elseif n == 3 then
 		local _, cf = firstOf(profile, territory, Products.DOCK_ITEMS :: any)

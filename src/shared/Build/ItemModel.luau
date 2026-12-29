@@ -738,6 +738,31 @@ function ItemModel.build(
 		part("Fascia", W, 2, 0.4, 0, h - 1, D / 2 - 0.2, dark)
 		part("Sign", W * 0.8, 1.2, 0.1, 0, h - 1, D / 2 + 0.05, { 255, 240, 200 }, "Neon")
 		part("Counter", W * 0.5, 3.4, 1.2, 0, 1.7, -D / 2 + 1.6, { 120, 92, 70 }, "Wood")
+		-- Teto e piso de vitrine (QA de tela 0ao: vista de cima era só
+		-- paredes brancas): forro claro com luminárias e uma faixa de cor.
+		part("Ceiling", W, 0.3, D, 0, h + 0.15, 0, { 236, 232, 224 }, "SmoothPlastic")
+		part("Trim", W + 0.1, 0.4, D + 0.1, 0, h + 0.5, 0, dark, "Metal")
+		for _, sx in { -1, 1 } do
+			local lamp = part(
+				"CeilingLamp",
+				W * 0.3,
+				0.1,
+				0.8,
+				sx * W * 0.22,
+				h - 0.06,
+				0,
+				{ 255, 245, 220 },
+				"Neon"
+			)
+			local light = rbx.Instance.new("SurfaceLight")
+			light.Face = rbx.Enum.NormalId.Bottom
+			light.Range = 12
+			light.Brightness = 1.2
+			light.Enabled = false
+			light:SetAttribute("Night", true)
+			light.Parent = lamp
+		end
+		part("Shelf", W * 0.8, 3, 0.6, 0, 2.5, -D / 2 + 0.5, shade(c, 0.85), "Wood")
 	elseif shape == "mallKiosk" then
 		-- Quiosque: balcão em volta, coluna e cobertura com letreiro.
 		part("Counter", W - 0.4, 3.4, D - 0.4, 0, 1.7, 0, c)

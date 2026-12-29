@@ -2708,6 +2708,13 @@ local function hire(player: Player, role: string, delta: number, index: number?)
 		notify(player, "notify.staff.max", { max = spec.max })
 		return
 	end
+	if delta > 0 and not StaffLogic.hasWorkplace(role, layoutOf(profile), Store.STAFF_NEEDS) then
+		notify(player, "notify.staff.needsPlace", {
+			name = `@staff.{role}`,
+			place = `@staff.place.{role}`,
+		})
+		return
+	end
 	local member: StaffLogic.Member
 	if delta > 0 then
 		member = StaffLogic.candidates(

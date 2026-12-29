@@ -111,6 +111,7 @@ local DUSK_ATMO = { color = Color3.fromRGB(240, 186, 140), decay = Color3.fromRG
 local NIGHT_ATMO = { color = Color3.fromRGB(34, 40, 66), decay = Color3.fromRGB(16, 18, 32) }
 local DAY_AMBIENT = Color3.fromRGB(140, 145, 160)
 local DUSK_AMBIENT = Color3.fromRGB(182, 160, 148)
+local DUSK_TINT = Color3.fromRGB(255, 212, 176)
 local NIGHT_AMBIENT = Color3.fromRGB(96, 102, 134)
 
 local function ramp(x: number, from: number, to: number): number
@@ -133,7 +134,17 @@ end
 updateAtmosphere = function(clock: number)
 	local dusk, night = WorldService.skyFactors(clock)
 	Lighting.OutdoorAmbient = DAY_AMBIENT:Lerp(DUSK_AMBIENT, dusk):Lerp(NIGHT_AMBIENT, night)
-	Lighting.ExposureCompensation = 0.2 * dusk + 0.25 * night
+	-- QA de tela 0ao: o entardecer saía claro. Agora o fim de tarde escurece
+	-- um pouco e esquenta a imagem (tom laranja); a noite volta a clarear o
+	-- suficiente para jogar.
+	local warm = dusk * (1 - night)
+	Lighting.ExposureCompensation = -0.35 * warm + 0.25 * night
+	local grade = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
+	if grade then
+		grade.TintColor = Color3.new(1, 1, 1):Lerp(DUSK_TINT, warm)
+		grade.Brightness = 0.02 - 0.04 * warm
+		grade.Saturation = 0.12 + 0.12 * warm
+	end
 	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
 	if not atmosphere then
 		return
@@ -147,13 +158,17 @@ end
 
 -- Hora do céu do Roblox para a hora do jogo. O sol do Roblox some por volta
 -- das 17h50 e às 18h o céu já tem estrelas (QA do PC). O fim de tarde do
--- jogo (16h-19h36) anda devagar no céu, com o sol baixo ainda visível, e o
--- pôr do sol acontece entre 19h36 e 21h. Fora disso as horas são iguais.
+-- jogo anda devagar no céu: das 16h às 18h12 o sol desce até ficar baixo
+-- e alaranjado (céu 17h30, QA de tela 0ao: antes às 18h12 o céu estava em
+-- 17h08, ainda claro), fica baixo até 19h36 e se põe entre 19h36 e 21h.
+-- Fora disso as horas são iguais.
 function WorldService.skyClock(clock: number): number
-	if clock >= 16 and clock < 19.6 then
-		return 16 + (clock - 16) * (17.55 - 16) / 3.6
+	if clock >= 16 and clock < 18.2 then
+		return 16 + (clock - 16) * (17.5 - 16) / 2.2
+	elseif clock >= 18.2 and clock < 19.6 then
+		return 17.5 + (clock - 18.2) * (17.7 - 17.5) / 1.4
 	elseif clock >= 19.6 and clock < 21 then
-		return 17.55 + (clock - 19.6) * (21 - 17.55) / 1.4
+		return 17.7 + (clock - 19.6) * (21 - 17.7) / 1.4
 	end
 	return clock
 end

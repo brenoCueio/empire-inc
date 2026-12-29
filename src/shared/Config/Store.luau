@@ -110,6 +110,14 @@ Store.WORKSHOP_ACCEPT_CHANCE = 0.85
 Store.WORKSHOP_MAX_ORDERS = 6
 -- Concessionária: vagas de exposição e ritmo dos compradores fictícios.
 Store.DEALER_SPOTS = table.freeze({ car_showcase = true })
+-- Onde cada função trabalha: sem um desses itens no terreno, contratar é
+-- recusado (QA de tela 0as: o funcionário ficava parado na calçada).
+Store.STAFF_NEEDS = table.freeze({
+	receptionist = Store.HOTEL_ROOMS,
+	seller = Store.DEALER_SPOTS,
+	boxoffice = Store.CINEMA_SCREENS,
+	mechanic = Store.WORKSHOP_BAYS,
+} :: { [string]: { [string]: any } })
 Store.DEALER_VISIT_SECONDS = 40
 Store.DEALER_LOOK_SECONDS = 10
 Store.DEALER_TEST_SECONDS = 25
