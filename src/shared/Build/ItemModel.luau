@@ -25,6 +25,13 @@ local Dims = if script ~= nil
 	then require(script.Parent.Parent.Config.Dimensions)
 	else (require :: any)("../Config/Dimensions")
 
+local Ramps = if script ~= nil
+	then require(script.Parent.Parent.Config.Ramps)
+	else (require :: any)("../Config/Ramps")
+local RampPath = if script ~= nil
+	then require(script.Parent.Parent.Logic.RampPath)
+	else (require :: any)("../Logic/RampPath")
+
 local ItemModel = {}
 
 type Rbx = {
@@ -365,6 +372,89 @@ function ItemModel.build(
 	local L = W + T
 	if shape == "floor" then
 		part("Floor", W, h, D, 0, h / 2, 0, c)
+	elseif shape == "ramp" then
+		-- Rampa de veículos: lajes seguindo o traçado de RampPath, com
+		-- mureta nas bordas, faixa amarela e setas no sentido da pista.
+		local ramp = Ramps.ITEMS[item.id]
+		local yellow, white, concrete = { 240, 190, 50 }, { 235, 235, 235 }, { 176, 178, 182 }
+		local wide = #ramp.lanes > 1
+		local flat = { CanCollide = false }
+		local function point(s: any): any
+			return rbx.Vector3.new((s.x - item.w / 2) * cell, s.h * h, (s.z - item.d / 2) * cell)
+		end
+		for k, lane in ramp.lanes do
+			local across = lane.width * cell
+			local all = RampPath.samples(lane)
+			-- Trecho reto de inclinação constante vira uma laje só.
+			local samples = { all[1] }
+			for n = 2, #all - 1 do
+				local p, q, o = all[n - 1], all[n], all[n + 1]
+				local same = p.dx * q.dx + p.dz * q.dz > 0.9999
+					and q.dx * o.dx + q.dz * o.dz > 0.9999
+					and math.abs((o.h - q.h) - (q.h - p.h)) < 1e-4
+				-- Curva: um ponto sim, um não (30° por laje), para pesar menos.
+				local bend = p.dx * o.dx + p.dz * o.dz < 0.9
+				if not same and not (bend and n % 2 == 0) then
+					table.insert(samples, q)
+				end
+			end
+			table.insert(samples, all[#all])
+			for n = 2, #samples do
+				local a, b = samples[n - 1], samples[n]
+				local from, to = point(a), point(b)
+				local run = (to - from).Magnitude
+				-- Curva: a borda de fora é mais comprida que o eixo.
+				local turn = math.acos(math.clamp(a.dx * b.dx + a.dz * b.dz, -1, 1))
+				local extra = across * math.tan(turn / 2)
+				local mid = base * rbx.CFrame.lookAt((from + to) / 2, to)
+				local slab = part(`Slab{k}_{n}`, across, Ramps.SLAB, run + extra + 0.05, 0, 0, 0, c)
+				slab.CFrame = mid * rbx.CFrame.new(0, -Ramps.SLAB / 2, 0)
+				for _, side in { -1, 1 } do
+					-- Entre as duas pistas da rampa larga não há mureta.
+					local reach = run + side * extra
+					local inner = wide and side == (if k == 1 then -1 else 1)
+					if not inner and reach > 0.3 then
+						local curb = part(`Curb{side}_{k}_{n}`, 0.5, 2.6, reach, 0, 0, 0, concrete)
+						curb.CFrame = mid * rbx.CFrame.new(side * (across / 2 - 0.25), 1.3, 0)
+					end
+				end
+				if lane.dir == "both" or (wide and k == 1) then
+					local line = part(`Line{n}`, 0.3, 0.04, run * 0.7, 0, 0, 0, yellow, nil, flat)
+					line.CFrame = mid * rbx.CFrame.new(if wide then -across / 2 else 0, 0.03, 0)
+				end
+			end
+			local count = #all
+			if lane.dir ~= "both" then
+				-- Setas (duas hastes em V) apontando para onde se anda.
+				local flip = if lane.dir == "up" then 0 else math.pi
+				for i = 1, 3 do
+					local n = math.floor(count * i / 4)
+					local from, to = point(all[n]), point(all[n + 1])
+					for _, side in { -1, 1 } do
+						local arm =
+							part(`Arrow{side}_{k}_{i}`, 0.5, 0.04, 2.6, 0, 0, 0, white, nil, flat)
+						arm.CFrame = base
+							* rbx.CFrame.lookAt((from + to) / 2, to)
+							* rbx.CFrame.Angles(0, flip, 0)
+							* rbx.CFrame.new(side * 0.8, 0.04, 0)
+							* rbx.CFrame.Angles(0, side * math.rad(40), 0)
+					end
+				end
+			end
+			-- Apoios embaixo da laje (na espiral, só a coluna do centro).
+			if not ramp.core then
+				for i, at in { 0.4, 0.68, 0.95 } do
+					local p = point(all[math.floor((count - 1) * at) + 1])
+					local top = p.Y - Ramps.SLAB - 0.3
+					part(`Pillar{k}_{i}`, 1.6, top, 1.6, p.X, top / 2, p.Z, concrete)
+				end
+			end
+		end
+		if ramp.core then
+			local ox = (ramp.core[1] - item.w / 2) * cell
+			local oz = (ramp.core[2] - item.d / 2) * cell
+			part("Core", 3, h, 3, ox, h / 2, oz, concrete)
+		end
 	elseif shape == "paving" then
 		-- Pavimento: detalhes rentes ao chão, em proporção ao tamanho.
 		part("Floor", W, h, D, 0, h / 2, 0, c)

@@ -78,6 +78,8 @@ return table.freeze({
 	TakeLoan = "toServer" :: Direction,
 	SetLocale = "toServer" :: Direction,
 	RepayLoan = "toServer" :: Direction,
+	-- servidor -> cliente: objetos sem acesso (lista de Access.Issue, total)
+	AccessSync = "toClient" :: Direction,
 	-- Recompensas: pede o painel; resgata ("daily" | "streak"). O servidor
 	-- decide o dia e o prêmio.
 	RequestRewards = "toServer" :: Direction,

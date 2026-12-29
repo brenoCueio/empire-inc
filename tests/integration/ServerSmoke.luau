@@ -2541,6 +2541,57 @@ do
 		A.workspace.CurrentCamera = realCamera
 		camera:Destroy()
 	end
+	-- Objeto sem acesso para de atender e volta sozinho quando o caminho abre.
+	do
+		local AccessService = A:service("AccessService")
+		local shelfPid, shelfEntry = nil, nil
+		for pid, e in mall.estate.layout do
+			if e.i == "shelf_wide" and (e.f or 0) == 0 and (not shelfPid or pid < shelfPid) then
+				shelfPid, shelfEntry = pid, e
+			end
+		end
+		AccessService.refresh(p2)
+		check(
+			shelfPid ~= nil and not AccessService.inoperative(mall)[shelfPid],
+			"acesso: prateleira do shopping funciona"
+		)
+		-- Vidro na frente inteira da prateleira.
+		local added = {}
+		local item = A.require(A.place:GetService("ReplicatedStorage").Shared.Config.Catalog)
+			.get(shelfEntry.i)
+		local cells = A.require(A.place:GetService("ReplicatedStorage").Shared.Logic.BuildLogic)
+			.cells(item, shelfEntry.x, shelfEntry.z, shelfEntry.r)
+		for n, c in cells do
+			local pid = `p90000{n}`
+			mall.estate.layout[pid] =
+				{ i = "wall_glass", x = c[1], z = c[2], f = 0, r = (shelfEntry.r + 2) % 4, t = 0 }
+			table.insert(added, pid)
+		end
+		AccessService.refresh(p2)
+		local sent = A:remote("AccessSync"):last(p2)
+		local told = false
+		for _, issue in sent and sent[1] or {} do
+			told = told or (issue.pid == shelfPid and issue.reason == "blocked")
+		end
+		check(
+			AccessService.inoperative(mall)[shelfPid]
+				and ShopService.servableLayout(mall)[shelfPid] == nil
+				and mall.estate.layout[shelfPid] ~= nil
+				and told,
+			"acesso: prateleira cercada para de atender e o dono é avisado"
+		)
+		for _ = 1, 20 do
+			ShopService._simulate(p2, 1) -- clientes no meio da compra não quebram a loja
+		end
+		for _, pid in added do
+			mall.estate.layout[pid] = nil
+		end
+		AccessService.refresh(p2)
+		check(
+			ShopService.servableLayout(mall)[shelfPid] ~= nil,
+			"acesso: sem o vidro ela volta a atender sozinha"
+		)
+	end
 	-- QA de tela cb7785a: fila cresce pela frente de cada caixa (antes ia na
 	-- direção da porta, atravessando os outros caixas e a parede do átrio).
 	local dirsOk = mallPts ~= nil and mallPts.laneDirs ~= nil and #mallPts.laneDirs == 4

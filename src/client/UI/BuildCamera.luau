@@ -261,6 +261,14 @@ function BuildCamera.setFocusHeight(y: number)
 	clampFocus()
 end
 
+-- Leva o olhar até um ponto (Diagnóstico da empresa).
+function BuildCamera.lookAt(position: Vector3, from: number)
+	focus = position
+	focusY = position.Y
+	distance = math.clamp(from, MIN_DIST, MAX_DIST)
+	clampFocus()
+end
+
 function BuildCamera.exit()
 	if not active then
 		return
