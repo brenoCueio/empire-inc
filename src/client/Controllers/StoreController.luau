@@ -338,6 +338,10 @@ local function showGoods(model: Model, units: number, capacity: number)
 	end
 	local fill = if capacity > 0 then math.clamp(units / capacity, 0, 1) else 0
 	local visible = if units <= 0 then 0 else math.max(1, math.ceil(#list * fill))
+	-- GoodsController desenha a mercadoria unidade por unidade: a do asset some.
+	if model:GetAttribute("OwnGoods") == true then
+		visible = 0
+	end
 	local hidden = #list - visible
 	for i, part in list do
 		local alpha = part:GetAttribute("GoodsAlpha")
@@ -536,6 +540,7 @@ function decorate(model: Instance)
 	local c2 = model:GetAttributeChangedSignal("Product"):Connect(refresh)
 	local c3 = model:GetAttributeChangedSignal("Product2"):Connect(refresh)
 	local c4 = model:GetAttributeChangedSignal("Units2"):Connect(refresh)
+	local c5 = model:GetAttributeChangedSignal("OwnGoods"):Connect(refreshGoods)
 	-- Troca de idioma refaz a placa (QA: ficava no idioma de quando nasceu).
 	tagRefreshers[tag] = refresh
 	tag.Destroying:Connect(function()
@@ -543,6 +548,7 @@ function decorate(model: Instance)
 		c2:Disconnect()
 		c3:Disconnect()
 		c4:Disconnect()
+		c5:Disconnect()
 		tagRefreshers[tag] = nil
 	end)
 
