@@ -266,5 +266,53 @@ return function(t)
 				end
 			end
 		end)
+		t.it("decorações animadas: pivô e eixo coerentes, nunca a raiz", function()
+			-- O DecorAnimController gira cada peça marcada em volta do pivô
+			-- gravado nela; peças do mesmo grupo têm de concordar no pivô.
+			local base = roblox.CFrame.new(30, 2, -12) * roblox.CFrame.Angles(0, 0.7, 0)
+			local animated = {}
+			for _, item in Catalog.all() do
+				local model =
+					ItemModel.build(rbx, item, Estate.CELL, base, { floors = 1, floorHeight = 12 })
+				for _, d in model:GetChildren() do
+					if d:IsA("BasePart") and d:HasTag("EmpireSpin") then
+						animated[item.id] = true
+						t.truthy(d ~= model.PrimaryPart, `{item.id}: raiz animada`)
+						local pivot, axis = d:GetAttribute("SpinPivot"), d:GetAttribute("SpinAxis")
+						t.eq(typeof(pivot), "Vector3", `{item.id}.{d.Name} pivô`)
+						t.eq(typeof(axis), "Vector3", `{item.id}.{d.Name} eixo`)
+						t.truthy(
+							math.abs(axis.Magnitude - 1) < 1e-3,
+							`{item.id}.{d.Name} eixo unitário`
+						)
+						t.eq(
+							type(d:GetAttribute("SpinSpeed")),
+							"number",
+							`{item.id}.{d.Name} velocidade`
+						)
+						local mode = d:GetAttribute("SpinMode")
+						t.truthy(
+							mode == "spin" or mode == "swing" or mode == "orbit",
+							`{item.id} modo {mode}`
+						)
+						-- O pivô no mundo fica dentro do volume do item.
+						local local3 = base:PointToObjectSpace(d.CFrame:PointToWorldSpace(pivot))
+						t.truthy(
+							math.abs(local3.X) <= item.w * Estate.CELL / 2 + 0.5,
+							`{item.id} pivô fora (X)`
+						)
+						t.truthy(
+							math.abs(local3.Z) <= item.d * Estate.CELL / 2 + 0.5,
+							`{item.id} pivô fora (Z)`
+						)
+					end
+				end
+			end
+			for _, id in
+				{ "ferris_wheel", "water_wheel", "pinwheel_garden", "mini_carousel", "swing_set" }
+			do
+				t.truthy(animated[id], `{id} sem animação`)
+			end
+		end)
 	end)
 end

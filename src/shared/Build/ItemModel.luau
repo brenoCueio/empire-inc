@@ -185,6 +185,45 @@ function ItemModel.build(
 	local dark = shade(c, 0.6)
 	accentKey = dark
 
+	-- Animação no cliente (DecorAnimController): a peça guarda, no próprio
+	-- espaço, o pivô e o eixo do giro. Modos: "spin" (gira sem parar),
+	-- "swing" (vai e volta, amplitude em radianos) e "orbit" (anda em
+	-- círculo sem girar, como as cabines da roda-gigante). Só visual.
+	local V3 = rbx.Vector3.new
+	local function animatePart(
+		p: any,
+		pivot: any,
+		axis: any,
+		mode: string,
+		speed: number,
+		amp: number?
+	)
+		local pw = base:PointToWorldSpace(pivot)
+		local aw = base:VectorToWorldSpace(axis)
+		p:SetAttribute("SpinPivot", p.CFrame:PointToObjectSpace(pw))
+		p:SetAttribute("SpinAxis", p.CFrame:VectorToObjectSpace(aw))
+		p:SetAttribute("SpinMode", mode)
+		p:SetAttribute("SpinSpeed", speed)
+		if amp then
+			p:SetAttribute("SpinAmp", amp)
+		end
+		p:AddTag("EmpireSpin")
+	end
+	local function animate(
+		pattern: string,
+		pivot: any,
+		axis: any,
+		mode: string,
+		speed: number,
+		amp: number?
+	)
+		for _, d in model:GetChildren() do
+			if d:IsA("BasePart") and d ~= model.PrimaryPart and string.match(d.Name, pattern) then
+				animatePart(d, pivot, axis, mode, speed, amp)
+			end
+		end
+	end
+
 	-- Modelo da biblioteca de assets (Creator Store auditado), se houver.
 	local getAsset: any = opts and opts.assets
 	local asset: any = if item.asset and getAsset then getAsset(item.asset) else nil
@@ -1909,10 +1948,17 @@ function ItemModel.build(
 				* rbx.CFrame.Angles(0.2, 0, 0)
 		end
 		part("Beam", W - 0.6, 0.3, 0.3, 0, h - 0.1, 0, c, "Metal")
-		for _, x in { -1.6, 1.6 } do
-			part("Rope", 0.08, h - 2.4, 0.08, x - 0.5, h / 2 + 0.9, 0, dark, "Fabric")
-			part("Rope", 0.08, h - 2.4, 0.08, x + 0.5, h / 2 + 0.9, 0, dark, "Fabric")
-			part("Seat", 1.4, 0.2, 0.7, x, 1.7, 0, { 240, 190, 60 }, "SmoothPlastic")
+		for k, x in { -1.6, 1.6 } do
+			local pivot, speed = V3(x, h - 0.1, 0), 1.5 + k * 0.25
+			for _, p in
+				{
+					part("Rope", 0.08, h - 2.4, 0.08, x - 0.5, h / 2 + 0.9, 0, dark, "Fabric"),
+					part("Rope", 0.08, h - 2.4, 0.08, x + 0.5, h / 2 + 0.9, 0, dark, "Fabric"),
+					part("Seat", 1.4, 0.2, 0.7, x, 1.7, 0, { 240, 190, 60 }, "SmoothPlastic"),
+				}
+			do
+				animatePart(p, pivot, V3(1, 0, 0), "swing", speed, 0.18)
+			end
 		end
 	elseif shape == "sandbox" then
 		for _, s in { -1, 1 } do
@@ -3375,6 +3421,7 @@ function ItemModel.build(
 				* rbx.CFrame.new(0, 1.6, 0)
 		end
 		part("Door", 0.9, 1.4, 0.05, 0, 0.7, 1.22, { 120, 80, 50 }, "WoodPlanks")
+		animate("^Sail$", V3(0, h - 1.6, 1.75), V3(0, 0, 1), "spin", 0.7)
 	elseif shape == "hayBales" then
 		part("BaleA", 3, 1.4, 1.8, -1.6, 0.7, 0, c, "Grass")
 		part("BaleB", 3, 1.4, 1.8, 1.6, 0.7, 0, c, "Grass")
@@ -4949,6 +4996,7 @@ function ItemModel.build(
 		})
 		crown:SetAttribute("NightGlow", true)
 		light.Parent = crown
+		animate(".", V3(0, 0, 0), V3(0, 1, 0), "spin", 0.45)
 	elseif shape == "videoWall" then
 		-- Telão de LED: dois pilares, moldura, tela larga que acende à noite
 		-- (de dia mostra uma imagem azulada) e caixas de som.
@@ -8694,6 +8742,10 @@ function ItemModel.build(
 		light.Enabled = false
 		light:SetAttribute("Night", true)
 		light.Parent = part("Hub", 1.2, 1.2, 0.8, 0, hy, 0, c, "Metal")
+		for _, pat in { "^Rim", "^Spoke", "^Bulb", "^Hub$" } do
+			animate(pat, V3(0, hy, 0), V3(0, 0, 1), "spin", 0.25)
+		end
+		animate("^Cabin", V3(0, hy, 0), V3(0, 0, 1), "orbit", 0.25)
 	elseif shape == "beachCabana" then
 		-- Cabana de praia: deck, paredes brancas com listras, telhado de duas
 		-- águas com oitões em cunha, cortinas presas e espreguiçadeira dentro.
@@ -8791,11 +8843,16 @@ function ItemModel.build(
 			gui.Name = "Brand"
 			gui.Face = rbx.Enum.NormalId.Back
 			gui.LightInfluence = 0
+			-- QA 0bg: a tela padrão (800×600) achatava o texto num terço da
+			-- placa; tela com a proporção da placa (5,8 × 1,4).
+			if rbx.Vector2 then
+				gui.CanvasSize = rbx.Vector2.new(290, 70)
+			end
 			local label = rbx.Instance.new("TextLabel")
 			label.Name = "Label"
 			label.BackgroundTransparency = 1
-			label.Size = UDim2.fromScale(0.94, 0.8)
-			label.Position = UDim2.fromScale(0.03, 0.1)
+			label.Size = UDim2.fromScale(0.96, 0.9)
+			label.Position = UDim2.fromScale(0.02, 0.05)
 			label.TextScaled = true
 			if rbx.Font then
 				label.FontFace = rbx.Font.fromEnum(rbx.Enum.Font.GothamBlack)
@@ -9385,6 +9442,9 @@ function ItemModel.build(
 				* rbx.CFrame.new(R + 0.35, 0, 0)
 		end
 		part("Hub", 0.9, 0.9, 1.2, 0, hy, 0, { 60, 60, 65 }, "Metal")
+		for _, pat in { "^Rim", "^Spoke", "^Paddle", "^Hub$" } do
+			animate(pat, V3(0, hy, 0), V3(0, 0, 1), "spin", -0.6)
+		end
 	elseif shape == "strengthTester" then
 		-- Teste de força de parque: alvo na base, torre com régua, trilho e
 		-- disco, lâmpadas do verde ao vermelho, sino no alto e marreta.
@@ -9684,6 +9744,10 @@ function ItemModel.build(
 				Shape = rbx.Enum.PartType.Ball,
 			})
 		end
+		for k, wv in wheels do
+			animate(`^Blade{k}_`, V3(wv[1], wv[2], 0.12), V3(0, 0, 1), "spin", 2.5 + k * 0.6)
+			animate(`^Hub{k}$`, V3(wv[1], wv[2], 0.12), V3(0, 0, 1), "spin", 2.5 + k * 0.6)
+		end
 	elseif shape == "giantTeacup" then
 		-- Xícara gigante: pires, xícara com bolinhas, borda branca, chá por
 		-- cima e alça em três peças.
@@ -9726,6 +9790,9 @@ function ItemModel.build(
 					Shape = rbx.Enum.PartType.Ball,
 				}
 			)
+		end
+		for _, pat in { "^Cup$", "^Rim$", "^Tea$", "^Handle", "^Dot" } do
+			animate(pat, V3(0, 0, 0), V3(0, 1, 0), "spin", 0.35)
 		end
 	elseif shape == "clockTowerMini" then
 		-- Torre do relógio: fuste de tijolo com frisos, cabeça branca com
@@ -10303,7 +10370,13 @@ function ItemModel.build(
 				* rbx.CFrame.new(r * math.cos(math.pi / 8), 0, 0)
 				* rbx.CFrame.Angles(0, 0, math.pi / 2)
 		end
+		animate("^Rope$", V3(tx, 6.4, tz), V3(1, 0, 0), "swing", 1.6, 0.22)
+		animate("^Tire", V3(tx, 6.4, tz), V3(1, 0, 0), "swing", 1.6, 0.22)
 	elseif shape == "rowboatPlanter" then
+		local existing = {}
+		for _, d in model:GetChildren() do
+			existing[d] = true
+		end
 		-- Barco floreira (QA 0bf: pequeno, parecia caixa). Agora ocupa o
 		-- comprimento todo: costados abertos para fora com faixa branca,
 		-- proa em ponta com roda de proa alta, popa reta, flores altas e
@@ -10372,6 +10445,16 @@ function ItemModel.build(
 		part("Oar", 3.4, 0.12, 0.25, 0, 0, 0, { 200, 170, 120 }, "Wood").CFrame = base
 			* rbx.CFrame.new(-0.4, 0.75, 1.65)
 			* rbx.CFrame.Angles(0, 0, 0.3)
+		-- QA 0bg: ainda pequeno de longe. Desenhado em 2×1 e ampliado 1,45×
+		-- em volta da base, ocupando 3×1.
+		local k = 1.45
+		for _, d in model:GetChildren() do
+			if d:IsA("BasePart") and not existing[d] then
+				local rel = base:Inverse() * d.CFrame
+				d.Size = d.Size * k
+				d.CFrame = base * (rbx.CFrame.new(rel.Position * k) * (rel - rel.Position))
+			end
+		end
 	elseif shape == "volcanoFountain" then
 		-- Fonte vulcão: bacia redonda com água, cone de pedra em degraus,
 		-- cratera e rios de lava que acendem à noite.
@@ -10706,6 +10789,8 @@ function ItemModel.build(
 			).CFrame = sock
 				* rbx.CFrame.new(0.5 + k * 0.9, 0, 0)
 		end
+		animate("^Hoop$", V3(px, 7.6, 0), V3(0, 1, 0), "swing", 0.6, 0.35)
+		animate("^Sock", V3(px, 7.6, 0), V3(0, 1, 0), "swing", 0.6, 0.35)
 	elseif shape == "giantChair" then
 		-- Cadeira gigante para fotos: quatro pernas, assento com almofada e
 		-- encosto de dois montantes e três ripas.
@@ -10770,6 +10855,7 @@ function ItemModel.build(
 		part("Tail", 0.3, 1.2, 0.3, 0, 0, 0, maneCol, "Fabric").CFrame = base
 			* rbx.CFrame.new(-1.75, 2.9, 0)
 			* rbx.CFrame.Angles(0, 0, 0.6)
+		animate(".", V3(0, cy, 0), V3(0, 0, 1), "swing", 1.4, 0.07)
 	elseif shape == "lanternTree" then
 		-- Árvore das lanternas: tronco, copa, dois galhos em cruz e seis
 		-- lanternas penduradas que acendem à noite.

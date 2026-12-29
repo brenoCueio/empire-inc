@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2026-12-29
+- Decorações animadas no cliente (DecorAnimController, tag EmpireSpin com pivô/eixo/modo gravados na peça): roda-gigante e roda d'água giram (cabines de pé), cata-ventos, carrossel, moinho e xícara giram, balanços, balanço de pneu, cavalinho e biruta balançam; só perto da câmera, 30 quadros por segundo. Placa "#EMPIRE" do muro de flores com o texto na placa toda; barco floreira 45% maior. Teste novo: pivô e eixo coerentes em todo item animado.
 - Lotes L07 a L12: 5.025 produtos no total (meta de 5.000 da V50).
 - Nomes dos produtos em inglês: rótulos de tamanho e sabor traduzidos (Config/SizeLabels; teste barra rótulo em português sem tradução).
 - Perfil: cores salvas e pedido de retirada validados antes de salvar.
