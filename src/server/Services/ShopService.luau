@@ -297,6 +297,21 @@ local function territoryEntry(player: Player): any?
 	return EstateService.territoryOf(player)
 end
 
+-- Som de trabalho no lugar do item (chapa, liquidificador, chave, sino...).
+-- Só o dono ouve; o cliente toca em 3D e respeita o intervalo da chave.
+local function soundAt(player: Player, layout: { [string]: any }, pid: string?, key: string)
+	local entry = pid and layout[pid]
+	local territory = entry and territoryEntry(player)
+	local cf = territory and BuildService.itemCFrame(territory, entry)
+	if cf then
+		notify(player, "fx.sound", { key = key, point = cf.Position + Vector3.new(0, 2, 0) })
+	end
+end
+
+-- Segmento da venda -> som que acompanha o caixa.
+local SEGMENT_SOUND =
+	table.freeze({ acai = "blend", icecream = "blend", snack = "fry", cafe = "espresso" })
+
 -- Restaurante: mesa suja mostra louça e um aviso "Limpar mesa" (só o dono
 -- limpa). Refeito a cada passo, então volta depois de a mesa ser redesenhada.
 local function tableModel(player: Player, pid: string): Model?
@@ -1382,6 +1397,7 @@ workshopTick = function(player: Player, profile: any, rt: any, dt: number)
 			reason = "workshop.service",
 			category = "revenue",
 		})
+		soundAt(player, layout, d.bay, "wrench")
 		notify(player, "notify.workshop.done", {
 			name = Strings.get(`workshop.{d.service}`, loc),
 			amount = Format.money(d.price, loc),
@@ -1493,6 +1509,7 @@ cinemaTick = function(player: Player, profile: any, rt: any, dt: number)
 		local ticket = CinemaLogic.reserve(c, s.id, size, now)
 		if ticket then
 			table.insert(rt.cinemaGroups, { id = ticket.id, t = 3, paid = false })
+			soundAt(player, layout, (next(rows)), "popcorn")
 		end
 	end
 	for i = #rt.cinemaGroups, 1, -1 do
@@ -1587,6 +1604,7 @@ hotelTick = function(player: Player, profile: any, rt: any, dt: number)
 			local nights = 1 + math.floor(rt.rng() * 3)
 			local _, price = HotelLogic.checkIn(h, pid, guest, nights, now)
 			if price and price > 0 then
+				soundAt(player, layout, pid, "bell")
 				if not profile.businesses.hotel then
 					profile.businesses.hotel = ProfileSchema.defaultBusiness()
 				end
@@ -1979,6 +1997,7 @@ gymTick = function(player: Player, profile: any, rt: any, dt: number)
 		rt.gymAcc = 0
 		local id, price = GymLogic.enter(g, rt.rng() < 0.4)
 		if id and price > 0 then
+			soundAt(player, layout, (next(machines)), "gym")
 			if not profile.businesses.gym then
 				profile.businesses.gym = ProfileSchema.defaultBusiness()
 			end
@@ -3400,9 +3419,14 @@ local function simulate(player: Player, dt: number)
 				if sold then
 					shop.stats.sales += 1
 					local points = rt.visuals.points
+					local extra = nil
+					for businessId in bySegment do
+						extra = extra or SEGMENT_SOUND[businessId]
+					end
 					notify(player, "fx.sale", {
 						amount = amount,
 						point = points and points.lanes[e.lane or 1],
+						extra = extra,
 					})
 					-- Funcionário do caixa passa o item (gesto curto).
 					CustomerVisuals.gesture(rt.visuals, `staff_cashier_{e.lane or 1}`, "scan")

@@ -1071,6 +1071,9 @@ local function saleFx(params: any)
 	task.delay(0.18, function()
 		SoundController.play("sale", at)
 	end)
+	if type(params.extra) == "string" then
+		SoundController.play(params.extra, at)
+	end
 	if typeof(params.point) ~= "Vector3" then
 		return
 	end
@@ -1218,6 +1221,10 @@ function HudController.start()
 	Net.remote("Notify").OnClientEvent:Connect(function(key: string, params: { [string]: any }?)
 		if key == "fx.sale" and params then
 			saleFx(params)
+		elseif key == "fx.sound" and params then
+			if type(params.key) == "string" and typeof(params.point) == "Vector3" then
+				SoundController.play(params.key, params.point)
+			end
 		elseif type(key) == "string" then
 			HudController.toast(t(key, formatParams(params)))
 			SoundController.notify(key)
