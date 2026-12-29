@@ -30,6 +30,11 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   Observação: as garrafas e pacotes que vêm dentro desses modelos são cenário fixo; o estoque real continua na placa acima do expositor.
 0al. Geladeira de bebidas / gôndola de loja (modelos da Creator Store): vazias, não mostram garrafas nem pacotes; ao repor, os produtos aparecem de baixo para cima na proporção do estoque; vendendo, somem de cima para baixo até sumir tudo no zero. Conferir que vidro, prateleiras e etiquetas de preço nunca somem.
 0am. Carga no centro: cada caixa nova "cai" na caçamba com um quique e som de caixa; ao descarregar na doca toca o som de pegar. Com asset de van/caminhão (carroceria fechada) só o som aparece.
+0ax. Leva D9 (8 decorações novas, 225 no total), pelo script de quadros:
+    { "AK", false, { "guard_booth", "vault_door", "lion_statue", "red_carpet" } },
+    { "AL", false, { "valet_stand", "water_tank", "outdoor_shower", "electric_box" } },
+    { "AM", true, { "guard_booth", "red_carpet", "valet_stand", "water_tank" } },
+  Novas: guarita de segurança (vidro nos 4 lados, porta na frente, faixa azul acesa à noite), porta de cofre entreaberta (volante dourado de 5 raios, pinos), estátua de leão deitado olhando para a frente, tapete vermelho com postes de latão e topiarias, púlpito de manobrista (chaves, guarda-chuva preto e branco, cone), caixa d'água em torre (travas em X, teto cônico, escada na frente), ducha externa (jato translúcido) e caixa de energia com grafite nas laterais. Conferir: nada flutua, frente do lado da seta, porta do cofre presa na dobradiça, AM à noite.
 0aw. Leva D8 (8 decorações novas, 217 no total) + correção do QA 0av, pelo script de quadros:
     { "AG", false, { "hopscotch", "ac_unit", "drinks_kiosk", "bike_shelter" } },
     { "AH", false, { "monkey_bars", "mural_wall", "ticket_booth", "luggage_cart" } },

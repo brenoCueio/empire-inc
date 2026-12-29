@@ -127,6 +127,9 @@ local FRAMES = {
 	{ "AH", false, { "monkey_bars", "mural_wall", "ticket_booth", "luggage_cart" } },
 	{ "AI", false, { "car_lift", "hopscotch", "mural_wall", "drinks_kiosk" } },
 	{ "AJ", true, { "drinks_kiosk", "mural_wall", "ticket_booth", "car_lift" } },
+	{ "AK", false, { "guard_booth", "vault_door", "lion_statue", "red_carpet" } },
+	{ "AL", false, { "valet_stand", "water_tank", "outdoor_shower", "electric_box" } },
+	{ "AM", true, { "guard_booth", "red_carpet", "valet_stand", "water_tank" } },
 }
 for _, f in FRAMES do
 	fs.writeFile(`build/quadro_{f[1]}.rbxl`, roblox.serializePlace(make(f[3], f[2])))

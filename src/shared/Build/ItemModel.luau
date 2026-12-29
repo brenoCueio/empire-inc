@@ -6094,6 +6094,487 @@ function ItemModel.build(
 			end
 		end
 		part("Drain", 1.2, 0.04, 0.6, 0, 0.12, 0, { 40, 40, 44 }, "DiamondPlate")
+	elseif shape == "guardBooth" then
+		-- Guarita de segurança: cabine com vidro nos quatro lados, porta,
+		-- balcão interno, beiral com faixa e luz que acende à noite.
+		local bw, bd = W - 1.4, D - 1.4
+		local wallH = h - 1.2
+		part("Base", bw + 0.4, 0.4, bd + 0.4, 0, 0.2, 0, { 120, 120, 125 }, "Concrete")
+		for _, sx in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				part(
+					"Corner",
+					0.35,
+					wallH,
+					0.35,
+					sx * (bw / 2 - 0.18),
+					0.4 + wallH / 2,
+					sz * (bd / 2 - 0.18),
+					c,
+					"Metal"
+				)
+			end
+		end
+		part("Skirt", bw, 2.6, bd, 0, 1.7, 0, c, "Metal")
+		part(
+			"Glass",
+			bw - 0.3,
+			wallH - 3.2,
+			bd - 0.3,
+			0,
+			3 + (wallH - 3.2) / 2,
+			0,
+			{ 170, 210, 230 },
+			"Glass",
+			{
+				Transparency = 0.4,
+			}
+		)
+		part(
+			"Door",
+			1.4,
+			wallH - 0.4,
+			0.1,
+			bw / 2 - 1,
+			0.4 + (wallH - 0.4) / 2,
+			bd / 2 + 0.03,
+			shade(c, 0.8),
+			"Metal"
+		)
+		part(
+			"DoorGlass",
+			1,
+			2.2,
+			0.06,
+			bw / 2 - 1,
+			4.2,
+			bd / 2 + 0.09,
+			{ 170, 210, 230 },
+			"Glass",
+			{ Transparency = 0.3 }
+		)
+		part("Desk", bw - 0.6, 0.15, 0.8, 0, 3, -bd / 2 + 0.6, { 235, 232, 225 }, "Marble")
+		part("Monitor", 0.9, 0.6, 0.1, -0.5, 3.4, -bd / 2 + 0.5, { 40, 40, 44 }, "SmoothPlastic")
+		part("Roof", bw + 1.4, 0.3, bd + 1.4, 0, h - 0.65, 0, shade(c, 0.6), "Metal")
+		local band = part(
+			"Glow",
+			bw + 1.4,
+			0.35,
+			0.06,
+			0,
+			h - 0.65,
+			(bd + 1.4) / 2 + 0.03,
+			{ 60, 140, 230 },
+			"Neon"
+		)
+		band:SetAttribute("NightGlow", true)
+		local lamp = part("Lamp", 0.6, 0.3, 0.6, 0, h - 0.35, 0, { 255, 200, 70 }, "Neon")
+		lamp:SetAttribute("NightGlow", true)
+		local light = rbx.Instance.new("PointLight")
+		light.Range = 12
+		light.Brightness = 1.3
+		light.Color = rbx.Color3.fromRGB(230, 240, 255)
+		light.Enabled = false
+		light:SetAttribute("Night", true)
+		light.Parent = band
+	elseif shape == "vaultDoor" then
+		-- Porta de cofre de banco em exposição: moldura de aço, porta redonda
+		-- entreaberta com volante de 5 raios, pinos de trava e base.
+		local r = math.min(W, h) / 2 - 0.6
+		local cy = r + 0.6
+		part("Plinth", W - 0.2, 0.4, D - 1, 0, 0.2, -0.3, { 60, 62, 70 }, "Concrete")
+		part("FrameBack", W - 0.4, 2 * r + 0.8, 0.8, 0, cy + 0.2, -0.6, shade(c, 0.7), "Metal")
+		part("Ring", 0.6, 2 * r + 0.4, 2 * r + 0.4, 0, 0, 0, { 120, 125, 130 }, "Metal", {
+			Shape = rbx.Enum.PartType.Cylinder,
+		}).CFrame = base
+			* rbx.CFrame.new(0, cy + 0.2, -0.3)
+			* rbx.CFrame.Angles(0, math.pi / 2, 0)
+		-- Porta aberta ~35° na dobradiça da direita.
+		local hinge = base * rbx.CFrame.new(r + 0.2, cy + 0.2, 0) * rbx.CFrame.Angles(0, 0.6, 0)
+		local door = hinge * rbx.CFrame.new(-r - 0.2, 0, 0.45)
+		part("Door", 0.9, 2 * r, 2 * r, 0, 0, 0, c, "Metal", { Shape = rbx.Enum.PartType.Cylinder }).CFrame = door
+			* rbx.CFrame.Angles(0, math.pi / 2, 0)
+		part(
+			"Hub",
+			0.4,
+			0.9,
+			0.9,
+			0,
+			0,
+			0,
+			{ 220, 180, 70 },
+			"Metal",
+			{ Shape = rbx.Enum.PartType.Cylinder }
+		).CFrame = door
+			* rbx.CFrame.new(0, 0, 0.6)
+			* rbx.CFrame.Angles(0, math.pi / 2, 0)
+		for k = 1, 5 do
+			part(`Spoke{k}`, 0.18, 1.6, 0.18, 0, 0, 0, { 220, 180, 70 }, "Metal").CFrame = door
+				* rbx.CFrame.new(0, 0, 0.75)
+				* rbx.CFrame.Angles(0, 0, k * 2 * math.pi / 5)
+				* rbx.CFrame.new(0, 0.8, 0)
+		end
+		for k = 1, 6 do
+			local a = (k - 0.5) * math.pi / 3
+			part(`Bolt{k}`, 0.5, 0.35, 0.35, 0, 0, 0, { 200, 200, 205 }, "Metal").CFrame = door
+				* rbx.CFrame.Angles(0, 0, a)
+				* rbx.CFrame.new(r + 0.1, 0, 0)
+		end
+		part("Hinge", 0.5, 2 * r * 0.6, 0.5, r + 0.2, cy + 0.2, 0, { 90, 90, 96 }, "Metal")
+	elseif shape == "lionStatue" then
+		-- Estátua de leão deitado sobre pedestal (guarda de entrada): corpo,
+		-- patas à frente, cabeça com juba em bolas e cauda.
+		part("Pedestal", W - 0.6, 2.4, D - 0.8, 0, 1.2, 0, { 170, 165, 155 }, "Slate")
+		part("Cap", W - 0.3, 0.3, D - 0.5, 0, 2.55, 0, { 190, 185, 175 }, "Slate")
+		local y = 2.7
+		local stone = c
+		part("Body", 1.8, 1.4, 3.2, 0, y + 0.7, -0.4, stone, "Marble")
+		part(
+			"Hip",
+			1.9,
+			1.3,
+			1.3,
+			0,
+			y + 0.65,
+			-1.6,
+			stone,
+			"Marble",
+			{ Shape = rbx.Enum.PartType.Ball }
+		)
+		for _, sx in { -1, 1 } do
+			part("FrontPaw", 0.6, 0.5, 1.6, sx * 0.55, y + 0.25, 1.4, stone, "Marble")
+			part("BackPaw", 0.6, 0.5, 1, sx * 0.75, y + 0.25, -1.4, stone, "Marble")
+		end
+		part(
+			"Mane",
+			2,
+			2,
+			1.6,
+			0,
+			y + 1.9,
+			0.9,
+			shade(stone, 0.9),
+			"Marble",
+			{ Shape = rbx.Enum.PartType.Ball }
+		)
+		part(
+			"Head",
+			1.3,
+			1.3,
+			1.3,
+			0,
+			y + 1.9,
+			1.4,
+			stone,
+			"Marble",
+			{ Shape = rbx.Enum.PartType.Ball }
+		)
+		part("Muzzle", 0.8, 0.6, 0.6, 0, y + 1.65, 2, stone, "Marble")
+		part("Nose", 0.3, 0.2, 0.2, 0, y + 1.85, 2.3, shade(stone, 0.6), "Marble")
+		for _, sx in { -1, 1 } do
+			part("Ear", 0.3, 0.4, 0.2, sx * 0.5, y + 2.55, 1.2, stone, "Marble")
+		end
+		part("Tail", 0.25, 0.25, 1.6, 0.8, y + 0.3, -1.9, stone, "Marble").CFrame = base
+			* rbx.CFrame.new(0.8, y + 0.2, -1.7)
+			* rbx.CFrame.Angles(0, 0.6, 0)
+	elseif shape == "redCarpet" then
+		-- Tapete vermelho de entrada: tapete com barra dourada, postes de
+		-- latão nas laterais com cordões vermelhos e dois vasos de topiaria.
+		part("Carpet", W - 1.6, 0.08, D - 0.4, 0, 0.04, 0, c, "Fabric")
+		for _, sx in { -1, 1 } do
+			part(
+				"Trim",
+				0.2,
+				0.09,
+				D - 0.4,
+				sx * ((W - 1.6) / 2 - 0.2),
+				0.05,
+				0,
+				{ 220, 180, 70 },
+				"Fabric"
+			)
+		end
+		local n = 4
+		for _, sx in { -1, 1 } do
+			local x = sx * (W / 2 - 0.4)
+			for k = 1, n do
+				local z = -D / 2 + 0.8 + (k - 1) * ((D - 1.6) / (n - 1))
+				part("PostBase", 0.6, 0.15, 0.6, x, 0.08, z, { 220, 180, 70 }, "Metal")
+				part("Post", 0.2, 2.6, 0.2, x, 1.4, z, { 220, 180, 70 }, "Metal")
+				part(
+					"Knob",
+					0.35,
+					0.35,
+					0.35,
+					x,
+					2.75,
+					z,
+					{ 220, 180, 70 },
+					"Metal",
+					{ Shape = rbx.Enum.PartType.Ball }
+				)
+				if k < n then
+					local step = (D - 1.6) / (n - 1)
+					part(
+						"Rope",
+						0.15,
+						0.15,
+						step - 0.2,
+						x,
+						2.3,
+						z + step / 2,
+						{ 170, 20, 40 },
+						"Fabric"
+					)
+				end
+			end
+		end
+		for _, sx in { -1, 1 } do
+			part(
+				"Planter",
+				1,
+				1,
+				1,
+				sx * ((W - 1.6) / 2 - 0.9),
+				0.5,
+				D / 2 - 0.7,
+				{ 40, 40, 44 },
+				"Metal"
+			)
+			part(
+				"Topiary",
+				1.2,
+				1.2,
+				1.2,
+				sx * ((W - 1.6) / 2 - 0.9),
+				1.7,
+				D / 2 - 0.7,
+				{ 60, 120, 60 },
+				"Grass",
+				{
+					Shape = rbx.Enum.PartType.Ball,
+				}
+			)
+		end
+	elseif shape == "valetStand" then
+		-- Púlpito de manobrista: púlpito com caixa de chaves, guarda-chuva
+		-- grande, placa "Valet" e cone ao lado.
+		part("Podium", 1.6, 3.6, 1.2, 0, 1.8, -0.3, c, "WoodPlanks")
+		part("Top", 1.9, 0.15, 1.5, 0, 3.7, -0.3, { 40, 40, 44 }, "Metal").CFrame = base
+			* rbx.CFrame.new(0, 3.7, -0.3)
+			* rbx.CFrame.Angles(0.2, 0, 0)
+		part("KeyBox", 1.2, 0.9, 0.15, 0, 2.6, 0.38, { 40, 40, 44 }, "Metal")
+		for k = 1, 6 do
+			part(
+				`Key{k}`,
+				0.08,
+				0.25,
+				0.08,
+				-0.45 + ((k - 1) % 3) * 0.45,
+				2.75 - math.floor((k - 1) / 3) * 0.4,
+				0.5,
+				{ 220, 180, 70 },
+				"Metal"
+			)
+		end
+		part("Plate", 1.2, 0.35, 0.06, 0, 3.3, 0.33, { 220, 180, 70 }, "Metal")
+		part("UmbrellaPole", 0.15, h - 1, 0.15, -0.95, (h - 1) / 2, -0.5, { 40, 40, 44 }, "Metal")
+		for k = 1, 8 do
+			local a = (k - 0.5) * math.pi / 4
+			local col = if k % 2 == 0 then { 245, 245, 240 } else { 30, 30, 34 }
+			part(`Umbrella{k}`, 1.6, 0.1, 1.3, 0, 0, 0, col, "Fabric").CFrame = base
+				* rbx.CFrame.new(-0.95, h - 0.7, -0.5)
+				* rbx.CFrame.Angles(0, a, 0)
+				* rbx.CFrame.new(0.8, -0.3, 0)
+				* rbx.CFrame.Angles(0, 0, -0.35)
+		end
+		part("Cone", 0.7, 1, 0.7, 1.2, 0.5, 1.1, { 240, 110, 30 }, "SmoothPlastic")
+		part("ConeBand", 0.72, 0.2, 0.72, 1.2, 0.65, 1.1, { 245, 245, 240 }, "SmoothPlastic")
+	elseif shape == "waterTank" then
+		-- Caixa d'água em torre: quatro pernas com travas em X, tanque
+		-- redondo com teto cônico em gomos e escada.
+		local legH = h - 6
+		local lx = W / 2 - 0.8
+		for _, sx in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				part("Leg", 0.4, legH, 0.4, sx * lx, legH / 2, sz * lx, dark, "Metal")
+			end
+		end
+		for _, side in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+			local len = math.sqrt((2 * lx) ^ 2 + legH ^ 2)
+			local mid = rbx.Vector3.new(side[1] * lx, legH / 2, side[2] * lx)
+			for _, sgn in { -1, 1 } do
+				local a = mid + rbx.Vector3.new(side[2] * lx * sgn, -legH / 2, side[1] * lx * sgn)
+				local b = mid + rbx.Vector3.new(-side[2] * lx * sgn, legH / 2, -side[1] * lx * sgn)
+				local p = part("Brace", 0.15, 0.15, len, 0, 0, 0, dark, "Metal")
+				p.CFrame = base * rbx.CFrame.lookAt((a + b) / 2, b)
+			end
+		end
+		part("Deck", W - 0.6, 0.3, D - 0.6, 0, legH + 0.15, 0, dark, "Metal")
+		local tr = math.min(W, D) / 2 - 0.6
+		part(
+			"Tank",
+			4.4,
+			2 * tr,
+			2 * tr,
+			0,
+			0,
+			0,
+			c,
+			"Wood",
+			{ Shape = rbx.Enum.PartType.Cylinder }
+		).CFrame = base
+			* rbx.CFrame.new(0, legH + 2.5, 0)
+			* rbx.CFrame.Angles(0, 0, math.pi / 2)
+		for k = 1, 3 do
+			part(`Hoop{k}`, 0.12, 2 * tr + 0.1, 2 * tr + 0.1, 0, 0, 0, dark, "Metal", {
+				Shape = rbx.Enum.PartType.Cylinder,
+			}).CFrame = base
+				* rbx.CFrame.new(0, legH + 1.1 + (k - 1) * 1.4, 0)
+				* rbx.CFrame.Angles(0, 0, math.pi / 2)
+		end
+		for k = 1, 8 do
+			local a = (k - 0.5) * math.pi / 4
+			part(`Roof{k}`, tr + 0.3, 0.15, tr * 0.85, 0, 0, 0, shade(c, 0.6), "WoodPlanks").CFrame = base
+				* rbx.CFrame.new(0, h - 0.4, 0)
+				* rbx.CFrame.Angles(0, a, 0)
+				* rbx.CFrame.new((tr + 0.3) / 2, -0.45, 0)
+				* rbx.CFrame.Angles(0, 0, -0.5)
+		end
+		for _, sx in { -0.35, 0.35 } do
+			part(
+				"LadderRail",
+				0.12,
+				legH + 4.4,
+				0.12,
+				sx,
+				(legH + 4.4) / 2,
+				lx + 0.3,
+				{ 90, 90, 96 },
+				"Metal"
+			)
+		end
+		for k = 1, 6 do
+			part(
+				`Rung{k}`,
+				0.7,
+				0.1,
+				0.1,
+				0,
+				k * (legH + 4.4) / 7,
+				lx + 0.3,
+				{ 90, 90, 96 },
+				"Metal"
+			)
+		end
+	elseif shape == "outdoorShower" then
+		-- Ducha de área externa: estrado de madeira com ralo, coluna de inox,
+		-- chuveiro em arco, torneira e toalha num gancho.
+		part("Deck", W - 0.6, 0.3, D - 0.6, 0, 0.15, 0, { 160, 120, 80 }, "WoodPlanks")
+		for k = 1, 4 do
+			part(
+				`Gap{k}`,
+				W - 0.6,
+				0.32,
+				0.06,
+				0,
+				0.16,
+				-D / 2 + 0.3 + k * ((D - 0.6) / 5),
+				{ 90, 70, 50 },
+				"Wood"
+			)
+		end
+		part("Drain", 0.6, 0.05, 0.6, 0, 0.33, 0, { 200, 200, 205 }, "DiamondPlate")
+		part("Column", 0.3, h - 0.3, 0.3, 0, 0.3 + (h - 0.3) / 2, -D / 2 + 0.6, c, "Metal")
+		part("Arm", 0.2, 0.2, 1.4, 0, h - 0.1, -D / 2 + 1.2, c, "Metal")
+		part(
+			"Head",
+			0.12,
+			0.9,
+			0.9,
+			0,
+			h - 0.25,
+			-D / 2 + 1.9,
+			c,
+			"Metal",
+			{ Shape = rbx.Enum.PartType.Cylinder }
+		).CFrame = base
+			* rbx.CFrame.new(0, h - 0.25, -D / 2 + 1.9)
+			* rbx.CFrame.Angles(0, 0, math.pi / 2)
+		part(
+			"Valve",
+			0.3,
+			0.3,
+			0.3,
+			0,
+			3.2,
+			-D / 2 + 0.85,
+			{ 200, 50, 50 },
+			"Metal",
+			{ Shape = rbx.Enum.PartType.Ball }
+		)
+		part("Hook", 0.1, 0.1, 0.4, 0.3, 4.6, -D / 2 + 0.85, c, "Metal")
+		part("Towel", 0.08, 1.6, 0.8, 0.38, 3.9, -D / 2 + 1.05, { 240, 120, 60 }, "Fabric")
+		local water = part(
+			"Water",
+			0.7,
+			h - 1.4,
+			0.7,
+			0,
+			0.3 + (h - 1.4) / 2 + 0.3,
+			-D / 2 + 1.9,
+			{ 170, 215, 245 },
+			"Glass",
+			{
+				Transparency = 0.7,
+				CanCollide = false,
+			}
+		)
+		local _ = water
+	elseif shape == "electricBox" then
+		-- Caixa de energia de rua (transformador em pedestal): gabinete com
+		-- portas, aletas de ventilação, placa de perigo e grafite colorido.
+		part("Pad", W - 0.4, 0.3, D - 0.8, 0, 0.15, 0, { 150, 150, 150 }, "Concrete")
+		part("Cabinet", W - 0.8, h - 0.6, D - 1.4, 0, 0.3 + (h - 0.6) / 2, 0, c, "Metal")
+		local fz = (D - 1.4) / 2
+		part(
+			"DoorSeam",
+			0.06,
+			h - 1,
+			0.04,
+			0,
+			0.3 + (h - 0.6) / 2,
+			fz + 0.02,
+			shade(c, 0.6),
+			"Metal"
+		)
+		for k = 1, 4 do
+			part(
+				`Vent{k}`,
+				W - 1.6,
+				0.08,
+				0.06,
+				0,
+				h - 0.8 - k * 0.25,
+				fz + 0.03,
+				shade(c, 0.6),
+				"Metal"
+			)
+		end
+		part("Warning", 0.7, 0.6, 0.05, 0.6, 2.4, fz + 0.04, { 250, 200, 40 }, "SmoothPlastic")
+		part("Bolt", 0.12, 0.3, 0.05, 0.6, 2.4, fz + 0.07, { 30, 30, 34 }, "SmoothPlastic")
+		part("Handle", 0.1, 0.5, 0.1, -0.15, 1.8, fz + 0.06, { 40, 40, 44 }, "Metal")
+		part("Handle", 0.1, 0.5, 0.1, 0.15, 1.8, fz + 0.06, { 40, 40, 44 }, "Metal")
+		-- Grafite nas laterais (faixas coloridas inclinadas).
+		local graffiti = { { 230, 60, 120 }, { 60, 200, 220 }, { 250, 200, 50 } }
+		for k, col in graffiti do
+			for _, sx in { -1, 1 } do
+				part(`Paint{k}`, 0.04, 0.4, D - 1.8, 0, 0, 0, col, "SmoothPlastic").CFrame = base
+					* rbx.CFrame.new(sx * ((W - 0.8) / 2 + 0.02), 1 + k * 0.6, 0)
+					* rbx.CFrame.Angles(0.3 * (k - 2), 0, 0)
+			end
+		end
+		part("Roof", W - 0.6, 0.15, D - 1.2, 0, h - 0.2, 0, shade(c, 0.8), "Metal")
 	elseif shape == "restroom" then
 		-- Banheiros acessíveis do shopping: duas portas na frente (+Z) com placas.
 		local t = 0.4
