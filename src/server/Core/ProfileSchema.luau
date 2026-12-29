@@ -144,6 +144,8 @@ export type Profile = {
 		-- v9 (V0.3b): caixas na caçamba da picape e contador de compras no centro.
 		cargo: { [string]: number },
 		cargoSeq: number,
+		-- Pedido de retirada maior que a caçamba (12.2): resto pago guardado.
+		pickup: { id: string, p: string, n: number, got: number }?,
 		-- v10: caixas na área de recebimento, caixa na mão e funcionários.
 		dock: { [string]: number },
 		hand: { p: string, u: number }?,

@@ -1587,7 +1587,7 @@ check(
 	"carga não entra na doca antes de descarregar"
 )
 check(Vehicle._ride(p2).Crate1.Transparency == 0, "caixa aparece na caçamba")
-A:fire(p2, "LoadCargo", "soda_can", 50)
+A:fire(p2, "LoadCargo", "soda_can", 61)
 A:fire(p2, "LoadCargo", "soda_can", 1.5)
 task.wait(0.3)
 check(bobShop.cargo.soda_can == 2, "quantidades forjadas não carregam")
@@ -1618,6 +1618,53 @@ waitFor(function()
 	return lastNotify(A, p2)[1] == "notify.vehicle.empty"
 end, 3, "descarregar de novo não duplica")
 check((bobShop.dock.soda_can or 0) == stockBeforeLoad + 2, "doca não duplicou")
+
+print("Pedido de retirada maior que a caçamba (12.2)")
+bobShop.dock.soda_can = stockBeforeLoad
+Vehicle._place(p2, bay)
+p2.Character.root.CFrame = roblox.CFrame.new(bay + roblox.Vector3.new(6, 1, 0))
+local cashBeforeOrder = bobProfile.personal.cash
+A:fire(p2, "LoadCargo", "soda_can", 14)
+waitFor(function()
+	return lastNotify(A, p2)[1] == "notify.vehicle.loadedPartial"
+end, 3, "pedido de 14 caixas: carrega o que cabe")
+check(
+	bobShop.cargo.soda_can == 12 and bobShop.pickup and bobShop.pickup.n - bobShop.pickup.got == 2,
+	"12 na caçamba e 2 guardadas no pedido"
+)
+check(
+	bobProfile.personal.cash == cashBeforeOrder - Products.get("soda_can").boxCost * 14,
+	"pedido inteiro cobrado uma vez"
+)
+waitFor(function()
+	local st = lastState(A, p2)
+	return st and st.shop and st.shop.pickup and st.shop.pickup.state == "partial"
+end, 3, "estado do pedido no cliente")
+Vehicle._place(p2, dockCf.Position + roblox.Vector3.new(0, 2, 10))
+p2.Character.root.CFrame = roblox.CFrame.new(dockCf.Position + roblox.Vector3.new(4, 3, 10))
+-- Espera o limite de descargas (3 seguidas acima) recarregar.
+task.wait(2.2)
+A:fire(p2, "UnloadCargo")
+waitFor(function()
+	return next(bobShop.cargo) == nil
+end, 3, "primeira viagem descarregada")
+Vehicle._place(p2, bay)
+p2.Character.root.CFrame = roblox.CFrame.new(bay + roblox.Vector3.new(6, 1, 0))
+local cashBeforeCollect = bobProfile.personal.cash
+A:fire(p2, "CollectPickup")
+waitFor(function()
+	return lastNotify(A, p2)[1] == "notify.vehicle.collected"
+end, 3, "restante retirado")
+check(
+	bobShop.cargo.soda_can == 2 and bobShop.pickup == nil,
+	"2 caixas restantes na caçamba e pedido encerrado"
+)
+check(bobProfile.personal.cash == cashBeforeCollect, "retirada do restante não cobra de novo")
+A:fire(p2, "CollectPickup")
+task.wait(0.3)
+check(bobShop.cargo.soda_can == 2, "retirar de novo não duplica")
+bobShop.cargo = {}
+bobShop.dock.soda_can = stockBeforeLoad + 2
 
 print("Frota: comprar van, trocar de veículo, compra única")
 local levelBefore = bobShop.level

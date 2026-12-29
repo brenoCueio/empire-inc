@@ -46,6 +46,7 @@ export type ClientState = {
 		capacity: number,
 		hasDock: boolean,
 		pending: { { lot: string, p: string, b: number, eta: number } },
+		pickup: { p: string, n: number, got: number, state: string? }?,
 		level: number,
 	}?,
 	-- Picape (V0.3b): chamada, carga na caçamba e se está no pátio/na doca.

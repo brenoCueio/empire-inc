@@ -4,6 +4,12 @@ Todas as mudanças relevantes do Empire Tycoon Inc. ficam registradas aqui.
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Versões publicadas na experiência pública só existem com autorização do dono.
 
+
+## 2026-12-29
+- Construir: seleção de vários itens por toque.
+- Pincel: conta-gotas e cores salvas.
+- Retirada no centro: pedidos maiores que a caçamba em viagens parciais, sem cobrar de novo.
+- Leva D2 de decorações (169), outdoor iluminado de frente, foguete maior; picape e van com carroceria auditada sobre o chassi.
 ## [Não lançado]
 
 ### V50 — fila 04, 05, 09, 13, 14 (2026-12-25)

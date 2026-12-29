@@ -32,6 +32,8 @@ local MapController = require(script.Parent.MapController)
 local SupplyController = {}
 
 local BUY_STEPS = { 1, 5 }
+-- Retirada: o 3º botão faz um pedido maior que a caçamba (viagens parciais).
+local PICKUP_STEPS = { 1, 5, 30 }
 
 local gui: ScreenGui
 local panel: Frame
@@ -47,6 +49,7 @@ local fleetTitle: TextLabel
 local fleetButtons: { [string]: TextButton } = {}
 local navigateButton: TextButton
 local unloadButton: TextButton
+local collectButton: TextButton
 local pickupMode = false
 local closeButton: TextButton
 type Card = {
@@ -120,7 +123,23 @@ local function renderLists()
 			else t("supply.arriving", { boxes = d.b, name = name })
 		row(pendingList, n, text, Theme.colors.gold)
 	end
-	pendingTitle.Visible = #shop.pending > 0
+	-- Pedido de retirada com caixas ainda no centro (pago / em viagens).
+	local order = shop.pickup
+	if order then
+		row(
+			pendingList,
+			#shop.pending + 1,
+			t(`supply.pickupState.{order.state or "paid"}`, {
+				name = t(`product.{order.p}`),
+				got = order.got,
+				n = order.n,
+			}),
+			Theme.colors.gold
+		)
+	end
+	collectButton.Visible = order ~= nil
+	collectButton.Text = t("supply.collect", { left = if order then order.n - order.got else 0 })
+	pendingTitle.Visible = #shop.pending > 0 or order ~= nil
 	clearRows(stockList)
 	local ids = {}
 	for id, boxes in shop.stock do
@@ -293,8 +312,14 @@ local function render()
 			then Theme.colors.gold
 			else Theme.colors.panelLight
 		card.driver.Visible = not pickupMode
+		local steps = if pickupMode then PICKUP_STEPS else BUY_STEPS
 		for n, b in card.buttons do
-			b.Text = t(if pickupMode then "supply.load" else "supply.buy", { boxes = BUY_STEPS[n] })
+			b.Visible = steps[n] ~= nil
+			b.Position = UDim2.new((n - 1) / #steps, if n > 1 then 4 else 0, 1, 0)
+			b.Size = UDim2.new(1 / #steps, -4, 0, 36)
+			if steps[n] then
+				b.Text = t(if pickupMode then "supply.load" else "supply.buy", { boxes = steps[n] })
+			end
 			b.BackgroundColor3 = if pickupMode then Theme.colors.actionDark else Theme.colors.action
 		end
 	end
@@ -321,17 +346,17 @@ makeCard = function(p: any, index: number): Card
 	cost.Position = UDim2.fromOffset(0, 40)
 	cost.Size = UDim2.new(1, 0, 0, 18)
 	local buttons = {}
-	for n, boxes in BUY_STEPS do
-		local b = Theme.button(card, `Buy{boxes}`, Theme.colors.action)
+	for n = 1, #PICKUP_STEPS do
+		local b = Theme.button(card, `Buy{n}`, Theme.colors.action)
 		b.AnchorPoint = Vector2.new(0, 1)
 		b.Position = UDim2.new((n - 1) * 0.5, if n > 1 then 4 else 0, 1, 0)
 		b.Size = UDim2.new(0.5, -4, 0, 36)
 		b.TextSize = 16
 		b.Activated:Connect(function()
 			if pickupMode then
-				Net.fire("LoadCargo", p.id, boxes)
-			else
-				Net.fire("SupplyBuy", p.id, boxes)
+				Net.fire("LoadCargo", p.id, PICKUP_STEPS[n])
+			elseif BUY_STEPS[n] then
+				Net.fire("SupplyBuy", p.id, BUY_STEPS[n])
 			end
 		end)
 		table.insert(buttons, b)
@@ -601,6 +626,16 @@ local function build()
 	unloadButton.Visible = false
 	unloadButton.Activated:Connect(function()
 		Net.fire("UnloadCargo")
+	end)
+
+	collectButton = Theme.button(side, "CollectPickup", Theme.colors.gold)
+	collectButton.LayoutOrder = 6
+	collectButton.Size = UDim2.new(1, 0, 0, 36)
+	collectButton.TextSize = 14
+	collectButton.TextColor3 = Theme.colors.background
+	collectButton.Visible = false
+	collectButton.Activated:Connect(function()
+		Net.fire("CollectPickup")
 	end)
 
 	storageLabel = Theme.label(side, "Storage", 14, Theme.fonts.bold)

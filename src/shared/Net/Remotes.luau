@@ -35,6 +35,7 @@ return table.freeze({
 	RestoreItem = "toServer" :: Direction,
 	ToggleFavorite = "toServer" :: Direction,
 	SaveSwatch = "toServer" :: Direction,
+	CollectPickup = "toServer" :: Direction,
 	RemoveSwatch = "toServer" :: Direction,
 	SetDisplayProduct = "toServer" :: Direction,
 	PaintAccent = "toServer" :: Direction,

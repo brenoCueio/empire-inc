@@ -480,12 +480,53 @@ local function loadCargo(player: Player, productId: string, boxes: number)
 		return
 	end
 	shop.cargoSeq += 1
-	StockLogic.loadCargo(shop, productId, boxes)
+	local cap = activeVehicle(profile).capacity
+	local now = StockLogic.loadCargo(shop, productId, boxes, cap, `cargo_{shop.cargoSeq}`)
 	refreshCrates(player)
-	notify(player, "notify.vehicle.loaded", {
-		boxes = boxes,
+	if now < boxes then
+		notify(player, "notify.vehicle.loadedPartial", {
+			boxes = now,
+			left = boxes - now,
+			name = `@product.{productId}`,
+			amount = cost,
+		})
+	else
+		notify(player, "notify.vehicle.loaded", {
+			boxes = boxes,
+			name = `@product.{productId}`,
+			amount = cost,
+		})
+	end
+	StateService.markDirty(player)
+end
+
+-- Retira o restante de um pedido já pago (12.2). Nunca cobra.
+local function collectPickup(player: Player)
+	local profile = DataService.getProfile(player)
+	local ride = rides[player]
+	if not profile or not ride then
+		notify(player, "notify.vehicle.none")
+		return
+	end
+	local order = profile.shop.pickup
+	if not order then
+		return
+	end
+	if not atDC(player, ride) then
+		notify(player, "notify.vehicle.notAtDC")
+		return
+	end
+	local productId = order.p
+	local now = StockLogic.collectPickup(profile.shop, activeVehicle(profile).capacity)
+	if now == 0 then
+		notify(player, "notify.vehicle.full")
+		return
+	end
+	refreshCrates(player)
+	notify(player, "notify.vehicle.collected", {
+		boxes = now,
+		left = StockLogic.pickupLeft(profile.shop),
 		name = `@product.{productId}`,
-		amount = cost,
 	})
 	StateService.markDirty(player)
 end
@@ -727,9 +768,14 @@ function VehicleService.start()
 		validate = function(productId: any, boxes: any, ...)
 			return select("#", ...) == 0
 				and Validate.identifier(productId, 32)
-				and Validate.integer(boxes, 1, Vehicles.MAX_CAPACITY)
+				and Validate.integer(boxes, 1, StockLogic.PICKUP_ORDER_MAX)
 		end,
 	}, loadCargo)
+	SecurityService.listen(
+		"CollectPickup",
+		{ capacity = 3, perSecond = 1, validate = noArgs },
+		collectPickup
+	)
 	local function vehicleId(id: any, ...)
 		return select("#", ...) == 0 and Validate.identifier(id, 16) and Vehicles.get(id) ~= nil
 	end
