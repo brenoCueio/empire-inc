@@ -5198,7 +5198,13 @@ function ItemModel.build(
 			for k, n in row do
 				local x = if #row == 1 then 0 else (k - 1.5) * (s + 0.1)
 				local col = if n % 2 == 0 then c else shade(c, 0.75)
+				-- QA 0av: na face Top o "alto" do texto aponta para -X da peça.
+				-- Girar o ladrilho -90° em Y põe o número de pé para quem olha
+				-- da frente (+Z).
 				local tile = part(`Tile{n}`, s, 0.05, s, x, 0.03, z, col, "SmoothPlastic")
+				tile.CFrame = base
+					* rbx.CFrame.new(x, 0.03, z)
+					* rbx.CFrame.Angles(0, -math.pi / 2, 0)
 				number(tile, n)
 			end
 			z -= s + 0.1
@@ -5211,7 +5217,25 @@ function ItemModel.build(
 		sky.CFrame = base
 			* rbx.CFrame.new(0, 0.03, z + s / 2 - 0.4)
 			* rbx.CFrame.Angles(0, 0, math.pi / 2)
-		number(sky, 10)
+		local skyLabel = part(
+			"SkyLabel",
+			s,
+			0.02,
+			s,
+			0,
+			0.07,
+			z + s / 2 - 0.4,
+			{ 255, 255, 255 },
+			"SmoothPlastic",
+			{
+				Transparency = 1,
+				CanCollide = false,
+			}
+		)
+		skyLabel.CFrame = base
+			* rbx.CFrame.new(0, 0.07, z + s / 2 - 0.4)
+			* rbx.CFrame.Angles(0, -math.pi / 2, 0)
+		number(skyLabel, 10)
 		part("Pebble", 0.35, 0.2, 0.3, 0.3, 0.12, D / 2 - 0.4 - s * 2.5, { 130, 125, 120 }, "Slate")
 	elseif shape == "flowerClock" then
 		-- Relógio floral: canteiro redondo de grama com borda de pedra, doze
@@ -5586,6 +5610,490 @@ function ItemModel.build(
 			"Plastic",
 			{ Shape = rbx.Enum.PartType.Ball }
 		)
+	elseif shape == "acUnit" then
+		-- Condensadora de ar-condicionado: gabinete com grade lateral, hélice
+		-- atrás da grade frontal, base de borracha e tubos de cobre.
+		part("Pad", W - 0.4, 0.3, D - 0.8, 0, 0.15, 0, { 150, 150, 150 }, "Concrete")
+		part("Cabinet", W - 0.8, h - 0.6, D - 1.4, 0, 0.3 + (h - 0.6) / 2, 0, c, "Metal")
+		local fz = (D - 1.4) / 2
+		part(
+			"Grille",
+			W - 1.4,
+			h - 1.2,
+			0.06,
+			0,
+			0.3 + (h - 0.6) / 2,
+			fz + 0.03,
+			shade(c, 0.7),
+			"DiamondPlate"
+		)
+		part(
+			"Fan",
+			0.1,
+			h - 1.6,
+			h - 1.6,
+			0,
+			0.3 + (h - 0.6) / 2,
+			fz - 0.15,
+			{ 40, 40, 44 },
+			"Metal",
+			{
+				Shape = rbx.Enum.PartType.Cylinder,
+			}
+		).CFrame = base
+			* rbx.CFrame.new(0, 0.3 + (h - 0.6) / 2, fz - 0.15)
+			* rbx.CFrame.Angles(0, math.pi / 2, 0)
+		for k = 1, 3 do
+			part(`Blade{k}`, 0.3, h - 1.8, 0.05, 0, 0, 0, { 90, 90, 96 }, "Metal").CFrame = base
+				* rbx.CFrame.new(0, 0.3 + (h - 0.6) / 2, fz - 0.1)
+				* rbx.CFrame.Angles(0, 0, k * math.pi / 3)
+		end
+		part("Lid", W - 0.7, 0.15, D - 1.3, 0, h - 0.2, 0, shade(c, 0.85), "Metal")
+		for k = 1, 2 do
+			part(
+				`Pipe{k}`,
+				0.2,
+				0.2,
+				1.4,
+				W / 2 - 0.8 - (k - 1) * 0.35,
+				1,
+				-fz - 0.6,
+				{ 190, 110, 60 },
+				"Metal"
+			)
+		end
+		part(
+			"Badge",
+			0.8,
+			0.3,
+			0.05,
+			-W / 2 + 1,
+			h - 0.6,
+			fz + 0.04,
+			{ 60, 140, 220 },
+			"SmoothPlastic"
+		)
+	elseif shape == "drinksKiosk" then
+		-- Quiosque de bebidas (de praça/praia): base de madeira, balcão com
+		-- janela na frente, telhado de duas águas, cardápio e cocos.
+		local kw, kd = W - 1.2, D - 1.6
+		part("Floor", kw + 0.4, 0.3, kd + 0.4, 0, 0.15, 0, { 150, 110, 70 }, "WoodPlanks")
+		part("Back", kw, h - 3, 0.3, 0, 0.3 + (h - 3) / 2, -kd / 2 + 0.15, c, "WoodPlanks")
+		for _, sx in { -1, 1 } do
+			part(
+				"Side",
+				0.3,
+				h - 3,
+				kd,
+				sx * (kw / 2 - 0.15),
+				0.3 + (h - 3) / 2,
+				0,
+				c,
+				"WoodPlanks"
+			)
+		end
+		part("Counter", kw, 3, 0.4, 0, 1.8, kd / 2 - 0.2, c, "WoodPlanks")
+		part("CounterTop", kw + 0.2, 0.2, 1, 0, 3.4, kd / 2 - 0.1, { 235, 232, 225 }, "Marble")
+		for _, sz in { -1, 1 } do
+			part("Roof", kw + 1, 0.2, kd / 2 + 1.1, 0, 0, 0, { 200, 150, 70 }, "Fabric").CFrame = base
+				* rbx.CFrame.new(0, h - 1.2, sz * (kd / 4 + 0.3))
+				* rbx.CFrame.Angles(sz * 0.45, 0, 0)
+		end
+		part("Ridge", kw + 1.1, 0.3, 0.3, 0, h - 0.45, 0, shade(c, 0.6), "Wood")
+		-- Testeira na frente, no alto da abertura; o cardápio fica pendurado nela.
+		part("Header", kw, 0.5, 0.3, 0, h - 2.85, kd / 2 - 0.15, c, "WoodPlanks")
+		local menu = part(
+			"MenuBoard",
+			1.8,
+			1,
+			0.08,
+			-kw / 2 + 1.3,
+			h - 3.7,
+			kd / 2 - 0.2,
+			{ 255, 236, 180 },
+			"Neon"
+		)
+		menu:SetAttribute("NightGlow", true)
+		local light = rbx.Instance.new("PointLight")
+		light.Range = 10
+		light.Brightness = 1.1
+		light.Color = rbx.Color3.fromRGB(255, 225, 160)
+		light.Enabled = false
+		light:SetAttribute("Night", true)
+		light.Parent = menu
+		for k = 1, 3 do
+			part(
+				`Coconut{k}`,
+				0.6,
+				0.6,
+				0.6,
+				-1 + (k - 1) * 0.8,
+				3.8,
+				kd / 2,
+				{ 110, 160, 60 },
+				"SmoothPlastic",
+				{
+					Shape = rbx.Enum.PartType.Ball,
+				}
+			)
+		end
+		part("Straw", 0.08, 0.6, 0.08, -1, 4.3, kd / 2, { 230, 60, 60 }, "SmoothPlastic")
+		for _, sx in { -1, 1 } do
+			part("Stool", 0.9, 0.2, 0.9, sx * 1.6, 2.3, D / 2 - 0.3, shade(c, 0.6), "Wood")
+			part("StoolLeg", 0.2, 2.2, 0.2, sx * 1.6, 1.1, D / 2 - 0.3, { 40, 40, 44 }, "Metal")
+		end
+	elseif shape == "bikeShelter" then
+		-- Bicicletário coberto: dois pórticos com cobertura curva de policarbonato,
+		-- cinco arcos de estacionar e duas bicicletas.
+		for _, sx in { -1, 1 } do
+			local x = sx * (W / 2 - 0.4)
+			part("Post", 0.3, h - 0.6, 0.3, x, (h - 0.6) / 2, -D / 2 + 0.6, dark, "Metal")
+			part("Beam", 0.25, 0.25, D - 0.8, x, h - 0.7, 0, dark, "Metal")
+		end
+		for k = 1, 4 do
+			local a0 = (k - 2.5) * 0.18
+			part(
+				`Roof{k}`,
+				W - 0.4,
+				0.1,
+				(D - 0.4) / 4 + 0.1,
+				0,
+				0,
+				0,
+				{ 170, 210, 230 },
+				"Glass",
+				{
+					Transparency = 0.35,
+				}
+			).CFrame = base
+				* rbx.CFrame.new(0, h - 0.5 - math.abs(k - 2.5) * 0.15, (k - 2.5) * ((D - 0.4) / 4))
+				* rbx.CFrame.Angles(a0, 0, 0)
+		end
+		for k = 1, 5 do
+			local x = -W / 2 + 1.2 + (k - 1) * ((W - 2.4) / 4)
+			part(`Hoop{k}`, 0.15, 0.15, 1.6, x, 2.2, 0.2, { 200, 200, 205 }, "Metal")
+			for _, lz in { -0.8, 0.8 } do
+				part(`HoopLeg{k}`, 0.15, 2.2, 0.15, x, 1.1, 0.2 + lz, { 200, 200, 205 }, "Metal")
+			end
+		end
+		for k = 1, 2 do
+			local x = -W / 2 + 1.2 + (k * 2 - 1) * ((W - 2.4) / 8) + 0.6
+			for _, wz in { -1, 1 } do
+				part(
+					`Wheel{k}`,
+					0.15,
+					1.3,
+					1.3,
+					x,
+					0.75,
+					0.2 + wz * 0.9,
+					{ 25, 25, 28 },
+					"Rubber",
+					{
+						Shape = rbx.Enum.PartType.Cylinder,
+					}
+				)
+			end
+			part(
+				`Frame{k}`,
+				0.15,
+				0.15,
+				1.8,
+				x,
+				1.3,
+				0.2,
+				({ { 200, 60, 50 }, { 60, 140, 200 } })[k],
+				"Metal"
+			)
+			part(`Seat{k}`, 0.3, 0.12, 0.5, x, 1.75, -0.35, { 30, 30, 34 }, "Fabric")
+		end
+	elseif shape == "monkeyBars" then
+		-- Escada horizontal de parquinho: duas escadas nas pontas, trilhos no
+		-- alto e barras transversais, piso de borracha.
+		part("Mat", W - 0.2, 0.12, D - 0.4, 0, 0.06, 0, { 60, 110, 80 }, "Rubber")
+		local top = h - 0.4
+		for _, sx in { -1, 1 } do
+			for _, sz in { -0.8, 0.8 } do
+				part("Post", 0.25, top, 0.25, sx * (W / 2 - 0.5), top / 2, sz, c, "Metal")
+			end
+			for k = 1, 4 do
+				part(
+					"Step",
+					0.15,
+					0.15,
+					1.6,
+					sx * (W / 2 - 0.5),
+					k * (top / 5),
+					0,
+					{ 250, 200, 50 },
+					"Metal"
+				)
+			end
+		end
+		for _, sz in { -0.8, 0.8 } do
+			part("Rail", W - 1, 0.2, 0.2, 0, top, sz, c, "Metal")
+		end
+		local n = 7
+		for k = 1, n do
+			local x = -W / 2 + 0.5 + k * ((W - 1) / (n + 1))
+			part(`Rung{k}`, 0.15, 0.15, 1.6, x, top, 0, { 250, 200, 50 }, "Metal")
+		end
+	elseif shape == "muralWall" then
+		-- Muro com mural: parede de blocos com capa, mural colorido pintado na
+		-- frente (formas geométricas em SurfaceGui) e luminárias em cima.
+		local wallH = h - 0.6
+		local wall = part("Wall", W - 0.2, wallH, 0.8, 0, wallH / 2, 0, { 225, 220, 210 }, "Brick")
+		part("Coping", W, 0.3, 1, 0, wallH + 0.15, 0, shade(c, 0.6), "Concrete")
+		local UDim2, Vector2 = rbx.UDim2, rbx.Vector2
+		if UDim2 and Vector2 then
+			local gui = rbx.Instance.new("SurfaceGui")
+			gui.Name = "Mural"
+			gui.Face = rbx.Enum.NormalId.Back
+			gui.CanvasSize = Vector2.new(600, 240)
+			local shapes = {
+				{ 0, 0, 1, 1, { 40, 60, 110 } },
+				{ 0, 0.55, 1, 0.45, { 30, 140, 130 } },
+				{ 0.06, 0.12, 0.22, 0.5, { 250, 200, 50 } },
+				{ 0.3, 0.25, 0.14, 0.6, { 230, 80, 70 } },
+				{ 0.48, 0.08, 0.2, 0.42, { 240, 140, 180 } },
+				{ 0.72, 0.3, 0.2, 0.55, { 250, 150, 50 } },
+				{ 0.62, 0.62, 0.3, 0.12, { 245, 245, 240 } },
+				{ 0.1, 0.72, 0.35, 0.1, { 245, 245, 240 } },
+			}
+			for k, sh in shapes do
+				local f = rbx.Instance.new("Frame")
+				f.Name = `Shape{k}`
+				f.BorderSizePixel = 0
+				f.Position = UDim2.fromScale(sh[1], sh[2])
+				f.Size = UDim2.fromScale(sh[3], sh[4])
+				f.BackgroundColor3 = rbx.Color3.fromRGB(sh[5][1], sh[5][2], sh[5][3])
+				f.Rotation = if k > 2 then (k % 3 - 1) * 12 else 0
+				f.Parent = gui
+			end
+			local sun = rbx.Instance.new("Frame")
+			sun.Name = "Sun"
+			sun.BorderSizePixel = 0
+			sun.Position = UDim2.fromScale(0.82, 0.06)
+			sun.Size = UDim2.fromScale(0.1, 0.25)
+			sun.BackgroundColor3 = rbx.Color3.fromRGB(255, 220, 90)
+			local corner = rbx.Instance.new("UICorner")
+			corner.CornerRadius = UDim2.fromScale(0.5, 0).X
+			corner.Parent = sun
+			sun.Parent = gui
+			gui.Parent = wall
+		end
+		for _, sx in { -1, 1 } do
+			part(
+				"LampArm",
+				0.15,
+				0.15,
+				1.2,
+				sx * (W / 4),
+				wallH + 0.1,
+				0.6,
+				{ 40, 40, 44 },
+				"Metal"
+			)
+			local lamp = part(
+				"Lamp",
+				0.7,
+				0.3,
+				0.5,
+				sx * (W / 4),
+				wallH - 0.1,
+				1.1,
+				{ 255, 235, 190 },
+				"Neon"
+			)
+			lamp:SetAttribute("NightGlow", true)
+			local light = rbx.Instance.new("SpotLight")
+			light.Face = rbx.Enum.NormalId.Bottom
+			light.Angle = 80
+			light.Range = 12
+			light.Brightness = 1.6
+			light.Color = rbx.Color3.fromRGB(255, 235, 190)
+			light.Enabled = false
+			light:SetAttribute("Night", true)
+			light.Parent = lamp
+		end
+	elseif shape == "ticketBooth" then
+		-- Bilheteria de cinema: cabine com vidro na frente, guichê com
+		-- passa-ingresso, marquise iluminada com lâmpadas e cordões de fila.
+		local bw, bd = W - 2, D - 2.4
+		part("Base", bw + 0.4, 0.4, bd + 0.4, 0, 0.2, -0.4, shade(c, 0.6), "Marble")
+		part(
+			"Back",
+			bw,
+			h - 2.4,
+			0.3,
+			0,
+			0.4 + (h - 2.4) / 2,
+			-0.4 - bd / 2 + 0.15,
+			c,
+			"SmoothPlastic"
+		)
+		for _, sx in { -1, 1 } do
+			part(
+				"Side",
+				0.3,
+				h - 2.4,
+				bd,
+				sx * (bw / 2 - 0.15),
+				0.4 + (h - 2.4) / 2,
+				-0.4,
+				c,
+				"SmoothPlastic"
+			)
+		end
+		local fz = -0.4 + bd / 2
+		part("Lower", bw, 2.6, 0.3, 0, 1.7, fz - 0.15, c, "SmoothPlastic")
+		part(
+			"Glass",
+			bw - 0.6,
+			h - 5.2,
+			0.1,
+			0,
+			3 + (h - 5.2) / 2,
+			fz - 0.15,
+			{ 170, 210, 230 },
+			"Glass",
+			{
+				Transparency = 0.45,
+			}
+		)
+		part("Slot", 1.2, 0.1, 0.6, 0, 3, fz + 0.1, { 200, 200, 205 }, "Metal")
+		local marquee =
+			part("Marquee", bw + 1, 1.2, 1.4, 0, h - 1.3, -0.1, { 180, 30, 40 }, "SmoothPlastic")
+		local _ = marquee
+		local sign = part("Glow", bw, 0.7, 0.08, 0, h - 1.3, 0.65, { 255, 220, 120 }, "Neon")
+		sign:SetAttribute("NightGlow", true)
+		for k = 1, 7 do
+			local bulb = part(
+				`Bulb{k}`,
+				0.35,
+				0.35,
+				0.35,
+				-bw / 2 + (k - 1) * (bw / 6),
+				h - 0.6,
+				0.65,
+				{ 255, 235, 180 },
+				"Neon",
+				{
+					Shape = rbx.Enum.PartType.Ball,
+				}
+			)
+			bulb:SetAttribute("NightGlow", true)
+		end
+		local light = rbx.Instance.new("PointLight")
+		light.Range = 12
+		light.Brightness = 1.3
+		light.Color = rbx.Color3.fromRGB(255, 220, 140)
+		light.Enabled = false
+		light:SetAttribute("Night", true)
+		light.Parent = sign
+		-- Fila: dois postes com cordão vermelho na frente do guichê.
+		for _, sx in { -1, 1 } do
+			part("QueuePost", 0.3, 2.4, 0.3, sx * 1.6, 1.2, D / 2 - 0.4, { 220, 180, 60 }, "Metal")
+		end
+		part("Rope", 3.2, 0.15, 0.15, 0, 2.1, D / 2 - 0.4, { 180, 30, 40 }, "Fabric")
+	elseif shape == "luggageCart" then
+		-- Carrinho de bagagem de hotel: plataforma com carpete, arco dourado
+		-- com barra de cabides, rodízios e malas empilhadas.
+		local gold = { 220, 180, 70 }
+		part("Platform", W - 0.6, 0.3, D - 0.8, 0, 0.8, 0, gold, "Metal")
+		part("Carpet", W - 0.8, 0.06, D - 1, 0, 0.98, 0, c, "Fabric")
+		for _, sx in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				part(
+					"Caster",
+					0.4,
+					0.6,
+					0.4,
+					sx * (W / 2 - 0.7),
+					0.3,
+					sz * (D / 2 - 0.8),
+					{ 30, 30, 34 },
+					"Rubber"
+				)
+			end
+		end
+		for _, sz in { -1, 1 } do
+			part(
+				"Upright",
+				0.2,
+				h - 1.2,
+				0.2,
+				0,
+				0.95 + (h - 1.2) / 2,
+				sz * (D / 2 - 0.5),
+				gold,
+				"Metal"
+			)
+		end
+		part("TopBar", 0.2, 0.2, D - 0.8, 0, h - 0.2, 0, gold, "Metal")
+		part("Hanger", 0.6, 0.06, 0.06, 0, h - 0.6, 0.4, { 40, 40, 44 }, "Metal")
+		part("Coat", 0.5, 1.6, 1.2, 0, h - 1.5, 0.4, { 50, 60, 90 }, "Fabric")
+		local bags = {
+			{ 1.6, 1.1, 1, -0.7, -0.8, { 120, 40, 40 } },
+			{ 1.3, 1.6, 0.9, 0.8, -0.6, { 40, 60, 90 } },
+			{ 1.2, 0.8, 0.8, -0.6, 0.9, { 200, 170, 120 } },
+		}
+		for k, b in bags do
+			part(`Bag{k}`, b[1], b[2], b[3], b[4], 1 + b[2] / 2, b[5], b[6], "Leather")
+			part(`BagHandle{k}`, 0.5, 0.15, 0.12, b[4], 1.1 + b[2], b[5], { 30, 30, 34 }, "Leather")
+		end
+		part("TopBag", 1.1, 0.7, 0.8, -0.7, 2.45, -0.8, { 230, 110, 40 }, "Leather")
+	elseif shape == "carLift" then
+		-- Elevador automotivo de dois postes: colunas com braços, base, caixa
+		-- de comando e um carro erguido (carroceria simples, rodas soltas).
+		part("Slab", W - 0.2, 0.1, D - 0.2, 0, 0.05, 0, { 150, 150, 155 }, "Concrete")
+		local lift = 3.2
+		for _, sx in { -1, 1 } do
+			local x = sx * (W / 2 - 0.6)
+			part("Column", 0.8, h - 0.2, 0.8, x, (h - 0.2) / 2 + 0.1, 0, c, "Metal")
+			part("ColumnBase", 1.4, 0.2, 1.4, x, 0.2, 0, shade(c, 0.6), "Metal")
+			for _, sz in { -1, 1 } do
+				part(
+					"LiftArm",
+					2.4,
+					0.2,
+					0.3,
+					x - sx * 1.3,
+					lift - 0.2,
+					sz * 1.2,
+					{ 200, 200, 205 },
+					"Metal"
+				)
+			end
+		end
+		part("TopBeam", W - 1.2, 0.4, 0.5, 0, h - 0.2, 0, c, "Metal")
+		part("Control", 0.6, 1, 0.4, W / 2 - 0.6, 3.2, 0.6, { 40, 40, 44 }, "Metal")
+		part("Button", 0.2, 0.2, 0.05, W / 2 - 0.6, 3.3, 0.82, { 220, 50, 50 }, "SmoothPlastic")
+		-- Carro erguido: carroceria, cabine de vidro e rodas.
+		local cw = W - 4
+		part("CarBody", cw, 1.2, 3.4, 0, lift + 0.6, 0, { 60, 110, 180 }, "SmoothPlastic")
+		part(
+			"CarCabin",
+			cw * 0.55,
+			1,
+			3,
+			-0.3,
+			lift + 1.7,
+			0,
+			{ 150, 190, 220 },
+			"Glass",
+			{ Transparency = 0.3 }
+		)
+		for _, wx in { -cw / 2 + 1, cw / 2 - 1 } do
+			for _, wz in { -1, 1 } do
+				part("Wheel", 0.5, 1.4, 1.4, 0, 0, 0, { 25, 25, 28 }, "Rubber", {
+					Shape = rbx.Enum.PartType.Cylinder,
+				}).CFrame = base
+					* rbx.CFrame.new(wx, lift + 0.3, wz * 1.75)
+					* rbx.CFrame.Angles(0, math.pi / 2, 0)
+			end
+		end
+		part("Drain", 1.2, 0.04, 0.6, 0, 0.12, 0, { 40, 40, 44 }, "DiamondPlate")
 	elseif shape == "restroom" then
 		-- Banheiros acessíveis do shopping: duas portas na frente (+Z) com placas.
 		local t = 0.4
