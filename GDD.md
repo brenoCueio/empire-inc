@@ -959,3 +959,20 @@ Depois da v1, o jogo cresce por atualizações curtas e previsíveis: uma atuali
 Vagas no centro da frente ou ligadas por pista de três células até o acesso central recebem visitas de carro. Sem acesso livre o visitante vem a pé. A reserva dura até a saída. Veículos são visuais, sem benefício de renda. Efeito sonoro e valor no balcão dependem da confirmação da venda. Variação do saldo no HUD inclui despesas.
 
 Recursos de apresentação: carros B/C, duas árvores, rocha, arbusto, banco e poste da biblioteca auditada. Caminhada e repouso R15 padrão (507777826 e 507766666). Áudio por referência da Creator Store https://create.roblox.com/store/asset/1319346243/MoneyCoinsDrop-In-Cash-Register com alternativa local switch.wav. Validar áudio e permissões no TESTE antes de produção.
+
+## Realismo, interações físicas e imersão (diretrizes de 2026-12-29)
+
+A empresa tem de ser legível só de olhar, com os menus fechados. Cada objeto
+reflete o próprio estado: expositores mostram unidade por unidade, clientes
+pegam produtos para a cesta ou o carrinho, o caixa escaneia, embala e cobra, e
+o repositor abastece aos poucos. A compra inteira pode ser acompanhada, do
+carro na vaga até a saída. Estoque, reservas e dinheiro continuam sob
+autoridade do servidor (ShopLogic). Unidades, animações e efeitos são
+desenhados no cliente, com nível de detalhe pela distância.
+
+O shopping demonstrativo (`docs/DEMO_MALL_PLAN.md`), começando pelo
+supermercado do térreo, é a vitrine e o teste de desempenho dessa diretriz.
+
+Regra permanente: antes de dar algo por concluído, responder às perguntas da
+seção 13 das diretrizes. Texto integral em `docs/prompts/DIRETRIZES_2026-12-29.md`;
+ordem das rodadas e alternativas onde o Roblox limita em `docs/REALISM_PLAN.md`.
