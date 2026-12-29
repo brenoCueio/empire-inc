@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2026-12-29
+- Decorações D19 (305 no total): baú do tesouro, balão de ar quente, estátua de robô, família de pinguins, caminhão de bombeiros, trator antigo, pedalinho de cisne e ampulheta gigante. Proa do barco floreira em ponta com cunhas (QA 0bj). Roteiro 0bm, quadros BW a BZ.
 - Sons da Creator Store ligados (Pro Sound Effects, ainda não ouvidos; roteiro 0bl): ambiente de loja, aviso, café, bola de sorvete (começo cortado com Sounds.offset) e laços 3D presos às decorações (água em chafariz, laguinho, vulcão e roda d'água; rangido em roda-gigante, balanços, cavalinho e moinho), só a até 60 studs da câmera.
 - Sons: os 24 áudios já escolhidos passam a tocar todos. Motor com tom pela velocidade, freada e bipe de ré na direção; chapa, liquidificador, cafeteria, pipoca, academia, sino do hotel e chave da oficina tocam no lugar do item (aviso fx.sound, 3D, só o dono). Lista curta do que falta em docs/qa/ROTEIRO_ASSETS.md (5a).
 - Decorações animadas no cliente (DecorAnimController, tag EmpireSpin com pivô/eixo/modo gravados na peça): roda-gigante e roda d'água giram (cabines de pé), cata-ventos, carrossel, moinho e xícara giram, balanços, balanço de pneu, cavalinho e biruta balançam; só perto da câmera, 30 quadros por segundo. Placa "#EMPIRE" do muro de flores com o texto na placa toda; barco floreira 45% maior. Teste novo: pivô e eixo coerentes em todo item animado.
