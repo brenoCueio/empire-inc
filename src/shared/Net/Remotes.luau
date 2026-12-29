@@ -85,6 +85,12 @@ return table.freeze({
 	-- decide o dia e o prêmio.
 	RequestRewards = "toServer" :: Direction,
 	ClaimReward = "toServer" :: Direction,
+	ClaimEvent = "toServer" :: Direction,
+	ClaimCampaign = "toServer" :: Direction,
+	-- Painel administrativo (AdminService confere a conta em cada pedido).
+	AdminRequest = "toServer" :: Direction,
+	AdminAction = "toServer" :: Direction,
+	AdminSync = "toClient" :: Direction,
 	-- servidor -> cliente: mês, sequência e histórico / prêmios recém-entregues
 	RewardsSync = "toClient" :: Direction,
 	RewardGranted = "toClient" :: Direction,

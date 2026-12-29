@@ -69,6 +69,11 @@ export type ClientState = {
 		free: number,
 		boost: { pct: number, left: number }?,
 	}?,
+	-- Evento em andamento: resgates prontos na aba Eventos.
+	event: { id: string, ready: number }?,
+	-- Presentes de campanha à espera, e se a conta abre o painel administrativo.
+	campaigns: number?,
+	admin: boolean?,
 	-- Loja premium: modo de compra, vagas do jogador e últimas compras.
 	premium: {
 		mode: string,

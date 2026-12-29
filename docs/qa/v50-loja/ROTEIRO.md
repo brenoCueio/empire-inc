@@ -8,7 +8,7 @@ Roblox abrir, pare e avise: ela não pode aparecer.
 3. Arte 3D: notas, maço, maleta, duas maletas, cofre e barras de ouro reconhecíveis e bem enquadrados.
 4. Expansão Premium I: o mapa 3D mostra as laterais em dourado. Arranha-céu: os três andares de cima em dourado. Textos sem corte.
 5. Simule $50.000: dois toques, caixa abre, maleta gira, notas voam até o saldo e o contador sobe exatamente $50.000.
-6. $500.000 e $1.000.000 pedem a 10ª vaga (monte o shopping de teste para liberar).
+6. Os seis pacotes estão liberados desde o começo: 99, 190, 290, 490, 790 e 1.490 Robux (simulados).
 7. Simule a Expansão I: vira "Você já tem" e as parcelas abrem no Expandir.
 8. Tente comprar algo caro sem saldo: aviso de quanto falta; tocar nele abre a loja; não repete antes de 2 minutos.
 9. Saia do Modo de teste: saldo e território de antes.

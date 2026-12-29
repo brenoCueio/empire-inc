@@ -25,12 +25,12 @@ return function(kit)
 
 		kit.it("pacotes com os valores e preços da diretriz", function()
 			local expected = {
-				{ 5000, 19 },
-				{ 10000, 29 },
-				{ 50000, 119 },
-				{ 100000, 199 },
-				{ 500000, 799 },
-				{ 1000000, 1499 },
+				{ 5000, 99 },
+				{ 10000, 190 },
+				{ 50000, 290 },
+				{ 100000, 490 },
+				{ 500000, 790 },
+				{ 1000000, 1490 },
 			}
 			for i, pack in CashPacks.LIST do
 				kit.eq(pack.amount, expected[i][1])
@@ -74,9 +74,14 @@ return function(kit)
 			kit.eq(Logic.blocked(offer("cash_5k"), p, "off", max), "off")
 			kit.eq(Logic.blocked(offer("cash_5k"), p, "live", max), "off") -- sem produto criado
 			kit.eq(Logic.blocked(offer("vip"), p, "sim", max), "soon")
-			kit.eq(Logic.blocked(offer("cash_1m"), p, "sim", max), "spots")
-			p.estate.spots = CashPacks.BIG_MIN_SPOTS
-			kit.eq(Logic.blocked(offer("cash_1m"), p, "sim", max), nil)
+			for _, pack in CashPacks.LIST do -- valem para qualquer nível
+				kit.eq(Logic.blocked(offer(pack.id), p, "sim", max), nil, pack.id)
+			end
+			local gated = table.clone(offer("cash_1m"))
+			gated.minSpots = 10
+			kit.eq(Logic.blocked(gated, p, "sim", max), "spots")
+			p.estate.spots = 10
+			kit.eq(Logic.blocked(gated, p, "sim", max), nil)
 			p.personal.cash = max
 			kit.eq(Logic.blocked(offer("cash_1m"), p, "sim", max), "balance_cap")
 			p.estate.passes.expansionI = true
