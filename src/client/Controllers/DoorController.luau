@@ -14,6 +14,7 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Quality = require(script.Parent.Parent.Quality)
 local SoundController = require(script.Parent.SoundController)
 
 local DoorController = {}
@@ -112,7 +113,7 @@ local function tick()
 	for part, leaf in leaves do
 		if not part.Parent then
 			leaves[part] = nil
-		elseif (leaf.closed.Position - eye).Magnitude < VIEW_RADIUS then
+		elseif (leaf.closed.Position - eye).Magnitude < VIEW_RADIUS * Quality.value("distance") then
 			local near = false
 			local dock = leaf.closedSize ~= nil
 			local radius = if dock then DOCK_RADIUS else OPEN_RADIUS

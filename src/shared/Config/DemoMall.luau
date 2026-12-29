@@ -189,9 +189,14 @@ function DemoMall.entries(): { Entry }
 	add("basket_stack", 33, 21)
 	add("basket_stack", 48, 21)
 	-- 12 gôndolas largas em 3 fileiras, corredor central em x = 40.
+	-- A primeira coluna (x 34) só na fileira do fundo: as duas da frente
+	-- dariam lugar ao corredor do depósito (QA de tela f3213f5: estoquista
+	-- sem caminho até o porta-paletes encostado na gôndola).
 	for _, z in { 27, 30, 33 } do
 		for _, x in { 34, 37, 41, 44 } do
-			add("shelf_wide", x, z, 0)
+			if x ~= 34 or z == 33 then
+				add("shelf_wide", x, z, 0)
+			end
 		end
 	end
 	-- Geladeiras no fundo, viradas para a loja.
@@ -201,8 +206,9 @@ function DemoMall.entries(): { Entry }
 	add("fridge_drinks", 43, 38, 2)
 	add("fridge", 46, 38, 2)
 	-- Depósito junto à doca.
-	add("pallet_rack", 33, 27, 1)
-	add("pallet_rack", 33, 31, 1)
+	-- Encostados na parede, de frente para o corredor x 34-36 (giro 3 = +X).
+	add("pallet_rack", 33, 27, 3)
+	add("pallet_rack", 33, 30, 3)
 	add("pallet", 48, 35)
 	add("pallet", 48, 36)
 	add("ceiling_light_linear", 40, 28)
