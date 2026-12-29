@@ -9,6 +9,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Lotes L07 a L12: 5.025 produtos no total (meta de 5.000 da V50).
 - Nomes dos produtos em inglês: rótulos de tamanho e sabor traduzidos (Config/SizeLabels; teste barra rótulo em português sem tradução).
 - Perfil: cores salvas e pedido de retirada validados antes de salvar.
+- Decorações D18 (297 no total): pirulitos gigantes, biruta, cadeira gigante, cavalinho de balanço, árvore das lanternas, canhão, locomotiva decorativa, carroça de feno. Lava do vulcão em degraus e barco floreira maior (QA 0bf).
 - Decorações D17 (289 no total): colmeias, boliche gigante, balanço de pneu, barco floreira, fonte vulcão, obelisco, bomba de gasolina retrô, iglu.
 - Decorações D16 (281 no total): torre do relógio, píer de pesca, lápis gigante, par de flamingos, torre de salva-vidas, castelo de areia, violão gigante, trailer de camping. Sino do teste de força aceso à noite (QA 0bd).
 - Decorações D15 (273 no total): barraca de limonada, roda d'água, teste de força, arco de entrada, casa na árvore, cogumelos gigantes, cata-ventos, xícara gigante. X e O do jogo da velha em peças (QA 0bc).
