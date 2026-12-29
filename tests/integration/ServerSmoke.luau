@@ -2208,6 +2208,23 @@ do
 	-- Cena de compra única: um cliente só, que procura a bebida da geladeira.
 	A:fire(p2, "DevCommand", "scene", 8)
 	task.wait(0.3)
+	-- QA de tela 0bo: entra pela porta da loja da geladeira e paga no caixa
+	-- dela (antes vinha da porta do supermercado, a 37+ studs).
+	local soloPts = ShopService._points(p2)
+	local fridgeAt: any = nil
+	for pid, e in sb.estate.layout do
+		if e.i == "fridge_drinks" and soloPts and soloPts.shelves[pid] then
+			fridgeAt = soloPts.shelves[pid]
+		end
+	end
+	check(
+		soloPts ~= nil
+			and fridgeAt ~= nil
+			and (soloPts.inside - fridgeAt).Magnitude < 45
+			and #soloPts.lanes > 0
+			and (soloPts.lanes[1] - fridgeAt).Magnitude < 45,
+		"cena de compra única: porta e caixa da loja da geladeira"
+	)
 	local soloMax = 0
 	for _ = 1, 120 do
 		ShopService._simulate(p2, 1)
