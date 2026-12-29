@@ -15,6 +15,15 @@ mudando nas setinhas, cores etc., o que tiver personalizável."
 "Tem esse complementar também; continua o que está fazendo e adiciona essas
 tarefas."
 
+## Correções do Breno às 16:37 (valem sobre o texto abaixo)
+
+"Não tem que ter inventário não... se eu tirei do mapa, volta o dinheiro pro
+bolso. Outra coisa, no modo Construir a câmera está travada de cima; a câmera
+tem que ser livre para rodar, girar, zoom etc., travar com o botão direito e
+achar a posição, igual é no boneco mesmo."
+
+Com isso a seção 18 (inventário e guardar sem vender) está cancelada.
+
 ## Abertura
 
 Continue normalmente todas as atividades em andamento. Quero estabelecer uma
