@@ -24,12 +24,12 @@ que a integração mantém. Atualizado em 2026-12-29.
 | Hotel, academia, cinema, oficina, concessionária, banco e lojas do shopping param sem acesso | 🟡 | Caixa eletrônico e guichê só com teste de unidade |
 | Recálculo só do andar alterado | 🟡 | Medido fora do Roblox: cerca de 11 ms por mudança no shopping, dividido em quadros |
 | Aviso de andar sem elevador | 🟡 | Cadeira de rodas e carrinho de carga |
-| Rota de reserva a pé (porta, escada, doca) | 🔵 | Pronta em AccessRoute; falta ligar nos personagens |
+| Rota de reserva a pé (porta, escada, doca) | 🟡 | Ligada em clientes e funcionários pela integração (d8bbdaf) |
 | Funcionário com carrinho usando elevador | ⚪ | |
 | Caminhões nas rampas | ⚪ | A rampa industrial existe; os caminhões ainda não a usam |
 | Estacionamento no subsolo | ⚪ | |
 | Cancelas, faixas de pedestre e iluminação de garagem | 🟡 | Peças na aba Ruas, com teste de passagem de carro e pedestre. Falta ver na tela (0rs) e pôr no shopping. |
 
-Contagem simples: 2 validadas, 11 aguardando a tela, 2 em desenvolvimento e 4
+Contagem simples: 2 validadas, 13 aguardando a tela, 1 em desenvolvimento e 3
 não iniciadas. Estimativa, pesando a complexidade: cerca de 75% implementado e
 15% validado no jogo.
