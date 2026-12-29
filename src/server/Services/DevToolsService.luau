@@ -24,6 +24,10 @@ local NetService = require(script.Parent.NetService)
 local SecurityService = require(script.Parent.SecurityService)
 local WorldService = require(script.Parent.WorldService)
 local ShopService = require(script.Parent.ShopService)
+local VehicleService = require(script.Parent.VehicleService)
+local City = require(ReplicatedStorage.Shared.Config.City)
+local Products = require(ReplicatedStorage.Shared.Config.Products)
+local TrafficLogic = require(ReplicatedStorage.Shared.Logic.TrafficLogic)
 
 local AdminCodes = require(script.Parent.Parent.Config.AdminCodes)
 local ProfileSchema = require(script.Parent.Parent.Core.ProfileSchema)
@@ -41,6 +45,7 @@ local COMMANDS = {
 	stockDemo = true,
 	sandbox = true,
 	sandboxExit = true,
+	scene = true,
 }
 
 local function isAllowed(player: Player): boolean
@@ -120,8 +125,142 @@ local function enterSandbox(player: Player)
 	for _, id in { "treadmill", "exercise_bike", "weight_bench" } do
 		placeFirst(player, id, 0, 21, 37, 22, 36)
 	end
+	-- Shopping pequeno (parcela 1,1, atrás da academia): 2 lojas, quiosque,
+	-- totem, banheiro e áreas comuns.
+	BuildService.devBuild(player, {
+		{ i = "mall_store", x = 22, z = 34, f = 0, r = 0 },
+		{ i = "mall_store", x = 26, z = 34, f = 0, r = 0 },
+		{ i = "mall_kiosk", x = 30, z = 35, f = 0, r = 0 },
+		{ i = "directory_totem", x = 33, z = 33, f = 0, r = 0 },
+		{ i = "restroom", x = 35, z = 35, f = 0, r = 0 },
+		{ i = "bench", x = 22, z = 31, f = 0, r = 0 },
+		{ i = "trash_bin", x = 25, z = 31, f = 0, r = 0 },
+		{ i = "plant", x = 27, z = 31, f = 0, r = 0 },
+	})
 	ShopService.devStock(player)
 	NetService.get("Notify"):FireClient(player, "notify.dev.sandboxOn")
+end
+
+-- Cenas do Modo de teste (QA por print): leva o jogador, de frente para a
+-- cena, e deixa a cena no estado certo. 1 semáforo, 2 shopping, 3 doca
+-- abrindo, 4 cinema em exibição, 5 picape carregando, 6 geladeiras meio
+-- vazia/vazia, 7 cena piloto ao entardecer.
+local SCENE_COUNT = 7
+
+local function look(player: Player, from: Vector3, at: Vector3)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if root then
+		local part = root :: BasePart
+		part.CFrame = CFrame.lookAt(from, Vector3.new(at.X, from.Y, at.Z))
+	end
+end
+
+-- Ponto do mundo de uma célula do terreno (célula x,z no andar 0).
+local function cellPos(territory: any, itemId: string, x: number, z: number): Vector3?
+	local cf = BuildService.itemCFrame(territory, { i = itemId, x = x, z = z, f = 0, r = 0 } :: any)
+	return cf and cf.Position
+end
+
+local function firstOf(profile: any, territory: any, ids: { [string]: boolean }): (string?, CFrame?)
+	local keys = {}
+	for pid in profile.estate.layout do
+		table.insert(keys, pid)
+	end
+	table.sort(keys)
+	for _, pid in keys do
+		local e = profile.estate.layout[pid]
+		if ids[e.i] then
+			return pid, BuildService.itemCFrame(territory, e)
+		end
+	end
+	return nil, nil
+end
+
+local function productFor(display: string): string?
+	for _, p in Products.LIST do
+		if p.display == display and (p.unlockLevel or 1) <= 1 and not p.segment then
+			return p.id
+		end
+	end
+	return nil
+end
+
+local function scene(player: Player, n: number)
+	if not DataService.inSandbox(player) then
+		NetService.get("Notify"):FireClient(player, "notify.dev.sceneSandbox")
+		return
+	end
+	local profile = DataService.getProfile(player)
+	local territory = EstateService.territoryOf(player)
+	if not profile or not territory then
+		return
+	end
+	local up = Vector3.new(0, 4, 0)
+	if n == 1 then
+		local routes = {}
+		for _, road in City.ROADS do
+			table.insert(routes, TrafficLogic.route(City.roadPath(road)))
+		end
+		local c = TrafficLogic.crossings(routes)[1]
+		if c then
+			local at = Vector3.new(c.x, City.GROUND_Y, c.z)
+			look(player, at + Vector3.new(26, 4, 26), at)
+		end
+	elseif n == 2 then
+		local at = cellPos(territory, "mall_store", 26, 34)
+		if at then
+			look(player, at + Vector3.new(0, 4, -26) + up, at)
+		end
+	elseif n == 3 then
+		local _, cf = firstOf(profile, territory, Products.DOCK_ITEMS :: any)
+		if cf then
+			look(player, cf.Position + cf.LookVector * 10 + up, cf.Position)
+		end
+	elseif n == 4 then
+		-- Simula até a sessão começar (no máximo 6 min de jogo).
+		for _ = 1, 360 do
+			ShopService._simulate(player, 1)
+			if ShopService.cinemaShowing(player) then
+				break
+			end
+		end
+		local screen = cellPos(territory, "cinema_screen", 68, 38)
+		local seats = cellPos(territory, "cinema_seats", 68, 30)
+		if screen and seats then
+			look(player, seats + up, screen)
+		end
+	elseif n == 5 then
+		local id = productFor("shelf")
+		if id then
+			local bay = VehicleService.devLoadScene(player, id, 6)
+			look(player, bay + Vector3.new(12, 3, 12), bay)
+		end
+	elseif n == 6 then
+		local fridgeP, shelfP = productFor("fridge"), productFor("shelf")
+		local shop = profile.shop
+		for pid, e in profile.estate.layout do
+			if e.i == "fridge_drinks" and fridgeP then
+				shop.shelves[pid] = { p = fridgeP, u = 30 }
+			elseif e.i == "fridge_dairy" and fridgeP then
+				shop.shelves[pid] = nil
+			elseif e.i == "shelf_store" and shelfP then
+				shop.shelves[`{pid}-s1`] = { p = shelfP, u = 48 }
+				shop.shelves[`{pid}-s2`] = { p = shelfP, u = 24 }
+			end
+		end
+		ShopService.devRefresh(player)
+		local at = cellPos(territory, "floor_slab", 65, 14)
+		if at then
+			look(player, at + Vector3.new(0, 4, -12) + up, at)
+		end
+	elseif n == 7 then
+		WorldService.setClock(18.2)
+		local at = cellPos(territory, "floor_slab", 67, 8)
+		if at then
+			look(player, at + Vector3.new(14, 4, -34) + up, at)
+		end
+	end
+	NetService.get("Notify"):FireClient(player, "notify.dev.scene", { n = n })
 end
 
 local function exitSandbox(player: Player)
@@ -174,6 +313,9 @@ function DevToolsService.start()
 			if command == "addCash" then
 				return Validate.integer(amount, 1, 1_000_000_000)
 			end
+			if command == "scene" then
+				return Validate.integer(amount, 1, SCENE_COUNT)
+			end
 			return amount == nil
 		end,
 	}, function(player: Player, command: string, amount: number?)
@@ -208,6 +350,8 @@ function DevToolsService.start()
 			ShopService.devRush(player)
 		elseif command == "sandbox" then
 			enterSandbox(player)
+		elseif command == "scene" then
+			scene(player, amount :: number)
 		elseif command == "sandboxExit" then
 			exitSandbox(player)
 		elseif command == "saveNow" then

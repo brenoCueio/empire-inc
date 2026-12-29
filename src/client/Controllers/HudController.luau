@@ -46,6 +46,7 @@ local devRush: TextButton
 local devPerf: TextButton
 local devSandbox: TextButton
 local devDusk: TextButton
+local devScenes: { TextButton } = {}
 local devToggle: TextButton
 local devOpen = false
 local renderMode: (mode: Mode.Name) -> ()
@@ -393,6 +394,19 @@ local function buildCard()
 	devDusk.Activated:Connect(function()
 		Net.fire("DevCommand", "dusk")
 	end)
+
+	-- Cenas do Modo de teste: leva o jogador a cada cena já no estado certo.
+	for n = 1, 7 do
+		local b = Theme.button(dev, `DevScene{n}`, Theme.colors.panelLight)
+		b.LayoutOrder = 10 + n
+		b.Size = UDim2.new(1, 0, 0, 28)
+		b.TextSize = 12
+		b.Visible = false
+		b.Activated:Connect(function()
+			Net.fire("DevCommand", "scene", n)
+		end)
+		table.insert(devScenes, b)
+	end
 end
 
 local function buildFinancePanel()
@@ -852,6 +866,9 @@ local function render(state: Types.ClientState)
 	devPerf.Text = t("dev.perf")
 	devSandbox.Text = t(if state.sandbox then "dev.sandboxExit" else "dev.sandbox")
 	devDusk.Text = t("dev.dusk")
+	for n, b in devScenes do
+		b.Text = t(`dev.scene.{n}`)
+	end
 
 	settingsTitle.Text = t("settings.title")
 	settingsLangTitle.Text = t("settings.language")
@@ -982,6 +999,9 @@ function renderMode(mode: Mode.Name)
 	devPerf.Visible = devCash.Visible
 	devSandbox.Visible = devCash.Visible
 	devDusk.Visible = devCash.Visible
+	for _, b in devScenes do
+		b.Visible = devCash.Visible and state ~= nil and state.sandbox == true
+	end
 	for name, b in buttons do
 		local on = (name == "finance" and financePanel.Visible)
 		b.BackgroundColor3 = if on then Theme.colors.gold else Theme.colors.panelLight

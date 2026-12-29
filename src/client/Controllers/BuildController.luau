@@ -931,8 +931,17 @@ local nudgePad: Frame? = nil
 -- Seleção por toque (fila 12): com o botão ligado, tocar/clicar num item
 -- marca ou desmarca em vez de pegar. Serve no celular, onde não há Shift.
 local multiSelect = false
+-- Diagnóstico do QA 0ak (só DEV/TESTE): registra no Output os cliques do
+-- Construir, o que está por baixo do ponteiro e as mudanças de estado.
+local function devLog(...: any)
+	local state = ClientState.get()
+	if state and state.devTools then
+		print("[Construir]", ...)
+	end
+end
 local multiButton: TextButton? = nil
 local function refreshMulti()
+	devLog("refreshMulti", "multiSelect=", multiSelect, "tool=", tool)
 	local b = multiButton
 	if b then
 		b.Visible = tool == "move"
@@ -1114,8 +1123,31 @@ local function actOnHovered()
 		Net.fire("RemoveItem", pid)
 	elseif tool == "paint" and pickNext then
 		pickNext = false
+		devLog(
+			"Conta-gotas leu",
+			model:GetAttribute("C"),
+			model:GetAttribute("M"),
+			model:GetAttribute("A")
+		)
 		local c = model:GetAttribute(if paintChannel == "accent" then "A" else "C")
 		local m = model:GetAttribute("M")
+		-- Item nunca pintado não tem C: usa a cor da paleta mais próxima da cor
+		-- original do item (antes o conta-gotas não pegava nada e "Salvar cor"
+		-- não tinha o que salvar).
+		local item = Catalog.get(itemId)
+		if type(c) ~= "number" and item and item.color then
+			local best, bestD = nil, math.huge
+			local rgb = if paintChannel == "accent"
+				then { item.color[1] * 0.6, item.color[2] * 0.6, item.color[3] * 0.6 }
+				else item.color
+			for i, p in Build.PALETTE do
+				local d = (p[1] - rgb[1]) ^ 2 + (p[2] - rgb[2]) ^ 2 + (p[3] - rgb[3]) ^ 2
+				if d < bestD then
+					best, bestD = i, d
+				end
+			end
+			c = best
+		end
 		styleColor = if type(c) == "number" then c else styleColor
 		if paintChannel == "main" then
 			styleMaterial = if type(m) == "number" then m else styleMaterial
@@ -1654,7 +1686,7 @@ local function buildTopBar()
 	countLabel.Position = UDim2.fromOffset(478, 0)
 	countLabel.Size = UDim2.fromOffset(70, 48)
 	countLabel.TextXAlignment = Enum.TextXAlignment.Center
-	top.Size = UDim2.fromOffset(760, 48)
+	top.Size = UDim2.fromOffset(880, 48)
 	local function historyButton(name: string, icon: string, n: number, action: () -> ())
 		local b = Theme.button(top, name, Theme.colors.panelLight)
 		b.Position = UDim2.fromOffset(556 + (n - 1) * 62, 6)
@@ -1667,6 +1699,20 @@ local function buildTopBar()
 	end
 	historyButton("Undo", t("build.undo"), 1, undo)
 	historyButton("Redo", t("build.redo"), 2, redo)
+	-- "Selecionar vários" na barra de cima (QA 0ak: no canto de baixo o clique
+	-- não chegava ao botão; a barra de cima já recebe Desfazer/Refazer).
+	local mb = Theme.button(top, "MultiSelect", Theme.colors.panelLight)
+	mb.Position = UDim2.fromOffset(680, 6)
+	mb.Size = UDim2.fromOffset(120, 36)
+	mb.TextSize = 11
+	mb.TextWrapped = true
+	mb.Visible = false
+	mb.Activated:Connect(function()
+		multiSelect = not multiSelect
+		devLog("MultiSelect clicado", "multiSelect=", multiSelect)
+		refreshMulti()
+	end)
+	multiButton = mb
 	exitButton = Theme.button(top, "Exit", Theme.colors.negative)
 	exitButton.AnchorPoint = Vector2.new(1, 0.5)
 	exitButton.Position = UDim2.new(1, -6, 0.5, 0)
@@ -2045,6 +2091,7 @@ function buildFinishPanel()
 	pick.TextSize = 11
 	pick.Text = t("build.eyedropper")
 	pick.Activated:Connect(function()
+		devLog("Conta-gotas clicado", "tool=", tool)
 		pickNext = true
 		if tool ~= "paint" then
 			setTool("paint")
@@ -2060,11 +2107,13 @@ function buildFinishPanel()
 	save.TextSize = 11
 	save.Text = t("build.saveSwatch")
 	save.Activated:Connect(function()
+		devLog("Salvar cor clicado", "cor=", styleColor, "material=", styleMaterial)
 		if styleColor ~= nil then
 			Net.fire("SaveSwatch", styleColor, styleMaterial)
 		end
 	end)
 	local mine, mineGrid = section("build.mySwatches")
+	lastSwatches = "-" -- painel novo: desenha as cores salvas de novo
 	mineGrid.CellSize = UDim2.fromOffset(34, 26)
 	renderSwatches = function()
 		local state = ClientState.get()
@@ -2077,6 +2126,7 @@ function buildFinishPanel()
 			return
 		end
 		lastSwatches = sig
+		devLog("Minhas cores no estado:", #sw)
 		for _, ch in mine:GetChildren() do
 			if ch:IsA("GuiButton") then
 				ch:Destroy()
@@ -2224,32 +2274,6 @@ local function buildGui(parent: Instance)
 	copyButton.Text = Strings.get("build.copyGroup", ClientState.locale())
 	copyButton.Activated:Connect(copySelection)
 	nudgePad = pad
-	local mb = Theme.button(gui, "MultiSelect", Theme.colors.panelLight)
-	mb.AnchorPoint = Vector2.new(1, 1)
-	mb.Position = UDim2.new(1, -96, 1, -(PANEL_H + 160))
-	mb.Size = UDim2.fromOffset(132, 40)
-	mb.TextSize = 13
-	mb.TextWrapped = true
-	mb.Visible = false
-	mb.ZIndex = 20
-	mb.Active = true
-	-- QA 0ac: o Activated não chegava (botão sem reação); o toque/clique é
-	-- lido direto no botão, com trava contra o par toque+clique.
-	local lastToggle = 0
-	mb.InputBegan:Connect(function(input: InputObject)
-		local kind = input.UserInputType
-		if kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch then
-			return
-		end
-		local now = os.clock()
-		if now - lastToggle < 0.25 then
-			return
-		end
-		lastToggle = now
-		multiSelect = not multiSelect
-		refreshMulti()
-	end)
-	multiButton = mb
 	refreshMulti()
 
 	-- Botão grande de confirmar (celular)
@@ -2360,6 +2384,25 @@ local function enter()
 				return
 			end
 			if input.UserInputType == Enum.UserInputType.MouseButton1 then
+				local cs = ClientState.get()
+				if cs and cs.devTools then
+					local under = Players.LocalPlayer.PlayerGui:GetGuiObjectsAtPosition(
+						input.Position.X,
+						input.Position.Y
+					)
+					local names = {}
+					for k = 1, math.min(4, #under) do
+						table.insert(names, under[k]:GetFullName())
+					end
+					devLog(
+						"clique",
+						"processed=",
+						processed,
+						"tool=",
+						tool,
+						table.concat(names, " | ")
+					)
+				end
 				if processed then
 					return
 				end

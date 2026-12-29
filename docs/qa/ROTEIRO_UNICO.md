@@ -30,6 +30,11 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   Observação: as garrafas e pacotes que vêm dentro desses modelos são cenário fixo; o estoque real continua na placa acima do expositor.
 0al. Geladeira de bebidas / gôndola de loja (modelos da Creator Store): vazias, não mostram garrafas nem pacotes; ao repor, os produtos aparecem de baixo para cima na proporção do estoque; vendendo, somem de cima para baixo até sumir tudo no zero. Conferir que vidro, prateleiras e etiquetas de preço nunca somem.
 0am. Carga no centro: cada caixa nova "cai" na caçamba com um quique e som de caixa; ao descarregar na doca toca o som de pegar. Com asset de van/caminhão (carroceria fechada) só o som aparece.
+0ao. Correções do QA 0ak + cenas do Modo de teste (no Studio, com o Output aberto):
+  1. "Selecionar vários" agora fica na BARRA DE CIMA do Construir (ferramenta Mover). Clicar: o texto vira "Selecionando: toque nos itens" e fica azul. Se não mudar, copiar as linhas "[Construir]" do Output (cada clique imprime o que está debaixo do mouse e o estado do botão).
+  2. Pincel > Acabamentos: "Conta-gotas", tocar num item, "Salvar cor". Esperado: aviso "Cor salva" e a cor em "Minhas cores". Também com uma cor da paleta. Se falhar, copiar as linhas "[Construir]" (pick, save, swatches).
+  3. Chamar a picape em casa: ela aparece na rua em frente à doca (ou em frente ao jogador se não houver doca), não longe na ponta do terreno.
+  4. Modo de teste > painel de teste: 7 botões novos "Cena: ...". Cada um leva o jogador de frente para a cena já pronta: semáforo (cruzamento), shopping (parcela de trás à esquerda: 2 lojas, quiosque, totem, banheiro), doca abrindo (andar até ela), cinema em sessão (sala escura, filme passando), picape carregando (pátio do centro, 6 caixas caindo), geladeiras meia/vazia (bebidas pela metade, laticínios vazia, gôndola cheia + meia), esquina ao entardecer (relógio 18:12). Fora do Modo de teste os botões não aparecem.
 0an. Leva D3 (8 decorações, 177 no total) pelo script de quadros:
     { "P", false, { "street_clock", "light_bollard", "planter_bench", "menu_lightbox" } },
     { "Q", false, { "tiered_planter", "parcel_lockers", "hanging_sign", "patio_heater" } },

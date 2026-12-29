@@ -10,6 +10,9 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Leva D3 de decorações (177); placa do outdoor e letreiros brilham à noite; prateleira em postes.
 - Cena piloto "loja de esquina ao entardecer" no Modo de teste.
 - Porta de doca com lâmina animada e luz de sinal.
+- Modo de teste: 7 atalhos de cena (semáforo, shopping, doca, cinema em sessão, picape carregando, geladeiras, esquina ao entardecer); shopping pequeno montado no sandbox.
+- Construir: "Selecionar vários" na barra de cima; "Salvar cor" confirma com aviso; conta-gotas usa a cor do catálogo quando o item não tem cor própria.
+- Picape chamada aparece na rua em frente à doca.
 - Construir: seleção de vários itens por toque.
 - Pincel: conta-gotas e cores salvas.
 - Retirada no centro: pedidos maiores que a caçamba em viagens parciais, sem cobrar de novo.
