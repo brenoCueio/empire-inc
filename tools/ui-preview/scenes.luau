@@ -336,6 +336,32 @@ end)
 scenes.supplyPickup = company("SupplyController", function(C)
 	C.openPickup()
 end)
+-- Construir e Expandir: sem a câmera aérea, só a interface.
+local function edit(controller, prepare)
+	local scene = company(controller, prepare)
+	return function(ctx)
+		local nothing = function() end
+		ctx.stub(
+			"src/client/UI/BuildCamera",
+			setmetatable({}, {
+				__index = function()
+					return nothing
+				end,
+			})
+		)
+		scene(ctx)
+	end
+end
+scenes.build = edit("BuildController", function(_, ctx)
+	ctx.load("src/client/Mode").set("build")
+end)
+scenes.buildFinish = edit("BuildController", function(_, ctx)
+	ctx.load("src/client/Mode").set("build")
+	ctx.press("Material")
+end)
+scenes.expand = edit("ExpandController", function(_, ctx)
+	ctx.load("src/client/Mode").set("expand")
+end)
 scenes.supply = company("SupplyController", function(C)
 	C.toggle()
 end)

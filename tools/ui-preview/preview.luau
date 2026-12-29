@@ -149,8 +149,8 @@ function methods:GetDescendants()
 	walk(self)
 	return all
 end
-function methods:FindFirstChild(name)
-	for _, k in self._kids do
+function methods:FindFirstChild(name, deep)
+	for _, k in if deep then self:GetDescendants() else self._kids do
 		if k._p.Name == name then
 			return k
 		end
@@ -203,8 +203,11 @@ function methods:Clone()
 	end
 	return copy
 end
-function methods:GetAttribute()
-	return nil
+function methods:GetAttribute(key)
+	return self._p["@" .. key]
+end
+function methods:SetAttribute(key, value)
+	self._p["@" .. key] = value
 end
 function methods:GetFocusedTextBox()
 	return nil
@@ -226,7 +229,7 @@ function methods:FireServer(...)
 end
 for name in
 	string.gmatch(
-		"SetAttribute SetCoreGuiEnabled SetCore BindAction UnbindAction BindToRenderStep UnbindFromRenderStep PreloadAsync Play Stop Pause AddTag RemoveTag CaptureFocus ReleaseFocus",
+		"SetCoreGuiEnabled SetCore BindAction UnbindAction BindToRenderStep UnbindFromRenderStep PreloadAsync Play Stop Pause AddTag RemoveTag CaptureFocus ReleaseFocus",
 		"%S+"
 	)
 do
@@ -579,6 +582,10 @@ scene({
 		return game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild(remoteName)
 	end,
 	wait = task.wait,
+	-- Troca um módulo por outro (ex.: câmera, que a prévia não tem).
+	stub = function(path, module)
+		overrides[path] = module
+	end,
 	-- Toca num botão pelo nome, como o jogador faria.
 	press = function(name)
 		for _, d in playerGui:GetDescendants() do
