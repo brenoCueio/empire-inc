@@ -376,7 +376,6 @@ function ItemModel.build(
 		-- Rampa de veículos: lajes seguindo o traçado de RampPath, com
 		-- mureta nas bordas, faixa amarela e setas no sentido da pista.
 		local ramp = Ramps.ITEMS[item.id]
-		local cell = W / item.w
 		local yellow, white, concrete = { 240, 190, 50 }, { 235, 235, 235 }, { 176, 178, 182 }
 		local wide = #ramp.lanes > 1
 		local flat = { CanCollide = false }
