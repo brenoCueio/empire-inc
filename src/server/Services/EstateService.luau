@@ -27,6 +27,7 @@ local MonetizationService = require(script.Parent.MonetizationService)
 local NetService = require(script.Parent.NetService)
 local SecurityService = require(script.Parent.SecurityService)
 local StateService = require(script.Parent.StateService)
+local StatsService = require(script.Parent.StatsService)
 local WorldService = require(script.Parent.WorldService)
 
 local EstateService = {}
@@ -298,7 +299,16 @@ function EstateService.reload(player: Player)
 	end
 end
 
-local function buyParcel(player: Player, px: number, pz: number)
+-- Contagem do dia para o painel administrativo (o Modo de teste não entra).
+local function countExpansion(player: Player, name: string)
+	if not DataService.inSandbox(player) then
+		StatsService.add(name, 1)
+	end
+end
+
+-- `seen`: preço que o jogador viu na confirmação. O preço sobe a cada compra;
+-- se mudou nesse meio tempo, nada é cobrado e a tela mostra o valor novo.
+local function buyParcel(player: Player, px: number, pz: number, seen: number?)
 	local profile = DataService.getProfile(player)
 	if not profile or not assigned[player] then
 		return
@@ -308,6 +318,10 @@ local function buyParcel(player: Player, px: number, pz: number)
 		EstateLogic.validateBuyParcel(estate, px, pz, profile.personal.cash, Estate)
 	if not ok then
 		notify(player, `notify.estate.{err}`, { price = price })
+		return
+	end
+	if seen and seen ~= price then
+		notify(player, "notify.estate.price_changed", { price = price })
 		return
 	end
 	local paid = EconomyService.transact(player, {
@@ -322,20 +336,29 @@ local function buyParcel(player: Player, px: number, pz: number)
 		return
 	end
 	EstateLogic.buyParcel(estate, px, pz)
+	countExpansion(player, "parcels")
 	notify(player, "notify.parcelBought")
 	fireChanged(player)
 end
 
-local function buyFloor(player: Player)
+-- `wanted`: andar que o jogador confirmou. Um segundo toque atrasado pede o
+-- andar que ele acabou de comprar e não compra o de cima.
+local function buyFloor(player: Player, wanted: number)
 	local profile = DataService.getProfile(player)
 	if not profile or not assigned[player] then
 		return
 	end
 	local estate = profile.estate
+	if wanted <= estate.floors then
+		return
+	end
 	local ok, err, price, number =
 		EstateLogic.validateBuyFloor(estate, profile.personal.cash, Estate)
 	if not ok then
 		notify(player, `notify.estate.{err}`, { price = price, floor = number })
+		return
+	end
+	if wanted ~= number then
 		return
 	end
 	local paid = EconomyService.transact(player, {
@@ -350,6 +373,7 @@ local function buyFloor(player: Player)
 		return
 	end
 	EstateLogic.buyFloor(estate)
+	countExpansion(player, "floors")
 	notify(player, "notify.floorBought", { floor = number })
 	fireChanged(player)
 end
@@ -415,8 +439,9 @@ function EstateService.start()
 	SecurityService.listen("BuyParcel", {
 		capacity = 3,
 		perSecond = 1,
-		validate = function(px: any, pz: any, ...)
+		validate = function(px: any, pz: any, seen: any, ...)
 			return select("#", ...) == 0
+				and (seen == nil or Validate.integer(seen, 0, 1e12))
 				and Validate.integer(px, 0, Estate.PARCELS - 1)
 				and Validate.integer(pz, 0, Estate.PARCELS - 1)
 		end,
@@ -425,8 +450,8 @@ function EstateService.start()
 	SecurityService.listen("BuyFloor", {
 		capacity = 2,
 		perSecond = 0.5,
-		validate = function(...)
-			return select("#", ...) == 0
+		validate = function(number: any, ...)
+			return select("#", ...) == 0 and Validate.integer(number, 2, Estate.MAX_FLOORS)
 		end,
 	}, buyFloor)
 
