@@ -2404,8 +2404,16 @@ do
 	local soloMax = 0
 	local soloSales0 = sb.shop.stats.sales
 	local soloStates: { [string]: number } = {}
+	local soloCap = ShopService._sim(p2).crowdCap
+	local soloBack = false
 	for _ = 1, 120 do
 		ShopService._simulate(p2, 1)
+		-- Teste de 30 min: quando o cliente da cena sai, a multidão de antes
+		-- volta (antes ficava em 1 para sempre).
+		if ShopService._sim(p2).crowdCap ~= 1 then
+			soloBack = true
+			break
+		end
 		local alive = 0
 		for _, c in ShopService._sim(p2).customers do
 			if c.state ~= "walkOut" then
@@ -2415,6 +2423,10 @@ do
 		soloMax = math.max(soloMax, alive)
 	end
 	check(soloMax == 1, `cena de compra única: um cliente por vez ({soloMax})`)
+	check(
+		soloCap == 1 and soloBack,
+		"cena de compra única: a multidão volta quando o cliente sai"
+	)
 	for _, c in ShopService._sim(p2).customers do
 		soloStates[c.state] = (soloStates[c.state] or 0) + 1
 	end

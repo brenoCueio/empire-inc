@@ -57,14 +57,17 @@ return function(t)
 			t.eq(NavLogic.TECHNICAL.queueFull, nil)
 		end)
 
-		t.it("com vários caixas a fila cresce para trás, sem invadir o vizinho", function()
+		t.it("fila do caixa: 3 em linha e o resto dos lados, dentro do caixa", function()
 			for behind = 1, 12 do
-				local row, side = NavLogic.queueSlot(behind, 4, 3, 6)
-				t.eq(side, 0)
-				t.truthy(row >= 1 and row <= 6)
+				local row, side = NavLogic.queueSlot(behind, 3, 4.4)
+				t.truthy(row >= 1 and row <= 3, `linha {row}`)
+				t.truthy(math.abs(side) <= 4.4, `lado {side}`)
 			end
-			local _, side = NavLogic.queueSlot(5, 1, 3, 6)
-			t.truthy(side ~= 0)
+			local r1, s1 = NavLogic.queueSlot(2, 3, 4.4)
+			t.eq(r1, 2)
+			t.eq(s1, 0)
+			local _, s4 = NavLogic.queueSlot(4, 3, 4.4)
+			t.truthy(s4 ~= 0)
 		end)
 
 		t.it("relatório conta entradas, compras e desistências por motivo", function()
@@ -81,7 +84,11 @@ return function(t)
 			)
 		end)
 
-		t.it("shopping: 30 minutos de operação simulada sem desistência técnica", function()
+		-- Teste real de 30 min (DEV, test 5f048b1, 100 clientes): 2.200
+		-- entraram, 292 compraram (13%), 1.249 fila cheia, 261 fila lenta.
+		-- A simulação reproduz a lotação de teste (crowdCap 100, crowdBoost
+		-- 100/12*6) e o tempo que o boneco leva até a prateleira e o balcão.
+		local function mall30(open: any, payHold: number): NavLogic.Report
 			local layout = mallLayout()
 			local shop: any = {
 				stock = {},
@@ -98,36 +105,74 @@ return function(t)
 			for _, p in Products.LIST do
 				shop.stock[p.id] = 200
 			end
-			local checkouts = 0
-			for _, e in layout do
-				if Store.CHECKOUTS[e.i] then
-					checkouts += 1
-				end
-			end
 			local sim = ShopLogic.newSim()
+			sim.crowdCap, sim.crowdBoost = 100, 100 / Store.MAX_CUSTOMERS * 6
 			local rng = rngFrom(4242)
 			local report = NavLogic.newReport(0)
-			ShopLogic.restockAll(shop, layout, Products, Store)
-			for second = 1, 30 * 60 do
-				-- Repositor: completa as prateleiras a cada 30 s.
-				if second % 30 == 0 then
-					ShopLogic.restockAll(shop, layout, Products, Store)
+			local holds: { [number]: number } = {}
+			local function hold(id: number, seconds: number)
+				for _, c in sim.customers do
+					if c.id == id then
+						c.hold = true
+						holds[id] = seconds
+					end
 				end
-				for _, e in ShopLogic.step(sim, shop, layout, 1, rng, Products, Store, checkouts) do
+			end
+			ShopLogic.restockAll(shop, layout, Products, open)
+			for second = 1, 30 * 60 do
+				if second % 30 == 0 then
+					ShopLogic.restockAll(shop, layout, Products, open)
+				end
+				for id, left in holds do
+					if left <= 1 then
+						holds[id] = nil
+						for _, c in sim.customers do
+							if c.id == id then
+								c.hold = nil
+							end
+						end
+					else
+						holds[id] = left - 1
+					end
+				end
+				for _, e in ShopLogic.step(sim, shop, layout, 1, rng, Products, open, 4) do
 					if e.kind == "arrive" then
 						report.entered += 1
 					elseif e.kind == "sale" then
 						report.bought += 1
 					elseif e.kind == "abandon" then
 						NavLogic.noteLeft(report, e.cause)
+					elseif e.kind == "shop" then
+						hold(e.id :: number, 12) -- anda até as prateleiras
+					elseif e.kind == "pay" then
+						hold(e.id :: number, payHold) -- anda do lugar na fila até o balcão
 					end
 				end
 			end
-			print(`    shopping, 30 min simulados: {NavLogic.format(report, 1800)}`)
-			local _, technical = NavLogic.totals(report)
-			t.truthy(report.entered >= 100, `entraram {report.entered}`)
-			t.truthy(report.bought >= report.entered // 2, `compraram {report.bought}`)
+			return report
+		end
+
+		t.it("shopping 30 min, como era: reproduz o teste real (fila cheia domina)", function()
+			-- Sem a porta que fecha com a fila cheia; o primeiro da fila geral
+			-- atravessava até o caixa livre (cerca de 18 s andando).
+			local before = mall30(setmetatable({ ENTRY_GATE = 100 }, { __index = Store }), 18)
+			print(`    antes: {NavLogic.format(before, 1800)}`)
+			t.truthy(before.entered > 1500, `entraram {before.entered}`)
+			t.truthy(before.bought < before.entered * 0.25, `compraram {before.bought}`)
+			t.truthy((before.left.queueFull or 0) > before.bought, "fila cheia não domina")
+		end)
+
+		t.it("shopping 30 min, agora: quem não cabe nem entra e a fila por caixa anda", function()
+			local after = mall30(Store, 2)
+			print(`    agora: {NavLogic.format(after, 1800)}`)
+			local all, technical = NavLogic.totals(after)
 			t.eq(technical, 0)
+			t.truthy(after.bought >= 600, `compraram {after.bought}`)
+			t.truthy(
+				(after.left.queueFull or 0) < after.bought * 0.1,
+				`fila cheia {after.left.queueFull}`
+			)
+			t.truthy(after.bought > all, `compraram {after.bought}, desistiram {all}`)
 		end)
 	end)
 end
