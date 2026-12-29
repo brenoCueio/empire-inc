@@ -9,6 +9,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Lotes L07 a L12: 5.025 produtos no total (meta de 5.000 da V50).
 - Nomes dos produtos em inglês: rótulos de tamanho e sabor traduzidos (Config/SizeLabels; teste barra rótulo em português sem tradução).
 - Perfil: cores salvas e pedido de retirada validados antes de salvar.
+- Decorações D5 (193 no total): food truck, toldo tensionado, moldura para fotos com a marca, academia ao ar livre, poste com estandartes, carrinho de café, gangorra, estação de conserto de bike. QA 0ap: bandeirinhas maiores e em curva; conjunto bistrô em escala com ombrelone.
 - Equipe: mecânico (fica no box da oficina, serviço 1,5× mais rápido; gerente avisa fila sem mecânico).
 - Equipe: recepcionista do hotel (+25% check-ins cada), vendedor da concessionária (+15 pontos na chance de fechar, teto 95%) e bilheteiro do cinema (fila 25% mais rápida, quase ninguém desiste de pagar). Opcionais: sem eles tudo segue como antes.
 - Personalização no balcão: cardápio das estações de açaí, sorvete e lanches (liga/desliga tamanhos e adicionais; clientes só pedem o que está ligado).
