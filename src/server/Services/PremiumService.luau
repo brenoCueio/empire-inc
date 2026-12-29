@@ -21,6 +21,7 @@ local MonetizationService = require(script.Parent.MonetizationService)
 local NetService = require(script.Parent.NetService)
 local SecurityService = require(script.Parent.SecurityService)
 local StateService = require(script.Parent.StateService)
+local StatsService = require(script.Parent.StatsService)
 
 local PremiumService = {}
 
@@ -62,6 +63,10 @@ end
 
 local function granted(player: Player, offer: Premium.Offer, simulated: boolean)
 	NetService.get("PremiumGranted"):FireClient(player, offer.id, simulated)
+	if not simulated then
+		StatsService.add("buys", 1)
+		StatsService.add("robux", offer.robux)
+	end
 	StateService.markDirty(player)
 end
 

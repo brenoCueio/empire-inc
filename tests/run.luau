@@ -28,6 +28,7 @@ local SPECS = {
 	"./specs/TrafficLogicSpec",
 	"./specs/NpcStyleSpec",
 	"./specs/CrowdPathSpec",
+	"./specs/NavLogicSpec",
 	"./specs/ProgressionSimSpec",
 	"./specs/DemoMallSpec",
 	"./specs/SecuritySpec",
@@ -66,6 +67,8 @@ local SPECS = {
 	"./specs/RewardLogicSpec",
 	"./specs/GraphicsSpec",
 	"./specs/PremiumSpec",
+	"./specs/EventSpec",
+	"./specs/AdminSpec",
 }
 
 local kit, results = TestKit.new()

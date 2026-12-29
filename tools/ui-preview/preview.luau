@@ -410,6 +410,15 @@ local function emit(i, buffer, flow, cell)
 	if i.BackgroundTransparency < 1 then
 		add("background:rgba(%s,%.2f)", css(i.BackgroundColor3), 1 - i.BackgroundTransparency)
 	end
+	if mods.UIGradient and i.BackgroundTransparency < 1 then
+		local keys = mods.UIGradient.Color.Keypoints
+		add(
+			"background:linear-gradient(%ddeg,rgb(%s),rgb(%s))",
+			90 + (mods.UIGradient.Rotation or 0),
+			css(keys[1].Value),
+			css(keys[#keys].Value)
+		)
+	end
 	if mods.UICorner then
 		add("border-radius:%s", len(mods.UICorner.CornerRadius or UDim.new(0, 8)))
 	end

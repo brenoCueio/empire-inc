@@ -66,7 +66,49 @@ local function rewardsView(ctx, claimed)
 	}
 end
 
-local function rewards(tab, claimed, sandbox, party)
+-- Aba Eventos com um evento em andamento ou só os próximos.
+local function withEvent(ctx, view, on)
+	local Rewards = ctx.load("src/shared/Config/Rewards")
+	local Logic = ctx.load("src/shared/Logic/RewardLogic")
+	local Events = ctx.load("src/shared/Config/Events")
+	local e = Events.get("harvest")
+	view.upcoming = {
+		{ id = "carnival", from = { y = 2027, m = 2, d = 5 }, to = { y = 2027, m = 2, d = 17 } },
+		{ id = "easter", from = { y = 2027, m = 3, d = 20 }, to = { y = 2027, m = 4, d = 5 } },
+	}
+	view.campaigns = {
+		{ id = "a", m = "update", g = { { kind = "gems", n = 50 }, { kind = "cash", a = 25000 } } },
+		{ id = "b", m = "thanks", g = { { kind = "item", id = "jukebox", n = 1 } } },
+	}
+	view.gems = {
+		{ s = "code", n = 25, t = 1798000000 },
+		{ s = "admin", n = 95, t = 1797000000 },
+	}
+	if on then
+		local missions = {}
+		for i, m in e.missions do
+			table.insert(missions, {
+				id = m.id,
+				stat = m.stat,
+				target = m.target,
+				n = if i == 3 then 64 else m.target,
+				got = i == 1,
+				g = Logic.resolve(m.reward, 0, 12, Rewards),
+			})
+		end
+		view.event = {
+			id = e.id,
+			left = 6,
+			boost = e.boost,
+			gift = Logic.resolve(e.gift, 0, 12, Rewards),
+			got = false,
+			missions = missions,
+		}
+	end
+	return view
+end
+
+local function rewards(tab, claimed, sandbox, party, event)
 	return function(ctx)
 		local ClientState = ctx.load("src/client/ClientState")
 		local Hud = ctx.load("src/client/Controllers/HudController")
@@ -77,7 +119,8 @@ local function rewards(tab, claimed, sandbox, party)
 		R.start()
 		ClientState.set(state(ctx, { sandbox = sandbox }))
 		R.open(tab)
-		ctx.remote("RewardsSync").OnClientEvent:Fire(rewardsView(ctx, claimed))
+		ctx.remote("RewardsSync").OnClientEvent
+			:Fire(withEvent(ctx, rewardsView(ctx, claimed), event))
 		if party then
 			ctx.remote("RewardGranted").OnClientEvent:Fire("streak", {
 				{ kind = "cash", a = 4200 },
@@ -92,7 +135,8 @@ end
 scenes.daily = rewards("daily")
 scenes.dailyDone = rewards("daily", true, true)
 scenes.streak = rewards("streak")
-scenes.events = rewards("events")
+scenes.events = rewards("events", false, false, false, true)
+scenes.eventsSoon = rewards("events")
 scenes.codes = rewards("codes")
 scenes.party = rewards("daily", true, false, true)
 scenes.hud = function(ctx)
@@ -113,12 +157,100 @@ local function settings(tab)
 		S.init()
 		Hud.start()
 		S.start()
-		ClientState.set(state(ctx))
+		ClientState.set(state(ctx, { admin = true }))
 		S.open(tab)
 		ctx.wait(0.8)
 	end
 end
 scenes.graphics = settings("graphics")
+
+local ADMIN = {
+	calendar = {
+		calendar = {
+			["2027-02-14"] = { kind = "item", id = "jukebox", n = 1, big = true },
+			["2027-02-20"] = { kind = "cash", minutes = 45 },
+			["2027-01-05"] = { kind = "delivery", n = 2 },
+		},
+	},
+	events = {
+		events = {
+			{ key = "a", id = "newyear", from = "2026-12-27", to = "2027-01-05", on = true },
+			{ key = "b", id = "carnival", from = "2027-02-05", to = "2027-02-17", on = false },
+			{
+				key = "c",
+				id = "blackfriday",
+				from = "2027-03-01",
+				to = "2027-03-05",
+				on = true,
+				extra = true,
+			},
+		},
+	},
+	codes = {
+		codes = {
+			{
+				code = "CIDADE2027",
+				r = { { kind = "gems", n = 50 }, { kind = "cash", amount = 25000 } },
+				from = "2027-01-01",
+				to = "2027-01-31",
+				max = 5000,
+				used = 1234,
+				per = 1,
+				on = true,
+			},
+		},
+	},
+	campaigns = {
+		campaigns = {
+			{
+				id = "x",
+				m = "update",
+				r = { { kind = "item", id = "jukebox", n = 1 } },
+				from = "2027-01-01",
+				to = "2027-01-10",
+				on = true,
+			},
+		},
+	},
+	send = { players = { { id = 3183035033, name = "Jogador Um" }, { id = 99, name = "Ana" } } },
+	log = {
+		log = {
+			{ t = 1798000000, by = 99, a = "codeAdd", p = "code=CIDADE2027 from=2027-01-01" },
+			{ t = 1797000000, by = 99, a = "send.failed", p = "tryLater" },
+		},
+	},
+	stats = { stats = {} },
+}
+for i = 1, 14 do
+	ADMIN.stats.stats[i] = {
+		date = string.format("2027-01-%02d", i + 4),
+		n = {
+			active = 20 + i * 7 % 31,
+			new = 9,
+			d1 = 4,
+			d7 = 2,
+			daily = 18,
+			cash = 91000,
+			gems = 75,
+		},
+	}
+end
+for tab, d in ADMIN do
+	d.tab, d.today = tab, "2027-01-18"
+	scenes["admin_" .. tab] = function(ctx)
+		local ClientState = ctx.load("src/client/ClientState")
+		local Hud = ctx.load("src/client/Controllers/HudController")
+		local A = ctx.load("src/client/Controllers/AdminController")
+		Hud.init()
+		A.init()
+		Hud.start()
+		A.start()
+		ClientState.set(state(ctx, { admin = true }))
+		A.open(tab)
+		ctx.remote("AdminSync").OnClientEvent:Fire(d)
+		ctx.wait(0.8)
+	end
+end
 scenes.sound = settings("sound")
 scenes.general = settings("general")
 

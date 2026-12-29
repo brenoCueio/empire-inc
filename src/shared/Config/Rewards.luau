@@ -25,6 +25,7 @@
 export type Reward = {
 	kind: string,
 	minutes: number?,
+	amount: number?, -- valor exato (só códigos, campanhas e envios do painel)
 	id: string?,
 	pool: string?,
 	n: number?,

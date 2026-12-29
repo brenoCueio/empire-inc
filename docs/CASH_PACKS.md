@@ -1,6 +1,6 @@
 # Pacotes de dinheiro: impacto na economia (gerado por tools/cash_packs.luau)
 
-Proposta para aprovação do Breno. **Nada está ativo**: os produtos não existem no Roblox e a compra é só simulada na TESTE.
+Regra oficial do Breno (2026-12-29): valores fixos, iguais para todos, preços ajustáveis em Config/CashPacks. **Nada está ativo**: os produtos não existem no Roblox e a compra é só simulada na TESTE.
 
 Base: curva proposta das vagas (docs/PARKING_CURVE.md), jogador grátis de 1 h/dia. Pior caso para o equilíbrio: tudo o que é comprado vai para vagas. Os números são do modelo, não de jogadores reais.
 
@@ -10,12 +10,12 @@ No ritmo de ganho daquele dia, sem contar que a compra também acelera o ganho.
 
 | Pacote | Robux | $ por Robux | No 1º dia | No 30º dia | No 180º dia |
 |---|---|---|---|---|---|
-| $5.000 | 19 | $263 | 1,7 h | 0,2 h | 0,1 h |
-| $10.000 | 29 | $345 | 3,4 h | 0,4 h | 0,1 h |
-| $50.000 | 119 | $420 | 17,2 h | 2,1 h | 0,6 h |
-| $100.000 (proposta) | 199 | $503 | 34,4 h | 4,1 h | 1,3 h |
-| $500.000 (proposta) | 799 | $626 | 172,0 h | 20,7 h | 6,3 h |
-| $1.000.000 | 1499 | $667 | 343,9 h | 41,5 h | 12,6 h |
+| $5.000 | 99 | $51 | 1,7 h | 0,2 h | 0,1 h |
+| $10.000 | 190 | $53 | 3,4 h | 0,4 h | 0,1 h |
+| $50.000 | 290 | $172 | 17,2 h | 2,1 h | 0,6 h |
+| $100.000 | 490 | $204 | 34,4 h | 4,1 h | 1,3 h |
+| $500.000 | 790 | $633 | 172,0 h | 20,7 h | 6,3 h |
+| $1.000.000 | 1490 | $671 | 343,9 h | 41,5 h | 12,6 h |
 
 ## Vagas de quem compra no 1º dia
 
@@ -29,9 +29,9 @@ No ritmo de ganho daquele dia, sem contar que a compra também acelera o ganho.
 | $500.000, uma vez | 15 | 16 | 20 | 30 | 38 | 416 |
 | $1.000.000, uma vez | 19 | 19 | 23 | 31 | 38 | 404 |
 | Multiplicadores (+60%), sem pacote | 2 | 7 | 18 | 32 | 38 | 289 |
-| $1.000.000, 5 vezes no 1º dia (7.495 Robux) | 31 | 32 | 34 | 38 | 38 | 339 |
-| $1.000.000, 10 vezes no 1º dia (14.990 Robux) | 37 | 38 | 38 | 38 | 39 | 278 |
-| $1.000.000, 20 vezes no 1º dia (29.980 Robux) | 39 | 39 | 39 | 39 | 40 | 162 |
+| $1.000.000, 5 vezes no 1º dia (7.450 Robux) | 31 | 32 | 34 | 38 | 38 | 339 |
+| $1.000.000, 10 vezes no 1º dia (14.900 Robux) | 37 | 38 | 38 | 38 | 39 | 278 |
+| $1.000.000, 20 vezes no 1º dia (29.800 Robux) | 39 | 39 | 39 | 39 | 40 | 162 |
 | $50.000 toda semana | 6 | 9 | 18 | 29 | 38 | 395 |
 | $1.000.000 todo mês | 19 | 19 | 23 | 35 | 38 | 297 |
 

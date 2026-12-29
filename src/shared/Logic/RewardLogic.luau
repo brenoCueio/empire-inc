@@ -13,6 +13,8 @@
 	  boost = { pct, left }?,   -- segundos que restam (empresa aberta)
 	  day = { d, cash },        -- dinheiro emitido hoje (teto diário)
 	  hist = { Entry },         -- últimos resgates, o mais novo no fim
+	  ev = { k, base, got }?,   -- evento atual (EventLogic)
+	  used = { [codigo] = { n, t } }?, -- códigos e campanhas (LiveLogic)
 	}
 
 	Duplicação: marcar e entregar acontecem na mesma tabela, no mesmo passo,
@@ -25,6 +27,12 @@
 local CalendarLogic = if script ~= nil
 	then require(script.Parent.CalendarLogic)
 	else (require :: any)("./CalendarLogic")
+local EventLogic = if script ~= nil
+	then require(script.Parent.EventLogic)
+	else (require :: any)("./EventLogic")
+local LiveLogic = if script ~= nil
+	then require(script.Parent.LiveLogic)
+	else (require :: any)("./LiveLogic")
 
 local RewardLogic = {}
 
@@ -36,7 +44,8 @@ export type Grant = {
 	pct: number?,
 	sec: number?,
 	big: boolean?,
-	tx: string?, -- id estável da transação (só dinheiro)
+	exact: boolean?, -- dinheiro de valor exato, fora do teto do dia
+	tx: string?, -- id estável da transação (dinheiro e diamantes)
 }
 
 function RewardLogic.new(): any
@@ -70,13 +79,17 @@ end
 function RewardLogic.resolve(reward: any, seed: number, level: number, config: any): Grant
 	local g: Grant = { kind = reward.kind, big = reward.big }
 	if reward.kind == "cash" then
-		g.a = RewardLogic.cashFor(reward.minutes, level, config)
+		if reward.amount then
+			g.a, g.exact = reward.amount, true
+		else
+			g.a = RewardLogic.cashFor(reward.minutes, level, config)
+		end
 	elseif reward.kind == "item" then
 		g.id = reward.id or pick(config, reward.pool, seed)
 		g.n = reward.n or 1
 	elseif reward.kind == "goods" then
 		g.id, g.n = reward.id, reward.boxes
-	elseif reward.kind == "delivery" then
+	elseif reward.kind == "delivery" or reward.kind == "gems" then
 		g.n = reward.n
 	elseif reward.kind == "boost" then
 		g.pct, g.sec = reward.pct, reward.minutes * 60
@@ -217,6 +230,38 @@ local function record(state: any, source: string, today: number, now: number, g:
 	end
 end
 
+-- Únicas origens que podem trazer diamantes (regra do dono).
+RewardLogic.GEM_SOURCES = table.freeze({ code = true, campaign = true, admin = true })
+
+-- Aplica o teto do dia, dá o id de cada lançamento e anota no histórico.
+local function finish(
+	state: any,
+	source: string,
+	grants: { Grant },
+	tx: string,
+	today: number,
+	now: number,
+	level: number,
+	config: any
+): { Grant }
+	local out = {}
+	for index, g in grants do
+		if g.kind == "cash" and not g.exact then
+			capCash(state, today, level, g, config)
+		end
+		if g.kind == "cash" or g.kind == "gems" then
+			g.tx = `{tx}_{index}`
+		end
+		local skip = (g.kind == "cash" and (g.a :: number) <= 0)
+			or (g.kind == "gems" and not (RewardLogic.GEM_SOURCES :: any)[source])
+		if not skip then
+			record(state, source, today, now, g, config)
+			table.insert(out, g)
+		end
+	end
+	return out
+end
+
 export type ClaimError = "already" | "not_ready"
 
 -- Resgata o dia de hoje. Marca primeiro e devolve o que entregar; quem chama
@@ -252,18 +297,27 @@ function RewardLogic.claim(
 		s.claimed = today
 	end
 	local dateKey = CalendarLogic.key(CalendarLogic.toDate(today))
-	local out = {}
-	for index, g in grants do
-		if g.kind == "cash" then
-			capCash(state, today, level, g, config)
-			g.tx = `{source}_{userId}_{dateKey}_{index}`
-		end
-		if g.kind ~= "cash" or (g.a :: number) > 0 then
-			record(state, source, today, now, g, config)
-			table.insert(out, g)
-		end
+	return finish(state, source, grants, `{source}_{userId}_{dateKey}`, today, now, level, config),
+		nil
+end
+
+-- Entrega que não é calendário nem sequência: evento, código, campanha ou
+-- envio de administrador. Quem chama já marcou o resgate no perfil.
+function RewardLogic.give(
+	state: any,
+	source: string,
+	rewards: { any },
+	tx: string,
+	today: number,
+	now: number,
+	level: number,
+	config: any
+): { Grant }
+	local grants = {}
+	for _, reward in rewards do
+		table.insert(grants, RewardLogic.resolve(reward, today, level, config))
 	end
-	return out, nil
+	return finish(state, source, grants, tx, today, now, level, config)
 end
 
 -- ------------------------------------------------------------------ entrega
@@ -426,6 +480,12 @@ function RewardLogic.isValid(state: any): boolean
 				return false
 			end
 		end
+	end
+	if state.ev ~= nil and not EventLogic.isValid(state.ev) then
+		return false
+	end
+	if state.used ~= nil and not LiveLogic.isValidUsed(state.used) then
+		return false
 	end
 	local b = state.boost
 	if b ~= nil then

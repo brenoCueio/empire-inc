@@ -20,6 +20,8 @@ local Net = require(script.Parent.Parent.Net)
 
 local SoundController = {}
 
+local PLAZA_RADIUS = 130 -- praça pública, em volta de (0, 0)
+
 local groups: { [string]: SoundGroup } = {}
 local volumes: { [string]: number } = {} -- por canal, 0 a 1 (Ajustes)
 local lastPlayed: { [string]: number } = {}
@@ -172,6 +174,12 @@ local function insideBusiness(): boolean
 	return false
 end
 
+local function nearPlaza(): boolean
+	local character = Players.LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	return root ~= nil and Vector2.new(root.Position.X, root.Position.Z).Magnitude < PLAZA_RADIUS
+end
+
 local function updateAmbience()
 	local clock = Lighting:GetAttribute("GameClock")
 	local hour = if type(clock) == "number" then clock else Lighting.ClockTime
@@ -179,6 +187,7 @@ local function updateAmbience()
 	local inside = insideBusiness()
 	setLoop("ambStore", inside)
 	setLoop("ambCity", not inside and not night)
+	setLoop("ambEvent", not inside and Workspace:GetAttribute("Event") ~= nil and nearPlaza())
 	setLoop("ambNight", not inside and night)
 end
 

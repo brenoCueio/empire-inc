@@ -89,6 +89,8 @@ Sounds.LIST = table.freeze({
 	ambStore = amb(9112820612, 0.1), -- Pro Sound Effects, 29/12/2026 (laço 36 s; não ouvido)
 	ambCity = amb(131711504982362, 0.1), -- oscar556612, 28/12/2026
 	ambNight = amb(126624963956068, 0.05), -- zatupokpupok221, 28/12/2026
+	-- Praça enfeitada durante um evento (ainda sem áudio escolhido).
+	ambEvent = amb(0, 0.12),
 } :: { [string]: Sound })
 
 -- Aviso do servidor → som. O que não está aqui toca "notify".
