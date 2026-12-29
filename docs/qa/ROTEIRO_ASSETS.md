@@ -132,14 +132,14 @@ id em `src/shared/Config/Sounds.luau`, na seção `ANIMATIONS`.
 | `vehicles.carE` | 6418239833 | Roblox | em uso (Sedan black) | 40 | 14 | 2026-12-28 |
 | `vehicles.van` | 6433316269 | Roblox | importado, falta a frota usar a carroceria | 26 | 14 | 2026-12-28 |
 | `vehicles.pickup` | 6418225759 | Roblox | importado, falta a frota usar a carroceria | 41 | 14 | 2026-12-28 |
-| `furniture.fridge` | 10821124288 | pretztailz | candidato (GASA4 Soda Fridge, 9/1 votos; mesmo autor do freezer) | - | - | 2026-12-28 |
-| `furniture.fridge` (leite) | 10821636591 | pretztailz | candidato | - | - | 2026-12-28 |
-| `furniture.shelf` | 5452093753 | jrex78 | candidato (Store Shelf, 19/1) | - | - | 2026-12-28 |
-| `furniture.shelf` | 10463197885 | imliamob | candidato (Store Shelf w/ Food, 90/10; conferir marcas nos produtos) | - | - | 2026-12-28 |
-| `props.basket` | 112327883845967 | NoNa99 | candidato (4 cestas plásticas) | - | - | 2026-12-28 |
-| `props.basket` | 3354789028 | Ben123654 | candidato (Red Basket) | - | - | 2026-12-28 |
-| `vehicles.truck` | 7170735914 | alosks | candidato (Mesh Box Truck, 50/0) | - | - | 2026-12-28 |
+| `furniture.fridge` | 10821124288 | pretztailz | importado como `furniture.fridgeSoda` | 72 | 0 | 2026-12-28 |
+| `furniture.fridge` (leite) | 10821636591 | pretztailz | importado como `furniture.fridgeMilk` | 72 | 0 | 2026-12-28 |
+| `furniture.shelf` | 5452093753 | jrex78 | importado como `furniture.shelfStore` | 27 | 0 | 2026-12-28 |
+| `furniture.shelf` | 10463197885 | imliamob | importado como `furniture.shelfFood` | 5 | 0 | 2026-12-28 |
+| `props.basket` | 112327883845967 | NoNa99 | importado como `props.basket` | 4 | 0 | 2026-12-28 |
+| `props.basket` | 3354789028 | Ben123654 | importado como `props.basketRed` | 2 | 0 | 2026-12-28 |
+| `vehicles.truck` | 7170735914 | alosks | importado como `vehicles.truck` | 4 | 0 | 2026-12-28 |
 
 Prints da leva 1, com o modelo antigo atrás e o novo na frente: `docs/qa/roteiro-unico/assets-leva1-dia.jpg` e `assets-leva1-noite.jpg`.
 
-Leva 2 (veículos): o kit de veículos do próprio Roblox baixa direto pelo `assetdelivery` sem login, e foi limpo no Lune. Ficou só a carroceria visível (sem chassi, assentos, scripts, sons, GUIs e restrições). Print: `docs/qa/roteiro-unico/assets-leva2-veiculos-dia.jpg`. Os modelos de outros criadores (geladeira, gôndolas, cestas e caminhão) só carregam pelo Studio, pela importação do `docs/ASSETS.md`.
+Leva 2 (veículos): o kit de veículos do próprio Roblox baixa direto pelo `assetdelivery` sem login, e foi limpo no Lune. Ficou só a carroceria visível (sem chassi, assentos, scripts, sons, GUIs e restrições). Print: `docs/qa/roteiro-unico/assets-leva2-veiculos-dia.jpg`. Os modelos de outros criadores (geladeira, gôndolas, cestas e caminhão) não carregam nem pelo Command Bar ("Requester does not have permission for Asset"): foram inseridos pela Caixa de ferramentas do Studio, salvos num rbxl local e limpos no Lune. Print: `docs/qa/roteiro-unico/assets-leva2-lojas-dia.jpg`.
