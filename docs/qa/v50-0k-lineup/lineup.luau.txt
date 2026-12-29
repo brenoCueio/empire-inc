@@ -5,6 +5,7 @@ local fs = require("@lune/fs")
 local Catalog = require("../src/shared/Config/Catalog")
 local Estate = require("../src/shared/Config/Estate")
 local ItemModel = require("../src/shared/Build/ItemModel")
+local Strings = require("../src/shared/Localization/Strings")
 
 local RBX = {
 	Instance = roblox.Instance,
@@ -65,6 +66,8 @@ local function make(ids: { string }, night: boolean)
 			local z = gz * 36 - 18
 			local base = roblox.CFrame.new(x, 0, z) * roblox.CFrame.Angles(0, -r * math.pi / 2, 0)
 			local model = ItemModel.build(RBX, item, CELL, base, {})
+			-- Placas com TextKey: o jogo preenche o texto no cliente; aqui usamos pt.
+			for _, d in model:GetDescendants() do local k = d:GetAttribute("TextKey") if k then for _, l in d:GetDescendants() do if l:IsA("TextLabel") then l.Text = Strings.get(k, "pt") end end end end
 			for _, d in model:GetDescendants() do
 				if d:GetAttribute("Night") == true and d:IsA("Light") then
 					d.Enabled = night
