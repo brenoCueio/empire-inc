@@ -32,6 +32,10 @@ local RampPath = if script ~= nil
 	then require(script.Parent.Parent.Logic.RampPath)
 	else (require :: any)("../Logic/RampPath")
 
+local DecorKits = if script ~= nil
+	then require(script.Parent.Parent.Config.DecorKits)
+	else (require :: any)("../Config/DecorKits")
+
 local ItemModel = {}
 
 type Rbx = {
@@ -12699,6 +12703,48 @@ function ItemModel.build(
 		light.Shadows = false
 		light.Color = rbx.Color3.fromRGB(232, 242, 255)
 		light.Parent = lens
+	elseif shape == "kit" then
+		-- Decorações por peças (Config/DecorKits): caixa, bola ou cilindro em
+		-- pé, com giro, cor, material, brilho e luz noturna opcionais.
+		local kit = DecorKits.get(item.id)
+		for _, pc in if kit then kit.pieces else {} do
+			local sx, sy, sz = pc.s[1], pc.s[2], pc.s[3]
+			local extra: { [string]: any } = {}
+			if pc.k == "ball" then
+				extra.Shape = rbx.Enum.PartType.Ball
+			elseif pc.k == "cyl" then
+				extra.Shape = rbx.Enum.PartType.Cylinder
+			end
+			if pc.t then
+				extra.Transparency = pc.t
+			end
+			if pc.Reflectance then
+				extra.Reflectance = pc.Reflectance
+			end
+			-- Cilindro do Roblox deita no eixo X: troca os lados e gira 90°.
+			local p = if pc.k == "cyl"
+				then part(pc.n, sy, sx, sz, 0, 0, 0, pc.c or c, pc.m, extra)
+				else part(pc.n, sx, sy, sz, 0, 0, 0, pc.c or c, pc.m, extra)
+			local cf = base * rbx.CFrame.new(pc.p[1], pc.p[2], pc.p[3])
+			if pc.r then
+				cf *= rbx.CFrame.Angles(pc.r[1], pc.r[2], pc.r[3])
+			end
+			if pc.k == "cyl" then
+				cf *= rbx.CFrame.Angles(0, 0, math.pi / 2)
+			end
+			p.CFrame = cf
+			if pc.glow then
+				p:SetAttribute("NightGlow", true)
+			end
+			if pc.light then
+				local light = rbx.Instance.new("PointLight")
+				light.Range = pc.light
+				light.Brightness = 0.9
+				light.Color = rbx.Color3.fromRGB(255, 236, 200)
+				light:SetAttribute("Night", true)
+				light.Parent = p
+			end
+		end
 	elseif shape == "ceilingLight" then
 		-- Luminária de embutir (camada "teto": não ocupa o chão). Fica colada
 		-- no teto do andar: aro de metal, difusor que brilha à noite e luz
