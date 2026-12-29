@@ -86,6 +86,27 @@ id em `src/shared/Config/Sounds.luau`, na seção `ANIMATIONS`.
 
 ## 5. Sons (todos com fallback; ordem de impacto)
 
+### 5a. O que falta (lista curta, 2026-12-29)
+
+Conferência dos 24 sons já trazidos: todos têm uso agora. Motor, freio e ré
+tocavam em lugar nenhum e passaram a tocar na direção (motor muda de tom com
+a velocidade). Chapa, liquidificador, pipoca, academia, sino do hotel e chave
+da oficina passaram a tocar no lugar do item (3D, só o dono ouve). Faltam,
+por ordem de impacto:
+
+| # | Procurar | Duração | Chave | Situação hoje |
+| --- | --- | --- | --- | --- |
+| F1 | "supermarket ambience" / "store interior ambience" (sem música, sem fala legível) | laço 30 a 90 s | `ambStore` | **mudo** dentro da empresa |
+| F2 | "notification chime" / "soft ui pop" | até 0,5 s | `notify` | bipe embutido do Roblox em todo aviso |
+| F3 | "espresso machine" / "coffee machine steam" | 1 a 3 s | `espresso` | **mudo** nas vendas da cafeteria |
+| F4 | "fountain water loop" / "water stream" | laço | `water` (chave nova) | chafariz, vulcão e roda d'água sem som |
+| F5 | "wooden creak loop" / "ferris wheel" | laço | `creak` (chave nova) | roda-gigante, balanços e moinho animados sem som |
+| F6 | "ice cream scoop" | até 1 s | `scoop` (chave nova) | sorveteria usa o liquidificador |
+
+F4 a F6 precisam de código depois de escolhidos (avisar a thread de
+desenvolvimento com o id). Mesma auditoria da seção 1: só áudio com uso
+liberado, autor e data anotados na linha da chave.
+
 | # | Procurar | Duração | Chave em `Config/Sounds.luau` | Quando toca |
 | --- | --- | --- | --- | --- |
 | S1 | "cash register" / "cha ching" | até 1,5 s | `sale` | venda no balcão |

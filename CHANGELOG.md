@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2026-12-29
+- Sons: os 24 áudios já escolhidos passam a tocar todos. Motor com tom pela velocidade, freada e bipe de ré na direção; chapa, liquidificador, cafeteria, pipoca, academia, sino do hotel e chave da oficina tocam no lugar do item (aviso fx.sound, 3D, só o dono). Lista curta do que falta em docs/qa/ROTEIRO_ASSETS.md (5a).
 - Decorações animadas no cliente (DecorAnimController, tag EmpireSpin com pivô/eixo/modo gravados na peça): roda-gigante e roda d'água giram (cabines de pé), cata-ventos, carrossel, moinho e xícara giram, balanços, balanço de pneu, cavalinho e biruta balançam; só perto da câmera, 30 quadros por segundo. Placa "#EMPIRE" do muro de flores com o texto na placa toda; barco floreira 45% maior. Teste novo: pivô e eixo coerentes em todo item animado.
 - Lotes L07 a L12: 5.025 produtos no total (meta de 5.000 da V50).
 - Nomes dos produtos em inglês: rótulos de tamanho e sabor traduzidos (Config/SizeLabels; teste barra rótulo em português sem tradução).

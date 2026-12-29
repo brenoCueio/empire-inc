@@ -30,6 +30,52 @@ local player = Players.LocalPlayer
 local speed = 0
 local lastSeat: Instance? = nil
 
+-- Sons da direção (só quem dirige ouve; motor muda de tom com a velocidade).
+local engine: Sound? = nil
+local beeper: Sound? = nil
+local wasBraking = false
+
+local function stopSounds()
+	if engine then
+		engine:Destroy()
+		engine = nil
+	end
+	if beeper then
+		beeper:Destroy()
+		beeper = nil
+	end
+	wasBraking = false
+end
+
+local function driveSounds(chassis: BasePart, maxSpeed: number, braking: boolean)
+	if not engine or engine.Parent ~= chassis then
+		stopSounds()
+		engine = SoundController.attach("engine", chassis, true)
+		if engine then
+			engine:Play()
+		end
+	end
+	local ratio = math.clamp(math.abs(speed) / maxSpeed, 0, 1)
+	if engine then
+		engine.PlaybackSpeed = 0.8 + 0.7 * ratio
+	end
+	-- Freada forte: um chiado só quando começa a frear em boa velocidade.
+	if braking and not wasBraking and ratio > 0.4 then
+		SoundController.play("brake", chassis.Position)
+	end
+	wasBraking = braking
+	-- Bipe de ré enquanto anda para trás.
+	if speed < -1 and not beeper then
+		beeper = SoundController.attach("reverse", chassis, true)
+		if beeper then
+			beeper:Play()
+		end
+	elseif speed >= -1 and beeper then
+		beeper:Destroy()
+		beeper = nil
+	end
+end
+
 local function approach(current: number, target: number, step: number): number
 	if current < target then
 		return math.min(current + step, target)
@@ -43,6 +89,9 @@ local function drive(dt: number)
 	local seat = humanoid and humanoid.SeatPart
 	if not seat or not seat:IsA("VehicleSeat") or seat:GetAttribute("Owner") ~= player.UserId then
 		lastSeat = nil
+		if engine then
+			stopSounds()
+		end
 		return
 	end
 	if seat ~= lastSeat then
@@ -75,6 +124,7 @@ local function drive(dt: number)
 	-- Só gira andando; em ré o volante inverte, como num carro.
 	local factor = math.clamp(speed / (PICKUP.maxSpeed * 0.35), -1, 1)
 	turn.AngularVelocity = Vector3.new(0, -steer * PICKUP.turnRate * factor, 0)
+	driveSounds(chassis, PICKUP.maxSpeed, braking and math.abs(speed) > 1)
 end
 
 local function label(prompt: ProximityPrompt)

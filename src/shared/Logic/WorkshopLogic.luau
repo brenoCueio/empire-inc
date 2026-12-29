@@ -266,7 +266,10 @@ function WorkshopLogic.step(
 				local svc = WorkshopLogic.service(o.s) :: Service
 				w.orders[id] = nil
 				w.done += 1
-				table.insert(done, { id = id, service = o.s, price = svc.price, seq = w.done })
+				table.insert(
+					done,
+					{ id = id, service = o.s, price = svc.price, seq = w.done, bay = o.bay }
+				)
 			end
 		end
 	end

@@ -115,6 +115,18 @@ function SoundController.play(key: string, at: Vector3?)
 	end)
 end
 
+-- Som preso a uma peça (motor, ré): quem chama decide tocar, parar e o
+-- tom. Volta nil se a chave não tem áudio.
+function SoundController.attach(key: string, parent: Instance, looped: boolean): Sound?
+	local sound = make(key, parent)
+	if sound then
+		sound.Looped = looped
+		sound.RollOffMinDistance = 8
+		sound.RollOffMaxDistance = 70
+	end
+	return sound
+end
+
 -- Som de um aviso do servidor.
 function SoundController.notify(key: string)
 	SoundController.play(Sounds.NOTIFY[key] or "notify")
