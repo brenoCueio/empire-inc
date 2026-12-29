@@ -139,6 +139,10 @@ local function buildPickup(owner: Player, base: CFrame, PICKUP: Vehicles.Vehicle
 	end
 
 	local chassis = part(model, "Chassis", Vector3.new(W, 1, L), at(0, 2.2, 0), dark)
+	-- Portas de doca abrem quando o veículo chega perto (DoorController).
+	pcall(function()
+		chassis:AddTag("EmpireVehicle")
+	end)
 	chassis.Massless = false
 	model.PrimaryPart = chassis
 
