@@ -122,6 +122,23 @@ return function(t)
 			layout.c2 = { i = "column_square", x = 45, z = 21, f = 1, r = 0 }
 			t.eq(of(run(layout, s), "shelf").reason, "floor")
 		end)
+		t.it("subsolo: precisa de escada, e o vão fecha a passagem no térreo", function()
+			local layout: { [string]: any } = {}
+			for x = 40, 49 do
+				for z = 20, 29 do
+					layout[`f{x}_{z}`] = { i = "floor_wood", x = x, z = z, f = -1, r = 0 }
+				end
+			end
+			layout.shelf = { i = "shelf", x = 47, z = 27, f = -1, r = 2 }
+			local s = run(layout)
+			t.eq(of(s, "shelf").reason, "floor")
+			layout.down = { i = "stairs", x = 44, z = 22, f = -1, r = 0 }
+			t.eq(of(run(layout, s), "shelf"), nil)
+			t.falsy(Access.free(s.floors[0], 100, 0, 44, 23))
+			layout.down = nil
+			t.eq(of(run(layout, s), "shelf").reason, "floor")
+			t.truthy(Access.free(s.floors[0], 100, 0, 44, 23))
+		end)
 		t.it("a equipe passa pela porta de doca; o cliente, não", function()
 			local layout = room()
 			for n = 4, 6 do

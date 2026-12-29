@@ -17,6 +17,9 @@
 local AccessNeeds = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Config.AccessNeeds)
 	else (require :: any)("../Config/AccessNeeds")
+local Infra = if script ~= nil
+	then require(game:GetService("ReplicatedStorage").Shared.Config.Infra)
+	else (require :: any)("../Config/Infra")
 local Store = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Config.Store)
 	else (require :: any)("../Config/Store")
@@ -111,7 +114,9 @@ local function buildFloor(layout: { [string]: any }, deps: Deps, f: number, paus
 			continue
 		end
 		local at = e.f or 0
-		if item.special == "elevator" then
+		-- Vão do subsolo: no térreo não há chão em cima da escada ou da rampa.
+		local well = f == 0 and at == -1 and (item.special == "stairs" or item.special == "ramp")
+		if item.special == "elevator" or well then
 			for _, c in deps.build.cells(item, e.x, e.z, e.r) do
 				fl.blocked[key(size, c[1], c[2])] = pid
 			end
@@ -132,7 +137,7 @@ local function buildFloor(layout: { [string]: any }, deps: Deps, f: number, paus
 				end
 			end
 		elseif item.layer == "floor" then
-			if f > 0 then
+			if f ~= 0 then
 				for _, c in deps.build.cells(item, e.x, e.z, e.r) do
 					fl.tiles[key(size, c[1], c[2])] = true
 				end
@@ -311,7 +316,7 @@ local function evaluate(state: State, layout: { [string]: any }, deps: Deps): { 
 	local streetNode = if street then node(0, street) else -1
 	local arrives: { [number]: boolean } = { [0] = true }
 	for f, fl in floors do
-		if f > 0 then
+		if f ~= 0 then
 			for _, a in fl.area do
 				if findC(node(f, a)) == findC(streetNode) then
 					arrives[f] = true
@@ -413,16 +418,19 @@ function Access.update(
 	local dirty: { [number]: boolean } = {}
 	local changed = false
 	local now: { [string]: string } = {}
-	local top = 0
+	local top, bottom = 0, 0
 	local function touch(sig: string)
-		local f, kind = string.match(sig, "^(%d+)(%a)")
+		local f, kind = string.match(sig, "^(-?%d+)(%a)")
 		changed = true
 		if kind == "a" then -- elevador ocupa a coluna inteira
-			for level = 0, 9 do
+			for level = Infra.LOWEST_LEVEL, 9 do
 				dirty[level] = true
 			end
 		elseif kind == "p" then
 			dirty[tonumber(f) :: number] = true
+			if f == "-1" then
+				dirty[0] = true -- o vão da escada do subsolo fica no térreo
+			end
 		end
 	end
 	for pid, e in layout do
@@ -432,6 +440,7 @@ function Access.update(
 		end
 		local f = e.f or 0
 		top = math.max(top, f, if item.special == "stairs" then f + 1 else 0)
+		bottom = math.min(bottom, f)
 		-- p = muda por onde se anda; g = só pisos do térreo (importa aos carros).
 		local kind = if item.special == "elevator"
 			then "a"
@@ -463,7 +472,7 @@ function Access.update(
 		end
 	end
 	local rebuilt = 0
-	for f = 0, top do
+	for f = bottom, top do
 		if dirty[f] or not state.floors[f] then
 			state.floors[f] = buildFloor(frozen, deps, f, rest)
 			rebuilt += 1
@@ -471,7 +480,7 @@ function Access.update(
 		end
 	end
 	for f in table.clone(state.floors) do
-		if f > top then
+		if f > top or f < bottom then
 			state.floors[f] = nil
 		end
 	end
@@ -500,7 +509,7 @@ function Access.update(
 	-- Vaga em andar alto: sem escada o cliente só desce a pé pela rampa.
 	for pid, s in spots do
 		local e = frozen[pid]
-		if s.ok and (e.f or 0) > 0 and not state.arrives[e.f] then
+		if s.ok and (e.f or 0) ~= 0 and not state.arrives[e.f] then
 			table.insert(extra, {
 				pid = pid,
 				item = e.i,

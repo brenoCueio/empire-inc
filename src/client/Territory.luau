@@ -96,6 +96,7 @@ function Territory.ctx(): any?
 		getItem = Catalog.get,
 		gridN = Estate.gridCells(),
 		maxFloors = Estate.MAX_FLOORS,
+		basements = Estate.BASEMENT_FLOORS,
 		maxItems = Estate.MAX_ITEMS,
 		ownsCell = function(x, z)
 			return EstateLogic.ownsCell(estate, x, z, Estate)

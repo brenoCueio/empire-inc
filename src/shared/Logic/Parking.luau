@@ -110,7 +110,7 @@ local function network(layout: { [string]: any }, catalog: any, build: any, size
 			if isFloor then
 				net.floors[key(size, c[1], c[2], f)] = Infra.surface(e.i)
 			elseif item.special == "elevator" then
-				for level = 0, 9 do
+				for level = Infra.LOWEST_LEVEL, 9 do
 					net.blocked[key(size, c[1], c[2], level)] = pid
 				end
 			else
