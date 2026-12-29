@@ -74,7 +74,8 @@ Estate.FLOOR_PRICES = {
 -- Andares a partir daqui só com o Game Pass "skyscraper".
 Estate.PREMIUM_FLOOR_FROM = 8
 Estate.PREMIUM_FLOOR_PASS = "skyscraper"
--- Subsolos: reservado para o futuro (andares com índice negativo).
+-- Subsolos (andares com índice negativo). As regras já aceitam, mas ligar aqui
+-- depende do chão recortado e do perfil novo: ver docs/BASEMENT_PLAN.md.
 Estate.BASEMENT_FLOORS = 0
 
 -- Limites de desempenho (10 jogadores com construções grandes).

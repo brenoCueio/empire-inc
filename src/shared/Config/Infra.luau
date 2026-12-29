@@ -81,6 +81,9 @@ Infra.SPOTS = {
 Infra.MANEUVER_CELLS = 3
 -- Um carro ocupa um quadrado de 3 × 3 células para andar e virar.
 Infra.LANE_CELLS = 3
+-- Andar mais fundo que as regras de carro e de acesso olham (subsolo).
+Infra.LOWEST_LEVEL = -2
+
 -- Altura entre andares (igual a Estate.FLOOR_HEIGHT; o teste confere).
 Infra.FLOOR_HEIGHT = 12
 

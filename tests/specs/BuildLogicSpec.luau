@@ -32,6 +32,69 @@ local function newEstate()
 end
 
 return function(t)
+	t.describe("Subsolo (desligado no jogo: Estate.BASEMENT_FLOORS)", function()
+		local on: any = table.clone(Estate)
+		on.BASEMENT_FLOORS = 2
+		local function ctxDown(estate)
+			local ctx: any = ctxFor(estate)
+			ctx.basements = on.BASEMENT_FLOORS
+			ctx.floorAllowed = function(f)
+				return EstateLogic.floorAllowed(estate, f, on)
+			end
+			return ctx
+		end
+		t.it("no jogo de hoje nenhum andar negativo é aceito", function()
+			t.eq(Estate.BASEMENT_FLOORS, 0)
+			local e = newEstate()
+			e.basements = 2
+			t.falsy(EstateLogic.floorAllowed(e, -1, Estate))
+			local ok, err = BuildLogic.validatePlace({}, ctxFor(e), "floor_wood", C, C, -1, 0, 1e9)
+			t.eq(ok, false)
+			t.eq(err, "floor_locked")
+		end)
+		t.it("libera só os subsolos comprados", function()
+			local e = newEstate()
+			t.falsy(EstateLogic.floorAllowed(e, -1, on))
+			e.basements = 1
+			t.truthy(EstateLogic.floorAllowed(e, -1, on))
+			t.falsy(EstateLogic.floorAllowed(e, -2, on))
+			e.basements = 9
+			t.falsy(EstateLogic.floorAllowed(e, -3, on))
+			t.eq(EstateLogic.topFloor(e, on), 0)
+		end)
+		t.it("exige piso, abre o vão no térreo e o elevador desce", function()
+			local e = newEstate()
+			e.basements = 1
+			local ctx = ctxDown(e)
+			local layout: { [string]: any } = {}
+			local function place(id, x, z, f)
+				return BuildLogic.validatePlace(layout, ctx, id, x, z, f, 0, 1e9)
+			end
+			local ok, err = place("stairs", C, C, -1)
+			t.eq(err, "no_support")
+			for x = 0, 9 do
+				for z = 0, 9 do
+					layout[`b{x}_{z}`] =
+						{ i = "floor_wood", x = C + x, z = C + z, f = -1, r = 0, t = 0 }
+				end
+			end
+			t.truthy((place("stairs", C, C, -1)))
+			-- Objeto no térreo em cima do vão, antes ou depois da escada.
+			layout.shelf = { i = "shelf", x = C, z = C, f = 0, r = 0, t = 0 }
+			ok, err = place("stairs", C, C, -1)
+			t.eq(err, "blocked")
+			layout.shelf = nil
+			layout.stairs = { i = "stairs", x = C, z = C, f = -1, r = 0, t = 0 }
+			ok, err = place("shelf", C, C, 0)
+			t.eq(err, "no_support")
+			t.truthy((place("shelf", C + 5, C, 0)))
+			layout.box = { i = "shelf", x = C + 6, z = C + 6, f = -1, r = 0, t = 0 }
+			ok, err = place("elevator", C + 6, C + 6, 0)
+			t.eq(ok, false)
+			t.eq(err, "blocked", "o poço do elevador passa pelo subsolo")
+		end)
+	end)
+
 	t.describe("BuildLogic caixa cercado", function()
 		t.it("frente toda fechada por parede bloqueia; porta ou parede só atrás não", function()
 			for r = 0, 3 do

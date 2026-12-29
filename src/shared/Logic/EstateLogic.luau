@@ -174,8 +174,12 @@ end
 
 -- Andares que podem ser usados agora (índice f: 0 = térreo).
 function EstateLogic.floorAllowed(estate: any, f: any, E: any): boolean
-	if not isInt(f) or f < 0 or f >= E.MAX_FLOORS then
+	if not isInt(f) or f >= E.MAX_FLOORS then
 		return false
+	end
+	if f < 0 then
+		-- Subsolo: -1 é o primeiro. Desligado enquanto E.BASEMENT_FLOORS é 0.
+		return -f <= math.min(estate.basements or 0, E.BASEMENT_FLOORS)
 	end
 	local number = f + 1
 	if number >= E.PREMIUM_FLOOR_FROM then

@@ -19,7 +19,7 @@ infraestrutura §13.
 | Expansões já pagas preservadas | 🟡 | Persistência coberta por teste em dois servidores |
 | Negócios principais cabem sem Robux | 🟡 | 12 parcelas e 7 andares sem passe |
 | Terreno extra (grade maior) | ⚪ | "Em breve" na loja; pensado para depois da V1 |
-| Subsolo | ⚪ | Plano em docs/BASEMENT_PLAN.md |
+| Subsolo | 🔵 | Regras prontas e desligadas; plano em docs/BASEMENT_PLAN.md |
 
 ## Ritmo das compras (simulador)
 

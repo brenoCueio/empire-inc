@@ -113,7 +113,10 @@ function AccessService.route(
 		return {
 			x = math.floor(x / Estate.CELL),
 			z = math.floor(z / Estate.CELL),
-			f = math.max(0, math.floor((p.Y - surface + 0.5) / Estate.FLOOR_HEIGHT)),
+			f = math.max(
+				-Estate.BASEMENT_FLOORS,
+				math.floor((p.Y - surface + 0.5) / Estate.FLOOR_HEIGHT)
+			),
 		}
 	end
 	local points, why =
