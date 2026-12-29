@@ -23,7 +23,7 @@ local BrandService = {}
 
 -- Itens de construção que mostram a marca (peça "Sign" no modelo).
 BrandService.SIGN_ITEMS =
-	table.freeze({ brand_fascia = true, brand_pylon = true, billboard = true })
+	table.freeze({ brand_fascia = true, brand_pylon = true, billboard = true, selfie_frame = true })
 
 local busy: { [Player]: boolean } = {}
 
