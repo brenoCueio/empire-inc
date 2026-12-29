@@ -116,6 +116,10 @@ type Npc = {
 	lastWalk: number,
 	lastProgress: number?,
 	reached: boolean?,
+	-- Rota em células (AccessService.route) quando o PathfindingService
+	-- não acha caminho: "customer" ou "staff".
+	who: string?,
+	reserve: ((from: Vector3, to: Vector3, who: string) -> { Vector3 }?)?,
 }
 
 export type Context = {
@@ -132,6 +136,8 @@ export type Context = {
 	solo: boolean?,
 	-- C2: clientes novos viram só dados e cada aparelho desenha o boneco.
 	ghosts: boolean?,
+	-- Rota de reserva pela grade do Diagnóstico (ShopService liga).
+	reserve: ((from: Vector3, to: Vector3, who: string) -> { Vector3 }?)?,
 }
 
 local PathfindingService: PathfindingService? = nil
@@ -455,6 +461,20 @@ computePath = function(from: Vector3, target: Vector3, attempt: number): ({ Vect
 	return { target }, true
 end
 
+-- Sem caminho pelo PathfindingService: tenta a rota em células do
+-- Diagnóstico (mesma grade que diz se o objeto tem acesso).
+local function viaReserve(npc: Npc, from: Vector3, target: Vector3): { Vector3 }?
+	local reserve = npc.reserve
+	if not reserve then
+		return nil
+	end
+	local ok, list = pcall(reserve, from, target, npc.who or "customer")
+	if ok and list and #list > 0 then
+		return list
+	end
+	return nil
+end
+
 -- C2: o mesmo passeio de walk(), sem física. Para cada alvo calcula o
 -- caminho, publica o trecho no modelo-dado (Path, PathAt, Speed) e espera o
 -- tempo do trecho. Caminho bloqueado = mesma desistência do boneco.
@@ -490,6 +510,12 @@ local function walkGhost(
 			local from = where(npc) or target
 			g.pos, g.moving = from, false
 			local waypoints, pathless = planPath(from, target, 1)
+			if pathless then
+				local alt = viaReserve(npc, from, target)
+				if alt then
+					waypoints, pathless = alt, false
+				end
+			end
 			if not alive() then
 				return
 			end
@@ -572,6 +598,12 @@ local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?, onEach:
 				return
 			end
 			local waypoints, pathless = planPath(root.Position, target, 1)
+			if pathless then
+				local alt = viaReserve(npc, root.Position, target)
+				if alt then
+					waypoints, pathless = alt, false
+				end
+			end
 			local replans = 0
 			local index = 0
 			while index < #waypoints do
@@ -641,6 +673,12 @@ local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?, onEach:
 						end
 					end
 					local again, none = planPath(root.Position, target, replans + 1)
+					if none then
+						local alt = viaReserve(npc, root.Position, target)
+						if alt then
+							again, none = alt, false
+						end
+					end
 					if not none then
 						waypoints, index = again, 0
 						continue
@@ -833,6 +871,8 @@ function CustomerVisuals.spawn(ctx: Context, id: number)
 				walking = false,
 				lastWalk = -math.huge,
 				lastProgress = nil,
+				who = "customer",
+				reserve = ctx.reserve,
 			}
 			ctx.npcs[id] = npc
 			walk(npc, entryPath(points, id))
@@ -896,6 +936,8 @@ function CustomerVisuals.spawn(ctx: Context, id: number)
 			walking = false,
 			lastWalk = -math.huge,
 			lastProgress = nil :: number?,
+			who = "customer",
+			reserve = ctx.reserve,
 		}
 		ctx.npcs[id] = npc
 		walk(npc, entryPath(points, id))
@@ -1094,6 +1136,8 @@ function CustomerVisuals.spawnWorker(
 		walking = false,
 		lastWalk = -math.huge,
 		lastProgress = nil :: number?,
+		who = "staff",
+		reserve = ctx.reserve,
 	}
 end
 
