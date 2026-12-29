@@ -37,6 +37,7 @@ export type Entry = {
 	c: number?,
 	m: number?,
 	o: boolean?, -- vaga de antes da regra do asfalto (perfil v11)
+	g: boolean?, -- presente (não custou dinheiro)
 }
 
 export type ItemLike = {
@@ -336,7 +337,8 @@ end
 -- Trocar paredes por uma janela/porta/vitrine direto na parede: o item novo
 -- (camada "edge") pode ocupar bordas que já têm peças de parede, desde que
 -- cada peça substituída caiba inteira no lugar do item novo. Devolve os pids
--- substituídos e o custo (a diferença de preço; nunca devolve dinheiro).
+-- substituídos e o custo: a diferença para o que foi pago (negativo = volta
+-- dinheiro). Presente e peça de teste não valem crédito.
 function BuildLogic.replacePlan(
 	layout: { [string]: Entry },
 	ctx: Ctx,
@@ -380,7 +382,7 @@ function BuildLogic.replacePlan(
 			end
 		end
 		table.insert(pids, pid)
-		credit += oldItem.price
+		credit += BuildLogic.paidFor(old, oldItem)
 	end
 	if #pids == 0 then
 		return false, "blocked", nil, nil
@@ -391,7 +393,7 @@ function BuildLogic.replacePlan(
 	for _, pid in pids do
 		rest[pid] = nil
 	end
-	local cost = math.max(0, item.price - credit)
+	local cost = item.price - credit
 	local ok, err = BuildLogic.validatePlace(rest, ctx, itemId, x, z, f, r, math.huge)
 	if not ok then
 		return false, err, nil, nil
@@ -633,12 +635,18 @@ function BuildLogic.place(
 	return pid
 end
 
--- Quanto volta ao vender: tudo se for logo depois de colocar (desfazer).
-function BuildLogic.refundFor(entry: Entry, item: ItemLike, now: number, ctx: Ctx): number
-	if now - entry.t <= ctx.undoWindow then
-		return item.price
+-- Quanto o jogador pagou por esta peça. Presente (g) e peça montada pela
+-- ferramenta de teste (t = 0) não custaram nada, então nunca viram dinheiro.
+function BuildLogic.paidFor(entry: Entry, item: ItemLike): number
+	if entry.g or entry.t == 0 then
+		return 0
 	end
-	return math.floor(item.price * ctx.sellRefund)
+	return item.price
+end
+
+-- Quanto volta ao retirar a peça do mapa.
+function BuildLogic.refundFor(entry: Entry, item: ItemLike, ctx: Ctx): number
+	return math.floor(BuildLogic.paidFor(entry, item) * math.min(ctx.sellRefund, 1))
 end
 
 -- Centro do item em studs, relativo ao canto (0, 0) do território.

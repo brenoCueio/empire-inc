@@ -2,16 +2,22 @@
 --[[
 	BuildCamera: câmera livre dos modos Construir e Expandir.
 
-	PC:  WASD/setas movem • Q/E giram • T/G inclinam • roda do mouse dá zoom •
-	     botão direito arrastando gira e inclina.
-	Celular: arrastar com um dedo move • pinça dá zoom • girar com dois dedos gira.
+	Funciona como a câmera do personagem, sem parede que a segure.
+	PC:  segurar o botão direito e arrastar gira e inclina • roda dá zoom •
+	     WASD/setas ou botão do meio movem • Q/E giram • T/G inclinam.
+	Celular: um dedo gira e inclina • dois dedos movem • pinça dá zoom.
+	O mouse fica preso enquanto gira: sem isso o Roblox não informa o quanto
+	ele andou (Delta zero) e a câmera parece travada.
 	O foco fica preso dentro do território do jogador.
 ]]
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+
+local Orbit = require(ReplicatedStorage.Shared.Logic.OrbitCamera)
 
 local BuildCamera = {}
 
@@ -19,18 +25,21 @@ local player = Players.LocalPlayer
 local active = false
 local focus = Vector3.zero
 local yaw = math.rad(45)
-local pitch = math.rad(55)
+local pitch = math.rad(35)
 local distance = 110
 local bounds = { minX = -1, maxX = 1, minZ = -1, maxZ = 1 }
 local focusY = 0
 local keys: { [Enum.KeyCode]: boolean } = {}
 local connections: { RBXScriptConnection } = {}
-local rotating = false
+local rotating = false -- botão direito
+local sliding = false -- botão do meio
 local controls: any = nil
 local pinchStart = 110
+local lastTouch = Vector2.zero
+local lastFingers = 0
 
-local MIN_DIST, MAX_DIST = 25, 420
 local PAN_SPEED = 1.1 -- studs por segundo por stud de distância
+local MIN_PAN = 22 -- studs por segundo com a câmera colada
 
 -- Controles do personagem (PlayerModule). Nunca espera: se ainda não
 -- existir, o personagem é travado só pela velocidade (ver freeze).
@@ -95,10 +104,18 @@ end
 
 local function pan(dx: number, dz: number)
 	-- dx/dz em studs, relativos à direção da câmera
-	local forward = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw))
-	local right = Vector3.new(math.cos(yaw), 0, -math.sin(yaw))
-	focus += right * dx + forward * dz
+	local mx, mz = Orbit.pan(yaw, dx, dz)
+	focus += Vector3.new(mx, 0, mz)
 	clampFocus()
+end
+
+-- Solta o mouse e esquece os botões (fim do giro, janela perdeu o foco).
+local function releaseMouse()
+	if rotating or sliding then
+		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+	end
+	rotating = false
+	sliding = false
 end
 
 -- As setas movem a câmera, a não ser que o Construir as use (grupo selecionado).
@@ -116,8 +133,13 @@ local function update(dt: number)
 			keys[key] = nil
 		end
 	end
-	if rotating and not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
-		rotating = false
+	if
+		(rotating and not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2))
+		or (sliding and not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton3))
+	then
+		releaseMouse()
+	elseif rotating or sliding then
+		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCurrentPosition
 	end
 	if UserInputService:GetFocusedTextBox() then
 		table.clear(keys)
@@ -136,7 +158,7 @@ local function update(dt: number)
 		move -= Vector2.new(1, 0)
 	end
 	if move.Magnitude > 0 then
-		local speed = PAN_SPEED * distance * dt
+		local speed = math.max(PAN_SPEED * distance, MIN_PAN) * dt
 		pan(move.X * speed, move.Y * speed)
 	end
 	if keys[Enum.KeyCode.Q] then
@@ -147,36 +169,44 @@ local function update(dt: number)
 	end
 	-- Inclinação: T sobe a câmera (mais de cima), G abaixa.
 	if keys[Enum.KeyCode.T] then
-		pitch = math.clamp(pitch + dt * 0.9, math.rad(20), math.rad(85))
+		pitch = Orbit.clampPitch(pitch + dt * 0.9)
 	end
 	if keys[Enum.KeyCode.G] then
-		pitch = math.clamp(pitch - dt * 0.9, math.rad(20), math.rad(85))
+		pitch = Orbit.clampPitch(pitch - dt * 0.9)
 	end
 	local camera = Workspace.CurrentCamera
-	local cf = CFrame.new(focus)
+	local target = focus + Vector3.new(0, Orbit.HEAD, 0)
+	camera.CFrame = CFrame.new(target)
 		* CFrame.Angles(0, yaw, 0)
 		* CFrame.Angles(-pitch, 0, 0)
-		* CFrame.new(0, 0, distance)
-	camera.CFrame = cf
-	camera.Focus = CFrame.new(focus)
+		* CFrame.new(0, 0, Orbit.eyeDistance(distance, pitch))
+	camera.Focus = CFrame.new(target)
 end
 
--- Começa a controlar a câmera. `b`: limites do foco; `center`: ponto inicial.
+-- Começa a controlar a câmera. `b`: limites do foco; `center`: ponto inicial;
+-- `startPitch`: inclinação em graus. Parte da direção em que o jogador olhava.
 function BuildCamera.enter(
 	center: Vector3,
 	b: { minX: number, maxX: number, minZ: number, maxZ: number },
-	startDistance: number?
+	startDistance: number?,
+	startPitch: number?
 )
 	bounds = b
 	focus = center
 	focusY = center.Y
 	distance = startDistance or distance
+	pitch = Orbit.clampPitch(math.rad(startPitch or 35))
 	clampFocus()
 	if active then
 		return
 	end
 	active = true
 	local camera = Workspace.CurrentCamera
+	local look = camera.CFrame.LookVector
+	if math.abs(look.X) + math.abs(look.Z) > 0.05 then
+		yaw = Orbit.yawFor(look.X, look.Z)
+	end
+	UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 	camera.CameraType = Enum.CameraType.Scriptable
 	freeze(true)
 
@@ -185,7 +215,7 @@ function BuildCamera.enter(
 		connections,
 		UserInputService.WindowFocusReleased:Connect(function()
 			table.clear(keys)
-			rotating = false
+			releaseMouse()
 		end)
 	)
 	table.insert(
@@ -193,6 +223,8 @@ function BuildCamera.enter(
 		UserInputService.InputBegan:Connect(function(input, _processed)
 			if input.UserInputType == Enum.UserInputType.MouseButton2 then
 				rotating = true
+			elseif input.UserInputType == Enum.UserInputType.MouseButton3 then
+				sliding = true
 			elseif
 				input.UserInputType == Enum.UserInputType.Keyboard
 				and not UserInputService:GetFocusedTextBox()
@@ -204,8 +236,11 @@ function BuildCamera.enter(
 	table.insert(
 		connections,
 		UserInputService.InputEnded:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.MouseButton2 then
-				rotating = false
+			if
+				input.UserInputType == Enum.UserInputType.MouseButton2
+				or input.UserInputType == Enum.UserInputType.MouseButton3
+			then
+				releaseMouse()
 			elseif input.UserInputType == Enum.UserInputType.Keyboard then
 				keys[input.KeyCode] = nil
 			end
@@ -215,21 +250,36 @@ function BuildCamera.enter(
 		connections,
 		UserInputService.InputChanged:Connect(function(input, processed)
 			if input.UserInputType == Enum.UserInputType.MouseWheel and not processed then
-				distance = math.clamp(distance * (1 - input.Position.Z * 0.12), MIN_DIST, MAX_DIST)
-			elseif input.UserInputType == Enum.UserInputType.MouseMovement and rotating then
-				yaw -= input.Delta.X * 0.006
-				pitch = math.clamp(pitch + input.Delta.Y * 0.004, math.rad(20), math.rad(85))
+				distance = Orbit.wheel(distance, input.Position.Z)
+			elseif input.UserInputType == Enum.UserInputType.MouseMovement then
+				if rotating then
+					yaw, pitch = Orbit.drag(yaw, pitch, input.Delta.X, input.Delta.Y)
+				elseif sliding then
+					local k = math.max(distance, 20) / 600
+					pan(-input.Delta.X * k, input.Delta.Y * k)
+				end
 			end
 		end)
 	)
 	table.insert(
 		connections,
 		UserInputService.TouchPan:Connect(function(touches, translation, _, state, processed)
-			if processed or #touches ~= 1 or state ~= Enum.UserInputState.Change then
+			-- A translação vem somada desde o começo do gesto: usa só o que
+			-- mudou, e recomeça quando entra ou sai um dedo.
+			local fingers = #touches
+			local step = translation - lastTouch
+			local fresh = state == Enum.UserInputState.Begin or fingers ~= lastFingers
+			lastTouch = translation
+			lastFingers = fingers
+			if processed or fresh or state ~= Enum.UserInputState.Change then
 				return
 			end
-			local k = distance / 600
-			pan(-translation.X * k, translation.Y * k)
+			if fingers == 1 then
+				yaw, pitch = Orbit.drag(yaw, pitch, step.X, step.Y, Orbit.TOUCH_SCALE)
+			else
+				local k = math.max(distance, 20) / 600
+				pan(-step.X * k, step.Y * k)
+			end
 		end)
 	)
 	table.insert(
@@ -241,17 +291,8 @@ function BuildCamera.enter(
 			if state == Enum.UserInputState.Begin then
 				pinchStart = distance
 			elseif state == Enum.UserInputState.Change then
-				distance = math.clamp(pinchStart / math.max(scale, 0.05), MIN_DIST, MAX_DIST)
+				distance = Orbit.clampDistance(pinchStart / math.max(scale, 0.05))
 			end
-		end)
-	)
-	table.insert(
-		connections,
-		UserInputService.TouchRotate:Connect(function(_, rotation, _, state, processed)
-			if processed or state ~= Enum.UserInputState.Change then
-				return
-			end
-			yaw -= math.rad(rotation) * 0.05
 		end)
 	)
 end
@@ -265,7 +306,7 @@ end
 function BuildCamera.lookAt(position: Vector3, from: number)
 	focus = position
 	focusY = position.Y
-	distance = math.clamp(from, MIN_DIST, MAX_DIST)
+	distance = Orbit.clampDistance(from)
 	clampFocus()
 end
 
@@ -279,7 +320,7 @@ function BuildCamera.exit()
 	end
 	table.clear(connections)
 	table.clear(keys)
-	rotating = false
+	releaseMouse()
 	-- Câmera volta a seguir o personagem antes de qualquer outra coisa.
 	local camera = Workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Custom

@@ -14,6 +14,7 @@
 	- "revenue"     entra no caixa da empresa e conta como faturamento
 	- "expense"     sai do caixa da empresa e conta como despesa
 	- "income"      entra no patrimônio pessoal (missões, recompensas)
+	- "refund"      devolve um gasto pessoal (peça retirada): não é ganho
 	- "spend"       sai do patrimônio pessoal (compra de lote, item)
 	- "transfer"    entre duas contas do mesmo jogador (retirada de lucro, aporte)
 	- "purchase"    entrega de compra com Robux
@@ -35,6 +36,7 @@ export type Category =
 	| "expense"
 	| "income"
 	| "spend"
+	| "refund"
 	| "transfer"
 	| "purchase"
 	| "admin"
@@ -67,6 +69,7 @@ local CATEGORIES: { [string]: boolean } = {
 	expense = true,
 	income = true,
 	spend = true,
+	refund = true,
 	transfer = true,
 	purchase = true,
 	admin = true,
@@ -167,7 +170,11 @@ function Ledger.apply(profile: any, tx: Transaction, now: number): (boolean, Err
 			r.expenses = math.min(r.expenses + tx.amount, Ledger.MAX_BALANCE)
 		end
 	end
-	if tx.to == "personal" and tx.from == nil then
+	if tx.category == "refund" and tx.to == "personal" and tx.from == nil then
+		-- Comprar e retirar em círculo não pode inflar o "ganho" (limite do
+		-- empréstimo, missões): abate do que foi gasto.
+		profile.personal.lifetimeSpent = math.max(profile.personal.lifetimeSpent - tx.amount, 0)
+	elseif tx.to == "personal" and tx.from == nil then
 		profile.personal.lifetimeEarned =
 			math.min(profile.personal.lifetimeEarned + tx.amount, Ledger.MAX_BALANCE)
 	elseif tx.from == "personal" and tx.to == nil then

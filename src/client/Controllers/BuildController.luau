@@ -47,6 +47,7 @@ local Territory = require(script.Parent.Parent.Territory)
 local ParkingGuide = require(script.Parent.Parent.UI.ParkingGuide)
 local BuildCamera = require(script.Parent.Parent.UI.BuildCamera)
 local ItemView = require(script.Parent.Parent.UI.ItemView)
+local Icon = require(script.Parent.Parent.UI.Icon)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
 local BuildController = {}
@@ -80,12 +81,12 @@ type Tool = "place" | "move" | "copy" | "paint" | "sell"
 
 -- Ícones (emoji têm fonte própria no Roblox; símbolos soltos viram quadrados).
 local TOOL_INFO: { { id: Tool | "rotate", icon: string, key: string, label: string } } = {
-	{ id = "place", icon = "🔨", key = "1", label = "build.place" },
-	{ id = "move", icon = "✋", key = "M", label = "build.move" },
-	{ id = "rotate", icon = "🔄", key = "R", label = "build.rotate" },
-	{ id = "copy", icon = "📄", key = "F", label = "build.copy" },
-	{ id = "paint", icon = "🎨", key = "C", label = "build.paint" },
-	{ id = "sell", icon = "💰", key = "X", label = "build.sell" },
+	{ id = "place", icon = "build", key = "1", label = "build.place" },
+	{ id = "move", icon = "move", key = "M", label = "build.move" },
+	{ id = "rotate", icon = "rotate", key = "R", label = "build.rotate" },
+	{ id = "copy", icon = "copy", key = "F", label = "build.copy" },
+	{ id = "paint", icon = "paint", key = "C", label = "build.paint" },
+	{ id = "sell", icon = "sell", key = "X", label = "build.sell" },
 }
 local CATEGORY_ICON: { [string]: string } = {
 	floors = "🟫",
@@ -689,8 +690,11 @@ local function updateGhost()
 				)
 				if okReplace and pids then
 					ok, replacing, reason = true, true, nil
-					replaceText =
-						t("build.replaceHint", { count = #pids, price = money(cost or 0) })
+					local diff = cost or 0
+					replaceText = t(
+						if diff < 0 then "build.replaceHintBack" else "build.replaceHint",
+						{ count = #pids, price = money(math.abs(diff)) }
+					)
 				end
 			end
 		end
@@ -1326,11 +1330,17 @@ local function iconButton(
 	local b = Theme.button(parent, name, Theme.colors.panelLight)
 	b.Size = UDim2.fromOffset(w, h)
 	b.Text = ""
-	local iconLabel = Theme.label(b, "Icon", 24, Theme.fonts.bold)
-	iconLabel.Text = icon
-	iconLabel.TextXAlignment = Enum.TextXAlignment.Center
-	iconLabel.Size = UDim2.new(1, 0, 0, 30)
-	iconLabel.Position = UDim2.fromOffset(0, 6)
+	if Icon.has(icon) then
+		local drawn = Icon.new(b, icon, 28)
+		drawn.AnchorPoint = Vector2.new(0.5, 0)
+		drawn.Position = UDim2.new(0.5, 0, 0, 8)
+	else
+		local iconLabel = Theme.label(b, "Icon", 24, Theme.fonts.bold)
+		iconLabel.Text = icon
+		iconLabel.TextXAlignment = Enum.TextXAlignment.Center
+		iconLabel.Size = UDim2.new(1, 0, 0, 30)
+		iconLabel.Position = UDim2.fromOffset(0, 6)
+	end
 	local caption = Theme.label(b, "Caption", 11, Theme.fonts.bold)
 	caption.TextXAlignment = Enum.TextXAlignment.Center
 	caption.Size = UDim2.new(1, -4, 0, 14)
@@ -1697,7 +1707,7 @@ function BuildController.refresh()
 	local state = ClientState.get()
 	local e = state and state.estate
 	local top = e and e.topFloor or 0
-	titleLabel.Text = `🏗  {t("build.mode")}`
+	titleLabel.Text = t("build.mode")
 	floorLabel.Text = t("build.floor", { n = floor + 1 })
 	floorUp.AutoButtonColor = floor < top
 	floorUp.BackgroundTransparency = if floor < top then 0 else 0.6
@@ -2473,16 +2483,27 @@ local function enter()
 	gui.Enabled = true
 	rescale()
 	local half = City.TERRITORY / 2
-	BuildCamera.enter(Vector3.new(spec.x, floorY(), spec.z), {
+	-- Começa olhando para onde o personagem está, se estiver no terreno.
+	local character = Players.LocalPlayer.Character
+	local at = character and character:GetPivot().Position
+	local inside = at and math.abs(at.X - spec.x) <= half and math.abs(at.Z - spec.z) <= half
+	local start = if at and inside then at else Vector3.new(spec.x, 0, spec.z)
+	BuildCamera.enter(Vector3.new(start.X, floorY(), start.Z), {
 		minX = spec.x - half,
 		maxX = spec.x + half,
 		minZ = spec.z - half,
 		maxZ = spec.z + half,
-	}, 140)
+	}, 70, 35)
 	tool = "place"
 	carrying = nil
 	makeGhost()
 	applyFloorFade()
+
+	-- Toque curto (celular): dedo que desceu, onde, e quantos estão na tela.
+	local TAP_SLOP = 14 -- pixels
+	local touches = 0
+	local tapInput: InputObject? = nil
+	local tapAt = Vector2.zero
 
 	table.insert(
 		connections,
@@ -2589,21 +2610,11 @@ local function enter()
 					actOnHovered()
 				end
 			elseif input.UserInputType == Enum.UserInputType.Touch then
-				if processed then
-					return
-				end
-				pointer = Vector2.new(input.Position.X, input.Position.Y)
-				if tool ~= "place" and not carrying then
-					setHovered(itemUnder(pointer))
-					local pid = hovered and hovered:GetAttribute("Pid")
-					if tool == "move" and multiSelect then
-						if type(pid) == "string" then
-							toggleSelect(pid)
-						end
-					else
-						actOnHovered()
-					end
-				end
+				-- Só o toque curto age (ver InputEnded): arrastar um dedo gira a
+				-- câmera e não pode vender, pintar nem mudar o fantasma.
+				touches += 1
+				tapInput = if processed or touches > 1 then nil else input
+				tapAt = Vector2.new(input.Position.X, input.Position.Y)
 			elseif
 				input.KeyCode == Enum.KeyCode.Z
 				and UserInputService:IsKeyDown(Enum.KeyCode.LeftControl)
@@ -2661,6 +2672,25 @@ local function enter()
 				boxStart = nil
 				if boxFrame then
 					boxFrame.Visible = false
+				end
+			elseif input.UserInputType == Enum.UserInputType.Touch then
+				touches = math.max(touches - 1, 0)
+				local up = Vector2.new(input.Position.X, input.Position.Y)
+				if tapInput ~= input or (up - tapAt).Magnitude >= TAP_SLOP then
+					return
+				end
+				tapInput = nil
+				pointer = up
+				if tool ~= "place" and not carrying then
+					setHovered(itemUnder(up))
+					local pid = hovered and hovered:GetAttribute("Pid")
+					if tool == "move" and multiSelect then
+						if type(pid) == "string" then
+							toggleSelect(pid)
+						end
+					else
+						actOnHovered()
+					end
 				end
 			end
 		end)

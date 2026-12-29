@@ -4,6 +4,7 @@
 ]]
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
+local task = require("@lune/task")
 local scenes = {}
 
 local function state(ctx, extra)
@@ -308,7 +309,7 @@ local function company(controller, prepare)
 		end
 		Hud.start()
 		if C ~= Hud then
-			C.start()
+			task.spawn(C.start) -- alguns ficam em laço
 		end
 		local s = serde.decode("json", fs.readFile("tools/ui-preview/state.json"))
 		s.locale = ctx.locale
@@ -359,6 +360,30 @@ scenes.buildFinish = edit("BuildController", function(_, ctx)
 	ctx.load("src/client/Mode").set("build")
 	ctx.press("Material")
 end)
+local function access(single)
+	return company("AccessController", function(_, ctx)
+		local list = {
+			{ pid = "a", item = "shelf", reason = "blocked", role = "customer", stop = true },
+			{ pid = "b", item = "fridge_drinks", reason = "path", role = "customer", stop = true },
+			{
+				pid = "c",
+				item = "parking_spot",
+				reason = "maneuver",
+				role = "vehicle",
+				stop = true,
+			},
+			{ pid = "d", item = "stairs", reason = "steps", role = "steps", stop = false },
+			{ pid = "e", item = "checkout", reason = "blocked", role = "operator", stop = false },
+		}
+		ctx.remote("AccessSync").OnClientEvent:Fire(list, 9)
+		ctx.press("Problems")
+		if single then
+			ctx.press("Row")
+		end
+	end)
+end
+scenes.access = access(false)
+scenes.accessCard = access(true)
 scenes.expand = edit("ExpandController", function(_, ctx)
 	ctx.load("src/client/Mode").set("expand")
 end)

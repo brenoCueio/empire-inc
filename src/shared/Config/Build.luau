@@ -6,9 +6,10 @@
 ]]
 
 return table.freeze({
-	-- Vender um item devolve esta fração do preço...
-	SELL_REFUND = 0.5,
-	-- ...mas desfazer logo depois de colocar devolve tudo.
+	-- Retirar uma peça devolve esta fração do que foi pago (Breno, 2026-12-29:
+	-- "se eu tirei do mapa, volta o dinheiro pro bolso"). Nunca passe de 1.
+	SELL_REFUND = 1,
+	-- Retirar logo depois de trocar uma parede traz a parede antiga de volta.
 	UNDO_WINDOW = 60, -- segundos
 	-- Cores que o jogador pode escolher (índice salvo no layout).
 	PALETTE = table.freeze({

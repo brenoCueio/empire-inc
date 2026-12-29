@@ -664,7 +664,7 @@ local function enter()
 		maxX = spec.x + half,
 		minZ = spec.z - half,
 		maxZ = spec.z + half,
-	}, 330)
+	}, 330, 55)
 	makeOverlay()
 	ExpandController.refresh()
 	-- Toque/clique curto escolhe a parcela; arrastar só move a câmera.
