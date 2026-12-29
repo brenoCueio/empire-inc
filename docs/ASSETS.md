@@ -151,3 +151,17 @@ site, sem áudio), então ficam pendentes até alguém ouvir no Studio. Só depo
 Alternativas:
 - `ambStore`: 9112821242 (mais vozes perto) e 9112744423 (ambiente de banco).
 - `notify`: 9113867372 e 9125447056 (sons de vidro, 2 s).
+
+### Sons novos da seção 5a do ROTEIRO_ASSETS (mesma busca, mesmas regras)
+
+| Chave | ID | Nome na loja | Autor | Licença | Duração | Situação |
+| --- | --- | --- | --- | --- | --- | --- |
+| `water` | 9120557306 | Water Fountain 1 (SFX), chafariz de perto, respingos | Pro Sound Effects | Gratuito, licença Roblox | 36 s | Pendente de audição |
+| `creak` | 9118714001 | Rope Creaks Handling Various Creaks 1 (SFX) | Pro Sound Effects | Gratuito, licença Roblox | 13 s | Pendente de audição |
+| `scoop` | 9125610697 | Ice Cream Scooping Out Of Container Metal Scoop (SFX) | Pro Sound Effects | Gratuito, licença Roblox | 2 s | Pendente de audição |
+
+Alternativas:
+- `water`: 9120557629 (fonte interna, com vozes ao fundo).
+- `creak`: 9120830761 (Wood Creak Constant Creaks 1, 1,5 s, curto para repetir) e 9120829478.
+- `scoop`: o pedido era de até 1 s, e o mais curto encontrado tem 2 s. Dá para usar o começo dele
+  ou testar 9125610944 (3 s).
