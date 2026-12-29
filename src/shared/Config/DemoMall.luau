@@ -234,8 +234,9 @@ function DemoMall.entries(): { Entry }
 		add("bank_teller", x, 38, 2)
 	end
 	add("vault_door", 66, 31, 1)
-	add("atm", 58, 31, 1)
-	add("atm", 58, 32, 1)
+	-- Virados para dentro do banco (giro 1 ficava de frente para a parede).
+	add("atm", 58, 31, 3)
+	add("atm", 58, 32, 3)
 	add("queue_stanchion", 61, 35)
 	add("queue_stanchion", 63, 35)
 	add("bench", 61, 31)
@@ -377,7 +378,8 @@ function DemoMall.entries(): { Entry }
 	add("clothes_rack", 33, 25, 2, F1)
 	add("clothes_rack", 33, 22, 2, F1)
 	add("shoe_shelf", 35, 21, 2, F1)
-	add("fitting_room", 36, 23, 0, F1)
+	-- Lado a lado, de frente para a loja (antes um tapava a porta do outro).
+	add("fitting_room", 35, 24, 0, F1)
 	add("fitting_room", 36, 24, 0, F1)
 	-- Joalheria (x 38..43).
 	add("jewel_case", 39, 25, 2, F1)

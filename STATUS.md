@@ -11,7 +11,8 @@ Atualizado em 2026-12-29.
 ## Ruas, vagas e rampas (frente própria, 2026-12-29)
 
 - Parte 1, asfalto e manobra: implementada e com testes automáticos. Falta ver na tela (holograma da vaga girando e mudando de andar, aba "Ruas" no celular, estacionamento novo do shopping).
-- A seguir: compra das vagas pela curva aprovada (perfil v11); acesso dos objetos e Diagnóstico da empresa; rampas e vagas em qualquer andar. Hoje uma vaga em andar alto pode ser posta, mas fica inoperante até existir a rampa.
+- Parte 2, compra das vagas (perfil v11): implementada e com testes automáticos. Falta ver na tela (preço no catálogo, segundo toque para comprar, "Grátis (n guardadas)"). `SpotLogic.capacity(vagas funcionando)` dá o teto de clientes, mas ainda não está ligado ao movimento da loja.
+- A seguir: acesso dos objetos e Diagnóstico da empresa; rampas e vagas em qualquer andar. Hoje uma vaga em andar alto pode ser posta, mas fica inoperante até existir a rampa.
 - Já dá para usar: `Parking.find` (rota com `f`), `Parking.survey` (estado e motivo de cada vaga).
 
 ## O que falta para a V50 (lista curta, 2026-12-29)
@@ -36,8 +37,8 @@ Atualizado em 2026-12-29.
    - R6: ambiente.
    A cada rodada, medir de novo com o roteiro 0bn.
 7. Recompensas, retenção, eventos e diamantes (Breno, 2026-12-29 08:45 BRT). Plano em docs/REWARDS_PLAN.md. Entra depois da R1:
-   - P1: base no servidor (relógio, calendário, sequência, resgate sem duplicação e simulações de tempo só em DEV e TESTE).
-   - P2: painel do presente.
+   - P1: base no servidor. FEITA (testes automáticos).
+   - P2: painel do presente. FEITA (testes automáticos e prévia de layout); falta ver no Roblox, roteiro 0rw.
    - P3: eventos e códigos oficiais.
    - P4: diamantes com histórico e painel administrativo.
 8. Multidão em grande escala (Breno, 2026-12-29: "100 clientes, teto 200"). Plano em docs/CROWD_SCALE_PLAN.md:

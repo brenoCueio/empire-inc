@@ -35,6 +35,7 @@ export type Entry = {
 	t: number,
 	c: number?,
 	m: number?,
+	o: boolean?, -- vaga de antes da regra do asfalto (perfil v11)
 }
 
 export type ItemLike = {
@@ -67,6 +68,9 @@ export type Ctx = {
 		f: number,
 		r: number
 	) -> PlaceError?)?,
+	-- Preço que não é o do catálogo (vaga: curva dos desbloqueios, 0 se há
+	-- uma guardada). nil = preço normal.
+	priceOf: ((layout: { [string]: Entry }, itemId: string) -> number?)?,
 }
 
 export type PlaceError =
@@ -83,6 +87,7 @@ export type PlaceError =
 	| "parking_ground"
 	| "parking_maneuver"
 	| "parking_obstacle"
+	| "parking_buy"
 
 local function isInt(v: any): boolean
 	return type(v) == "number" and v == v and math.floor(v) == v
@@ -233,6 +238,12 @@ local function hasFloorTile(layout, occ, ctx, x, z, f): boolean
 	return item ~= nil and item.layer == "floor" and item.special == nil
 end
 
+-- Quanto custa colocar mais um deste item agora.
+function BuildLogic.priceFor(layout: { [string]: Entry }, ctx: Ctx, item: ItemLike): number
+	local own = ctx.priceOf and ctx.priceOf(layout, item.id)
+	return own or item.price
+end
+
 function BuildLogic.validatePlace(
 	layout: { [string]: Entry },
 	ctx: Ctx,
@@ -294,7 +305,7 @@ function BuildLogic.validatePlace(
 			return false, why
 		end
 	end
-	if cash < item.price then
+	if cash < BuildLogic.priceFor(layout, ctx, item) then
 		return false, "insufficient_funds"
 	end
 	return true, nil
@@ -543,7 +554,13 @@ function BuildLogic.validateCopyGroup(
 		if not ok then
 			return false, err, 0
 		end
-		total += item.price
+		-- Copiar só usa vagas guardadas: comprar é uma a uma, com o preço à
+		-- vista (uma cópia sem querer poderia custar milhões).
+		local own = ctx.priceOf and ctx.priceOf(probe, e.i)
+		if own and own > 0 then
+			return false, "parking_buy", 0
+		end
+		total += own or item.price
 		local copy = table.clone(e)
 		copy.x, copy.z = e.x + dx, e.z + dz
 		probe[`copy_{pid}`] = copy
@@ -573,6 +590,7 @@ end
 function BuildLogic.move(estate: any, pid: string, x: number, z: number, f: number, r: number)
 	local entry = estate.layout[pid]
 	entry.x, entry.z, entry.f, entry.r = x, z, f, r
+	entry.o = nil -- vaga antiga perde o asfalto próprio ao sair do lugar
 end
 
 -- Grava no layout e devolve o pid novo. Chame só depois de validar e cobrar.
@@ -640,6 +658,7 @@ function BuildLogic.isValidEntry(entry: any): boolean
 		and (entry.c == nil or isInt(entry.c))
 		and (entry.m == nil or isInt(entry.m))
 		and (entry.a == nil or isInt(entry.a))
+		and (entry.o == nil or entry.o == true)
 end
 
 return BuildLogic

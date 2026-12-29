@@ -24,12 +24,14 @@ local Build = require(ReplicatedStorage.Shared.Config.Build)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
+local ParkingSpots = require(ReplicatedStorage.Shared.Config.ParkingSpots)
 local Rewards = require(ReplicatedStorage.Shared.Config.Rewards)
 local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
 local ElevatorLogic = require(ReplicatedStorage.Shared.Logic.ElevatorLogic)
 local EstateLogic = require(ReplicatedStorage.Shared.Logic.EstateLogic)
 local RewardLogic = require(ReplicatedStorage.Shared.Logic.RewardLogic)
 local Parking = require(ReplicatedStorage.Shared.Logic.Parking)
+local SpotLogic = require(ReplicatedStorage.Shared.Logic.SpotLogic)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
 local AssetLibrary = require(ReplicatedStorage.Shared.Build.AssetLibrary)
 local ItemModel = require(ReplicatedStorage.Shared.Build.ItemModel)
@@ -94,6 +96,9 @@ function BuildService.ctxFor(estate: any): BuildLogic.Ctx
 				Parking.check(layout, Catalog, BuildLogic, Estate.gridCells(), itemId, x, z, f, r)
 			return why and `parking_{why}` :: any
 		end,
+		priceOf = function(layout, itemId)
+			return SpotLogic.priceOf(layout, estate.spots or 0, itemId)
+		end,
 	}
 end
 
@@ -142,6 +147,7 @@ local function render(folder: Instance, territory: any, estate: any, pid: string
 	model:SetAttribute("C", entry.c)
 	model:SetAttribute("M", entry.m)
 	model:SetAttribute("A", entry.a)
+	model:SetAttribute("O", entry.o)
 	model:SetAttribute("R", entry.r)
 	model:SetAttribute("C", entry.c)
 	model:SetAttribute("M", entry.m)
@@ -189,7 +195,8 @@ local function place(
 	f: number,
 	r: number,
 	c: number?,
-	m: number?
+	m: number?,
+	quoted: number?
 )
 	local profile, territory, folder = context(player)
 	if not profile then
@@ -201,7 +208,7 @@ local function place(
 		return
 	end
 	-- Presente guardado (recompensas): a primeira colocação não custa nada.
-	local gift = RewardLogic.invCount(profile.rewards, itemId) > 0
+	local gift = not SpotLogic.isSpot(itemId) and RewardLogic.invCount(profile.rewards, itemId) > 0
 	local budget = if gift then math.huge else profile.personal.cash
 	local ok, err = BuildLogic.validatePlace(estate.layout, ctx, itemId, x, z, f, r, budget)
 	local replaced: { string }? = nil
@@ -224,7 +231,14 @@ local function place(
 	if replaced then
 		gift = false -- troca de parede cobra só a diferença, nunca usa presente
 	elseif not gift then
-		price = item.price
+		price = BuildLogic.priceFor(estate.layout, ctx, item)
+	end
+	-- Vaga nova: o jogador precisa ter confirmado exatamente este preço. O
+	-- direito fica para sempre e vale para qualquer vaga colocada depois.
+	local unlocking = SpotLogic.isSpot(itemId) and price > 0
+	if unlocking and quoted ~= price then
+		notify(player, "notify.build.parking_price")
+		return
 	end
 	local pidPreview = `p{estate.seq + 1}`
 	if price > 0 then
@@ -232,13 +246,20 @@ local function place(
 			id = `build_{player.UserId}_{pidPreview}_{estate.seq}`,
 			from = "personal",
 			amount = price,
-			reason = if replaced then "build.replace" else "build.buy",
+			reason = if unlocking
+				then "build.spot"
+				elseif replaced then "build.replace"
+				else "build.buy",
 			category = "spend",
 		})
 		if not paid then
 			notify(player, "notify.noFunds")
 			return
 		end
+	end
+	if unlocking then
+		estate.spots = math.max(estate.spots, SpotLogic.installed(estate.layout)) + 1
+		notify(player, "notify.build.parking_bought", { n = estate.spots })
 	end
 	local restorable: { { pid: string, e: any } } = {}
 	if replaced then
@@ -350,6 +371,11 @@ local function remove(player: Player, pid: string)
 		-- total; só a fração normal de venda.
 		refund = math.floor(item.price * ctx.sellRefund)
 	end
+	if SpotLogic.isSpot(entry.i) then
+		-- Vaga não se vende: sai do terreno e fica guardada.
+		refund = 0
+		notify(player, "notify.build.parking_stored")
+	end
 	if entry.g and profile.rewards then
 		-- Presente: volta para o inventário; nunca vira dinheiro.
 		refund = 0
@@ -396,6 +422,14 @@ local function restore(player: Player, pid: string)
 	local ctx = BuildService.ctxFor(estate)
 	if estate.layout[pid] ~= nil then
 		return
+	end
+	-- A vaga guardada pode já ter ido para outro lugar: desfazer não cria outra.
+	if (SpotLogic.priceOf(estate.layout, estate.spots, e.i) or 0) > 0 then
+		notify(player, "notify.build.parking_used")
+		return
+	end
+	if e.o then
+		ctx.placeRule = nil -- vaga antiga volta com o asfalto próprio
 	end
 	local ok, err =
 		BuildLogic.validatePlace(estate.layout, ctx, e.i, e.x, e.z, e.f or 0, e.r, math.huge)
@@ -773,6 +807,8 @@ function BuildService.devBuild(player: Player, entries: { any }): (number, numbe
 			skipped += 1
 		end
 	end
+	-- Ferramenta de teste: as vagas da cena já vêm desbloqueadas.
+	estate.spots = math.max(estate.spots, SpotLogic.installed(estate.layout))
 	StateService.markDirty(player)
 	notify(player, "dev.demoBuilt", { placed = placed, skipped = skipped })
 	return placed, skipped
@@ -834,8 +870,19 @@ function BuildService.start()
 		-- Arrastar uma fileira de pisos/paredes manda várias peças de uma vez.
 		capacity = 40,
 		perSecond = 20,
-		validate = function(itemId: any, x: any, z: any, f: any, r: any, c: any, m: any, ...)
+		validate = function(
+			itemId: any,
+			x: any,
+			z: any,
+			f: any,
+			r: any,
+			c: any,
+			m: any,
+			quoted: any,
+			...
+		)
 			return select("#", ...) == 0
+				and (quoted == nil or Validate.integer(quoted, 1, ParkingSpots.MAX_PRICE))
 				and Validate.identifier(itemId, 32)
 				and Validate.integer(x, 0, grid - 1)
 				and Validate.integer(z, 0, grid - 1)

@@ -170,6 +170,34 @@ return function(t)
 			t.truthy(ProfileSchema.validate(migrated))
 		end)
 
+		t.it("v10 -> v11: vagas do terreno viram direito permanente, sem cobrança", function()
+			local p = ProfileSchema.default(1)
+			p.schemaVersion = 10
+			p.personal.cash = 777
+			p.estate.spots = nil
+			p.estate.seq = 4
+			p.estate.layout = {
+				p1 = { i = "parking_spot", x = 47, z = 0, f = 0, r = 0, t = 9 },
+				p2 = { i = "parking_spot", x = 50, z = 0, r = 0, t = 9, c = 3 },
+				p3 = { i = "shelf", x = 44, z = 8, f = 0, r = 1, t = 9 },
+			}
+			local migrated, err = ProfileSchema.migrate(p)
+			t.eq(err, nil)
+			t.eq(migrated.estate.spots, 2)
+			t.eq(migrated.personal.cash, 777)
+			t.eq(migrated.estate.layout.p1.o, true)
+			t.eq(migrated.estate.layout.p2.c, 3)
+			t.eq(migrated.estate.layout.p3.o, nil)
+			t.eq(migrated.estate.seq, 4)
+			t.truthy(ProfileSchema.validate(migrated))
+			migrated.estate.spots = -1
+			t.falsy(ProfileSchema.validate(migrated))
+			local empty = ProfileSchema.default(1)
+			empty.schemaVersion = 10
+			empty.estate.spots = nil
+			t.eq(ProfileSchema.migrate(empty).estate.spots, 0)
+		end)
+
 		t.it("perfil com loja corrompida não é salvo", function()
 			local p = ProfileSchema.default(1)
 			p.shop.stock.soda_can = -3
