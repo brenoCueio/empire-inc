@@ -2433,7 +2433,8 @@ do
 	task.wait(0.2)
 	local lowShelf = false
 	for _, sh in mall.shop.shelves do
-		if sh.p == "pasta" and sh.u == 1 then
+		-- O repositor pode já ter começado a encher (no CI ele é rápido).
+		if sh.p == "pasta" and sh.u >= 1 then
 			lowShelf = true
 		end
 	end
