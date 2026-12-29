@@ -5919,6 +5919,25 @@ local ITEMS: { Item } = {
 	},
 }
 
+-- Rodada 15:40: decorações comerciais desenhadas por peças (Config/DecorKits).
+local DecorKits = if script ~= nil
+	then require(script.Parent.DecorKits)
+	else (require :: any)("./DecorKits")
+for _, k in DecorKits.LIST do
+	table.insert(ITEMS, {
+		id = k.id,
+		category = "decor",
+		layer = "object",
+		shape = "kit",
+		w = k.w,
+		d = k.d,
+		h = k.h,
+		price = k.price,
+		color = k.color,
+		material = k.material,
+	})
+end
+
 local byId: { [string]: Item } = {}
 for _, item in ITEMS do
 	byId[item.id] = item
