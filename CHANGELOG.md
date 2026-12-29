@@ -9,6 +9,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Lotes L07 a L12: 5.025 produtos no total (meta de 5.000 da V50).
 - Nomes dos produtos em inglês: rótulos de tamanho e sabor traduzidos (Config/SizeLabels; teste barra rótulo em português sem tradução).
 - Perfil: cores salvas e pedido de retirada validados antes de salvar.
+- Decorações D13 (257 no total): farol, balão de ar quente, roda-gigante, cabana de praia, parede de flores, binóculo de mirante, minilabirinto, espantalho. Correções do QA 0ba: teto da tenda branco (pirâmide de cunhas), granulado aceso da casquinha, coração maior.
 - Decorações D12 (249 no total): casinha de brinquedo, tenda de feira, coração para fotos, casquinha gigante, carrinho de milho, ponte de jardim, parklet, circuito canino. Casinha de ferramentas em cores claras e contrastadas (QA 0az).
 - Decorações D11 (241 no total): laranjeira em vaso, casinha de ferramentas, estufa, minibiblioteca de rua, asas de neon, pista de patinação, poste de fiação, pebolim. QA 0ay: buracos do painel de fotos visíveis; piscina bem iluminada à noite.
 - Decorações D10 (233 no total): árvore de Natal, boneco de neve, forno a lenha, mesa de barril, piscina pequena, jardim de cactos, painel de fotos recortado, triciclo de sorvete. Estátua de leão refeita (sentado, maior, juba volumosa).

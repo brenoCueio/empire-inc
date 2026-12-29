@@ -30,6 +30,12 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   Observação: as garrafas e pacotes que vêm dentro desses modelos são cenário fixo; o estoque real continua na placa acima do expositor.
 0al. Geladeira de bebidas / gôndola de loja (modelos da Creator Store): vazias, não mostram garrafas nem pacotes; ao repor, os produtos aparecem de baixo para cima na proporção do estoque; vendendo, somem de cima para baixo até sumir tudo no zero. Conferir que vidro, prateleiras e etiquetas de preço nunca somem.
 0am. Carga no centro: cada caixa nova "cai" na caçamba com um quique e som de caixa; ao descarregar na doca toca o som de pegar. Com asset de van/caminhão (carroceria fechada) só o som aparece.
+0bb. Leva D13 (8 decorações novas, 257 no total) + correções do QA 0ba, pelo script de quadros:
+    { "AZ", false, { "food_tent", "heart_sculpture", "mini_lighthouse", "balloon_display" } },
+    { "BA", false, { "ferris_wheel", "beach_cabana", "flower_wall", "coin_binoculars" } },
+    { "BB", false, { "hedge_maze", "scarecrow", "ferris_wheel", "beach_cabana" } },
+    { "BC", true, { "giant_cone", "heart_sculpture", "mini_lighthouse", "ferris_wheel" } },
+  Correções: teto da tenda refeito em 8 cunhas finas (pirâmide branca, sem placas cruzadas); casquinha com granulado colorido e luz rosa à noite; coração maior (h 11), alto num poste, com contorno branco atrás. Novas: farol listrado (lanterna acesa à noite), balão de ar quente (queimador aceso), roda-gigante (cabines na frente, lâmpadas no aro), cabana de praia listrada, parede de flores (placa #EMPIRE), binóculo de mirante (lentes para a frente), minilabirinto (arco na entrada da frente, bola dourada acesa) e espantalho. Conferir: teto da tenda branco de dia, granulado e coração visíveis em BC à noite, nada flutua, frente do lado da seta.
 0ba. Leva D12 (8 decorações novas, 249 no total) + casinha recolorida, pelo script de quadros:
     { "AV", false, { "garden_shed", "playhouse", "food_tent", "heart_sculpture" } },
     { "AW", false, { "giant_cone", "corn_cart", "garden_bridge", "parklet" } },
