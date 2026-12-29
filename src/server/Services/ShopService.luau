@@ -2280,18 +2280,24 @@ local function computePoints(player: Player, profile: any, focus: Vector3?): Cus
 		end
 	end
 	table.sort(doors)
-	if focus then
+	-- Sem foco: a entrada é a porta mais perto da rua (no shopping há arcos
+	-- internos entre as lojas, que também contam como porta).
+	local ex, ez = City.entrance(territory)
+	local anchor = focus or Vector3.new(ex, City.GROUND_Y, ez)
+	do
 		local dist: { [string]: number } = {}
 		for _, pid in doors do
 			local cf = cframe(pid)
-			dist[pid] = if cf then (cf.Position - focus).Magnitude else math.huge
+			dist[pid] = if cf then (cf.Position - anchor).Magnitude else math.huge
 		end
 		table.sort(doors, function(a, b)
-			return dist[a] < dist[b]
+			if dist[a] ~= dist[b] then
+				return dist[a] < dist[b]
+			end
+			return a < b
 		end)
 	end
 	-- Funcionários precisam de pontos de trabalho mesmo antes de abrir a empresa.
-	local ex, ez = City.entrance(territory)
 	local front = Vector3.new(territory.faceX, 0, territory.faceZ)
 	local street = Vector3.new(ex, City.GROUND_Y, ez)
 	local center = focus or (if count > 0 then sum / count else street - front * 12)
@@ -3691,6 +3697,10 @@ end
 
 function ShopService._points(player: Player): any
 	local rt = runtimeOf(player)
+	local profile = DataService.getProfile(player)
+	if rt and profile and not rt.solo then
+		return computePoints(player, profile)
+	end
 	return rt and rt.visuals.points
 end
 

@@ -2298,6 +2298,49 @@ do
 	check(reservedOk, "C2: reserva nunca passa do estoque")
 	A:fire(p2, "DevCommand", "crowdDevice", 0)
 	task.wait(0.1)
+	-- Shopping demonstrativo, parte 1: montado pelas regras do jogador, sem
+	-- nenhum item recusado, com expositores cheios e vendas no térreo.
+	A:fire(p2, "DevCommand", "mall")
+	task.wait(0.3)
+	local mall = DataService.getProfile(p2)
+	local mallItems, mallSpots = 0, 0
+	for _, e in mall.estate.layout do
+		mallItems += 1
+		if e.i == "parking_spot" then
+			mallSpots += 1
+		end
+	end
+	local DemoMall = require("../../src/shared/Config/DemoMall")
+	check(
+		DataService.inSandbox(p2) and mallItems == #DemoMall.entries() and mallSpots == 36,
+		`shopping: {mallItems}/{#DemoMall.entries()} itens, {mallSpots} vagas`
+	)
+	local stocked = 0
+	for _ in mall.shop.shelves do
+		stocked += 1
+	end
+	check(stocked >= 20, `shopping: {stocked} expositores abastecidos`)
+	local mallPts = ShopService._points(p2)
+	local doorAt: any = nil
+	for _, e in mall.estate.layout do
+		if e.i == "wall_door_triple" then
+			local cf = A:service("BuildService").itemCFrame(EstateService.territoryOf(p2), e)
+			doorAt = cf and cf.Position
+		end
+	end
+	local mid = mallPts and (mallPts.inside + mallPts.outside) / 2
+	check(
+		mallPts ~= nil and #mallPts.lanes == 4 and doorAt ~= nil and (mid - doorAt).Magnitude < 6,
+		"shopping: entrada pela porta do átrio e 4 caixas"
+	)
+	local mallSales0 = mall.shop.stats.sales
+	for _ = 1, 240 do
+		ShopService._simulate(p2, 1)
+	end
+	check(
+		mall.shop.stats.sales > mallSales0,
+		`shopping: vendas no térreo ({mall.shop.stats.sales - mallSales0})`
+	)
 	A:fire(p2, "DevCommand", "scene", 99)
 	task.wait(0.1)
 	-- Salvar no meio grava o perfil verdadeiro, nunca a cópia.
