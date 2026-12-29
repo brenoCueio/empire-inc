@@ -553,7 +553,12 @@ local function showReason()
 		justPlaced = nil
 		jp = nil
 	end
-	if jp and ghostReason == "occupied" then
+	-- "Já tem algo nesse lugar" é o motivo "blocked" (a chave "occupied" não
+	-- existe nas recusas de colocação; era por isso que o aviso continuava).
+	if jp and (ghostReason == "blocked" or ghostReason == "occupied") then
+		if zoneHint and zoneHint.Text == t("notify.build.blocked") then
+			zoneHint.Visible = false
+		end
 		return
 	end
 	if zoneHint and ghostReason and not zoneHint.Visible then
@@ -2226,7 +2231,21 @@ local function buildGui(parent: Instance)
 	mb.TextSize = 13
 	mb.TextWrapped = true
 	mb.Visible = false
-	mb.Activated:Connect(function()
+	mb.ZIndex = 20
+	mb.Active = true
+	-- QA 0ac: o Activated não chegava (botão sem reação); o toque/clique é
+	-- lido direto no botão, com trava contra o par toque+clique.
+	local lastToggle = 0
+	mb.InputBegan:Connect(function(input: InputObject)
+		local kind = input.UserInputType
+		if kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch then
+			return
+		end
+		local now = os.clock()
+		if now - lastToggle < 0.25 then
+			return
+		end
+		lastToggle = now
 		multiSelect = not multiSelect
 		refreshMulti()
 	end)

@@ -1,5 +1,6 @@
 local roblox = require("@lune/roblox")
 local Build = require("../../src/shared/Config/Build")
+local Assets = require("../../src/shared/Config/Assets")
 local Catalog = require("../../src/shared/Config/Catalog")
 local CornerShop = require("../../src/shared/Config/CornerShop")
 local Estate = require("../../src/shared/Config/Estate")
@@ -68,7 +69,14 @@ return function(t)
 			local parts, lights, items = 0, 0, 0
 			for _, e in CornerShop.entries() do
 				local item = Catalog.get(e.i)
-				if item then
+				-- Item com asset da Creator Store: conta as peças anotadas no
+				-- registro (o Lune não tem o modelo; no jogo ele substitui o próprio).
+				local entry = item and item.asset and Assets.byKey(item.asset)
+				local noted = entry and entry.notes and string.match(entry.notes, "(%d+) peças")
+				if item and noted then
+					items += 1
+					parts += tonumber(noted) :: number
+				elseif item then
 					local model = ItemModel.build(rbx, item, Estate.CELL, roblox.CFrame.new(), {})
 					items += 1
 					for _, d in model:GetDescendants() do
