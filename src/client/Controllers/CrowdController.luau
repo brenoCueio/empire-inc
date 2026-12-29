@@ -307,6 +307,14 @@ local function buildSimple(g: Ghost): Body
 	for _, spec in parts do
 		local p = block(model, spec.name, spec.size * h, spec.color, spec.shape)
 		p.CFrame = start * CFrame.new(spec.at * h)
+		if spec.name == "Head" then
+			-- Rosto padrão do Roblox (conteúdo embutido, sem asset externo).
+			local face = Instance.new("Decal")
+			face.Name = "face"
+			face.Face = Enum.NormalId.Front
+			face.Texture = "rbxasset://textures/face.png"
+			face.Parent = p
+		end
 		local weld = Instance.new("WeldConstraint")
 		weld.Part0 = root
 		weld.Part1 = p

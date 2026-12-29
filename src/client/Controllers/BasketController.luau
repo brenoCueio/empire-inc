@@ -244,18 +244,30 @@ local function update(model: Model, eye: Vector3)
 	local upper = model:FindFirstChild("LeftUpperArm")
 	local lower = model:FindFirstChild("LeftLowerArm")
 	local hand = model:FindFirstChild("LeftHand")
+	local grip: CFrame
 	if
-		not (upper and upper:IsA("BasePart"))
-		or not (lower and lower:IsA("BasePart"))
-		or not (hand and hand:IsA("BasePart"))
+		upper
+		and upper:IsA("BasePart")
+		and lower
+		and lower:IsA("BasePart")
+		and hand
+		and hand:IsA("BasePart")
 	then
-		return
+		-- Ponto da mão com o braço reto ao lado do corpo (vale para qualquer
+		-- altura/largura de boneco), sempre de pé e virado para a frente do corpo.
+		local shoulder = root.CFrame:PointToObjectSpace(upper.Position)
+		local reach = upper.Size.Y / 2 + lower.Size.Y + hand.Size.Y * 0.6
+		grip = root.CFrame * CFrame.new(shoulder.X - 0.1, shoulder.Y - reach, 0.1)
+	else
+		-- Boneco simples da multidão (C2, braço de uma peça): QA de tela
+		-- cb7785a, ninguém aparecia com cesta de perto.
+		local arm = model:FindFirstChild("LeftArm")
+		if not (arm and arm:IsA("BasePart")) then
+			return
+		end
+		local at = root.CFrame:PointToObjectSpace(arm.Position)
+		grip = root.CFrame * CFrame.new(at.X - 0.1, at.Y - arm.Size.Y * 0.45, 0.1)
 	end
-	-- Ponto da mão com o braço reto ao lado do corpo (vale para qualquer
-	-- altura/largura de boneco), sempre de pé e virado para a frente do corpo.
-	local shoulder = root.CFrame:PointToObjectSpace(upper.Position)
-	local reach = upper.Size.Y / 2 + lower.Size.Y + hand.Size.Y * 0.6
-	local grip = root.CFrame * CFrame.new(shoulder.X - 0.1, shoulder.Y - reach, 0.1)
 	local folder = Instance.new("Folder")
 	folder.Name = "EmpireBasket"
 	states[model] = { sig = sig, folder = folder }
