@@ -109,8 +109,9 @@ return function(t)
 			t.eq(checkouts, 4)
 			t.eq(outside, 1)
 			-- Planta inteira fecha em 1.350 itens; partes 1 e 2 deixam espaço
-			-- para a parte 3.
-			t.truthy(items <= 1000, `{items} itens nas partes 1 e 2`)
+			-- para a parte 3 (1.040 combinado com a integração em 2026-12-29,
+			-- por causa da sinalização e da luz da garagem).
+			t.truthy(items <= 1040, `{items} itens nas partes 1 e 2`)
 		end)
 	end)
 end

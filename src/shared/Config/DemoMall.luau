@@ -473,6 +473,31 @@ function DemoMall.entries(): { Entry }
 	guard(20, 16, 2, 0)
 	add("lantern_post", 20, 19, 0, F1)
 
+	-- Sinalização: faixas no corredor de pedestres, lombadas antes dele na
+	-- rua interna, mão direita na rua lateral e cancela no pé da rampa.
+	for _, z in { 0, 13 } do
+		add("crosswalk", 50, z)
+		add("crosswalk", 53, z)
+	end
+	add("speed_bump", 48, 13, 1)
+	add("speed_bump", 57, 13, 1)
+	for _, z in { 7, 24 } do
+		add("road_arrow", 27, z, 2)
+		add("road_arrow", 30, z, 0)
+	end
+	add("parking_gate", 23, 19, 0)
+	add("convex_mirror", 22, 17, 2)
+	add("parking_sign", 20, 20)
+	add("parking_sign", 55, 5)
+	add("exit_sign", 20, 9, 0, F1)
+	-- Luz embaixo da laje: uma fila sobre a rua lateral e outra sobre as vagas.
+	for _, z in { 5, 13, 21, 29, 36 } do
+		add("garage_light", 28, z)
+	end
+	for _, z in { 4, 22, 28, 34 } do
+		add("garage_light", 23, z)
+	end
+
 	-- Cobertura (laje do 3º piso, por ora o teto do 2º) com o letreiro da
 	-- marca. Os poços dos elevadores (x 51-52 e 55-56, z 37-38) ficam livres.
 	for x = BX0, 64, 4 do

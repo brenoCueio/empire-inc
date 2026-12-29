@@ -28,7 +28,7 @@ que a integração mantém. Atualizado em 2026-12-29.
 | Funcionário com carrinho usando elevador | ⚪ | |
 | Caminhões nas rampas | ⚪ | A rampa industrial existe; os caminhões ainda não a usam |
 | Estacionamento no subsolo | ⚪ | Só a preparação: a rota do carro já aceita o andar -1 e o plano está em docs/BASEMENT_PLAN.md |
-| Cancelas, faixas de pedestre e iluminação de garagem | 🟡 | Peças na aba Ruas, com teste de passagem de carro e pedestre. Falta ver na tela (0rs) e pôr no shopping. |
+| Cancelas, faixas de pedestre e iluminação de garagem | 🟡 | Peças na aba Ruas, com teste de passagem de carro e pedestre. Já no shopping. Falta ver na tela (0rs). |
 
 Contagem simples: 2 validadas, 13 aguardando a tela, 1 em desenvolvimento e 3
 não iniciadas. Estimativa, pesando a complexidade: cerca de 75% implementado e
