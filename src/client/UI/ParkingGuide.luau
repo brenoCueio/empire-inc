@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Infra = require(ReplicatedStorage.Shared.Config.Infra)
+local Ramps = require(ReplicatedStorage.Shared.Config.Ramps)
 local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
 local Parking = require(ReplicatedStorage.Shared.Logic.Parking)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
@@ -104,7 +105,7 @@ local function arrows(cf: CFrame, width: number)
 end
 
 function ParkingGuide.handles(itemId: string): boolean
-	return Infra.SPOTS[itemId] ~= nil
+	return Infra.SPOTS[itemId] ~= nil or Ramps.ITEMS[itemId] ~= nil
 end
 
 function ParkingGuide.clear()
@@ -151,6 +152,26 @@ function ParkingGuide.update(
 		return Territory.frameAt((cx + 0.5) * cell, (cz + 0.5) * cell, y + dy) or CFrame.new()
 	end
 
+	if Ramps.ITEMS[item.id] then
+		-- Rampa: os blocos de asfalto de cada boca, embaixo e em cima.
+		local entry = { i = item.id, x = x, z = z, f = f, r = r, t = 0 }
+		local ready = true
+		for _, c in Parking.rampCells(layout, Catalog, BuildLogic, size, entry) do
+			ready = ready and c.ok
+			take(
+				Vector3.new(cell - 0.3, 0.12, cell - 0.3),
+				at(c.x, c.z, 0.34 + (c.f - f) * Estate.FLOOR_HEIGHT),
+				if c.ok then YELLOW else RED,
+				0.55
+			)
+		end
+		if label then
+			label.Parent = nil
+		end
+		hideFrom(used + 1)
+		return ready
+	end
+
 	local why = Parking.check(layout, Catalog, BuildLogic, size, item.id, x, z, f, r)
 	local free = Parking.freeCells(layout, Catalog, BuildLogic, size, item.id, x, z, f, r)
 	for _, c in free do
@@ -189,13 +210,19 @@ function ParkingGuide.update(
 			-- Traço no meio da pista, um por célula (menos dentro da vaga).
 			for i = 1, #route - 2 do
 				local p, q = route[i], route[i + 1]
-				local alongX = p.x ~= q.x
-				take(
-					if alongX then Vector3.new(2.4, 0.1, 0.7) else Vector3.new(0.7, 0.1, 2.4),
-					at((p.x + q.x) / 2, (p.z + q.z) / 2, 0.42),
-					BLUE,
-					0.2
-				)
+				-- A altura vem da rota: o traço sobe junto com a rampa.
+				local base0 = 0.42 - f * Estate.FLOOR_HEIGHT
+				local a = at(p.x, p.z, base0 + (p.y or 0)).Position
+				local b = at(q.x, q.z, base0 + (q.y or 0)).Position
+				local span = (b - a).Magnitude
+				if span > 0.5 then
+					take(
+						Vector3.new(0.7, 0.1, math.min(2.4, span)),
+						CFrame.lookAt((a + b) / 2, b),
+						BLUE,
+						0.2
+					)
+				end
 			end
 		end
 	end

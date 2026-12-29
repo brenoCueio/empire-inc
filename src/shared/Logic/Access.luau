@@ -53,6 +53,8 @@ export type State = {
 	seen: { [string]: string },
 	floors: { [number]: Floor },
 	issues: { Issue },
+	-- Andares a que se chega a pé da rua.
+	arrives: { [number]: boolean },
 	-- Quantos andares a última atualização refez (medição e testes).
 	rebuilt: number,
 }
@@ -62,7 +64,7 @@ local FRONT = { { 0, 1 }, { -1, 0 }, { 0, -1 }, { 1, 0 } }
 local STEPS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
 
 function Access.new(): State
-	return { seen = {}, floors = {}, issues = {}, rebuilt = 0 }
+	return { seen = {}, floors = {}, issues = {}, arrives = {}, rebuilt = 0 }
 end
 
 -- A grade tem uma célula de folga em volta: a calçada em torno do terreno.
@@ -290,6 +292,7 @@ local function evaluate(state: State, layout: { [string]: any }, deps: Deps): { 
 		end
 	end
 
+	state.arrives = arrives
 	local issues: { Issue } = {}
 	local pids = {}
 	for pid, e in layout do
@@ -419,6 +422,7 @@ function Access.update(
 	end
 	local issues = evaluate(state, frozen, deps)
 	rest()
+	local extra: { Issue } = {}
 	local spots = Parking.survey(frozen, deps.catalog, deps.build, deps.size)
 	local pids = {}
 	for pid, s in spots do
@@ -437,6 +441,31 @@ function Access.update(
 			stop = true,
 			hit = s.hit,
 		})
+	end
+	-- Vaga em andar alto: sem escada o cliente só desce a pé pela rampa.
+	for pid, s in spots do
+		local e = frozen[pid]
+		if s.ok and (e.f or 0) > 0 and not state.arrives[e.f] then
+			table.insert(extra, {
+				pid = pid,
+				item = e.i,
+				reason = "floor",
+				role = "vehicle",
+				stop = false,
+			})
+		end
+	end
+	for pid in Parking.looseRamps(frozen, deps.catalog, deps.build, deps.size) do
+		table.insert(
+			extra,
+			{ pid = pid, item = frozen[pid].i, reason = "ramp", role = "ramp", stop = true }
+		)
+	end
+	table.sort(extra, function(a, b)
+		return a.pid < b.pid
+	end)
+	for _, issue in extra do
+		table.insert(issues, issue)
 	end
 	state.seen = now
 	state.issues = issues
@@ -459,7 +488,9 @@ end
 function Access.useCells(deps: Deps, e: any, role: string): { { x: number, z: number } }
 	local out = {}
 	local item = deps.catalog.get(e.i)
-	if role == "vehicle" then
+	if role == "ramp" then
+		return out -- as bocas da rampa ficam em andares diferentes
+	elseif role == "vehicle" then
 		local _, lane = Parking.areas(item, e.x, e.z, e.r)
 		for x = lane.x0, lane.x1 do
 			for z = lane.z0, lane.z1 do
@@ -486,7 +517,7 @@ end
 
 -- Solução sugerida: chave em Strings (diag.fix.*).
 function Access.fixKey(issue: Issue): string
-	if issue.role == "vehicle" then
+	if issue.role == "vehicle" or issue.role == "ramp" then
 		return `diag.fix.{issue.reason}`
 	elseif issue.reason == "blocked" then
 		return if issue.hit then "diag.fix.blocked" else "diag.fix.edge"

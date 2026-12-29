@@ -81,6 +81,8 @@ Infra.SPOTS = {
 Infra.MANEUVER_CELLS = 3
 -- Um carro ocupa um quadrado de 3 × 3 células para andar e virar.
 Infra.LANE_CELLS = 3
+-- Altura entre andares (igual a Estate.FLOOR_HEIGHT; o teste confere).
+Infra.FLOOR_HEIGHT = 12
 
 -- Veículos em studs: comprimento, largura, entre-eixos e ângulo máximo das
 -- rodas (graus). Servem para conferir se a manobra cabe.

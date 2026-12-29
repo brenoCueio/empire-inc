@@ -15,6 +15,7 @@
 	Regras especiais por item (campo `special` do catálogo):
 	  "stairs":   sobe do andar f para f + 1; o andar de cima precisa estar
 	              liberado e as células de cima ficam sem piso (o buraco).
+	  "ramp":     rampa de veículos; mesmas regras da escada.
 	  "elevator": só no térreo; reserva a coluna em todos os andares.
 	Nos andares acima do térreo, objetos precisam de piso embaixo.
 
@@ -199,7 +200,7 @@ function BuildLogic.claims(item: ItemLike, e: Entry, maxFloors: number): { { any
 			table.insert(out, { "edge", ex, ez, f })
 		else
 			table.insert(out, { item.layer, c[1], c[2], f })
-			if item.special == "stairs" then
+			if item.special == "stairs" or item.special == "ramp" then
 				table.insert(out, { "floor", c[1], c[2], f + 1 })
 			end
 		end
@@ -271,7 +272,7 @@ function BuildLogic.validatePlace(
 	if item.special == "elevator" and f ~= 0 then
 		return false, "bad_args"
 	end
-	if item.special == "stairs" and not ctx.floorAllowed(f + 1) then
+	if (item.special == "stairs" or item.special == "ramp") and not ctx.floorAllowed(f + 1) then
 		return false, "floor_locked"
 	end
 	local cells = BuildLogic.cells(item, x, z, r)

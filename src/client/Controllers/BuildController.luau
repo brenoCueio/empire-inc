@@ -704,7 +704,9 @@ local function updateGhost()
 	if ParkingGuide.handles(item.id) then
 		local linked = ParkingGuide.update(item, x, z, floor, rotation, carrying and carrying.pid)
 		if ok and not linked then
-			replaceText = t("build.parking.disconnected")
+			replaceText = t(
+				if item.special == "ramp" then "build.ramp.open" else "build.parking.disconnected"
+			)
 			replacing = true
 		end
 		local price = ok and spotHint(x, z)

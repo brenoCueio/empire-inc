@@ -181,7 +181,9 @@ return function(t)
 		)
 		t.it("todo motivo tem explicação e solução nos dois idiomas", function()
 			local reasons = { "blocked", "path", "floor", "ground", "maneuver", "obstacle" }
-			table.insert(reasons, "disconnected")
+			for _, more in { "disconnected", "noexit", "ramp" } do
+				table.insert(reasons, more)
+			end
 			for _, tab in Strings.TABLES do
 				for _, reason in reasons do
 					t.truthy(tab["diag.why." .. reason], reason)

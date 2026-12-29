@@ -52,6 +52,7 @@ local SPECS = {
 	"./specs/ParkingSpec",
 	"./specs/SpotLogicSpec",
 	"./specs/AccessSpec",
+	"./specs/RampSpec",
 	"./specs/DemoStoreSpec",
 	"./specs/CornerShopSpec",
 	"./specs/StockLogicSpec",

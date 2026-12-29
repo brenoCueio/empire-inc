@@ -3416,16 +3416,20 @@ local function simulate(player: Player, dt: number)
 			-- A cena de compra única começa na calçada (sem carro), perto da porta.
 			if spot and territory and not rt.solo then
 				local route = {}
-				local function waypoint(x, z)
+				local function waypoint(x, z, y: number?)
 					local wx, wz = City.localToWorld(territory, x, z)
 					table.insert(
 						route,
-						Vector3.new(wx, City.GROUND_Y + (if z >= 0 then 1.22 else 0.25), wz)
+						Vector3.new(
+							wx,
+							City.GROUND_Y + (if z >= 0 then 1.22 else 0.25) + (y or 0),
+							wz
+						)
 					)
 				end
 				waypoint(City.TERRITORY / 2, -math.min(65, territory.driveLength + 16))
 				for _, p in spot.route do
-					waypoint((p.x + 0.5) * Estate.CELL, (p.z + 0.5) * Estate.CELL)
+					waypoint((p.x + 0.5) * Estate.CELL, (p.z + 0.5) * Estate.CELL, p.y)
 				end
 				local delayTime = CustomerVisuals.arrival(rt.visuals, e.id, spot.pid, route)
 				for _, visitor in rt.sim.customers do
