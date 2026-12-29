@@ -1,6 +1,30 @@
 # Status do projeto
 
-Atualizado em 2026-12-28.
+Atualizado em 2026-12-29.
+
+## O que falta para a V50 (lista curta, 2026-12-29)
+
+**Só código (segue sem ninguém):**
+- Decorações: 177 de 400 (levas de 8, uma por conferência nos quadros; D3 entregue, D4 espera os quadros da D3).
+- Produtos: 2.977 de 5.000 SKUs (lotes L10 em diante, nomes e preços coerentes).
+- Capítulo 23 restante: endereço de depósito (Depósito / Corredor / Rack / Nível, 12.4), área temporária reservada quando o depósito lota (12.5), caixa parcial repassada ao funcionário (12.5), agenda e espera na doca compartilhada (B10).
+- Partes 2 que faltam nos segmentos (equipes por função nos novos fluxos) e personalização no balcão pelo jogador.
+
+**Depende da tela (Studio/PC, roteiro único):**
+- Retestes 0ad a 0am (frota com carroceria, conta-gotas, retirada em viagens, cena piloto, doca animada, 0ak do QA 0ac, produtos fixos que somem, efeito de carga).
+- Quadros da D3 (roteiro 0an), outdoor iluminado pela própria placa, prateleira em postes.
+- Ainda sem teste: 0y semáforos, 0z shopping, cinema durante uma sessão, placas em inglês no mundo, 0i 2-3 (oficina esperando peça), visual dos uniformes.
+- Sons A19: áudios auditados escolhidos no PC.
+
+**Depende do celular:**
+- Medição da cena piloto (0ai): fps, memória e peças com o 📊 parado na esquina, antes de ampliar a biblioteca (fila 17).
+- Construir por toque: selecionar vários (0af), conta-gotas e cores salvas (0ag), tamanho da letra nos painéis.
+
+**Depende de dois jogadores:**
+- Visita a outra empresa (clientes, prompts e portas só do dono), concorrência na escolha dos NPCs entre duas lojas próximas, uso do elevador por visitante, códigos e saldo separados, nenhuma ação no terreno alheio (a fumaça cobre com 2 servidores simulados; falta ver no app).
+
+**Depende do Breno:**
+- Lista de administradores (Config/Admins está vazia), autorização para produção e para monetização real.
 
 ## Ponto de retomada (2026-12-28, decisão do Breno)
 
@@ -38,6 +62,7 @@ Atualizado em 2026-12-28.
 - Lote L07: 127 famílias novas (arroz basmati/jasmim, feijões, massas, molhos, óleos, açúcares, farinhas, café, chás, biscoitos, chocolates, castanhas, enlatados, temperos, energético, águas, refrigerantes, queijos, iogurtes, leites, pizzas e lasanhas congeladas, limpeza, higiene, pet, papelaria, brinquedos, farmácia), 2.182 SKUs no total (meta 5.000).
 - QA 0ac corrigido: aviso pós-colocação (motivo "blocked"), cinema do Modo de teste em sala com fileiras, NPCs sem estados de queda, botão "Selecionar vários" lido no InputBegan. Assets leva 2: itens novos fridge_drinks, fridge_dairy, shelf_store, shelf_grocery (originais ficam; os novos pesam 27-72 peças), cestas (basket_stack usa props.basket), caminhão baú da frota usa vehicles.truck automaticamente; etiquetas "$0.99" viram "$0,99". Loja de esquina com geladeiras/gôndola novas: 514 peças (orçamento 900).
 - Lote L08: 137 famílias (salgadinhos, doces, chás, cereais, confeitaria, conservas, temperos, bebidas, queijos, congelados, casa, cuidados pessoais, pet, papelaria, brinquedos, farmácia), 2.613 SKUs no total. Expositores com modelo da Creator Store escondem os produtos fixos conforme o estoque (StoreController.showGoods; roteiro 0al).
+- Leva D3 (+8, 177 no total): relógio de rua, balizador luminoso, banco com floreiras, painel de cardápio, floreira em degraus, armário de encomendas, placa pendurada, aquecedor de varanda. Prateleira de parede vira "Prateleira em postes" (de pé sem parede). Outdoor/letreiros/totem da marca: a SurfaceGui da placa ignora a luz do mundo (LightInfluence 0) com fundo de painel iluminado, então a placa brilha à noite sem depender dos refletores. Lote L09: 133 famílias, 2.977 SKUs.
 - Próximo: funcionários mais espertos (prioridades, pausas, reação a fila), estabelecimentos dos segmentos funcionando de ponta a ponta, animações e efeitos visuais (partículas na venda, nível, entrega), depois decorações novas até 400.
 
 ## V50 em andamento (guia: docs/prompts/PROMPT_MESTRE_V50.txt)

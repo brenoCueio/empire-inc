@@ -30,6 +30,11 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   Observação: as garrafas e pacotes que vêm dentro desses modelos são cenário fixo; o estoque real continua na placa acima do expositor.
 0al. Geladeira de bebidas / gôndola de loja (modelos da Creator Store): vazias, não mostram garrafas nem pacotes; ao repor, os produtos aparecem de baixo para cima na proporção do estoque; vendendo, somem de cima para baixo até sumir tudo no zero. Conferir que vidro, prateleiras e etiquetas de preço nunca somem.
 0am. Carga no centro: cada caixa nova "cai" na caçamba com um quique e som de caixa; ao descarregar na doca toca o som de pegar. Com asset de van/caminhão (carroceria fechada) só o som aparece.
+0an. Leva D3 (8 decorações, 177 no total) pelo script de quadros:
+    { "P", false, { "street_clock", "light_bollard", "planter_bench", "menu_lightbox" } },
+    { "Q", false, { "tiered_planter", "parcel_lockers", "hanging_sign", "patio_heater" } },
+    { "R", true, { "street_clock", "menu_lightbox", "billboard", "wall_shelf" } },
+  R confere à noite: mostradores do relógio e painel de cardápio claros, e o OUTDOOR com a placa brilhando por conta própria (painel escuro azulado iluminado com o nome da marca em cor, sem depender dos refletores). A prateleira (wall_shelf) agora fica de pé sobre dois postes com pé.
 0aj. Porta de doca: a lâmina de aço fica descida com a luz vermelha; chegar a pé (até ~16 studs) ou de picape/van faz ela subir enrolando em ~1 s com a luz verde, e descer quando todos saem. Caixas, NPCs e veículo nunca ficam presos (a lâmina não colide).
 0ai. Cena piloto da fila 17 ("loja de esquina ao entardecer"): Modo de teste, ir à parcela da direita na frente da rua (o cinema foi para a parcela de trás). Botão de entardecer do painel de teste. Foto de frente pela rua e de dentro. No CELULAR, abrir o medidor 📊 parado na calçada da esquina por 1 min: anotar fps, memória e peças. Orçamento automático: 92 itens, 330 peças, 6 luzes (CornerShopSpec barra acima de 900 peças/16 luzes).
 0af. Construir no celular (ou com o mouse): ferramenta Mover, botão "Selecionar vários" acima do direcional; ligado, cada toque marca/desmarca um item (sem segurar Shift); setas e "Copiar" agem no grupo. Trocar de ferramenta desliga.
