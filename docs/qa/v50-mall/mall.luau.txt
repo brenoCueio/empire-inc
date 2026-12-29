@@ -306,9 +306,11 @@ local SHOTS = {
 	{ "MB", 20.5, cellW(52.5, -3, 12), cellW(52.5, 22, 6), 70 },
 	-- Supermercado: da entrada pelo arco, olhando os caixas e o fundo.
 	{ "MC", 14, cellW(48.2, 21.5, EYE), cellW(36, 28, 3), 75 },
-	-- Corredor central (x 39-40) entre as gôndolas, olhando as geladeiras do
-	-- fundo (antes nascia dentro do porta-paletes em 33,27).
-	{ "MD", 14, cellW(39.5, 24.6, EYE), cellW(39.5, 37, 3.5), 75 },
+	-- Corredor das gôndolas (z 28-29): as gôndolas viram para +Z, então o
+	-- corredor de verdade corre ao longo de x, com a frente da fileira z 27
+	-- à esquerda. Antes a câmera olhava para +Z e via as costas das gôndolas
+	-- (pareciam vazias) e um cliente da fila colado nela (QA d1a4634).
+	{ "MD", 14, cellW(47.6, 28.5, EYE), cellW(34, 28.2, 3), 75 },
 	{ "ME", 14, cellW(53.5, 21, EYE), cellW(53.5, 36, 5), 75 },
 	-- Café e banco vistos de dentro (antes o olho ficava no plano da parede
 	-- do átrio, x 58).
