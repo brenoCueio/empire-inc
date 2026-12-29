@@ -292,6 +292,40 @@ return function(t)
 			t.eq(next(sim.lanes), nil)
 		end)
 
+		t.it("última unidade: uma só cesta leva; quem desiste devolve a reserva", function()
+			local shop = newShop()
+			shop.open = true
+			shop.shelves.s1 = { p = "pasta", u = 1 }
+			local sim = ShopLogic.newSim()
+			sim.crowdCap, sim.crowdBoost = 12, 6
+			local rng = rngFrom(11)
+			local sold = 0
+			local gaveUp = 0
+			for n = 1, 600 do
+				-- Alguns desistem no caixa (boneco não chegou): a unidade volta.
+				if n % 7 == 0 then
+					for _, c in sim.customers do
+						if c.state == "paying" and ShopLogic.giveUp(sim, c.id, Store) then
+							gaveUp += 1
+						end
+					end
+				end
+				for _, e in ShopLogic.step(sim, shop, store(), 0.5, rng, Products, Store) do
+					if e.kind == "sale" then
+						sold += e.units or 0
+					end
+				end
+				local u = shop.shelves.s1 and shop.shelves.s1.u or 0
+				local held = sim.reserved.s1 or 0
+				t.truthy(held <= u, `reserva {held} maior que o estoque {u}`)
+				t.truthy(u >= 0, "estoque negativo")
+			end
+			local left = shop.shelves.s1 and shop.shelves.s1.u or 0
+			t.eq(sold + left, 1, "a unidade foi vendida uma vez ou ficou na prateleira")
+			t.truthy(sold <= 1, "vendida duas vezes")
+			t.truthy(gaveUp > 0 or sold == 1, "nenhuma disputa aconteceu")
+		end)
+
 		t.it("perfis de visitante e motivo verificável de quem sai sem comprar", function()
 			local kinds = {}
 			for id = 1, 80 do

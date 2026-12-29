@@ -2994,6 +2994,15 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 							key,
 							if job.role == "cleaner" then "wipe" else "stock"
 						)
+						if job.role == "restocker" then
+							-- Repõe unidade por unidade: o braço vai e volta algumas
+							-- vezes enquanto as unidades aparecem (GoodsController).
+							for k = 1, 4 do
+								task.delay(k * 1.1, function()
+									CustomerVisuals.gesture(rt.visuals, key, "stock")
+								end)
+							end
+						end
 						local ok = if job.role == "cleaner"
 							then cleanSpot(rt, shop, job.pid :: string)
 							elseif job.role == "stocker" then StockLogic.stockerApply(
