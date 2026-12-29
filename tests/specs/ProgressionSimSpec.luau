@@ -1,4 +1,5 @@
 --!strict
+local Estate = require("../../src/shared/Config/Estate")
 local S = require("../../src/shared/Logic/ProgressionSim")
 
 return function(t: any)
@@ -39,6 +40,25 @@ return function(t: any)
 					`dia {b[1]}: {d[b[1]]} vagas (meta {b[2]}–{b[3]})`
 				)
 			end
+		end)
+		t.it("terreno: expansões por $ cabem no ritmo do jogador grátis", function()
+			-- Metade do reinvestimento (17% do lucro) vai para o terreno, na
+			-- ordem do mais barato para o mais caro.
+			local list = table.clone(Estate.CASH_PARCEL_PRICES)
+			for _, price in Estate.FLOOR_PRICES do
+				table.insert(list, price)
+			end
+			table.sort(list)
+			t.eq(#list, 17, "11 parcelas e 6 andares")
+			for _, id in { "free15", "free1h", "free4h" } do
+				local d = S.sideDays(S.PROFILES[id], prices, list, 0.17, 730)
+				print(
+					`    terreno {id}: 1ª no dia {d[1]}, 3ª {d[3]}, 6ª {d[6]}, 10ª {d[10]}, tudo {d[17]}`
+				)
+			end
+			local d = S.sideDays(S.PROFILES.free1h, prices, list, 0.17, 730)
+			t.truthy(d[1] <= 14, "primeira expansão tarde demais")
+			t.truthy(d[17] ~= nil and d[17] >= 30, "terreno inteiro cedo demais")
 		end)
 		t.it("40ª vaga é conquista rara; multiplicador acelera sem pular etapas", function()
 			local free = S.run(S.PROFILES.free1h, prices, 730)

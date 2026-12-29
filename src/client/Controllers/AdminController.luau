@@ -577,6 +577,7 @@ local STATS = {
 	{ "active", "new", "d1", "d7", "d30" },
 	{ "daily", "streak", "event", "code", "campaign" },
 	{ "cash", "gems", "buys", "robux", "conversion" },
+	{ "parcels", "floors" },
 }
 local statCells: { [string]: TextLabel } = {}
 local chart: Frame
