@@ -49,8 +49,16 @@ local Theme = require(script.Parent.Parent.UI.Theme)
 
 local BuildController = {}
 
-local RBX =
-	{ Instance = Instance, Vector3 = Vector3, CFrame = CFrame, Color3 = Color3, Enum = Enum }
+local RBX = {
+	Instance = Instance,
+	Vector3 = Vector3,
+	CFrame = CFrame,
+	Color3 = Color3,
+	Enum = Enum,
+	UDim2 = UDim2,
+	Vector2 = Vector2,
+	Font = Font,
+}
 local GREEN = Color3.fromRGB(76, 220, 120)
 local AMBER = Color3.fromRGB(245, 180, 40)
 local RED = Color3.fromRGB(240, 80, 80)

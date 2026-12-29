@@ -30,6 +30,11 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   Observação: as garrafas e pacotes que vêm dentro desses modelos são cenário fixo; o estoque real continua na placa acima do expositor.
 0al. Geladeira de bebidas / gôndola de loja (modelos da Creator Store): vazias, não mostram garrafas nem pacotes; ao repor, os produtos aparecem de baixo para cima na proporção do estoque; vendendo, somem de cima para baixo até sumir tudo no zero. Conferir que vidro, prateleiras e etiquetas de preço nunca somem.
 0am. Carga no centro: cada caixa nova "cai" na caçamba com um quique e som de caixa; ao descarregar na doca toca o som de pegar. Com asset de van/caminhão (carroceria fechada) só o som aparece.
+0ap. Leva D4 (8 decorações, 185 no total) pelo script de quadros (lineup.luau.txt agora passa UDim2/Vector2):
+    { "S", false, { "bike_share_dock", "led_totem", "bistro_set", "market_stall" } },
+    { "T", false, { "pet_fountain", "tree_grate", "parking_meter", "bunting_flags" } },
+    { "U", true, { "led_totem", "parking_meter", "billboard", "tiered_planter" } },
+  U confere à noite: o OUTDOOR já sai do modelo com painel azulado iluminado e "Empire Tycoon Inc." em amarelo (no jogo o servidor troca pelo nome e cor da marca). A floreira em degraus agora tem folhagem e tufos de flores redondos em vez de faixas.
 0ao. Correções do QA 0ak + cenas do Modo de teste (no Studio, com o Output aberto):
   1. "Selecionar vários" agora fica na BARRA DE CIMA do Construir (ferramenta Mover). Clicar: o texto vira "Selecionando: toque nos itens" e fica azul. Se não mudar, copiar as linhas "[Construir]" do Output (cada clique imprime o que está debaixo do mouse e o estado do botão).
   2. Pincel > Acabamentos: "Conta-gotas", tocar num item, "Salvar cor". Esperado: aviso "Cor salva" e a cor em "Minhas cores". Também com uma cor da paleta. Se falhar, copiar as linhas "[Construir]" (pick, save, swatches).

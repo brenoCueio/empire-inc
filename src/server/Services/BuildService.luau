@@ -41,8 +41,16 @@ local WorldService = require(script.Parent.WorldService)
 
 local BuildService = {}
 
-local RBX =
-	{ Instance = Instance, Vector3 = Vector3, CFrame = CFrame, Color3 = Color3, Enum = Enum }
+local RBX = {
+	Instance = Instance,
+	Vector3 = Vector3,
+	CFrame = CFrame,
+	Color3 = Color3,
+	Enum = Enum,
+	UDim2 = UDim2,
+	Vector2 = Vector2,
+	Font = Font,
+}
 local SURFACE_Y = City.GROUND_Y + 1 -- topo das parcelas
 local ELEVATOR_REACH = 16
 
