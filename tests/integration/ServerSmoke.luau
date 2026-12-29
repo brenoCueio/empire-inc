@@ -2450,7 +2450,18 @@ do
 		act("PlaceItem", "parking_spot", 32, 3, 0, 0)
 		check(pidOf("parking_spot", 32, 3) ~= nil, "com asfalto e manobra a vaga entra")
 		-- Compra: a vaga recolocada foi de graça; a 35ª exige o preço certo.
+		-- A loja segue vendendo durante o teste: o saldo pode subir sozinho,
+		-- então a construção é conferida pelo livro-caixa.
 		local estate = mall.estate
+		local function booked(reason)
+			local n = 0
+			for _, entry in mall.ledger.log do
+				if entry.reason == reason then
+					n += 1
+				end
+			end
+			return n
+		end
 		check(estate.spots == 36, "guardar e recolocar não mexe nos desbloqueios")
 		act("RemoveItem", pidOf("parking_spot", 32, 3))
 		act("RemoveItem", pidOf("parking_spot", 35, 3))
@@ -2460,35 +2471,39 @@ do
 		act("PlaceItem", "parking_spot", 32, 3, 0, 0)
 		check(
 			estate.spots == 34
-				and mall.personal.cash == price35 + 500
+				and mall.personal.cash >= price35 + 500
 				and refusal() == "notify.build.parking_price",
 			"vaga nova sem preço confirmado não é cobrada"
 		)
 		act("PlaceItem", "parking_spot", 32, 3, 0, 0, nil, nil, price35)
 		local bought = pidOf("parking_spot", 32, 3)
 		check(
-			bought ~= nil and estate.spots == 35 and mall.personal.cash == 500,
+			bought ~= nil
+				and estate.spots == 35
+				and booked("build.spot") == 1
+				and mall.personal.cash < price35,
 			`35ª vaga comprada pela curva (sobrou {mall.personal.cash})`
 		)
 		act("CopyItems", { bought }, 3, 0)
-		check(estate.spots == 35 and mall.personal.cash == 500, "copiar não compra vaga")
+		check(estate.spots == 35 and booked("build.spot") == 1, "copiar não compra vaga")
+		local sales = booked("build.sell")
 		act("RemoveItem", bought)
 		check(
-			not pidOf("parking_spot", 32, 3) and estate.spots == 35 and mall.personal.cash == 500,
+			not pidOf("parking_spot", 32, 3)
+				and estate.spots == 35
+				and booked("build.sell") <= sales,
 			"guardar não devolve dinheiro nem tira o direito"
 		)
 		act("PlaceItem", "parking_spot", 35, 3, 0, 0)
 		act("RestoreItem", bought)
 		check(
-			pidOf("parking_spot", 35, 3) ~= nil
-				and not pidOf("parking_spot", 32, 3)
-				and mall.personal.cash == 500,
+			pidOf("parking_spot", 35, 3) ~= nil and not pidOf("parking_spot", 32, 3),
 			"desfazer não duplica a vaga que já foi usada em outro lugar"
 		)
 		act("RemoveItem", pidOf("parking_spot", 35, 3))
 		act("RestoreItem", bought)
 		check(
-			pidOf("parking_spot", 32, 3) == bought and mall.personal.cash == 500,
+			pidOf("parking_spot", 32, 3) == bought and booked("build.spot") == 1,
 			"desfazer traz a vaga guardada de volta"
 		)
 		estate.spots = 36
