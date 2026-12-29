@@ -733,6 +733,31 @@ check(
 	profile.personal.cash == cashBeforeUndo + 80,
 	"desfazer a troca devolve só a diferença ($80)"
 )
+do
+	-- Peça mais barata no lugar da cara: a diferença volta e o círculo fecha em zero.
+	task.wait(1.1)
+	local start = profile.personal.cash
+	local earned = profile.personal.lifetimeEarned
+	A:fire(p1, "PlaceItem", "wall_glass", C + 3, Z + 14, 0, 0)
+	task.wait(0.1)
+	check(profile.personal.cash == start - 150, "parede de vidro cobrada")
+	A:fire(p1, "PlaceItem", "wall", C + 3, Z + 14, 0, 0)
+	task.wait(0.1)
+	check(profile.personal.cash == start - 60, "troca por peça mais barata devolve a diferença")
+	local cheap = pidAt(C + 3, Z + 14, "wall") :: string
+	A:fire(p1, "RemoveItem", cheap)
+	task.wait(0.1)
+	local glass = pidAt(C + 3, Z + 14, "wall_glass")
+	check(
+		glass ~= nil and profile.personal.cash == start - 150,
+		"desfazer essa troca cobra a diferença de novo"
+	)
+	estate.layout[glass :: string].t -= 3600 -- uma hora depois
+	A:fire(p1, "RemoveItem", glass)
+	task.wait(0.1)
+	check(profile.personal.cash == start, "retirar depois de uma hora devolve tudo")
+	check(profile.personal.lifetimeEarned == earned, "retirar não conta como dinheiro ganho")
+end
 check(items:FindFirstChild(wa :: string) ~= nil, "paredes antigas voltam ao mundo")
 A:fire(p1, "PlaceItem", "wall_window_double", C + 3, Z + 12, 0, 0)
 task.wait(0.1)

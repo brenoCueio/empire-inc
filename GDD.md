@@ -154,7 +154,7 @@ Todo item pode ser pintado com 16 cores e 12 materiais. Itens importados da bibl
 
 - **Construir:** câmera livre (WASD/setas movem, Q/E giram, roda dá zoom, botão direito inclina; no celular arrastar, pinça e girar com dois dedos), grade, catálogo em abas com preço, fantasma verde/vermelho, seletor de andar.
 - **Ferramentas:** colocar (1; arrastar coloca pisos e paredes em sequência), mover (M), girar (R), duplicar (F), pintar (C), vender (X), cor e material. Grade visível nas parcelas compradas; andares acima do atual ficam transparentes.
-- **Vender** devolve 50%; desfazer em até 60 segundos devolve 100%.
+- **Retirar** do mapa devolve 100% do que foi pago pela peça (Breno, 2026-12-29). Presente volta para a lista de presentes, vaga fica guardada e peça de teste não vale nada. Não existe inventário de construção. Retirar não conta como ganho. Se um preço do catálogo subir, quem já tinha a peça recebe o preço novo: antes de aumentar preços, guardar o valor pago.
 - **Expandir:** visão de cima do território com o estado de cada parcela, compra com confirmação, compra de andares e Game Passes.
 - **Supermercado de demonstração (só DEV/TESTE):** o botão de teste monta uma loja completa (estacionamento, fachada de vidro, caixas, gôndolas, geladeiras, depósito, doca lateral, escada e mezanino). Ela serve de régua de escala e de circulação.
 - **Planejado:** grade com precisão fina para decoração (meia célula), desfazer múltiplo, plantas salvas.

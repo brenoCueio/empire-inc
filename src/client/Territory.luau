@@ -80,7 +80,7 @@ function Territory.layout(): { [string]: any }
 				m = model:GetAttribute("M"),
 				a = model:GetAttribute("A"),
 				o = model:GetAttribute("O"),
-				t = 0,
+				t = if model:GetAttribute("Free") then 0 else 1,
 			}
 		end
 	end

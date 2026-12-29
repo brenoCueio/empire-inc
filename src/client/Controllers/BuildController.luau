@@ -690,8 +690,11 @@ local function updateGhost()
 				)
 				if okReplace and pids then
 					ok, replacing, reason = true, true, nil
-					replaceText =
-						t("build.replaceHint", { count = #pids, price = money(cost or 0) })
+					local diff = cost or 0
+					replaceText = t(
+						if diff < 0 then "build.replaceHintBack" else "build.replaceHint",
+						{ count = #pids, price = money(math.abs(diff)) }
+					)
 				end
 			end
 		end
@@ -2480,16 +2483,27 @@ local function enter()
 	gui.Enabled = true
 	rescale()
 	local half = City.TERRITORY / 2
-	BuildCamera.enter(Vector3.new(spec.x, floorY(), spec.z), {
+	-- Começa olhando para onde o personagem está, se estiver no terreno.
+	local character = Players.LocalPlayer.Character
+	local at = character and character:GetPivot().Position
+	local inside = at and math.abs(at.X - spec.x) <= half and math.abs(at.Z - spec.z) <= half
+	local start = if at and inside then at else Vector3.new(spec.x, 0, spec.z)
+	BuildCamera.enter(Vector3.new(start.X, floorY(), start.Z), {
 		minX = spec.x - half,
 		maxX = spec.x + half,
 		minZ = spec.z - half,
 		maxZ = spec.z + half,
-	}, 140)
+	}, 70, 35)
 	tool = "place"
 	carrying = nil
 	makeGhost()
 	applyFloorFade()
+
+	-- Toque curto (celular): dedo que desceu, onde, e quantos estão na tela.
+	local TAP_SLOP = 14 -- pixels
+	local touches = 0
+	local tapInput: InputObject? = nil
+	local tapAt = Vector2.zero
 
 	table.insert(
 		connections,
@@ -2596,21 +2610,11 @@ local function enter()
 					actOnHovered()
 				end
 			elseif input.UserInputType == Enum.UserInputType.Touch then
-				if processed then
-					return
-				end
-				pointer = Vector2.new(input.Position.X, input.Position.Y)
-				if tool ~= "place" and not carrying then
-					setHovered(itemUnder(pointer))
-					local pid = hovered and hovered:GetAttribute("Pid")
-					if tool == "move" and multiSelect then
-						if type(pid) == "string" then
-							toggleSelect(pid)
-						end
-					else
-						actOnHovered()
-					end
-				end
+				-- Só o toque curto age (ver InputEnded): arrastar um dedo gira a
+				-- câmera e não pode vender, pintar nem mudar o fantasma.
+				touches += 1
+				tapInput = if processed or touches > 1 then nil else input
+				tapAt = Vector2.new(input.Position.X, input.Position.Y)
 			elseif
 				input.KeyCode == Enum.KeyCode.Z
 				and UserInputService:IsKeyDown(Enum.KeyCode.LeftControl)
@@ -2668,6 +2672,25 @@ local function enter()
 				boxStart = nil
 				if boxFrame then
 					boxFrame.Visible = false
+				end
+			elseif input.UserInputType == Enum.UserInputType.Touch then
+				touches = math.max(touches - 1, 0)
+				local up = Vector2.new(input.Position.X, input.Position.Y)
+				if tapInput ~= input or (up - tapAt).Magnitude >= TAP_SLOP then
+					return
+				end
+				tapInput = nil
+				pointer = up
+				if tool ~= "place" and not carrying then
+					setHovered(itemUnder(up))
+					local pid = hovered and hovered:GetAttribute("Pid")
+					if tool == "move" and multiSelect then
+						if type(pid) == "string" then
+							toggleSelect(pid)
+						end
+					else
+						actOnHovered()
+					end
 				end
 			end
 		end)

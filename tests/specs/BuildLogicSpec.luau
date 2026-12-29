@@ -77,9 +77,9 @@ return function(t)
 		t.it("grupo vai inteiro ou nada muda", function()
 			local e = newEstate()
 			local ctx = ctxFor(e)
-			local a = BuildLogic.place(e, "wall", C, C, 0, 0, 0, 3, nil)
-			local b = BuildLogic.place(e, "wall", C + 1, C, 0, 0, 0, 3, nil)
-			local blocker = BuildLogic.place(e, "wall", C + 3, C, 0, 0, 0, 3, nil)
+			local a = BuildLogic.place(e, "wall", C, C, 0, 0, 1, 3, nil)
+			local b = BuildLogic.place(e, "wall", C + 1, C, 0, 0, 1, 3, nil)
+			local blocker = BuildLogic.place(e, "wall", C + 3, C, 0, 0, 1, 3, nil)
 			-- Andar 2 casas: b cairia em cima do bloqueio (C+3): recusa tudo.
 			t.falsy(BuildLogic.validateMoveGroup(e.layout, ctx, { a, b }, 2, 0))
 			-- Andar 1 casa: a vai para onde b estava (b também anda): pode.
@@ -97,8 +97,8 @@ return function(t)
 		t.it("copiar grupo: tudo ou nada, custo total e sem encostar no original", function()
 			local e = newEstate()
 			local ctx = ctxFor(e)
-			local a = BuildLogic.place(e, "wall", C, C, 0, 0, 0, 3, nil)
-			local b = BuildLogic.place(e, "wall", C + 1, C, 0, 0, 0, 3, nil)
+			local a = BuildLogic.place(e, "wall", C, C, 0, 0, 1, 3, nil)
+			local b = BuildLogic.place(e, "wall", C + 1, C, 0, 0, 1, 3, nil)
 			local price = (ctx.getItem("wall") :: any).price
 			local ok, err, total =
 				BuildLogic.validateCopyGroup(e.layout, ctx, { a, b }, 2, 0, math.huge)
@@ -121,7 +121,7 @@ return function(t)
 			local e = newEstate()
 			local ctx = ctxFor(e)
 			for k = 0, 4 do
-				BuildLogic.place(e, "wall", C + k, C, 0, 0, 0, 3, nil)
+				BuildLogic.place(e, "wall", C + k, C, 0, 0, 1, 3, nil)
 			end
 			t.eq(
 				select(
@@ -147,12 +147,12 @@ return function(t)
 			for _, pid in pids :: any do
 				e.layout[pid] = nil
 			end
-			BuildLogic.place(e, "wall_window_double", C + 1, C, 0, 0, 0, 3, nil)
+			BuildLogic.place(e, "wall_window_double", C + 1, C, 0, 0, 1, 3, nil)
 			local ok2, _, pids2, cost2 =
 				BuildLogic.replacePlan(e.layout, ctx, "wall_door", C + 3, C, 0, 0, 1e9)
 			t.truthy(ok2)
 			t.eq(#(pids2 :: any), 1)
-			t.eq(cost2, math.max(0, Catalog.get("wall_door").price - 60))
+			t.eq(cost2, Catalog.get("wall_door").price - 60)
 			-- Janela dupla deslocada cortaria a outra janela pela metade: recusa.
 			t.falsy(
 				BuildLogic.replacePlan(e.layout, ctx, "wall_window_double", C + 2, C, 0, 0, 1e9)
@@ -423,15 +423,57 @@ return function(t)
 			)
 		end)
 
-		t.it("venda: desfazer devolve tudo, depois só metade", function()
+		t.it("retirar devolve o que foi pago; presente e peça de teste, nada", function()
 			local item = Catalog.get("counter")
 			local ctx = ctxFor(newEstate())
 			local entry = { i = "counter", x = 0, z = 0, r = 0, t = 1000 }
-			t.eq(BuildLogic.refundFor(entry, item, 1000 + Build.UNDO_WINDOW, ctx), item.price)
-			t.eq(
-				BuildLogic.refundFor(entry, item, 1000 + Build.UNDO_WINDOW + 1, ctx),
-				math.floor(item.price * Build.SELL_REFUND)
-			)
+			t.eq(BuildLogic.refundFor(entry, item, ctx), item.price)
+			t.eq(BuildLogic.refundFor({ i = "counter", x = 0, z = 0, r = 0, t = 0 }, item, ctx), 0)
+			local gift: any = { i = "counter", x = 0, z = 0, r = 0, t = 1000, g = true }
+			t.eq(BuildLogic.refundFor(gift, item, ctx), 0)
+			t.truthy(Build.SELL_REFUND <= 1, "nunca volta mais do que foi pago")
+		end)
+
+		t.it("trocar e retirar em círculo nunca dá lucro", function()
+			local edges = {}
+			for _, item in Catalog.all() do
+				if item.layer == "edge" and item.w == 1 then
+					table.insert(edges, item)
+				end
+			end
+			for _, a in edges do
+				for _, b in edges do
+					if a.id ~= b.id then
+						for _, how in { "pago", "presente", "teste" } do
+							local e = newEstate()
+							local ctx = ctxFor(e)
+							local pid = BuildLogic.place(
+								e,
+								a.id,
+								C,
+								C,
+								0,
+								0,
+								if how == "teste" then 0 else 9
+							)
+							if how == "presente" then
+								e.layout[pid].g = true
+							end
+							local spent = if how == "pago" then a.price else 0
+							local ok, _, _, cost =
+								BuildLogic.replacePlan(e.layout, ctx, b.id, C, C, 0, 0, 1e9)
+							if ok then
+								local back = BuildLogic.refundFor(
+									{ i = b.id, x = C, z = C, r = 0, t = 9 },
+									b,
+									ctx
+								)
+								t.eq(back, spent + (cost :: number), `{a.id} -> {b.id} ({how})`)
+							end
+						end
+					end
+				end
+			end
 		end)
 
 		t.it("cor e material: só índices válidos", function()

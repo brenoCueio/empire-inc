@@ -18,5 +18,11 @@ Foto de cada tela em PC e no emulador de celular (deitado).
 9. 🎁, Diário: datas simuladas, 7º dia, "Próximo evento" e "Cumprir missões" (0rw e 0ev, 5).
 10. Construir: colocar um presente grátis, vender e ver voltar ao inventário (0rw).
 
+**0cm. Câmera e retirada no Construir (fora do Modo de teste, ver primeiro)**
+- Abrir o Construir: a vista começa no personagem. Segurar o botão direito e arrastar: gira a volta toda, desce até a altura dos olhos e olha para cima sem furar o chão. Soltar devolve a seta do mouse no mesmo lugar.
+- Roda aproxima e afasta; WASD e botão do meio movem. Trocar de janela com o botão apertado e voltar: o mouse não fica preso.
+- Emulador de celular: um dedo gira, dois movem, pinça aproxima. Com Retirar escolhido, arrastar sobre peças não retira nada; toque curto retira.
+- Comprar um balcão, esperar 2 minutos, retirar: volta o preço inteiro. Trocar parede de vidro por comum: volta a diferença.
+
 **C. Conferir ao sair**
 11. Saldo, diamantes e território iguais aos de antes do Modo de teste.

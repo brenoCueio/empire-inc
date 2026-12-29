@@ -148,6 +148,8 @@ local function render(folder: Instance, territory: any, estate: any, pid: string
 	model:SetAttribute("M", entry.m)
 	model:SetAttribute("A", entry.a)
 	model:SetAttribute("O", entry.o)
+	-- Não custou dinheiro (presente ou peça de teste): sem crédito na troca.
+	model:SetAttribute("Free", if entry.g or entry.t == 0 then true else nil)
 	model:SetAttribute("R", entry.r)
 	model:SetAttribute("C", entry.c)
 	model:SetAttribute("M", entry.m)
@@ -256,6 +258,15 @@ local function place(
 			notify(player, "notify.noFunds")
 			return
 		end
+	elseif price < 0 then
+		-- Troca por peça mais barata: a diferença volta.
+		EconomyService.transact(player, {
+			id = `build_{player.UserId}_{pidPreview}_{estate.seq}`,
+			to = "personal",
+			amount = -price,
+			reason = "build.replace",
+			category = "refund",
+		})
 	end
 	if unlocking then
 		estate.spots = math.max(estate.spots, SpotLogic.installed(estate.layout)) + 1
@@ -273,19 +284,27 @@ local function place(
 		end
 		for _, old in replaced do
 			table.insert(restorable, { pid = old, e = table.clone(estate.layout[old]) })
+			if estate.layout[old].g and profile.rewards then
+				-- Presente trocado volta para a lista de presentes.
+				RewardLogic.invAdd(profile.rewards, estate.layout[old].i, 1, Rewards, true)
+			end
 			estate.layout[old] = nil
 			local model = (folder :: Instance):FindFirstChild(old)
 			if model then
 				model:Destroy()
 			end
 		end
-		notify(player, "notify.build.replaced", { count = #replaced, price = price })
+		notify(
+			player,
+			if price < 0 then "notify.build.replacedBack" else "notify.build.replaced",
+			{ count = #replaced, price = math.abs(price) }
+		)
 	end
 	local pid = BuildLogic.place(estate, itemId, x, z, f, r, os.time(), c, m)
 	if replaced then
-		-- Desfazer a troca (vender logo depois) devolve só a diferença paga e
-		-- recoloca as paredes antigas; depois da janela vira venda comum
-		-- (fração do preço). Ver remove().
+		-- Desfazer a troca (retirar logo depois) devolve só a diferença paga e
+		-- recoloca as paredes antigas; depois da janela volta o preço da peça,
+		-- que já foi pago entre a parede antiga e a diferença. Ver remove().
 		estate.layout[pid].rp = restorable
 		estate.layout[pid].rc = price
 	end
@@ -343,15 +362,47 @@ local function remove(player: Player, pid: string)
 			end
 			others[old.pid] = e
 		end
-		estate.layout[pid] = nil
 		local back = if type(entry.rc) == "number" then entry.rc else 0
+		-- Presentes que voltaram para a lista precisam ainda estar lá.
+		local gifts: { [string]: number } = {}
+		for _, old in entry.rp do
+			if old.e.g then
+				gifts[old.e.i] = (gifts[old.e.i] or 0) + 1
+			end
+		end
+		for id, n in gifts do
+			if RewardLogic.invCount(profile.rewards, id) < n then
+				notify(player, "notify.build.blocked")
+				return
+			end
+		end
+		if back < 0 then
+			-- A troca tinha devolvido dinheiro: desfazer cobra de novo.
+			local paid = EconomyService.transact(player, {
+				id = `unreplace_{player.UserId}_{pid}`,
+				from = "personal",
+				amount = -back,
+				reason = "build.replace",
+				category = "spend",
+			})
+			if not paid then
+				notify(player, "notify.noFunds")
+				return
+			end
+		end
+		for id, n in gifts do
+			for _ = 1, n do
+				RewardLogic.invTake(profile.rewards, id)
+			end
+		end
+		estate.layout[pid] = nil
 		if back > 0 then
 			EconomyService.transact(player, {
 				id = `unreplace_{player.UserId}_{pid}`,
 				to = "personal",
 				amount = back,
 				reason = "build.sell",
-				category = "income",
+				category = "refund",
 			})
 		end
 		local model = (folder :: Instance):FindFirstChild(pid)
@@ -365,11 +416,9 @@ local function remove(player: Player, pid: string)
 		StateService.markDirty(player)
 		return
 	end
-	local refund = BuildLogic.refundFor(entry, item, os.time(), ctx)
-	if type(entry.rp) == "table" then
-		-- Peça de troca: o preço cheio nunca foi pago, então nada de reembolso
-		-- total; só a fração normal de venda.
-		refund = math.floor(item.price * ctx.sellRefund)
+	local refund = BuildLogic.refundFor(entry, item, ctx)
+	if refund == 0 and entry.t == 0 then
+		notify(player, "notify.build.freePiece")
 	end
 	if SpotLogic.isSpot(entry.i) then
 		-- Vaga não se vende: sai do terreno e fica guardada.
@@ -399,7 +448,7 @@ local function remove(player: Player, pid: string)
 			to = "personal",
 			amount = refund,
 			reason = "build.sell",
-			category = "income",
+			category = "refund",
 		})
 	end
 	local model = (folder :: Instance):FindFirstChild(pid)
