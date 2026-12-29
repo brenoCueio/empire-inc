@@ -2,6 +2,18 @@
 
 Atualizado em 2026-12-29.
 
+## Frentes em paralelo e nova diretriz (2026-12-29 15:06 UTC)
+
+- Diretriz de infraestrutura, acessibilidade, estacionamentos verticais e monetização: texto integral em docs/prompts/DIRETRIZ_2026-12-29_INFRA.md. Ela tira o limite de 40 vagas (a curva aprovada continua) e pede vagas em qualquer andar, asfalto funcional, 3 blocos de manobra, rampas, rede de navegação, regra universal de acesso, avisos e Diagnóstico, loja premium e pacotes de dinheiro em simulação. Cobrança real continua desligada.
+- Quem cuida de quê, como mandar código e como mudar o perfil sem colisão: docs/FRENTES.md.
+- Prioridades imediatas da integração: geladeiras vazias (feito em c35a59d), clientes amontoados na entrada, caminho até o caixa, carros chegando às vagas, shopping vazio visto de cima, cenas de teste pendentes, 200 clientes com medidor separado (simulados, desenhados, em atividade comercial).
+
+## Ruas, vagas e rampas (frente própria, 2026-12-29)
+
+- Parte 1, asfalto e manobra: implementada e com testes automáticos. Falta ver na tela (holograma da vaga girando e mudando de andar, aba "Ruas" no celular, estacionamento novo do shopping).
+- A seguir: compra das vagas pela curva aprovada (perfil v11); acesso dos objetos e Diagnóstico da empresa; rampas e vagas em qualquer andar. Hoje uma vaga em andar alto pode ser posta, mas fica inoperante até existir a rampa.
+- Já dá para usar: `Parking.find` (rota com `f`), `Parking.survey` (estado e motivo de cada vaga).
+
 ## O que falta para a V50 (lista curta, 2026-12-29)
 
 **Diretriz de qualidade do Breno (2026-12-29 11:26), na fila em rodadas pequenas publicadas na TESTE, com levas de decorações entre elas:**

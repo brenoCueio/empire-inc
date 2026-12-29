@@ -44,6 +44,7 @@ local SoundController = require(script.Parent.SoundController)
 local Mode = require(script.Parent.Parent.Mode)
 local Net = require(script.Parent.Parent.Net)
 local Territory = require(script.Parent.Parent.Territory)
+local ParkingGuide = require(script.Parent.Parent.UI.ParkingGuide)
 local BuildCamera = require(script.Parent.Parent.UI.BuildCamera)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
@@ -94,11 +95,19 @@ local CATEGORY_ICON: { [string]: string } = {
 	circulation = "🚪",
 	store = "🛒",
 	logistics = "🚚",
+	infra = "🚧",
 	furniture = "🪑",
 	decor = "🌿",
 }
-local DRAG_SHAPES =
-	{ floor = true, wall = true, halfWall = true, wallWindow = true, railing = true, fence = true }
+local DRAG_SHAPES = {
+	floor = true,
+	paving = true,
+	wall = true,
+	halfWall = true,
+	wallWindow = true,
+	railing = true,
+	fence = true,
+}
 
 -- Tamanhos do painel (px antes do UIScale).
 local PANEL_H = 204
@@ -338,6 +347,7 @@ local function clearZones()
 		z.part:Destroy()
 	end
 	table.clear(zones)
+	ParkingGuide.clear()
 	replaceText = nil
 	if zoneHint then
 		zoneHint.Visible = false
@@ -352,9 +362,7 @@ local function accessSpecs(
 	item: any
 ): { { z: number, depth: number, color: Color3, arrow: string, role: string } }
 	local D = item.d * Estate.CELL
-	if item.id == "parking_spot" then
-		return { { z = -D / 2 - 3, depth = 6, color = BLUE, arrow = "▼", role = "parking" } }
-	elseif Store.DISPLAYS[item.id] or Store.STATIONS[item.id] then
+	if Store.DISPLAYS[item.id] or Store.STATIONS[item.id] then
 		return { { z = D / 2 + 2, depth = 4, color = GREEN, arrow = "▲", role = "customer" } }
 	elseif Products.STORAGE[item.id] then
 		return { { z = D / 2 + 2, depth = 4, color = GREEN, arrow = "▲", role = "staff" } }
@@ -582,6 +590,8 @@ local function updateGhost()
 		if ghost then
 			ghost:PivotTo(CFrame.new(0, -500, 0))
 		end
+		ParkingGuide.clear()
+		lastSignature = ""
 		ghostCell = nil
 		return
 	end
@@ -661,12 +671,26 @@ local function updateGhost()
 			end
 		end
 	end
+	-- Vaga: três blocos de manobra, carro, setas e o caminho até a rua. Sem
+	-- rua ligada ela pode ser posta, só não funciona ainda (aviso laranja).
+	if ParkingGuide.handles(item.id) then
+		local linked = ParkingGuide.update(item, x, z, floor, rotation, carrying and carrying.pid)
+		if ok and not linked then
+			replaceText = t("build.parking.disconnected")
+			replacing = true
+		end
+	end
 	ghostValid = ok
 	ghostReason = if ok then nil else reason
+	if replaceText and zoneHint then
+		zoneHint.Visible = true
+		zoneHint.TextColor3 = AMBER
+		zoneHint.Text = replaceText
+	end
 	showReason()
 	if ghostHighlight then
 		local color = if ok
-			then (if carrying then BLUE elseif replacing then AMBER else GREEN)
+			then (if replacing then AMBER elseif carrying then BLUE else GREEN)
 			else RED
 		ghostHighlight.FillColor = color
 		ghostHighlight.OutlineColor = color
@@ -1840,7 +1864,7 @@ local function buildPanel()
 	for index, cat in Catalog.CATEGORIES do
 		local b = Theme.button(tabsFrame, cat, Theme.colors.panelLight)
 		b.LayoutOrder = index
-		b.Size = UDim2.new(1, 0, 0, 20)
+		b.Size = UDim2.new(1, 0, 0, 17) -- 8 abas + busca cabem na altura do painel
 		b.TextSize = 12
 		b.TextXAlignment = Enum.TextXAlignment.Left
 		local pad = Instance.new("UIPadding")

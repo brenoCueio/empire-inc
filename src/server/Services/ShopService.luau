@@ -48,6 +48,7 @@ local ContractLogic = require(ReplicatedStorage.Shared.Logic.ContractLogic)
 local FleetLogic = require(ReplicatedStorage.Shared.Logic.FleetLogic)
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 local CampaignLogic = require(ReplicatedStorage.Shared.Logic.CampaignLogic)
+local RewardLogic = require(ReplicatedStorage.Shared.Logic.RewardLogic)
 local MallLogic = require(ReplicatedStorage.Shared.Logic.MallLogic)
 local UniformLogic = require(ReplicatedStorage.Shared.Logic.UniformLogic)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
@@ -285,6 +286,14 @@ local function refreshVisual(player: Player)
 	end
 end
 
+-- Chegadas: divulgação + impulso de recompensa, no mesmo teto.
+local function demandBoost(profile: any, layout: { [string]: any }, now: number): number
+	return math.min(
+		CampaignLogic.MAX_BOOST,
+		CampaignLogic.boost(profile.shop, layout, now) + RewardLogic.boostPct(profile.rewards) / 100
+	)
+end
+
 local function order(player: Player, productId: string, boxes: number)
 	local profile = DataService.getProfile(player)
 	if not profile or not EstateService.territoryId(player) then
@@ -305,6 +314,11 @@ local function order(player: Player, productId: string, boxes: number)
 		notify(player, `notify.supply.{err}`, { amount = cost })
 		return
 	end
+	-- Entrega grátis (recompensa): sai a taxa do fornecedor, fica a mercadoria.
+	local free = profile.rewards ~= nil and profile.rewards.free > 0
+	if free then
+		cost = StockLogic.loadCost(Products.get(productId), boxes)
+	end
 	local buyer = Products.businessOf(productId)
 	if not profile.businesses[buyer] then
 		profile.businesses[buyer] = ProfileSchema.defaultBusiness()
@@ -320,6 +334,10 @@ local function order(player: Player, productId: string, boxes: number)
 	if not paid then
 		notify(player, "notify.supply.no_funds", { amount = cost })
 		return
+	end
+	if free then
+		RewardLogic.takeFreeDelivery(profile.rewards)
+		notify(player, "notify.reward.freeDelivery", { n = profile.rewards.free })
 	end
 	local seconds = StockLogic.deliverySeconds(layoutOf(profile), Products)
 	StockLogic.placeOrder(shop, productId, boxes, cost :: number, os.time(), Products, seconds)
@@ -2265,12 +2283,18 @@ local function computePoints(player: Player, profile: any, focus: Vector3?): Cus
 		end)
 	end
 	local lanePids = {}
+	local laneDirs = {}
 	for _, pid in pids do
 		local cf, depth = cframe(pid)
 		if cf then
 			table.insert(lanePids, pid)
 			table.insert(lanes, (cf * CFrame.new(0, 0, depth / 2 + 2)).Position)
 			table.insert(cashiers, (cf * CFrame.new(0, 0, -depth / 2 - 1.5)).Position)
+			-- Fila sai pela frente do caixa (para dentro da loja), não na
+			-- direção da porta: no shopping ela atravessava os outros caixas
+			-- e a parede até a entrada (QA de tela cb7785a).
+			local look = cf:VectorToWorldSpace(Vector3.new(0, 0, 1))
+			table.insert(laneDirs, Vector3.new(look.X, 0, look.Z).Unit)
 		end
 	end
 	local doors = {}
@@ -2315,6 +2339,7 @@ local function computePoints(player: Player, profile: any, focus: Vector3?): Cus
 			lanes = lanes,
 			cashiers = cashiers,
 			lanePids = lanePids,
+			laneDirs = laneDirs,
 		}
 	end
 	local a = (cf * CFrame.new(0, 0, -depth / 2 + 3)).Position
@@ -2333,6 +2358,7 @@ local function computePoints(player: Player, profile: any, focus: Vector3?): Cus
 		lanes = lanes,
 		cashiers = cashiers,
 		lanePids = lanePids,
+		laneDirs = laneDirs,
 	}
 end
 
@@ -3349,7 +3375,7 @@ local function simulate(player: Player, dt: number)
 		end
 		CampaignLogic.prune(shop, now)
 	end
-	rt.sim.boost = CampaignLogic.boost(shop, layout, now)
+	rt.sim.boost = demandBoost(profile, layout, now)
 	if not shop.open and #rt.sim.customers == 0 then
 		return
 	end
@@ -3778,6 +3804,28 @@ function ShopService.devRush(player: Player)
 	end
 end
 
+-- Medidor da multidão (pedido do Breno, 2026-12-29): quantos clientes a
+-- simulação tem, quantos estão em atividade comercial (escolhendo, na fila,
+-- pagando, provando) e quantos o servidor desenha como boneco com física.
+local COMMERCIAL = { shopping = true, queue = true, paying = true, fitWait = true, fitting = true }
+function ShopService.crowdStats(): (number, number, number)
+	local sim, active, drawn = 0, 0, 0
+	for _, rt in runtimes do
+		for _, c in rt.sim.customers do
+			sim += 1
+			if COMMERCIAL[c.state] then
+				active += 1
+			end
+		end
+		for _, npc in (rt.visuals :: any).npcs or {} do
+			if npc.humanoid then
+				drawn += 1
+			end
+		end
+	end
+	return sim, active, drawn
+end
+
 function ShopService.init()
 	StateService.addProvider(function(player: Player, state: any)
 		local profile = DataService.getProfile(player)
@@ -3858,7 +3906,7 @@ function ShopService.init()
 			customers = if rt then #rt.sim.customers else 0,
 			queue = if rt then #rt.sim.queue else 0,
 			arrivals = ShopLogic.arrivalsPerMinute(shop, Store)
-				* CampaignLogic.boost(shop, layout, os.time()),
+				* demandBoost(profile, layout, os.time()),
 			checkouts = ShopLogic.checkouts(layout, Store),
 			upkeep = ShopLogic.openCostPerMinute(layout, Store),
 			salary = salaryPerMinute(shop),
@@ -3909,7 +3957,7 @@ function ShopService.init()
 			contracts = table.clone(shop.contracts or {}),
 			drivers = table.clone(shop.drivers or {}),
 			campaigns = table.clone(shop.campaigns or {}),
-			boost = CampaignLogic.boost(shop, layout, os.time()),
+			boost = demandBoost(profile, layout, os.time()),
 		}
 	end)
 end

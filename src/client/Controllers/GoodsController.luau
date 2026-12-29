@@ -30,9 +30,11 @@ local GoodsController = {}
 -- era pouco). PC desenha até 150; celular até 90. Some só um pouco mais
 -- longe do que aparece, para não piscar na borda.
 local UserInputService = game:GetService("UserInputService")
-local NEAR = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-	then 90
-	else 150
+local touchOnly = false
+pcall(function()
+	touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+end)
+local NEAR = if touchOnly then 90 else 150
 local FAR = NEAR + 15
 local CHECK_EVERY = 0.5
 -- Tipos de expositor com mercadoria desenhada aqui.
@@ -41,6 +43,11 @@ local KINDS = { shelf = true, fridge = true, bakery = true }
 type Section = { product: string?, parts: { BasePart }, token: number? }
 type Display = {
 	model: Model,
+	-- Atributos do servidor na última montagem ("Product|Units|Held|..."):
+	-- se mudarem sem o sinal chegar, a volta de conferência refaz.
+	sig: string?,
+	-- Peça do móvel chegou (streaming): refaz níveis na próxima volta.
+	stale: boolean?,
 	spec: { kind: string, units: number, sections: number? },
 	levels: { GoodsLayout.Level }?,
 	slots: { GoodsLayout.Slot }?,
@@ -71,6 +78,26 @@ local function attr(model: Model, name: string): any
 	return model:GetAttribute(name)
 end
 
+local SIG_KEYS = { "Product", "Units", "Held", "Product2", "Units2", "Held2" }
+local function signature(model: Model): string
+	local out = table.create(#SIG_KEYS)
+	for i, k in SIG_KEYS do
+		out[i] = tostring(model:GetAttribute(k))
+	end
+	return table.concat(out, "|")
+end
+
+-- Estado visível no modelo para o QA (nada falha em silêncio):
+-- ok, waitParts (móvel sem peças ainda), error (mensagem em GoodsError).
+local function setState(model: Model, state: string?, err: string?)
+	if model:GetAttribute("GoodsState") ~= state then
+		model:SetAttribute("GoodsState", state)
+	end
+	if model:GetAttribute("GoodsError") ~= err then
+		model:SetAttribute("GoodsError", err)
+	end
+end
+
 -- Ajusta o que aparece: refaz a seção se o produto mudou; senão só liga e
 -- desliga posições (a última que sumiu encolhe e some).
 local function refresh(disp: Display, animate: boolean)
@@ -80,6 +107,7 @@ local function refresh(disp: Display, animate: boolean)
 	if not folder or not slots or not root then
 		return
 	end
+	disp.sig = signature(disp.model)
 	local sections = disp.spec.sections or 1
 	for s = 1, sections do
 		local sec = disp.sections[s]
@@ -156,6 +184,7 @@ local function build(disp: Display)
 	if not disp.levels then
 		local levels = GoodsBuild.levels(RBX, disp.model)
 		if #levels == 0 then
+			setState(disp.model, "waitParts", nil)
 			return -- móvel ainda chegando (streaming): tenta no próximo ciclo
 		end
 		disp.levels = levels
@@ -170,6 +199,7 @@ local function build(disp: Display)
 		disp.sections[s] = { product = nil, parts = {} }
 	end
 	refresh(disp, false)
+	setState(disp.model, "ok", nil)
 end
 
 local function unbuild(disp: Display)
@@ -181,10 +211,14 @@ local function unbuild(disp: Display)
 		table.clear(sec.parts)
 	end
 	table.clear(disp.sections)
+	disp.sig = nil
 	disp.model:SetAttribute("OwnGoods", nil)
+	setState(disp.model, nil, nil)
 end
 
-local function track(model: Instance)
+-- live = liga os sinais (no jogo). Sem sinais (teste no Lune), a volta de
+-- conferência em step() faz o mesmo trabalho pelos atributos.
+local function track(model: Instance, live: boolean?)
 	if not model:IsA("Model") or displays[model] then
 		return
 	end
@@ -195,6 +229,9 @@ local function track(model: Instance)
 	end
 	local disp: Display = { model = model, spec = spec, sections = {}, conns = {} }
 	displays[model] = disp
+	if live == false then
+		return
+	end
 	for _, name in { "Units", "Units2", "Held", "Held2", "Product", "Product2" } do
 		table.insert(
 			disp.conns,
@@ -210,12 +247,8 @@ local function track(model: Instance)
 		disp.conns,
 		model.DescendantAdded:Connect(function(d)
 			if d:IsA("BasePart") and not d:FindFirstAncestor("Goods") and d.Parent ~= nil then
-				if disp.levels then
-					disp.levels, disp.slots = nil, nil
-					if disp.folder then
-						unbuild(disp)
-					end
-				end
+				-- Só marca: a volta de conferência refaz uma vez, não a cada peça.
+				disp.stale = true
 			end
 		end)
 	)
@@ -233,34 +266,91 @@ local function track(model: Instance)
 	)
 end
 
-function GoodsController.start()
+-- Procura expositores ainda não acompanhados (um modelo que chegou sem o
+-- sinal, ou que voltou do streaming).
+function GoodsController.scan(live: boolean?)
 	for _, d in Workspace:GetDescendants() do
-		if d:IsA("Model") and d:GetAttribute("ItemId") ~= nil then
-			track(d)
+		if d:IsA("Model") and not displays[d] and d:GetAttribute("ItemId") ~= nil then
+			track(d, live)
 		end
 	end
-	Workspace.DescendantAdded:Connect(function(d)
-		if d:IsA("Model") then
-			-- O atributo chega junto; o modelo pode chegar antes das peças.
-			task.defer(track, d)
+end
+
+-- Uma volta de conferência a partir do olho da câmera. Conserta sozinha:
+-- pasta Goods que sumiu (streaming tira as peças do modelo e a pasta vai
+-- junto), atributos que mudaram sem sinal e móvel que ganhou peças.
+function GoodsController.step(eye: Vector3)
+	for model, disp in displays do
+		local root = model.PrimaryPart
+		local lost = disp.folder
+		if lost and lost.Parent ~= model then
+			disp.folder = nil
+			lost:Destroy()
+			unbuild(disp)
 		end
-	end)
-	while true do
-		task.wait(CHECK_EVERY)
-		local camera = Workspace.CurrentCamera
-		if camera then
-			local eye = camera.CFrame.Position
-			for model, disp in displays do
-				local root = model.PrimaryPart
-				if root then
-					local gap = (root.Position - eye).Magnitude
-					if gap <= NEAR and not disp.folder then
-						pcall(build, disp)
-					elseif gap > FAR and disp.folder then
+		if disp.stale then
+			disp.stale = nil
+			disp.levels, disp.slots = nil, nil
+			if disp.folder then
+				unbuild(disp)
+			end
+		end
+		if root then
+			local gap = (root.CFrame.Position - eye).Magnitude
+			if gap <= NEAR and not disp.folder then
+				local ok, err = pcall(build, disp)
+				if not ok then
+					setState(model, "error", tostring(err))
+					if disp.folder then
 						unbuild(disp)
 					end
 				end
+			elseif gap > FAR and disp.folder then
+				unbuild(disp)
+			elseif disp.folder and disp.sig ~= signature(model) then
+				local ok, err = pcall(refresh, disp, false)
+				if not ok then
+					setState(model, "error", tostring(err))
+				end
 			end
+		end
+	end
+end
+
+-- Para o teste: o modelo tem mercadoria desenhada? (peças à mostra)
+function GoodsController.shown(model: Model): number
+	local disp = displays[model]
+	local folder = disp and disp.folder
+	if not folder or folder.Parent ~= model then
+		return 0
+	end
+	local n = 0
+	for _, c in folder:GetChildren() do
+		if c:IsA("BasePart") then
+			n += 1
+		end
+	end
+	return n
+end
+
+function GoodsController.start()
+	GoodsController.scan(true)
+	Workspace.DescendantAdded:Connect(function(d)
+		if d:IsA("Model") then
+			-- O atributo chega junto; o modelo pode chegar antes das peças.
+			task.defer(track, d, true)
+		end
+	end)
+	local pass = 0
+	while true do
+		task.wait(CHECK_EVERY)
+		pass += 1
+		if pass % 10 == 0 then
+			GoodsController.scan(true)
+		end
+		local camera = Workspace.CurrentCamera
+		if camera then
+			GoodsController.step(camera.CFrame.Position)
 		end
 	end
 end

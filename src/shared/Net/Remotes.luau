@@ -78,4 +78,11 @@ return table.freeze({
 	TakeLoan = "toServer" :: Direction,
 	SetLocale = "toServer" :: Direction,
 	RepayLoan = "toServer" :: Direction,
+	-- Recompensas: pede o painel; resgata ("daily" | "streak"). O servidor
+	-- decide o dia e o prêmio.
+	RequestRewards = "toServer" :: Direction,
+	ClaimReward = "toServer" :: Direction,
+	-- servidor -> cliente: mês, sequência e histórico / prêmios recém-entregues
+	RewardsSync = "toClient" :: Direction,
+	RewardGranted = "toClient" :: Direction,
 })

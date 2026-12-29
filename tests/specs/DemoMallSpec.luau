@@ -4,6 +4,7 @@ local DemoMall = require("../../src/shared/Config/DemoMall")
 local Estate = require("../../src/shared/Config/Estate")
 local Store = require("../../src/shared/Config/Store")
 local BuildLogic = require("../../src/shared/Logic/BuildLogic")
+local Parking = require("../../src/shared/Logic/Parking")
 local EstateLogic = require("../../src/shared/Logic/EstateLogic")
 
 local function estateWithMall()
@@ -16,7 +17,7 @@ local function estateWithMall()
 end
 
 return function(t)
-	t.describe("Shopping demonstrativo, parte 1 (estacionamento e térreo)", function()
+	t.describe("Shopping demonstrativo, partes 1 e 2", function()
 		t.it("toda entrada passa nas regras do jogador, na ordem (zero puladas)", function()
 			local e = estateWithMall()
 			local ctx = {
@@ -34,6 +35,20 @@ return function(t)
 				undoWindow = Build.UNDO_WINDOW,
 				paletteSize = #Build.PALETTE,
 				materialCount = #Build.MATERIALS,
+				placeRule = function(layout, id, x, z, f, r)
+					local why = Parking.check(
+						layout,
+						Catalog,
+						BuildLogic,
+						Estate.gridCells(),
+						id,
+						x,
+						z,
+						f,
+						r
+					)
+					return why and `parking_{why}`
+				end,
 			}
 			local bad = {}
 			for n, entry in DemoMall.entries() do
@@ -64,16 +79,17 @@ return function(t)
 					spots += 1
 				elseif Store.CHECKOUTS[entry.i] then
 					checkouts += 1
-				elseif Store.DOORS[entry.i] and entry.z == 20 then
+				elseif Store.DOORS[entry.i] and entry.z == 20 and (entry.f or 0) == 0 then
 					outside += 1
 				end
 			end
-			print(`    shopping parte 1: {items} itens`)
+			print(`    shopping partes 1 e 2: {items} itens`)
 			t.eq(spots, 36)
 			t.eq(checkouts, 4)
 			t.eq(outside, 1)
-			-- Planta inteira fecha em 1.350 itens; o térreo usa menos da metade.
-			t.truthy(items <= 650, `{items} itens no térreo`)
+			-- Planta inteira fecha em 1.350 itens; partes 1 e 2 deixam espaço
+			-- para a parte 3.
+			t.truthy(items <= 1000, `{items} itens nas partes 1 e 2`)
 		end)
 	end)
 end

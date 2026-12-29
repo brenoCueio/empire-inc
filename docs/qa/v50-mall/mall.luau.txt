@@ -291,6 +291,9 @@ local function make(clock: number, eye: any, at: any, fov: number?): any
 	cam.Name = "Camera"
 	cam.FieldOfView = fov or 70
 	cam.CFrame = CF.lookAt(eye, at)
+	-- O Studio, ao abrir o arquivo, vira a câmera para o Focus. Sem ele
+	-- (0,0,0), MA/MB/MF/MG abriam olhando para a origem (QA cb7785a).
+	cam.Focus = CF.new(at)
 	cam.Parent = ws
 	ws.CurrentCamera = cam
 	return game
@@ -303,10 +306,14 @@ local SHOTS = {
 	{ "MB", 20.5, cellW(52.5, -3, 12), cellW(52.5, 22, 6), 70 },
 	-- Supermercado: da entrada pelo arco, olhando os caixas e o fundo.
 	{ "MC", 14, cellW(48.2, 21.5, EYE), cellW(36, 28, 3), 75 },
-	{ "MD", 14, cellW(33.4, 28.6, EYE), cellW(48, 29.2, 3.5), 75 },
+	-- Corredor central (x 39-40) entre as gôndolas, olhando as geladeiras do
+	-- fundo (antes nascia dentro do porta-paletes em 33,27).
+	{ "MD", 14, cellW(39.5, 24.6, EYE), cellW(39.5, 37, 3.5), 75 },
 	{ "ME", 14, cellW(53.5, 21, EYE), cellW(53.5, 36, 5), 75 },
-	{ "MF", 14, cellW(57.5, 23.5, EYE), cellW(62, 27, 3), 75 },
-	{ "MG", 14, cellW(57.5, 33.5, EYE), cellW(63, 37.5, 3), 75 },
+	-- Café e banco vistos de dentro (antes o olho ficava no plano da parede
+	-- do átrio, x 58).
+	{ "MF", 14, cellW(64.5, 20.6, EYE), cellW(59.5, 28, 3), 75 },
+	{ "MG", 14, cellW(64.5, 30.6, EYE), cellW(60, 38, 3.5), 75 },
 }
 for _, s in SHOTS do
 	fs.writeFile(`build/quadro_{s[1]}.rbxl`, roblox.serializePlace(make(s[2], s[3], s[4], s[5])))
