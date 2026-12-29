@@ -249,10 +249,32 @@ Store.STAFF = table.freeze({
 	cleaner = table.freeze({ salary = 4, max = 3, seconds = 5, icon = "🧹" }),
 	-- Oficina (segmentos parte 2): fica no box e acelera o serviço.
 	mechanic = table.freeze({ salary = 7, max = 3, icon = "🔧" }),
+	-- Hotel, concessionária e cinema funcionam sem equipe; a equipe melhora
+	-- o atendimento (mais hóspedes, mais vendas fechadas, fila mais rápida).
+	receptionist = table.freeze({ salary = 6, max = 2, icon = "🔑" }),
+	seller = table.freeze({ salary = 8, max = 2, icon = "🚗" }),
+	boxoffice = table.freeze({ salary = 5, max = 2, icon = "🎬" }),
 })
-Store.STAFF_ROLES = table.freeze({ "cashier", "stocker", "restocker", "cleaner", "mechanic" })
+Store.STAFF_ROLES = table.freeze({
+	"cashier",
+	"stocker",
+	"restocker",
+	"cleaner",
+	"mechanic",
+	"receptionist",
+	"seller",
+	"boxoffice",
+})
 -- Box com mecânico anda MECHANIC_SPEED vezes mais rápido.
 Store.MECHANIC_SPEED = 1.5
+-- Cada recepcionista: hóspedes chegam 25% mais vezes.
+Store.RECEPTION_RATE = 0.25
+-- Cada vendedor: +15 pontos na chance de fechar a venda (teto 95%).
+Store.SELLER_BONUS = 0.15
+-- Cada bilheteiro: grupos chegam 25% mais vezes; com bilheteria, quase
+-- ninguém desiste de pagar a reserva.
+Store.BOXOFFICE_RATE = 0.25
+Store.BOXOFFICE_PAY = 0.97
 Store.CASHIER_REACH = 10
 
 return table.freeze(Store)
