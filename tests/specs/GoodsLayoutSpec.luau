@@ -1,0 +1,96 @@
+--[[
+	Mercadoria física (diretriz de realismo, R1): uma posição por unidade,
+	50 -> 49 some exatamente uma, forma coerente por família.
+]]
+local GoodsLayout = require("../../src/shared/Logic/GoodsLayout")
+local Products = require("../../src/shared/Config/Products")
+local Store = require("../../src/shared/Config/Store")
+
+local LEVELS = {
+	{ y = 0.3, clear = 1.2, x0 = -3.5, x1 = 3.5, z0 = -1.4, z1 = 1.6 },
+	{ y = 1.6, clear = 1.2, x0 = -3.5, x1 = 3.5, z0 = -1.4, z1 = 1.6 },
+	{ y = 2.9, clear = 1.2, x0 = -3.5, x1 = 3.5, z0 = -1.4, z1 = 1.6 },
+	{ y = 4.2, clear = 1.2, x0 = -3.5, x1 = 3.5, z0 = -1.4, z1 = 1.6 },
+}
+
+return function(t)
+	t.describe("GoodsLayout (mercadoria nos expositores)", function()
+		t.it("uma posição por unidade da capacidade, dentro das prateleiras", function()
+			for _, cap in { 24, 40, 48, 50, 60 } do
+				local slots = GoodsLayout.slots(LEVELS, cap, 1)
+				t.eq(#slots, cap)
+				for _, s in slots do
+					t.truthy(
+						s.x >= -3.5 and s.x <= 3.5 and s.z >= -1.4 and s.z <= 1.6,
+						"posição fora"
+					)
+					local w, h, d = GoodsLayout.fit("bottle", s)
+					t.truthy(w <= s.w and h <= s.h and d <= s.d, "unidade maior que a posição")
+				end
+			end
+		end)
+
+		t.it("gôndola de 2 seções: metade das posições em cada lado", function()
+			local slots = GoodsLayout.slots(LEVELS, 96, 2)
+			local left, right = 0, 0
+			for _, s in slots do
+				if s.section == 1 then
+					left += 1
+					t.truthy(s.x < 0, "seção 1 à esquerda")
+				else
+					right += 1
+					t.truthy(s.x > 0, "seção 2 à direita")
+				end
+			end
+			t.eq(left, 48)
+			t.eq(right, 48)
+		end)
+
+		t.it("50 cheio, 49 some uma, 1 mostra a última, 0 vazio", function()
+			t.eq(GoodsLayout.visible(50, 50, 50), 50)
+			t.eq(GoodsLayout.visible(49, 50, 50), 49)
+			t.eq(GoodsLayout.visible(35, 50, 50), 35)
+			t.eq(GoodsLayout.visible(1, 50, 50), 1)
+			t.eq(GoodsLayout.visible(0, 50, 50), 0)
+			-- Capacidade maior que as posições: proporcional, nunca some antes de zerar.
+			t.eq(GoodsLayout.visible(1, 200, 50), 1)
+			t.eq(GoodsLayout.visible(200, 200, 50), 50)
+		end)
+
+		t.it("forma coerente por família", function()
+			local cases = {
+				{ { id = "x", family = "cola", category = "drinks" }, "can" },
+				{ { id = "x", family = "mineral", category = "drinks" }, "bottle" },
+				{ { id = "x", family = "chocolate_milk", category = "dairy" }, "carton" },
+				{ { id = "x", family = "brown_rice", category = "grocery" }, "bag" },
+				{ { id = "x", family = "butter_cookies", category = "grocery" }, "pack" },
+				{ { id = "x", family = "corn_flakes", category = "grocery" }, "box" },
+				{ { id = "x", family = "jam_strawberry", category = "grocery" }, "jar" },
+				{ { id = "x", family = "tuna", category = "grocery" }, "can" },
+				{ { id = "x", family = "bread_loaf", category = "grocery" }, "loaf" },
+				{ { id = "x", family = "tomato", category = "produce" }, "fruit" },
+				{ { id = "x", family = "greek_yogurt", category = "dairy" }, "tub" },
+				{ { id = "x", family = "shampoo", category = "personal" }, "bottle" },
+			}
+			for _, c in cases do
+				t.eq(GoodsLayout.formOf(c[1]), c[2], c[1].family)
+			end
+		end)
+
+		t.it("todo produto de expositor desenhado tem forma conhecida", function()
+			local seen = 0
+			for _, p in Products.LIST do
+				local kind = Store.ACCEPTS
+				if
+					kind
+					and (p.display == "shelf" or p.display == "fridge" or p.display == "freezer")
+				then
+					local form = GoodsLayout.formOf(p)
+					t.truthy(GoodsLayout.SHAPES[form] ~= nil, `{p.id} sem forma`)
+					seen += 1
+				end
+			end
+			t.truthy(seen > 50, "poucos produtos conferidos")
+		end)
+	end)
+end

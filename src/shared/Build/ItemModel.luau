@@ -12164,8 +12164,9 @@ function ItemModel.build(
 			local label = rbx.Instance.new("TextLabel")
 			label.Name = "Text"
 			label.BackgroundTransparency = 1
-			label.Size = UDim2.fromScale(0.94, 0.8)
-			label.Position = UDim2.fromScale(0.03, 0.1)
+			-- QA 0bo: palavra curta (MODA) ficava só no meio; letra até a borda.
+			label.Size = UDim2.fromScale(0.96, 1)
+			label.Position = UDim2.fromScale(0.02, 0)
 			label.TextScaled = true
 			label.TextColor3 = rbx.Color3.fromRGB(255, 255, 255)
 			if rbx.Font then
