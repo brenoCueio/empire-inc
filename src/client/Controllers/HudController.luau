@@ -45,6 +45,7 @@ local devDemo: TextButton
 local devRush: TextButton
 local devPerf: TextButton
 local devSandbox: TextButton
+local devMall: TextButton
 local devDusk: TextButton
 local devScenes: { TextButton } = {}
 local devCrowd: TextButton
@@ -371,6 +372,16 @@ local function buildCard()
 	devSandbox.Activated:Connect(function()
 		local st = ClientState.get()
 		Net.fire("DevCommand", if st and st.sandbox then "sandboxExit" else "sandbox")
+	end)
+
+	-- Shopping demonstrativo (docs/DEMO_MALL_PLAN.md), num Modo de teste só dele.
+	devMall = Theme.button(dev, "DevMall", Theme.colors.actionDark)
+	devMall.LayoutOrder = 8
+	devMall.Size = UDim2.new(1, 0, 0, 32)
+	devMall.TextSize = 13
+	devMall.Visible = false
+	devMall.Activated:Connect(function()
+		Net.fire("DevCommand", "mall")
 	end)
 
 	devRush = Theme.button(dev, "DevRush", Theme.colors.actionDark)
@@ -900,6 +911,7 @@ local function render(state: Types.ClientState)
 	devRush.Text = t("dev.rushDeliveries")
 	devPerf.Text = t("dev.perf")
 	devSandbox.Text = t(if state.sandbox then "dev.sandboxExit" else "dev.sandbox")
+	devMall.Text = t("dev.mall")
 	devDusk.Text = t("dev.dusk")
 	for n, b in devScenes do
 		b.Text = t(`dev.scene.{n}`)
@@ -1034,6 +1046,7 @@ function renderMode(mode: Mode.Name)
 	devRush.Visible = devCash.Visible
 	devPerf.Visible = devCash.Visible
 	devSandbox.Visible = devCash.Visible
+	devMall.Visible = devCash.Visible
 	devDusk.Visible = devCash.Visible
 	for _, b in devScenes do
 		b.Visible = devCash.Visible and state ~= nil and state.sandbox == true

@@ -79,3 +79,18 @@ Terreno usado: 6 parcelas, x de 1 a 3 e z de 0 a 1, que dão 240 × 160 studs
 2. Carros nas vagas e clientes por andar.
 3. `DemoMall.luau` em partes: estacionamento e térreo, depois andar 2, depois andares 3 e 4 e a cobertura. Cada parte vai com teste "zero puladas" e quadros para conferir na tela.
 4. Medição de fps e memória no PC com o shopping cheio, para decidir quantos clientes liberar.
+
+## Andamento
+
+- 2026-12-29, parte 1 (Config/DemoMall.luau, 507 itens, zero recusados pelas
+  regras do jogador; DemoMallSpec e fumaça): estacionamento com 36 vagas em 3
+  fileiras e corredor de pedestres até a porta tripla do átrio, faixa de
+  caminhão até a doca, supermercado (4 caixas, 12 gôndolas largas,
+  5 geladeiras, depósito), átrio com 2 elevadores e diretório, café, banco
+  (3 guichês, cofre, 2 caixas eletrônicos), praça lateral e laje sobre as
+  lojas. Botão "Shopping demonstrativo (térreo)" no painel de teste: abre um
+  Modo de teste só com o shopping, expositores cheios e equipe completa.
+- A entrada dos clientes agora é a porta mais perto da rua (os arcos
+  internos também contam como porta).
+- Falta: partes 2 e 3 (andares de cima), escada rolante, carros mirando a
+  vaga livre e a configuração de teste com 40 vagas.

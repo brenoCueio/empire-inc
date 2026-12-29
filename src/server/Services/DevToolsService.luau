@@ -16,6 +16,7 @@ local Admins = require(ReplicatedStorage.Shared.Config.Admins)
 local Environment = require(ReplicatedStorage.Shared.Config.Environment)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
 local DemoStore = require(ReplicatedStorage.Shared.Config.DemoStore)
+local DemoMall = require(ReplicatedStorage.Shared.Config.DemoMall)
 local Store = require(ReplicatedStorage.Shared.Config.Store)
 local RecipeLogic = require(ReplicatedStorage.Shared.Logic.RecipeLogic)
 local CornerShop = require(ReplicatedStorage.Shared.Config.CornerShop)
@@ -51,6 +52,7 @@ local COMMANDS = {
 	scene = true,
 	crowd = true,
 	crowdDevice = true,
+	mall = true,
 }
 -- Lotação de teste que o painel oferece (medição de fps, roteiro 0bn).
 local CROWD_SIZES = {
@@ -100,7 +102,9 @@ local function placeFirst(
 	return false
 end
 
-local function enterSandbox(player: Player)
+local buildMall: (Player, any) -> ()
+
+local function enterSandbox(player: Player, variant: string?)
 	local real = DataService.getProfile(player)
 	if not real or DataService.inSandbox(player) then
 		return
@@ -114,6 +118,10 @@ local function enterSandbox(player: Player)
 	data.shop.open = true
 	DataService.setSandbox(player, data)
 	EstateService.reload(player)
+	if variant == "mall" then
+		buildMall(player, data)
+		return
+	end
 	EstateService.devGrant(player, SANDBOX_PARCELS, DemoStore.FLOORS)
 	BuildService.devBuild(player, DemoStore.entries())
 	-- Oficina (parcela 1,0): dois boxes e peças no depósito.
@@ -237,6 +245,66 @@ local function firstOf(profile: any, territory: any, ids: { [string]: boolean })
 		end
 	end
 	return nil, nil
+end
+
+-- Shopping demonstrativo (docs/DEMO_MALL_PLAN.md): só ele no terreno de
+-- teste, montado pelas regras do jogador, com todo expositor cheio, equipe
+-- completa e o jogador na calçada de frente para a entrada.
+buildMall = function(player: Player, data: any)
+	EstateService.devGrant(player, DemoMall.PARCELS, DemoMall.FLOORS)
+	local placed, skipped = BuildService.devBuild(player, DemoMall.entries())
+	if skipped > 0 then
+		warn(`[DevTools] shopping: {skipped} itens recusados pelas regras ({placed} postos)`)
+	end
+	local used: { [string]: number } = {}
+	local keys = {}
+	for pid in data.estate.layout do
+		table.insert(keys, pid)
+	end
+	table.sort(keys)
+	for _, pid in keys do
+		local d = Store.DISPLAYS[data.estate.layout[pid].i]
+		if d then
+			local sections = d.sections or 1
+			for k = 1, sections do
+				-- Produtos diferentes em cada expositor (variedade traz clientes).
+				local pick: string? = nil
+				local seen = 0
+				for _, p in Products.LIST do
+					if
+						p.display == d.kind
+						and (p.unlockLevel or 1) <= data.shop.level
+						and not p.segment
+					then
+						seen += 1
+						if seen > (used[d.kind] or 0) then
+							pick = p.id
+							break
+						end
+					end
+				end
+				if pick then
+					used[d.kind] = (used[d.kind] or 0) + 1
+					local key = if sections > 1 then `{pid}-s{k}` else pid
+					data.shop.shelves[key] = { p = pick, u = math.floor(d.units / sections) }
+				end
+			end
+		end
+	end
+	for role, n in { cashier = 4, restocker = 2, stocker = 1, cleaner = 1 } do
+		local spec = (Store.STAFF :: any)[role]
+		data.shop.staff[role] = math.min(n, spec and spec.max or n)
+	end
+	ShopService.devRefresh(player)
+	local territory = EstateService.territoryOf(player)
+	if territory then
+		local at = cellPos(territory, "floor_sidewalk", 52, 20)
+		local from = cellPos(territory, "floor_sidewalk", 52, 4)
+		if at and from then
+			look(player, from + Vector3.new(0, 4, 0), at + Vector3.new(0, 6, 0))
+		end
+	end
+	NetService.get("Notify"):FireClient(player, "notify.dev.mallOn", { n = placed })
 end
 
 local function productFor(display: string): string?
@@ -478,6 +546,11 @@ function DevToolsService.start()
 			else
 				NetService.get("Notify"):FireClient(player, "notify.dev.sceneSandbox")
 			end
+		elseif command == "mall" then
+			if DataService.inSandbox(player) then
+				exitSandbox(player)
+			end
+			enterSandbox(player, "mall")
 		elseif command == "crowdDevice" then
 			if DataService.inSandbox(player) then
 				ShopService.devCrowdOnDevice(player, amount == 1)
