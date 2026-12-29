@@ -356,6 +356,20 @@ end
 scenes.build = edit("BuildController", function(_, ctx)
 	ctx.load("src/client/Mode").set("build")
 end)
+-- Níveis, modos e variações do catálogo: cada cena aperta uma sequência.
+local function catalogScene(presses)
+	return edit("BuildController", function(_, ctx)
+		ctx.load("src/client/Mode").set("build")
+		for _, name in presses do
+			ctx.press(name)
+			ctx.wait(0.2)
+		end
+	end)
+end
+scenes.buildSub = catalogScene({ "Main_decor" })
+scenes.buildSegment = catalogScene({ "Main_functional", "Chip2" })
+scenes.buildSigns = catalogScene({ "Main_signs", "Chip2", "Next" })
+scenes.buildFold = catalogScene({ "Fold" })
 scenes.buildFinish = edit("BuildController", function(_, ctx)
 	ctx.load("src/client/Mode").set("build")
 	ctx.press("Material")

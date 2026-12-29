@@ -110,6 +110,9 @@ meta.__index = function(self, key)
 	if key == "AbsoluteSize" and self.ClassName == "ScreenGui" then
 		return Vector2.new(W, H)
 	end
+	if key == "AbsoluteSize" and self.ClassName == "ScrollingFrame" then
+		return Vector2.new(W, 200)
+	end
 	return DEFAULTS[key]
 end
 meta.__newindex = function(self, key, value)

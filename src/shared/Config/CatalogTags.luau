@@ -444,4 +444,16 @@ CatalogTags.FAMILIES = {
 	"store_sign_market store_sign_fashion store_sign_jewelry store_sign_electronics store_sign_cafe store_sign_restaurant store_sign_bank store_sign_cinema store_sign_gym store_sign_icecream store_sign_acai store_sign_food",
 }
 
+-- Desenhos prontos dentro do cartão: peças -> acabamentos de Build.FINISHES.
+-- Só muda cor e material, então o preço é o mesmo e nada novo é salvo.
+CatalogTags.DESIGNS = {
+	{ "floor_wood floor_wood_big floor_deck wall_wood table desk", "oak walnut deck" },
+	{ "floor_tile floor_porcelain wall_tile", "ceramic porcelain terracotta" },
+	{ "floor_marble_big floor_granite", "marbleWhite graniteBlack stone" },
+	{ "floor_concrete floor_slab wall_concrete", "concreteExposed concretePolished" },
+	{ "wall wall_plaster half_wall", "plasterWhite concreteExposed stone" },
+	{ "floor_carpet", "carpetNavy" },
+	{ "column_steel", "brushedSteel inox blackSteel" },
+}
+
 return CatalogTags
