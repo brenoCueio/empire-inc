@@ -16,10 +16,13 @@ local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
+local TweenService = game:GetService("TweenService")
 
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 local Net = require(script.Parent.Parent.Net)
 local SupplyController = require(script.Parent.SupplyController)
+local SoundController = require(script.Parent.SoundController)
 
 local VehicleController = {}
 
@@ -85,7 +88,51 @@ end
 
 function VehicleController.init() end
 
+-- Efeito de carga: caixa nova "cai" na caçamba (cresce com um quique) com
+-- som de caixa; descarga toca o som de pegar. Só visual, neste cliente.
+local POP = TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local watchedCargo: { [Instance]: boolean } = {}
+local function watchCargo(chassis: Instance)
+	local model = chassis.Parent
+	if not model or watchedCargo[model] then
+		return
+	end
+	watchedCargo[model] = true
+	local last: number = (model:GetAttribute("Cargo") :: number?) or 0
+	local conn = model:GetAttributeChangedSignal("Cargo"):Connect(function()
+		local now: number = (model:GetAttribute("Cargo") :: number?) or 0
+		local at = if chassis:IsA("BasePart") then chassis.Position else nil
+		if now > last then
+			SoundController.play("boxDrop", at)
+			for n = last + 1, now do
+				local crate = model:FindFirstChild(`Crate{n}`)
+				if crate and crate:IsA("BasePart") then
+					-- Tamanho real guardado na 1ª vez (outro efeito pode estar no meio).
+					local full = crate:GetAttribute("FullSize")
+					local size = if typeof(full) == "Vector3" then full else crate.Size
+					crate:SetAttribute("FullSize", size)
+					crate.Size = size * 0.3
+					task.delay((n - last - 1) * 0.06, function()
+						TweenService:Create(crate, POP, { Size = size }):Play()
+					end)
+				end
+			end
+		elseif now < last then
+			SoundController.play("boxPick", at)
+		end
+		last = now
+	end)
+	model.Destroying:Connect(function()
+		conn:Disconnect()
+		watchedCargo[model] = nil
+	end)
+end
+
 function VehicleController.start()
+	for _, c in CollectionService:GetTagged("EmpireVehicle") do
+		watchCargo(c)
+	end
+	CollectionService:GetInstanceAddedSignal("EmpireVehicle"):Connect(watchCargo)
 	RunService.RenderStepped:Connect(drive)
 	ProximityPromptService.PromptShown:Connect(function(prompt: ProximityPrompt)
 		label(prompt)
