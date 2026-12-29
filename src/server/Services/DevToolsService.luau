@@ -28,6 +28,7 @@ local NetService = require(script.Parent.NetService)
 local SecurityService = require(script.Parent.SecurityService)
 local WorldService = require(script.Parent.WorldService)
 local ShopService = require(script.Parent.ShopService)
+local RewardService = require(script.Parent.RewardService)
 local VehicleService = require(script.Parent.VehicleService)
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
@@ -54,6 +55,7 @@ local COMMANDS = {
 	crowdDevice = true,
 	mall = true,
 	tour = true,
+	reward = true,
 }
 -- Lotação de teste que o painel oferece (medição de fps, roteiro 0bn).
 local CROWD_SIZES = {
@@ -614,6 +616,9 @@ function DevToolsService.start()
 			if command == "crowdDevice" then
 				return amount == 0 or amount == 1
 			end
+			if command == "reward" then
+				return Validate.integer(amount, 1, RewardService.SIMS)
+			end
 			if command == "scene" then
 				return Validate.integer(amount, 1, SCENE_COUNT)
 			end
@@ -651,6 +656,8 @@ function DevToolsService.start()
 			ShopService.devRush(player)
 		elseif command == "sandbox" then
 			enterSandbox(player)
+		elseif command == "reward" then
+			RewardService.devSim(player, amount :: number)
 		elseif command == "scene" then
 			scene(player, amount :: number)
 		elseif command == "crowd" then

@@ -19,13 +19,30 @@ Correção feita agora: o GDD dizia que diamantes viriam de "conquistas raras,
 ranking semanal". Isso contrariava a política nova e foi trocado pela regra
 oficial.
 
+## Estado
+
+| Parte | Código | Testes automáticos | Publicado na TESTE | Visto na tela |
+| --- | --- | --- | --- | --- |
+| P1 base no servidor | sim | sim (RewardLogicSpec e fumaça) | não | não |
+
+Decisões da P1 (todas configuráveis em `Config/Rewards.luau`):
+
+- O dia vira à meia-noite de Brasília (UTC−3), igual para todos os servidores.
+- A sequência conta dias de **acesso**; o prêmio da sequência só vale no próprio dia.
+- `profile.rewards` é opcional, sem subir a versão do perfil. A marca do dia e o prêmio ficam na mesma tabela: um salvamento grava os dois ou nenhum.
+- Prêmio que não cabe (inventário, depósito cheio ou sem doca) fica reservado e entra sozinho.
+- Presente colocado tem a marca `g` na planta: vender devolve ao inventário, nunca dinheiro.
+- Dinheiro medido em minutos de loja no nível do jogador, com teto de 60 min por dia; a média do ano fica abaixo de 25 min por dia.
+- O impulso de movimento só gasta tempo com a empresa aberta e divide o teto de +100% com a divulgação.
+- Datas simuladas (`DevCommand "reward"`, 1 a 10) só no Modo de teste, cujo perfil nunca é salvo.
+
 ## Ordem (depois da R1)
 
 **P1. Base no servidor.**
 - **Relógio único de recompensas:** `RewardClock`, em UTC, com deslocamento de teste só em DEV e TESTE.
 - **Calendário mensal** (`Config/RewardCalendar`):
   - Uma recompensa por data e calendários futuros por `AAAA-MM`.
-  - Meses de 28 a 31 dias e ano bissexto, pelo `os.date` do servidor.
+  - Meses de 28 a 31 dias e ano bissexto, pelo `CalendarLogic` do servidor.
 - **Sequência de 7 dias** (`StreakLogic`):
   - Perder um dia reinicia a sequência; a virada de mês preserva.
   - Registra recorde e ciclos completados.

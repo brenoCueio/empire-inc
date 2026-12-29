@@ -48,6 +48,7 @@ local ContractLogic = require(ReplicatedStorage.Shared.Logic.ContractLogic)
 local FleetLogic = require(ReplicatedStorage.Shared.Logic.FleetLogic)
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 local CampaignLogic = require(ReplicatedStorage.Shared.Logic.CampaignLogic)
+local RewardLogic = require(ReplicatedStorage.Shared.Logic.RewardLogic)
 local MallLogic = require(ReplicatedStorage.Shared.Logic.MallLogic)
 local UniformLogic = require(ReplicatedStorage.Shared.Logic.UniformLogic)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
@@ -285,6 +286,14 @@ local function refreshVisual(player: Player)
 	end
 end
 
+-- Chegadas: divulgação + impulso de recompensa, no mesmo teto.
+local function demandBoost(profile: any, layout: { [string]: any }, now: number): number
+	return math.min(
+		CampaignLogic.MAX_BOOST,
+		CampaignLogic.boost(profile.shop, layout, now) + RewardLogic.boostPct(profile.rewards) / 100
+	)
+end
+
 local function order(player: Player, productId: string, boxes: number)
 	local profile = DataService.getProfile(player)
 	if not profile or not EstateService.territoryId(player) then
@@ -305,6 +314,11 @@ local function order(player: Player, productId: string, boxes: number)
 		notify(player, `notify.supply.{err}`, { amount = cost })
 		return
 	end
+	-- Entrega grátis (recompensa): sai a taxa do fornecedor, fica a mercadoria.
+	local free = profile.rewards ~= nil and profile.rewards.free > 0
+	if free then
+		cost = StockLogic.loadCost(Products.get(productId), boxes)
+	end
 	local buyer = Products.businessOf(productId)
 	if not profile.businesses[buyer] then
 		profile.businesses[buyer] = ProfileSchema.defaultBusiness()
@@ -320,6 +334,10 @@ local function order(player: Player, productId: string, boxes: number)
 	if not paid then
 		notify(player, "notify.supply.no_funds", { amount = cost })
 		return
+	end
+	if free then
+		RewardLogic.takeFreeDelivery(profile.rewards)
+		notify(player, "notify.reward.freeDelivery", { n = profile.rewards.free })
 	end
 	local seconds = StockLogic.deliverySeconds(layoutOf(profile), Products)
 	StockLogic.placeOrder(shop, productId, boxes, cost :: number, os.time(), Products, seconds)
@@ -3357,7 +3375,7 @@ local function simulate(player: Player, dt: number)
 		end
 		CampaignLogic.prune(shop, now)
 	end
-	rt.sim.boost = CampaignLogic.boost(shop, layout, now)
+	rt.sim.boost = demandBoost(profile, layout, now)
 	if not shop.open and #rt.sim.customers == 0 then
 		return
 	end
@@ -3888,7 +3906,7 @@ function ShopService.init()
 			customers = if rt then #rt.sim.customers else 0,
 			queue = if rt then #rt.sim.queue else 0,
 			arrivals = ShopLogic.arrivalsPerMinute(shop, Store)
-				* CampaignLogic.boost(shop, layout, os.time()),
+				* demandBoost(profile, layout, os.time()),
 			checkouts = ShopLogic.checkouts(layout, Store),
 			upkeep = ShopLogic.openCostPerMinute(layout, Store),
 			salary = salaryPerMinute(shop),
@@ -3939,7 +3957,7 @@ function ShopService.init()
 			contracts = table.clone(shop.contracts or {}),
 			drivers = table.clone(shop.drivers or {}),
 			campaigns = table.clone(shop.campaigns or {}),
-			boost = CampaignLogic.boost(shop, layout, os.time()),
+			boost = demandBoost(profile, layout, os.time()),
 		}
 	end)
 end
