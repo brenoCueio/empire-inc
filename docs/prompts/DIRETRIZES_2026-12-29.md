@@ -492,3 +492,189 @@ Continue o trabalho atual sem interromper o desenvolvimento do shopping. Aprovei
 A riqueza do Empire Tycoon Inc. deverá estar tanto na quantidade de possibilidades quanto na profundidade de cada interação.
 
 Quero que seja satisfatório simplesmente parar o personagem, movimentar a câmera e observar a empresa funcionando sozinha.
+
+## 3. Diretriz complementar V50: recompensas, retenção, eventos e economia premium (2026-12-29, 08:45 BRT)
+
+DIRETRIZ COMPLEMENTAR V50 — RECOMPENSAS, RETENÇÃO, EVENTOS E ECONOMIA PREMIUM
+Continue normalmente o desenvolvimento atual, incluindo o shopping demonstrativo e as melhorias de imersão já solicitadas.
+Incorpore ao planejamento mestre do Empire Tycoon Inc. os seguintes sistemas.
+
+### 1. Calendário mensal de recompensas
+Implementar um calendário de recompensas diárias baseado nas datas reais.
+
+* Do primeiro ao último dia de cada mês.
+* Suporte automático para meses de 28, 29, 30 e 31 dias.
+* Recompensas configuráveis individualmente por data.
+* Possibilidade de programar calendários futuros.
+* Configuração centralizada.
+* Renovação automática mensal.
+* Horário de referência único controlado pelo servidor.
+* Contagem regressiva para a próxima recompensa.
+* Histórico de recompensas resgatadas.
+* Salvamento permanente.
+* Proteção contra resgates duplicados.
+
+Caso o jogador deixe de entrar em determinado dia, perde apenas a recompensa daquela data.
+
+Recompensas permitidas
+
+* Dinheiro comum do jogo.
+* Mercadorias.
+* Caixas de produtos.
+* Entregas gratuitas.
+* Impulsos temporários.
+* Móveis.
+* Decorações.
+* Materiais.
+* Uniformes.
+* Pinturas.
+* Itens colecionáveis.
+* Itens sazonais.
+
+Os itens recebidos deverão ficar disponíveis no inventário de construção, sem exigir pagamento adicional pela primeira colocação.
+
+### 2. Sistema de sequência semanal
+Criar um segundo sistema independente, baseado em dias consecutivos de acesso.
+
+* Progressão do primeiro ao sétimo dia.
+* Recompensas progressivamente melhores.
+* Sétimo dia com recompensa especialmente atrativa.
+* Perder um dia reinicia a sequência.
+* Completar sete dias inicia um novo ciclo.
+* A mudança de mês preserva a sequência.
+* Registrar o recorde pessoal.
+* Registrar o total de ciclos completados.
+* Permitir diferentes conjuntos de recompensas semanais.
+
+O jogador poderá receber as recompensas mensal e semanal no mesmo dia.
+
+### 3. Interface das recompensas
+Criar um painel profissional, moderno e animado.
+Adicionar um botão de presente no HUD com indicador discreto quando houver recompensa disponível.
+
+Abas
+
+* Diário.
+* Sequência semanal.
+* Eventos.
+* Códigos.
+
+Elementos visuais
+
+* Calendário completo.
+* Miniaturas tridimensionais dos itens.
+* Valores em dinheiro.
+* Cadeados nas recompensas futuras.
+* Marcação nos dias resgatados.
+* Indicação de dias perdidos.
+* Destaque para o dia atual.
+* Destaque especial para grandes recompensas.
+* Contagem regressiva.
+* Barra de progresso semanal.
+* Pré-visualização dos próximos prêmios.
+* Animações de abertura e fechamento.
+* Interface adaptada para PC, celular e tablet.
+
+Ao resgatar
+
+* Animação de abertura de presente.
+* Partículas.
+* Brilho.
+* Efeito sonoro.
+* Dinheiro voando em direção ao saldo.
+* Item recebido apresentado em 3D e girando.
+* Atualização animada do inventário.
+* Confirmação clara do recebimento.
+
+Evitar excesso de janelas, interrupções e efeitos repetitivos.
+
+### 4. Sistema modular de eventos sazonais
+Preparar uma arquitetura que permita cadastrar eventos com:
+
+* Nome.
+* Descrição.
+* Data de início.
+* Data de encerramento.
+* Identidade visual.
+* Banner.
+* Recompensas.
+* Produtos especiais.
+* Decorações.
+* Missões.
+* Alterações ambientais.
+* Efeitos sonoros.
+* Multiplicadores.
+* Itens premium opcionais.
+
+Permitir programar eventos antecipadamente e ativá-los automaticamente.
+Os eventos poderão transformar visualmente partes da cidade, praça central, lojas públicas, iluminação e elementos urbanos.
+Preservar integralmente as construções particulares dos jogadores.
+
+### 5. Política oficial dos diamantes
+Os diamantes são a moeda premium do Empire Tycoon Inc.
+Não distribuir diamantes automaticamente por atividades comuns, login diário, sequência semanal, vendas, níveis ou missões normais.
+As fontes autorizadas serão:
+
+* Compras oficiais com Robux.
+* Distribuições administrativas autorizadas.
+* Códigos promocionais oficiais.
+* Campanhas especiais configuradas manualmente.
+
+Qualquer distribuição gratuita de diamantes deverá depender de decisão administrativa explícita.
+Implementar controle de origem, quantidade, destinatário, data e histórico das movimentações.
+Todas as operações deverão ser validadas pelo servidor.
+
+### 6. Painel administrativo
+Preparar ferramentas administrativas para que futuramente eu consiga controlar a operação comercial do jogo.
+
+* Criar calendários mensais.
+* Alterar recompensas futuras.
+* Programar eventos.
+* Criar códigos promocionais.
+* Definir validade dos códigos.
+* Definir quantidade máxima de resgates.
+* Limitar resgates por jogador.
+* Distribuir recompensas específicas.
+* Programar campanhas.
+* Visualizar histórico.
+* Consultar estatísticas de participação.
+* Consultar quantidade de resgates.
+* Consultar retenção dos jogadores.
+* Consultar a quantidade de moeda distribuída.
+* Consultar conversão das ofertas premium.
+
+Restringir as ferramentas administrativas a contas explicitamente autorizadas, com validação no servidor e registro das ações.
+
+### 7. Balanceamento econômico
+Ajustar as recompensas para manter a progressão de longo prazo.
+
+* Valores iniciais atrativos.
+* Crescimento financeiro controlado.
+* Limites configuráveis.
+* Benefícios temporários com duração definida.
+* Proteção contra acúmulo excessivo.
+* Prevenção de inflação.
+* Controle de emissão de dinheiro.
+* Preservação da importância das vendas e da gestão empresarial.
+
+O jogador deverá ter razões para retornar diariamente e continuar desenvolvendo sua empresa.
+
+### 8. Testes obrigatórios
+Criar ferramentas exclusivas de DEV e TESTE para simular:
+
+* Mudança de dia.
+* Mudança de semana.
+* Mudança de mês.
+* Ano bissexto.
+* Perda de sequência.
+* Resgate duplicado.
+* Sétimo dia.
+* Último dia do mês.
+* Início e encerramento de eventos.
+* Reconexão.
+* Falha de salvamento.
+* Inventário cheio.
+* Resgate simultâneo em servidores diferentes.
+
+Garantir que as simulações de tempo e os comandos de teste permaneçam indisponíveis em produção.
+Registrar tudo no planejamento mestre da V50, preservar o progresso existente e continuar o desenvolvimento com autonomia.
