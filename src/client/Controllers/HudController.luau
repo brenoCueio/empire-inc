@@ -24,6 +24,7 @@ local ClientState = require(script.Parent.Parent.ClientState)
 local Modal = require(script.Parent.Parent.Modal)
 local Mode = require(script.Parent.Parent.Mode)
 local Net = require(script.Parent.Parent.Net)
+local Quality = require(script.Parent.Parent.Quality)
 local PerfController = require(script.Parent.PerfController)
 local SoundController = require(script.Parent.SoundController)
 local Theme = require(script.Parent.Parent.UI.Theme)
@@ -70,15 +71,7 @@ local chartTitle: TextLabel
 local chartBars: { { r: Frame, e: Frame } } = {}
 local chartLegend: TextLabel
 local loanLabel: TextLabel
-local settingsPanel: Frame
-local soundPaint: { [string]: () -> () } = {}
-local settingsTitle: TextLabel
-local settingsLangTitle: TextLabel
-local settingsKeys: TextLabel
-local settingsClose: TextButton
-local settingsTutorial: TextButton
 local settingsButton: TextButton
-local langButtons: { [string]: TextButton } = {}
 local loanButton: TextButton
 local toastHolder: Frame
 
@@ -124,6 +117,11 @@ end
 
 function HudController.setStoreToggle(callback: () -> ())
 	storeToggle = callback
+end
+
+local settingsToggle: (() -> ())? = nil
+function HudController.setSettingsToggle(callback: () -> ())
+	settingsToggle = callback
 end
 
 local rewardsToggle: (() -> ())? = nil
@@ -240,7 +238,9 @@ local function buildCard()
 	settingsButton.Text = "🔧"
 	settingsButton.TextSize = 18
 	settingsButton.Activated:Connect(function()
-		settingsPanel.Visible = not settingsPanel.Visible
+		if settingsToggle then
+			settingsToggle()
+		end
 	end)
 	-- Identificação da versão no topo, ao centro: no canto ela ficava atrás do
 	-- botão de dinheiro de teste e do menu lateral (QA 0k).
@@ -639,93 +639,6 @@ local function buildFinancePanel()
 	end)
 end
 
-local function buildSettingsPanel()
-	settingsPanel = Instance.new("Frame")
-	settingsPanel.Name = "SettingsPanel"
-	settingsPanel.AnchorPoint = Vector2.new(0.5, 0.5)
-	settingsPanel.Position = UDim2.fromScale(0.5, 0.5)
-	settingsPanel.Size = UDim2.fromScale(0.9, 0)
-	settingsPanel.AutomaticSize = Enum.AutomaticSize.Y
-	settingsPanel.BackgroundColor3 = Theme.colors.background
-	settingsPanel.Visible = false
-	settingsPanel.ZIndex = 6
-	Theme.corner(settingsPanel, 16)
-	Theme.stroke(settingsPanel)
-	Theme.padding(settingsPanel, 16)
-	settingsPanel.Parent = gui
-	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(420, math.huge)
-	limit.Parent = settingsPanel
-	local list = Instance.new("UIListLayout")
-	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Padding = UDim.new(0, 8)
-	list.Parent = settingsPanel
-	settingsTitle = Theme.label(settingsPanel, "Title", 22, Theme.fonts.title, Theme.colors.gold)
-	settingsTitle.LayoutOrder = 1
-	settingsTitle.Size = UDim2.new(1, 0, 0, 28)
-	settingsLangTitle = Theme.label(settingsPanel, "LangTitle", 15, Theme.fonts.bold)
-	settingsLangTitle.LayoutOrder = 2
-	settingsLangTitle.Size = UDim2.new(1, 0, 0, 20)
-	local langRow = Instance.new("Frame")
-	langRow.Name = "Languages"
-	langRow.LayoutOrder = 3
-	langRow.BackgroundTransparency = 1
-	langRow.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
-	langRow.Parent = settingsPanel
-	for n, entry in { { "pt-br", "Português" }, { "en", "English" } } do
-		local b = Theme.button(langRow, entry[1], Theme.colors.panelLight)
-		b.Position = UDim2.new((n - 1) * 0.5, if n > 1 then 4 else 0, 0, 0)
-		b.Size = UDim2.new(0.5, -4, 1, 0)
-		b.Text = entry[2]
-		b.Activated:Connect(function()
-			Net.fire("SetLocale", entry[1])
-		end)
-		langButtons[entry[1]] = b
-	end
-	local soundRow = Instance.new("Frame")
-	soundRow.Name = "Sound"
-	soundRow.LayoutOrder = 4
-	soundRow.BackgroundTransparency = 1
-	soundRow.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
-	soundRow.Parent = settingsPanel
-	for n, groupName in { "Sfx", "Ambient" } do
-		local b = Theme.button(soundRow, groupName, Theme.colors.panelLight)
-		b.Position = UDim2.new((n - 1) * 0.5, if n > 1 then 4 else 0, 0, 0)
-		b.Size = UDim2.new(0.5, -4, 1, 0)
-		local function paint()
-			local on = SoundController.isEnabled(groupName)
-			b.Text =
-				t(if on then `settings.sound.{groupName}.on` else `settings.sound.{groupName}.off`)
-			b.BackgroundColor3 = if on then Theme.colors.panelLight else Theme.colors.background
-		end
-		b.Activated:Connect(function()
-			SoundController.setEnabled(groupName, not SoundController.isEnabled(groupName))
-			paint()
-		end)
-		soundPaint[groupName] = paint
-		paint()
-	end
-	settingsKeys = Theme.label(settingsPanel, "Keys", 14, Theme.fonts.body, Theme.colors.textMuted)
-	settingsKeys.LayoutOrder = 5
-	settingsKeys.Size = UDim2.fromScale(1, 0)
-	settingsKeys.AutomaticSize = Enum.AutomaticSize.Y
-	settingsKeys.TextWrapped = true
-	-- Retomar o tutorial pulado (só aparece quando ele está em "done").
-	settingsTutorial = Theme.button(settingsPanel, "Tutorial", Theme.colors.panelLight)
-	settingsTutorial.LayoutOrder = 6
-	settingsTutorial.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
-	settingsTutorial.Activated:Connect(function()
-		Net.fire("TutorialResume")
-		settingsPanel.Visible = false
-	end)
-	settingsClose = Theme.button(settingsPanel, "Close", Theme.colors.panelLight)
-	settingsClose.LayoutOrder = 7
-	settingsClose.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
-	settingsClose.Activated:Connect(function()
-		settingsPanel.Visible = false
-	end)
-end
-
 -- Atalhos de teclado (só jogando a pé, sem caixa de texto em foco).
 local SHORTCUTS: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.H] = "home",
@@ -744,7 +657,9 @@ local function onKey(input: InputObject, processed: boolean)
 		return
 	end
 	if input.KeyCode == Enum.KeyCode.F1 then
-		settingsPanel.Visible = not settingsPanel.Visible
+		if settingsToggle then
+			settingsToggle()
+		end
 		return
 	end
 	local name = SHORTCUTS[input.KeyCode]
@@ -994,20 +909,6 @@ local function render(state: Types.ClientState)
 	end
 	devCrowd.Text = t("dev.crowd", { n = crowdSizes[crowdIndex] })
 
-	settingsTitle.Text = t("settings.title")
-	settingsLangTitle.Text = t("settings.language")
-	for _, paint in soundPaint do
-		paint()
-	end
-	settingsKeys.Text = t("settings.keys")
-	settingsClose.Text = t("common.close")
-	settingsTutorial.Text = t("settings.tutorial.resume")
-	settingsTutorial.Visible = state.tutorialStep == "done"
-	for loc, b in langButtons do
-		b.BackgroundColor3 = if state.locale == loc
-			then Theme.colors.gold
-			else Theme.colors.panelLight
-	end
 	financeTitle.Text = t("finance.title")
 	financeClose.Text = t("common.close")
 	financeEmpty.Text = t("finance.empty")
@@ -1178,13 +1079,11 @@ function HudController.init()
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
 	buildCard()
 	buildFinancePanel()
-	buildSettingsPanel()
 	Modal.register(financePanel, function()
 		if buttons.finance then
 			buttons.finance.BackgroundColor3 = Theme.colors.panelLight
 		end
 	end)
-	Modal.register(settingsPanel)
 	Modal.setAllClosed(function()
 		HudController.setFocus(false)
 	end)
@@ -1239,7 +1138,7 @@ local function saleFx(params: any)
 	burst.SpreadAngle = Vector2.new(60, 60)
 	burst.Rate = 0
 	burst.Parent = anchor
-	burst:Emit(8)
+	burst:Emit(Quality.particles(8))
 	debris:AddItem(anchor, 1.6)
 end
 
@@ -1301,7 +1200,7 @@ local function deliveryFx(point: Vector3)
 	dust.SpreadAngle = Vector2.new(80, 80)
 	dust.Rate = 0
 	dust.Parent = anchor
-	dust:Emit(14)
+	dust:Emit(Quality.particles(14))
 	game:GetService("Debris"):AddItem(anchor, 2)
 end
 
@@ -1333,7 +1232,7 @@ local function celebrate()
 	confetti.Acceleration = Vector3.new(0, -18, 0)
 	confetti.Rate = 0
 	confetti.Parent = attachment
-	confetti:Emit(45)
+	confetti:Emit(Quality.particles(45))
 	game:GetService("Debris"):AddItem(attachment, 2.5)
 end
 

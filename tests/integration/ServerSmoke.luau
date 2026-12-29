@@ -1955,6 +1955,19 @@ task.wait(0.3)
 check(bobProfile.settings.locale == "en", "idioma sem suporte recusado")
 bobProfile.settings.locale = localeBefore
 
+print("Ajustes: gráficos e volumes só guardam a escolha")
+A:fire(p2, "SetGraphics", { p = "low", o = { shadows = 2 }, v = { master = 5 } })
+waitFor(function()
+	return bobProfile.settings.gfx ~= nil and bobProfile.settings.gfx.p == "low"
+end, 3, "nível gráfico guardado no perfil")
+A:fire(p2, "SetGraphics", { p = "low", o = { cash = 9 }, v = {} })
+A:fire(p2, "SetGraphics", { p = "low", o = { shadows = 99 }, v = {} })
+task.wait(0.3)
+check(
+	bobProfile.settings.gfx.o.cash == nil and bobProfile.settings.gfx.o.shadows == 2,
+	"opção desconhecida ou fora da faixa recusada"
+)
+
 print("Caixa cercado por paredes não vende (cliente não paga através da parede)")
 do
 	local BuildLogicT = require("../../src/shared/Logic/BuildLogic")

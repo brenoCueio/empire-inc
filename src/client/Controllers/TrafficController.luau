@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 
 local City = require(ReplicatedStorage.Shared.Config.City)
 local TrafficLogic = require(ReplicatedStorage.Shared.Logic.TrafficLogic)
+local Quality = require(script.Parent.Parent.Quality)
 
 local TrafficController = {}
 
@@ -151,9 +152,10 @@ local function step()
 		end
 	end
 	local n = 0
+	local view = VIEW * Quality.value("distance")
 	for _, car in cars do
 		local x, z, dx, dz = TrafficLogic.at(car.route, car.state.u)
-		local near = math.abs(x - focus.X) < VIEW and math.abs(z - focus.Z) < VIEW
+		local near = math.abs(x - focus.X) < view and math.abs(z - focus.Z) < view
 		if near then
 			local pos = Vector3.new(x, City.GROUND_Y, z)
 			local pivot = CFrame.lookAt(pos, pos + Vector3.new(dx, 0, dz))

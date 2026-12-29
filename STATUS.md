@@ -43,6 +43,7 @@ Atualizado em 2026-12-29.
    - P2: painel do presente. FEITA (testes automáticos e prévia de layout); falta ver no Roblox, roteiro 0rw.
    - P3: eventos e códigos oficiais.
    - P4: diamantes com histórico e painel administrativo.
+   Menu de gráficos e volumes FEITO em código (roteiro 0gx); falta ver no Roblox.
 8. Multidão em grande escala (Breno, 2026-12-29: "100 clientes, teto 200"). Plano em docs/CROWD_SCALE_PLAN.md:
    - servidor só com dados e reservas, trajetos interpolados em cada aparelho;
    - bonecos simples ao longe e limite por aparelho;

@@ -17,6 +17,7 @@ local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local ClientState = require(script.Parent.Parent.ClientState)
 local Net = require(script.Parent.Parent.Net)
+local Quality = require(script.Parent.Parent.Quality)
 local ItemView = require(script.Parent.Parent.UI.ItemView)
 local Panel = require(script.Parent.Parent.UI.Panel)
 local Theme = require(script.Parent.Parent.UI.Theme)
@@ -573,7 +574,9 @@ function RewardsController.celebrate(titleKey: string, grants: { any })
 		opened = true
 		box:Destroy()
 		SoundController.play("levelUp")
-		sparkle(layer)
+		if Quality.value("effects") > 0 then
+			sparkle(layer)
+		end
 		local title = Theme.label(layer, "Title", 26, Theme.fonts.title, Theme.colors.gold)
 		title.AnchorPoint = Vector2.new(0.5, 0)
 		title.Position = UDim2.fromScale(0.5, 0.1)
