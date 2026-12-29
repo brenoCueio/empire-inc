@@ -311,7 +311,9 @@ local SHOTS = {
 	-- à esquerda. Antes a câmera olhava para +Z e via as costas das gôndolas
 	-- (pareciam vazias) e um cliente da fila colado nela (QA d1a4634).
 	{ "MD", 14, cellW(47.6, 28.5, EYE), cellW(34, 28.2, 3), 75 },
-	{ "ME", 14, cellW(53.5, 21, EYE), cellW(53.5, 36, 5), 75 },
+	-- Átrio na diagonal: a escada rolante (x 53-54, z 26-30) ficava bem no
+	-- centro, de lado, e tapava a vista (QA f3213f5).
+	{ "ME", 14, cellW(50.6, 21.2, EYE), cellW(55.5, 34, 7), 75 },
 	-- Café e banco vistos de dentro (antes o olho ficava no plano da parede
 	-- do átrio, x 58).
 	{ "MF", 14, cellW(64.5, 20.6, EYE), cellW(59.5, 28, 3), 75 },

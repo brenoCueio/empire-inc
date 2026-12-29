@@ -123,6 +123,38 @@ local HOLD_LIMIT = 20
 -- Distância máxima (studs) do cliente ao balcão para a venda acontecer.
 local COUNTER_REACH = 5
 
+-- Diagnóstico das desistências "caminho bloqueado" (QA de tela f3213f5): o
+-- último caso e a contagem por motivo ficam num atributo do ReplicatedStorage
+-- (só fora da produção), e o medidor mostra. Ex.: "caixa p12 (34,3,96)
+-- longe=9.8 chegou=false | 3 caixa, 1 prateleira".
+local blockCounts: { [string]: number } = {}
+local function noteBlock(kind: string, pid: string?, at: Vector3?, far: number?, reached: boolean?)
+	if DataService.environment == "production" then
+		return
+	end
+	blockCounts[kind] = (blockCounts[kind] or 0) + 1
+	local where = if at then string.format("(%.0f,%.0f,%.0f)", at.X, at.Y, at.Z) else "(?)"
+	local totals = {}
+	for k, n in blockCounts do
+		table.insert(totals, `{n} {k}`)
+	end
+	table.sort(totals)
+	pcall(function()
+		ReplicatedStorage:SetAttribute(
+			"EmpireLastBlock",
+			string.format(
+				"%s %s %s longe=%s chegou=%s | %s",
+				kind,
+				pid or "?",
+				where,
+				if far then string.format("%.1f", far) else "?",
+				tostring(reached),
+				table.concat(totals, ", ")
+			)
+		)
+	end)
+end
+
 local function findVisitor(rt: Runtime, id: number): any
 	for _, c in rt.sim.customers do
 		if c.id == id then
@@ -3450,6 +3482,13 @@ local function simulate(player: Player, dt: number)
 					visitor.hold, visitor.holdTag = nil, nil
 					-- Prateleira do outro lado de uma parede: não pega nada.
 					if CustomerVisuals.reached(rt.visuals, shopperId) == false then
+						noteBlock(
+							"prateleira",
+							e.shelves and e.shelves[1],
+							CustomerVisuals.positionOf(rt.visuals, shopperId),
+							nil,
+							false
+						)
 						local ev = ShopLogic.giveUp(rt.sim, shopperId, Store)
 						if ev then
 							shop.stats.lost += 1
@@ -3514,6 +3553,16 @@ local function simulate(player: Player, dt: number)
 				local far = CustomerVisuals.distanceToLane(rt.visuals, customerId, lane)
 				local blocked = CustomerVisuals.reached(rt.visuals, customerId) == false
 				if (far and far > COUNTER_REACH) or blocked then
+					local pts = rt.visuals.points
+					noteBlock(
+						"caixa",
+						pts
+							and pts.lanePids
+							and pts.lanePids[1 + (lane - 1) % math.max(1, #pts.lanePids)],
+						CustomerVisuals.positionOf(rt.visuals, customerId),
+						far,
+						not blocked
+					)
 					local ev = ShopLogic.giveUp(rt.sim, customerId, Store)
 					if ev then
 						shop.stats.lost += 1

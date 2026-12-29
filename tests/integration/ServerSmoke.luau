@@ -2240,6 +2240,8 @@ do
 		"cena de compra única: porta e caixa da loja da geladeira"
 	)
 	local soloMax = 0
+	local soloSales0 = sb.shop.stats.sales
+	local soloStates: { [string]: number } = {}
 	for _ = 1, 120 do
 		ShopService._simulate(p2, 1)
 		local alive = 0
@@ -2251,6 +2253,20 @@ do
 		soloMax = math.max(soloMax, alive)
 	end
 	check(soloMax == 1, `cena de compra única: um cliente por vez ({soloMax})`)
+	for _, c in ShopService._sim(p2).customers do
+		soloStates[c.state] = (soloStates[c.state] or 0) + 1
+	end
+	local stateText = {}
+	for k, v in soloStates do
+		table.insert(stateText, `{k}={v}`)
+	end
+	check(
+		sb.shop.stats.sales > soloSales0,
+		`cena de compra única: o cliente paga no caixa ({sb.shop.stats.sales - soloSales0} vendas; {table.concat(
+			stateText,
+			" "
+		)}; caixas {sb.shop.staff.cashier or 0})`
+	)
 	-- QA de tela cb7785a: a placa dizia 30 latas e a geladeira estava vazia
 	-- no jogo. Agora pelo caminho do jogo: o GoodsController do cliente sobre
 	-- o modelo que o servidor montou, com perda da pasta (streaming) e
@@ -2631,9 +2647,11 @@ do
 			lowShelf = true
 		end
 	end
+	local StockLogicT = require("../../src/shared/Logic/StockLogic")
+	local storedNow = StockLogicT.stored(mall.shop)
 	check(
-		lowShelf and (mall.shop.staff.restocker or 0) >= 1,
-		"cena 9: expositor quase vazio perto do depósito e repositor"
+		lowShelf and (mall.shop.staff.restocker or 0) >= 1 and storedNow > 0,
+		`cena 9: expositor quase vazio, repositor e depósito com {storedNow} caixas`
 	)
 	local before10 = rootAt()
 	A:fire(p2, "DevCommand", "scene", 10)

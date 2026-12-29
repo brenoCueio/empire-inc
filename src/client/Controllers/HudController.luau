@@ -56,6 +56,7 @@ local crowdIndex = 1
 local devCrowdDevice: TextButton
 local crowdOnDevice = false
 local devToggle: TextButton
+local devFrame: ScrollingFrame
 local devOpen = false
 local renderMode: (mode: Mode.Name) -> ()
 local financePanel: ScrollingFrame
@@ -329,13 +330,20 @@ local function buildCard()
 
 	-- Botões de teste (só fora da produção): um botão 🧪 ao lado do saldo abre
 	-- a lista. Fechada por padrão, para não cobrir o menu nem o saldo no celular.
-	local dev = Instance.new("Frame")
+	-- Lista com rolagem: com as cenas novas ela passava da borda de baixo
+	-- (QA de tela f3213f5). Aberta, ocupa a altura da tela; fechada, só o 🧪.
+	local dev = Instance.new("ScrollingFrame")
 	dev.Name = "Dev"
 	dev.Position = UDim2.fromOffset(252, 10)
-	dev.Size = UDim2.fromOffset(200, 0)
-	dev.AutomaticSize = Enum.AutomaticSize.Y
+	dev.Size = UDim2.fromOffset(212, 40)
+	dev.CanvasSize = UDim2.new()
+	dev.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	dev.ScrollingDirection = Enum.ScrollingDirection.Y
+	dev.ScrollBarThickness = 6
+	dev.BorderSizePixel = 0
 	dev.BackgroundTransparency = 1
 	dev.Parent = gui
+	devFrame = dev
 	local devList = Instance.new("UIListLayout")
 	devList.SortOrder = Enum.SortOrder.LayoutOrder
 	devList.Padding = UDim.new(0, 4)
@@ -1018,6 +1026,7 @@ function renderMode(mode: Mode.Name)
 	local state = ClientState.get()
 	devToggle.Visible = mode == "play" and not focused and state ~= nil and state.devTools
 	devCash.Visible = devToggle.Visible and devOpen
+	devFrame.Size = if devCash.Visible then UDim2.new(0, 212, 1, -20) else UDim2.fromOffset(212, 40)
 	devPremium.Visible = devCash.Visible
 	devDemo.Visible = devCash.Visible
 	devRush.Visible = devCash.Visible
