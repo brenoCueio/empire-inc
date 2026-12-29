@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2026-12-29
+- Mapa: lista de destinos ao lado do desenho, com distância e donos dos terrenos; no celular dá para escolher sem acertar os prédios pequenos. Roteiro 0mp.
 - Pastas de favoritos no Construir: o jogador cria, renomeia e apaga até 12 pastas de 60 peças, salvas no perfil (chave opcional `settings.folders`, sem versão nova). O nome passa pelo filtro do Roblox no servidor (FolderService).
 - Ficha da peça (botão "i" no cartão): modelo 3D que gira ao arrastar, descrição, capacidade, variedades, espaço que precisa ficar livre, negócios, categoria e pastas. Os dados vêm das tabelas do servidor (Logic/ItemFacts). Roteiro 0fp.
 - Construir com catálogo novo em níveis: 14 categorias, subcategorias e divisões; Funcionalidades também por negócio e Decoração por ambiente e estilo. Peças de mesmo preço, tamanho e função dividem um cartão com setinhas (letreiros, asfaltos, janelas), e pisos e paredes têm desenhos prontos (madeira: original, carvalho, nogueira e deck). Recentes, Tudo, catálogo que recolhe, posição de rolagem guardada por categoria. Só os cartões visíveis existem e as miniaturas nascem aos poucos. Etiquetas em Config/CatalogTags; nenhum id mudou. Roteiro 0ct.
