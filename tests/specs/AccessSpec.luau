@@ -55,6 +55,14 @@ return function(t)
 			layout.s5 = { i = "wall_arch", x = 45, z = 20, r = 0 }
 			t.eq(#run(layout, s).issues, 0)
 			t.eq(next(Access.inoperative(s)), nil)
+			-- Cancela deixa passar a pé; mureta de garagem, não.
+			for x = 45, 47 do
+				layout[`s{x - 40}`] = nil
+			end
+			layout.gate = { i = "parking_gate", x = 45, z = 20, r = 0 }
+			t.eq(#run(layout, s).issues, 0)
+			layout.gate = { i = "parking_parapet", x = 45, z = 20, r = 0 }
+			t.eq(of(run(layout, s), "shelf").reason, "path")
 		end)
 		t.it("caixa cercado por paredes e prateleira bloqueada", function()
 			local layout = room()

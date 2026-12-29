@@ -27,6 +27,9 @@ local Net = require(script.Parent.Parent.Net)
 local Quality = require(script.Parent.Parent.Quality)
 local PerfController = require(script.Parent.PerfController)
 local SoundController = require(script.Parent.SoundController)
+local FinancePanel = require(script.Parent.Parent.UI.FinancePanel)
+local Icon = require(script.Parent.Parent.UI.Icon)
+local PanelUI = require(script.Parent.Parent.UI.Panel)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
 local HudController = {}
@@ -59,21 +62,8 @@ local devToggle: TextButton
 local devFrame: ScrollingFrame
 local devOpen = false
 local renderMode: (mode: Mode.Name) -> ()
-local financePanel: ScrollingFrame
-local financeRows: { [string]: TextLabel } = {}
-local financeNames: { [string]: TextLabel } = {}
-local financeTitle: TextLabel
-local financeEmpty: TextLabel
-local perBusiness: Frame
-local recentTitle: TextLabel
-local recentList: Frame
-local financeClose: TextButton
-local chartTitle: TextLabel
-local chartBars: { { r: Frame, e: Frame } } = {}
-local chartLegend: TextLabel
-local loanLabel: TextLabel
+local finance: PanelUI.Panel
 local settingsButton: TextButton
-local loanButton: TextButton
 local toastHolder: Frame
 
 -- Outros controllers registram a ação do botão "Mapa" aqui.
@@ -81,7 +71,6 @@ local mapToggle: (() -> ())? = nil
 local supplyToggle: (() -> ())? = nil
 local storeToggle: (() -> ())? = nil
 
-local FINANCE_KEYS = { "personal", "businessCash", "revenue", "expenses", "profit" }
 local MONEY_PARAMS = { price = true, amount = true, owe = true, inst = true }
 local BUTTONS = { "home", "build", "expand", "store", "supply", "map", "finance", "rewards" }
 
@@ -180,24 +169,12 @@ local function onButton(name: string)
 			rewardsToggle()
 		end
 	elseif name == "finance" then
-		financePanel.Visible = not financePanel.Visible
-		local b = buttons.finance
-		b.BackgroundColor3 = if financePanel.Visible
-			then Theme.colors.gold
-			else Theme.colors.panelLight
+		finance.toggle()
 	end
 end
 
-local ICONS: { [string]: string } = {
-	home = "🏠",
-	build = "🔨",
-	expand = "📐",
-	store = "🏪",
-	supply = "📦",
-	map = "🗺",
-	finance = "📊",
-	rewards = "🎁",
-}
+-- Abre a tela de um botão do trilho sem o toque (prévia das telas).
+HudController.press = onButton
 
 local function pill(parent: Instance, name: string, icon: string, color: Color3): TextLabel
 	local f = Instance.new("Frame")
@@ -326,11 +303,9 @@ local function buildCard()
 		b.LayoutOrder = index
 		b.Size = UDim2.fromOffset(74, 56)
 		b.Text = ""
-		local icon = Theme.label(b, "Icon", 26, Theme.fonts.bold)
-		icon.Text = ICONS[name]
-		icon.Size = UDim2.new(1, 0, 0, 30)
-		icon.Position = UDim2.fromOffset(0, 4)
-		icon.TextXAlignment = Enum.TextXAlignment.Center
+		local icon = Icon.new(b, name, 28)
+		icon.AnchorPoint = Vector2.new(0.5, 0)
+		icon.Position = UDim2.new(0.5, 0, 0, 6)
 		local caption = Theme.label(b, "Caption", 12, Theme.fonts.bold)
 		caption.Size = UDim2.new(1, -6, 0, 16)
 		caption.Position = UDim2.new(0, 3, 1, -20)
@@ -518,162 +493,6 @@ local function buildCard()
 	end
 end
 
-local function buildFinancePanel()
-	-- Painel com rolagem e altura limitada à tela (com muitos negócios o
-	-- topo e os botões saíam da tela; a roda do mouse rola o painel).
-	financePanel = Instance.new("ScrollingFrame")
-	financePanel.Name = "FinancePanel"
-	financePanel.AnchorPoint = Vector2.new(0.5, 0.5)
-	financePanel.Position = UDim2.fromScale(0.5, 0.5)
-	financePanel.Size = UDim2.fromScale(0.9, 0.86)
-	financePanel.BorderSizePixel = 0
-	financePanel.ScrollBarThickness = 6
-	financePanel.ScrollingDirection = Enum.ScrollingDirection.Y
-	financePanel.CanvasSize = UDim2.new()
-	financePanel.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	financePanel.BackgroundColor3 = Theme.colors.background
-	financePanel.Visible = false
-	financePanel.ZIndex = 5
-	Theme.corner(financePanel, 16)
-	Theme.stroke(financePanel)
-	Theme.padding(financePanel, 16)
-	financePanel.Parent = gui
-
-	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(420, math.huge)
-	limit.Parent = financePanel
-
-	local list = Instance.new("UIListLayout")
-	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Padding = UDim.new(0, 8)
-	list.Parent = financePanel
-
-	financeTitle = Theme.label(financePanel, "Title", 22, Theme.fonts.title, Theme.colors.gold)
-	financeTitle.LayoutOrder = 0
-	financeTitle.Size = UDim2.new(1, 0, 0, 28)
-
-	for index, key in FINANCE_KEYS do
-		local row = Instance.new("Frame")
-		row.Name = key
-		row.LayoutOrder = index
-		row.BackgroundColor3 = Theme.colors.panel
-		row.Size = UDim2.new(1, 0, 0, 40)
-		Theme.corner(row, 8)
-		Theme.padding(row, 10)
-		row.Parent = financePanel
-		local name = Theme.label(row, "Name", 15, Theme.fonts.body, Theme.colors.textMuted)
-		name.Size = UDim2.fromScale(0.5, 1)
-		financeNames[key] = name
-		local value = Theme.label(row, "Value", 16, Theme.fonts.bold)
-		value.Position = UDim2.fromScale(0.5, 0)
-		value.Size = UDim2.fromScale(0.5, 1)
-		value.TextXAlignment = Enum.TextXAlignment.Right
-		financeRows[key] = value
-	end
-
-	-- Gráfico: entradas (verde) e saídas (vermelho) a cada 10 min, 4 h.
-	chartTitle = Theme.label(financePanel, "ChartTitle", 15, Theme.fonts.bold, Theme.colors.gold)
-	chartTitle.LayoutOrder = 6
-	chartTitle.Size = UDim2.new(1, 0, 0, 20)
-	local chart = Instance.new("Frame")
-	chart.Name = "Chart"
-	chart.LayoutOrder = 7
-	chart.BackgroundColor3 = Theme.colors.panel
-	chart.Size = UDim2.new(1, 0, 0, 90)
-	Theme.corner(chart, 8)
-	chart.Parent = financePanel
-	local count = 24
-	for k = 1, count do
-		local col = Instance.new("Frame")
-		col.Name = `Col{k}`
-		col.BackgroundTransparency = 1
-		col.Position = UDim2.new((k - 1) / count, 1, 0, 6)
-		col.Size = UDim2.new(1 / count, -2, 1, -12)
-		col.Parent = chart
-		local r = Instance.new("Frame")
-		r.Name = "In"
-		r.AnchorPoint = Vector2.new(0, 1)
-		r.Position = UDim2.fromScale(0, 1)
-		r.Size = UDim2.fromScale(0.5, 0)
-		r.BackgroundColor3 = Theme.colors.positive
-		r.BorderSizePixel = 0
-		r.Parent = col
-		local e = r:Clone()
-		e.Name = "Out"
-		e.Position = UDim2.fromScale(0.5, 1)
-		e.BackgroundColor3 = Theme.colors.negative
-		e.Parent = col
-		chartBars[k] = { r = r, e = e }
-	end
-	chartLegend =
-		Theme.label(financePanel, "ChartLegend", 12, Theme.fonts.body, Theme.colors.textMuted)
-	chartLegend.LayoutOrder = 8
-	chartLegend.Size = UDim2.new(1, 0, 0, 16)
-
-	-- Um relatório por negócio (varejo, cafeteria...), todos no mesmo saldo.
-	perBusiness = Instance.new("Frame")
-	perBusiness.Name = "PerBusiness"
-	perBusiness.LayoutOrder = 9
-	perBusiness.BackgroundTransparency = 1
-	perBusiness.Size = UDim2.fromScale(1, 0)
-	perBusiness.AutomaticSize = Enum.AutomaticSize.Y
-	local pbList = Instance.new("UIListLayout")
-	pbList.SortOrder = Enum.SortOrder.LayoutOrder
-	pbList.Padding = UDim.new(0, 2)
-	pbList.Parent = perBusiness
-	perBusiness.Parent = financePanel
-	financeEmpty = Theme.label(financePanel, "Empty", 14, Theme.fonts.body, Theme.colors.textMuted)
-	financeEmpty.LayoutOrder = 10
-	financeEmpty.Size = UDim2.new(1, 0, 0, 36)
-
-	recentTitle = Theme.label(financePanel, "RecentTitle", 16, Theme.fonts.bold, Theme.colors.gold)
-	recentTitle.LayoutOrder = 11
-	recentTitle.Size = UDim2.new(1, 0, 0, 22)
-
-	recentList = Instance.new("Frame")
-	recentList.Name = "Recent"
-	recentList.LayoutOrder = 12
-	recentList.BackgroundTransparency = 1
-	recentList.Size = UDim2.fromScale(1, 0)
-	recentList.AutomaticSize = Enum.AutomaticSize.Y
-	recentList.Parent = financePanel
-	local rl = Instance.new("UIListLayout")
-	rl.SortOrder = Enum.SortOrder.LayoutOrder
-	rl.Padding = UDim.new(0, 2)
-	rl.Parent = recentList
-
-	-- Empréstimo de emergência (Banco Central): pegar o limite ou quitar.
-	loanLabel = Theme.label(financePanel, "Loan", 13, Theme.fonts.body, Theme.colors.textMuted)
-	loanLabel.LayoutOrder = 14
-	loanLabel.Size = UDim2.fromScale(1, 0)
-	loanLabel.AutomaticSize = Enum.AutomaticSize.Y
-	loanLabel.TextWrapped = true
-	loanButton = Theme.button(financePanel, "LoanButton", Theme.colors.actionDark)
-	loanButton.LayoutOrder = 15
-	loanButton.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
-	loanButton.TextSize = 14
-	loanButton.Activated:Connect(function()
-		local state = ClientState.get()
-		local loan = state and (state :: any).loan
-		if not loan then
-			return
-		end
-		if loan.owe > 0 then
-			Net.fire("RepayLoan")
-		else
-			Net.fire("TakeLoan", loan.limit)
-		end
-	end)
-
-	financeClose = Theme.button(financePanel, "Close", Theme.colors.panelLight)
-	financeClose.LayoutOrder = 20
-	financeClose.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
-	financeClose.Activated:Connect(function()
-		financePanel.Visible = false
-		buttons.finance.BackgroundColor3 = Theme.colors.panelLight
-	end)
-end
-
 -- Atalhos de teclado (só jogando a pé, sem caixa de texto em foco).
 local SHORTCUTS: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.H] = "home",
@@ -812,40 +631,6 @@ local function offerStore(key: string, params: { [string]: any }?)
 	end)
 end
 
-local function renderRecent(state: Types.ClientState)
-	for _, c in recentList:GetChildren() do
-		if c:IsA("Frame") or c:IsA("TextLabel") then
-			c:Destroy()
-		end
-	end
-	local recent = state.recent or {}
-	if #recent == 0 then
-		local empty = Theme.label(recentList, "None", 14, Theme.fonts.body, Theme.colors.textMuted)
-		empty.Size = UDim2.new(1, 0, 0, 22)
-		empty.Text = t("finance.noRecent")
-		return
-	end
-	for index, entry in recent do
-		local row = Instance.new("Frame")
-		row.LayoutOrder = index
-		row.BackgroundTransparency = 1
-		row.Size = UDim2.new(1, 0, 0, 22)
-		row.Parent = recentList
-		local key = `tx.{entry.reason}`
-		local text = t(key)
-		local name = Theme.label(row, "Name", 14, Theme.fonts.body, Theme.colors.textMuted)
-		name.Size = UDim2.fromScale(0.6, 1)
-		name.Text = if text == key then t("tx.other") else text
-		local value = Theme.label(row, "Value", 14, Theme.fonts.bold)
-		value.Position = UDim2.fromScale(0.6, 0)
-		value.Size = UDim2.fromScale(0.4, 1)
-		value.TextXAlignment = Enum.TextXAlignment.Right
-		value.Text = (if entry.amount > 0 then "+" else "")
-			.. Format.money(entry.amount, state.locale)
-		value.TextColor3 = if entry.amount < 0 then Theme.colors.negative else Theme.colors.positive
-	end
-end
-
 -- O menu se ajusta aos botões visíveis; em tela baixa (celular deitado) usa
 -- duas colunas em vez de cobrir o saldo.
 local function layoutRail()
@@ -980,83 +765,6 @@ local function render(state: Types.ClientState)
 		b.Text = t(`dev.scene.{n}`)
 	end
 	devCrowd.Text = t("dev.crowd", { n = crowdSizes[crowdIndex] })
-
-	financeTitle.Text = t("finance.title")
-	financeClose.Text = t("common.close")
-	financeEmpty.Text = t("finance.empty")
-	recentTitle.Text = t("finance.recent")
-	local values: { [string]: number } = {
-		personal = state.personalCash,
-		businessCash = state.totals.businessCash,
-		revenue = state.totals.revenue,
-		expenses = state.totals.expenses,
-		profit = state.totals.profit,
-	}
-	for _, key in FINANCE_KEYS do
-		financeNames[key].Text = t(`finance.{key}`)
-		financeRows[key].Text = Format.money(values[key], locale)
-	end
-	financeRows.profit.TextColor3 = if values.profit < 0
-		then Theme.colors.negative
-		else Theme.colors.positive
-	financeEmpty.Visible = next(state.businesses) == nil
-	chartTitle.Text = t("finance.chart")
-	local series: { { t: number, r: number, e: number } } = state.finance or {}
-	local peak = 1
-	local totalIn, totalOut = 0, 0
-	for _, b in series do
-		peak = math.max(peak, b.r, b.e)
-		totalIn += b.r
-		totalOut += b.e
-	end
-	for k, bars in chartBars do
-		local b = series[k]
-		bars.r.Size = UDim2.fromScale(0.5, if b then b.r / peak else 0)
-		bars.e.Size = UDim2.fromScale(0.5, if b then b.e / peak else 0)
-	end
-	local loan = (state :: any).loan
-	if loan then
-		if loan.owe > 0 then
-			loanLabel.Text = t("loan.owe", {
-				owe = Format.money(loan.owe, locale),
-				inst = Format.money(loan.inst, locale),
-			})
-			loanButton.Text = t("loan.repay", { amount = Format.money(loan.owe, locale) })
-		else
-			loanLabel.Text = t("loan.hint")
-			loanButton.Text = t("loan.take", { amount = Format.money(loan.limit, locale) })
-		end
-	end
-	chartLegend.Text = t("finance.chartLegend", {
-		income = Format.money(totalIn, locale),
-		expense = Format.money(totalOut, locale),
-	})
-	for _, c in perBusiness:GetChildren() do
-		if c:IsA("TextLabel") then
-			c:Destroy()
-		end
-	end
-	local ids = {}
-	for id in state.businesses do
-		table.insert(ids, id)
-	end
-	table.sort(ids)
-	if #ids > 1 then
-		for n, id in ids do
-			local b = state.businesses[id]
-			local l = Theme.label(perBusiness, id, 13, Theme.fonts.body, Theme.colors.textMuted)
-			l.LayoutOrder = n
-			l.Size = UDim2.new(1, 0, 0, 20)
-			l.TextWrapped = false
-			l.TextTruncate = Enum.TextTruncate.AtEnd
-			l.Text = t("finance.businessLine", {
-				name = t(`business.{id}`),
-				revenue = Format.money(b.revenue, locale),
-				profit = Format.money(b.revenue - b.expenses, locale),
-			})
-		end
-	end
-	renderRecent(state)
 end
 
 local focused = false
@@ -1085,7 +793,7 @@ function renderMode(mode: Mode.Name)
 		and current.mission ~= nil
 	card.Visible = mode ~= "build" and not focused
 	if mode ~= "play" then
-		financePanel.Visible = false
+		finance.frame.Visible = false
 	end
 	local state = ClientState.get()
 	devToggle.Visible = mode == "play" and not focused and state ~= nil and state.devTools
@@ -1104,7 +812,7 @@ function renderMode(mode: Mode.Name)
 	devCrowd.Visible = devCash.Visible and state ~= nil and state.sandbox == true
 	devCrowdDevice.Visible = devCrowd.Visible
 	for name, b in buttons do
-		local on = (name == "finance" and financePanel.Visible)
+		local on = (name == "finance" and finance.isOpen())
 		b.BackgroundColor3 = if on then Theme.colors.gold else Theme.colors.panelLight
 	end
 end
@@ -1151,8 +859,9 @@ function HudController.init()
 	rescale()
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
 	buildCard()
-	buildFinancePanel()
-	Modal.register(financePanel, function()
+	finance = FinancePanel.init(function()
+		HudController.setFocus(true)
+	end, function()
 		if buttons.finance then
 			buttons.finance.BackgroundColor3 = Theme.colors.panelLight
 		end

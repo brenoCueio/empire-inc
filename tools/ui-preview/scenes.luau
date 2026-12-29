@@ -2,6 +2,8 @@
 	Cenas da prévia. Cada uma carrega os controllers de verdade e manda os
 	mesmos dados que o servidor mandaria.
 ]]
+local fs = require("@lune/fs")
+local serde = require("@lune/serde")
 local scenes = {}
 
 local function state(ctx, extra)
@@ -293,5 +295,78 @@ scenes.premiumPasses = premium("passes", "off")
 scenes.premiumLand = premium("expansions", "sim", "expansionI")
 scenes.premiumDiamonds = premium("diamonds", "off")
 scenes.premiumParty = premium("cash", "sim", nil, "cash_50k")
+
+-- Telas da empresa com o estado de um shopping montado pelo teste do servidor.
+local function company(controller, prepare)
+	return function(ctx)
+		local ClientState = ctx.load("src/client/ClientState")
+		local Hud = ctx.load("src/client/Controllers/HudController")
+		local C = ctx.load("src/client/Controllers/" .. controller)
+		Hud.init()
+		if C ~= Hud then
+			C.init()
+		end
+		Hud.start()
+		if C ~= Hud then
+			C.start()
+		end
+		local s = serde.decode("json", fs.readFile("tools/ui-preview/state.json"))
+		s.locale = ctx.locale
+		ClientState.set(s)
+		prepare(C, ctx)
+		ctx.wait(0.8)
+	end
+end
+scenes.finance = company("HudController", function(C)
+	C.press("finance")
+end)
+scenes.store = company("StoreController", function(C)
+	C.toggle()
+end)
+for scene, button in { storeStaff = "StaffTab", storeBrand = "BrandTab", storePrices = "PriceTab" } do
+	scenes[scene] = company("StoreController", function(C, ctx)
+		C.toggle()
+		ctx.press(button)
+	end)
+end
+scenes.financePoint = company("HudController", function(C, ctx)
+	C.press("finance")
+	ctx.press("Col9")
+end)
+scenes.supplyPickup = company("SupplyController", function(C)
+	C.openPickup()
+end)
+-- Construir e Expandir: sem a câmera aérea, só a interface.
+local function edit(controller, prepare)
+	local scene = company(controller, prepare)
+	return function(ctx)
+		local nothing = function() end
+		ctx.stub(
+			"src/client/UI/BuildCamera",
+			setmetatable({}, {
+				__index = function()
+					return nothing
+				end,
+			})
+		)
+		scene(ctx)
+	end
+end
+scenes.build = edit("BuildController", function(_, ctx)
+	ctx.load("src/client/Mode").set("build")
+end)
+scenes.buildFinish = edit("BuildController", function(_, ctx)
+	ctx.load("src/client/Mode").set("build")
+	ctx.press("Material")
+end)
+scenes.expand = edit("ExpandController", function(_, ctx)
+	ctx.load("src/client/Mode").set("expand")
+end)
+scenes.supply = company("SupplyController", function(C)
+	C.toggle()
+end)
+scenes.map = company("MapController", function(C)
+	C.toggle()
+end)
 
 return scenes

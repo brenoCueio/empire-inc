@@ -121,7 +121,7 @@ local function buildFloor(layout: { [string]: any }, deps: Deps, f: number, paus
 			if e.i == "dock_door" then
 				table.insert(fl.docks, pid)
 			end
-			if not Store.DOORS[e.i] then
+			if not Store.DOORS[e.i] and not AccessNeeds.OPEN_EDGES[e.i] then
 				for _, c in deps.build.cells(item, e.x, e.z, e.r) do
 					local x, z, r = c[1], c[2], e.r % 4
 					if r == 0 or r == 2 then

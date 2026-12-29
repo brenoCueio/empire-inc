@@ -12546,6 +12546,159 @@ function ItemModel.build(
 		glow.Color = rbx.Color3.fromRGB(255, 240, 215)
 		glow:SetAttribute("Night", true)
 		glow.Parent = strip
+	elseif shape == "crosswalk" then
+		-- Faixa de pedestre: listras no sentido de quem atravessa (eixo Z).
+		local n = math.floor(W / 1.7)
+		for k = 0, n - 1 do
+			local x = (k - (n - 1) / 2) * (W / n)
+			part(`Stripe{k}`, 0.95, 0.05, D - 0.4, x, h + 0.03, 0, c, "SmoothPlastic", {
+				CanCollide = false,
+			})
+		end
+	elseif shape == "roadArrow" then
+		-- Seta pintada: haste e ponta. A de curva dobra para +X.
+		local flat = { CanCollide = false }
+		local y = h + 0.03
+		local function tip(x: number, z: number, turn: number)
+			for _, side in { -1, 1 } do
+				local arm = part(`Tip{side}`, 0.4, 0.05, 1.7, 0, 0, 0, c, "SmoothPlastic", flat)
+				arm.CFrame = base
+					* rbx.CFrame.new(x, y, z)
+					* rbx.CFrame.Angles(0, turn, 0)
+					* rbx.CFrame.new(side * 0.55, 0, 0.55)
+					* rbx.CFrame.Angles(0, side * math.pi / 4, 0)
+			end
+		end
+		if item.id == "road_arrow_turn" then
+			part("Stem", 0.4, 0.05, 4, -0.8, y, 1, c, "SmoothPlastic", flat)
+			part("Side", 2, 0.05, 0.4, 0.4, y, -0.8, c, "SmoothPlastic", flat)
+			tip(1.6, -0.8, -math.pi / 2)
+		else
+			part("Stem", 0.4, 0.05, 5.6, 0, y, 0.2, c, "SmoothPlastic", flat)
+			tip(0, -2.8, 0)
+		end
+	elseif shape == "speedBump" then
+		-- Lombada baixa em gomos amarelos e pretos.
+		local n = W / 2
+		for k = 0, n - 1 do
+			local x = (k - (n - 1) / 2) * 2
+			local tint = if k % 2 == 0 then c else { 40, 40, 44 }
+			part(`Base{k}`, 2, 0.22, 1.8, x, 0.3, 0, tint, "SmoothPlastic", { CanCollide = false })
+			part(`Top{k}`, 2, 0.16, 1, x, 0.48, 0, tint, "SmoothPlastic", { CanCollide = false })
+		end
+	elseif shape == "parkingGate" then
+		-- Cancela: totem numa ponta e braço listrado que gira para cima
+		-- (atributos Hinge e Swing, no DoorController). O braço não colide.
+		local hx, hy = -L / 2 + 0.7, 3.3
+		part("Base", 1.2, 0.25, 1.2, hx, 0.13, edgeZ, { 60, 62, 68 }, "Concrete")
+		part("Cabinet", 0.9, h - 1, 0.9, hx, (h - 1) / 2, edgeZ, { 236, 190, 40 }, "Metal")
+		part("Cap", 1, 0.15, 1, hx, h - 0.93, edgeZ, dark, "Metal")
+		local lamp = part("Signal", 0.4, 0.4, 0.4, hx, h - 0.65, edgeZ, { 220, 50, 40 }, "Neon")
+		lamp.CanCollide = false
+		local from, to = hx + 0.5, L / 2 - 0.9
+		local n = 5
+		local step = (to - from) / n
+		for k = 0, n - 1 do
+			local x = from + (k + 0.5) * step
+			local tint = if k % 2 == 0 then { 220, 50, 40 } else c
+			local bar = part(`Arm{k}`, step, 0.35, 0.2, x, hy, edgeZ + 0.6, tint, "SmoothPlastic", {
+				CanCollide = false,
+			})
+			bar:SetAttribute("Hinge", V3(hx - x, 0, 0))
+			bar:SetAttribute("Swing", 82)
+			bar:AddTag("EmpireAutoDoor")
+		end
+		part("Rest", 0.35, hy - 0.2, 0.35, L / 2 - 0.6, (hy - 0.2) / 2, edgeZ + 0.6, dark, "Metal")
+	elseif shape == "convexMirror" then
+		-- Espelho convexo de garagem: poste, aro laranja e lente clara.
+		part("Pole", 0.25, h - 0.6, 0.25, 0, (h - 0.6) / 2, -0.4, { 150, 154, 160 }, "Metal")
+		part("Foot", 1, 0.15, 1, 0, 0.28, -0.4, dark, "Metal")
+		local function disc(
+			name: string,
+			size: number,
+			depth: number,
+			z: number,
+			tint: any,
+			mat: string
+		)
+			local p = part(name, depth, size, size, 0, 0, 0, tint, mat, {
+				Shape = rbx.Enum.PartType.Cylinder,
+				CanCollide = false,
+			})
+			p.CFrame = base
+				* rbx.CFrame.new(0, h - 1.5, z)
+				* rbx.CFrame.Angles(0.18, 0, 0)
+				* rbx.CFrame.Angles(0, math.pi / 2, 0)
+			return p
+		end
+		disc("Rim", 2.8, 0.25, -0.1, c, "SmoothPlastic")
+		disc("Lens", 2.4, 0.2, 0.05, { 200, 216, 226 }, "Glass").Reflectance = 0.35
+		disc("Bulge", 1.5, 0.2, 0.13, { 214, 228, 236 }, "Glass").Reflectance = 0.4
+	elseif shape == "roadSign" then
+		-- Placa de estacionamento (P) ou de saída, legível dos dois lados.
+		part("Pole", 0.25, h - 2, 0.25, 0, (h - 2) / 2, 0, { 150, 154, 160 }, "Metal")
+		part("Foot", 1, 0.15, 1, 0, 0.28, 0, dark, "Metal")
+		local wide = if item.sign then 3.6 else 2.4
+		local tall = if item.sign then 1.4 else 2.4
+		part(
+			"Frame",
+			wide + 0.2,
+			tall + 0.2,
+			0.16,
+			0,
+			h - 1.3,
+			0,
+			{ 245, 245, 245 },
+			"SmoothPlastic"
+		)
+		local face = part("Sign", wide, tall, 0.24, 0, h - 1.3, 0, c, "SmoothPlastic")
+		if item.sign then
+			face:SetAttribute("TextKey", `sign.{item.sign}`)
+		end
+		local UDim2, Vector2 = rbx.UDim2, rbx.Vector2
+		if UDim2 and Vector2 then
+			for _, side in { "Front", "Back" } do
+				local gui = rbx.Instance.new("SurfaceGui")
+				gui.Name = side
+				gui.Face = rbx.Enum.NormalId[side]
+				gui.CanvasSize = Vector2.new(math.floor(100 * wide / tall), 100)
+				gui.LightInfluence = 0.3
+				local label = rbx.Instance.new("TextLabel")
+				label.Name = "Text"
+				label.BackgroundTransparency = 1
+				label.Size = UDim2.fromScale(0.9, 0.9)
+				label.Position = UDim2.fromScale(0.05, 0.05)
+				label.TextScaled = true
+				label.TextColor3 = rbx.Color3.fromRGB(255, 255, 255)
+				if rbx.Font then
+					label.FontFace = rbx.Font.fromEnum(rbx.Enum.Font.GothamBlack)
+				end
+				label.Text = if item.sign then "" else "P"
+				label.Parent = gui
+				gui.Parent = face
+			end
+		end
+	elseif shape == "garageLight" then
+		-- Calha de garagem com dois tubos, presa embaixo da laje. Sempre acesa.
+		local y = ((opts and opts.floorHeight) or 12) - 0.5
+		part("Tray", 1.4, 0.2, D - 1.6, 0, y + 0.25, 0, c, "Metal", { CanCollide = false })
+		for _, sx in { -1, 1 } do
+			part(`Tube{sx}`, 0.22, 0.22, D - 2, sx * 0.35, y, 0, { 240, 248, 255 }, "Neon", {
+				CanCollide = false,
+			})
+		end
+		local lens = part("Lens", 1.2, 0.05, D - 1.8, 0, y - 0.15, 0, { 235, 244, 250 }, "Glass", {
+			CanCollide = false,
+			Transparency = 0.6,
+		})
+		local light = rbx.Instance.new("SurfaceLight")
+		light.Face = rbx.Enum.NormalId.Bottom
+		light.Range = 20
+		light.Angle = 120
+		light.Brightness = 1.1
+		light.Shadows = false
+		light.Color = rbx.Color3.fromRGB(232, 242, 255)
+		light.Parent = lens
 	elseif shape == "ceilingLight" then
 		-- Luminária de embutir (camada "teto": não ocupa o chão). Fica colada
 		-- no teto do andar: aro de metal, difusor que brilha à noite e luz

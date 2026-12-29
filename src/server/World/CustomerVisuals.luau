@@ -789,6 +789,11 @@ function CustomerVisuals.arrival(
 			p.CanQuery = false
 		end
 	end
+	-- Uma peça marcada basta para a cancela perceber o carro (DoorController).
+	local body = car:FindFirstChildWhichIsA("BasePart", true)
+	if body then
+		body:AddTag("EmpireCustomerCar")
+	end
 	local trip = {
 		model = car,
 		pid = pid,

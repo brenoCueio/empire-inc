@@ -51,7 +51,7 @@ end
 local EVENTS = {}
 for name in
 	string.gmatch(
-		"Activated MouseButton1Click MouseButton1Down MouseButton1Up MouseEnter MouseLeave InputBegan InputChanged InputEnded Changed ChildAdded ChildRemoved DescendantAdded DescendantRemoving AncestryChanged Destroying FocusLost Focused RenderStepped Heartbeat Stepped PreRender PostSimulation OnClientEvent CharacterAdded CharacterRemoving PlayerAdded PlayerRemoving Died Triggered PromptTriggered PromptShown PromptHidden WindowFocused WindowFocusReleased LastInputTypeChanged TouchTap TouchPan TouchPinch TouchLongPress TouchStarted TouchMoved TouchEnded TouchTapInWorld JumpRequest Completed Ended Event",
+		"AttributeChanged Activated MouseButton1Click MouseButton1Down MouseButton1Up MouseEnter MouseLeave InputBegan InputChanged InputEnded Changed ChildAdded ChildRemoved DescendantAdded DescendantRemoving AncestryChanged Destroying FocusLost Focused RenderStepped Heartbeat Stepped PreRender PostSimulation OnClientEvent CharacterAdded CharacterRemoving PlayerAdded PlayerRemoving Died Triggered PromptTriggered PromptShown PromptHidden WindowFocused WindowFocusReleased LastInputTypeChanged TouchTap TouchPan TouchPinch TouchLongPress TouchStarted TouchMoved TouchEnded TouchTapInWorld JumpRequest Completed Ended Event",
 		"%S+"
 	)
 do
@@ -107,6 +107,9 @@ meta.__index = function(self, key)
 			return kid
 		end
 	end
+	if key == "AbsoluteSize" and self.ClassName == "ScreenGui" then
+		return Vector2.new(W, H)
+	end
 	return DEFAULTS[key]
 end
 meta.__newindex = function(self, key, value)
@@ -146,8 +149,8 @@ function methods:GetDescendants()
 	walk(self)
 	return all
 end
-function methods:FindFirstChild(name)
-	for _, k in self._kids do
+function methods:FindFirstChild(name, deep)
+	for _, k in if deep then self:GetDescendants() else self._kids do
 		if k._p.Name == name then
 			return k
 		end
@@ -200,8 +203,11 @@ function methods:Clone()
 	end
 	return copy
 end
-function methods:GetAttribute()
-	return nil
+function methods:GetAttribute(key)
+	return self._p["@" .. key]
+end
+function methods:SetAttribute(key, value)
+	self._p["@" .. key] = value
 end
 function methods:GetFocusedTextBox()
 	return nil
@@ -212,6 +218,9 @@ end
 function methods:GetPlayers()
 	return {}
 end
+function methods:GetServerTimeNow()
+	return os.time()
+end
 function methods:IsStudio()
 	return true
 end
@@ -220,7 +229,7 @@ function methods:FireServer(...)
 end
 for name in
 	string.gmatch(
-		"SetAttribute SetCoreGuiEnabled SetCore BindAction UnbindAction BindToRenderStep UnbindFromRenderStep PreloadAsync Play Stop Pause AddTag RemoveTag CaptureFocus ReleaseFocus",
+		"SetCoreGuiEnabled SetCore BindAction UnbindAction BindToRenderStep UnbindFromRenderStep PreloadAsync Play Stop Pause AddTag RemoveTag CaptureFocus ReleaseFocus",
 		"%S+"
 	)
 do
@@ -573,6 +582,20 @@ scene({
 		return game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild(remoteName)
 	end,
 	wait = task.wait,
+	-- Troca um módulo por outro (ex.: câmera, que a prévia não tem).
+	stub = function(path, module)
+		overrides[path] = module
+	end,
+	-- Toca num botão pelo nome, como o jogador faria.
+	press = function(name)
+		for _, d in playerGui:GetDescendants() do
+			if d.Name == name and d.ClassName == "TextButton" then
+				d.Activated:Fire()
+				return
+			end
+		end
+		error(`botão não encontrado: {name}`)
+	end,
 })
 render()
 process.exit(0)

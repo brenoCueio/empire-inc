@@ -1,0 +1,1020 @@
+{
+ "businesses": {
+  "acai": {
+   "cash": 0,
+   "expenses": 0,
+   "revenue": 91
+  },
+  "bank": {
+   "cash": 0,
+   "expenses": 150,
+   "revenue": 61
+  },
+  "icecream": {
+   "cash": 0,
+   "expenses": 0,
+   "revenue": 132
+  },
+  "minimarket": {
+   "cash": 0,
+   "expenses": 4774,
+   "revenue": 1591
+  }
+ },
+ "campaigns": 0,
+ "devTools": true,
+ "diamonds": 0,
+ "environment": "TEST",
+ "estate": {
+  "floors": 4,
+  "itemCount": 926,
+  "maxItems": 1500,
+  "nextFloorNumber": 5,
+  "nextFloorPrice": 90000,
+  "nextParcelPrice": 7500,
+  "parcels": [
+   "1,0",
+   "1,1",
+   "2,0",
+   "2,1",
+   "3,0",
+   "3,1"
+  ],
+  "passes": {},
+  "premiumFloors": false,
+  "spots": 36,
+  "spotsInstalled": 36,
+  "territoryId": "T2",
+  "topFloor": 3
+ },
+ "event": {
+  "id": "newyear",
+  "ready": 3
+ },
+ "favorites": {},
+ "finance": [
+  {
+   "e": 369,
+   "r": 1270,
+   "t": 1798555200
+  },
+  {
+   "e": 425,
+   "r": 1170,
+   "t": 1798555800
+  },
+  {
+   "e": 490,
+   "r": 1074,
+   "t": 1798556400
+  },
+  {
+   "e": 556,
+   "r": 989,
+   "t": 1798557000
+  },
+  {
+   "e": 616,
+   "r": 921,
+   "t": 1798557600
+  },
+  {
+   "e": 663,
+   "r": 877,
+   "t": 1798558200
+  },
+  {
+   "e": 692,
+   "r": 861,
+   "t": 1798558800
+  },
+  {
+   "e": 699,
+   "r": 875,
+   "t": 1798559400
+  },
+  {
+   "e": 1585,
+   "r": 920,
+   "t": 1798560000
+  },
+  {
+   "e": 650,
+   "r": 995,
+   "t": 1798560600
+  },
+  {
+   "e": 599,
+   "r": 1097,
+   "t": 1798561200
+  },
+  {
+   "e": 537,
+   "r": 1220,
+   "t": 1798561800
+  },
+  {
+   "e": 470,
+   "r": 1360,
+   "t": 1798562400
+  },
+  {
+   "e": 407,
+   "r": 1508,
+   "t": 1798563000
+  },
+  {
+   "e": 354,
+   "r": 1657,
+   "t": 1798563600
+  },
+  {
+   "e": 317,
+   "r": 1800,
+   "t": 1798564200
+  },
+  {
+   "e": 300,
+   "r": 1928,
+   "t": 1798564800
+  },
+  {
+   "e": 305,
+   "r": 2036,
+   "t": 1798565400
+  },
+  {
+   "e": 332,
+   "r": 2118,
+   "t": 1798566000
+  },
+  {
+   "e": 377,
+   "r": 2172,
+   "t": 1798566600
+  },
+  {
+   "e": 435,
+   "r": 2194,
+   "t": 1798567200
+  },
+  {
+   "e": 500,
+   "r": 2186,
+   "t": 1798567800
+  },
+  {
+   "e": 566,
+   "r": 2149,
+   "t": 1798568400
+  },
+  {
+   "e": 624,
+   "r": 2087,
+   "t": 1798569000
+  }
+ ],
+ "graphics": {
+  "o": {
+   "shadows": 2
+  },
+  "p": "low",
+  "v": {
+   "master": 5
+  }
+ },
+ "loan": {
+  "inst": 0,
+  "limit": 2000,
+  "owe": 0
+ },
+ "locale": "en",
+ "mission": {
+  "icon": "🛒",
+  "id": "units_500",
+  "index": 8,
+  "progress": 169,
+  "reward": 4000,
+  "target": 500,
+  "total": 21
+ },
+ "personalCash": 1986324,
+ "premium": {
+  "hist": {},
+  "mode": "sim",
+  "spots": 36
+ },
+ "recent": [
+  {
+   "amount": -805,
+   "at": 1798569580,
+   "reason": "supply.order"
+  },
+  {
+   "amount": -387,
+   "at": 1798569580,
+   "reason": "supply.order"
+  },
+  {
+   "amount": -387,
+   "at": 1798569580,
+   "reason": "supply.order"
+  },
+  {
+   "amount": -309,
+   "at": 1798569580,
+   "reason": "supply.order"
+  },
+  {
+   "amount": -115,
+   "at": 1798569580,
+   "reason": "supply.order"
+  },
+  {
+   "amount": -230,
+   "at": 1798569580,
+   "reason": "supply.order"
+  },
+  {
+   "amount": 5000,
+   "at": 1798569580,
+   "reason": "devtools.stock"
+  },
+  {
+   "amount": 5,
+   "at": 1798569580,
+   "reason": "bank.fee"
+  }
+ ],
+ "rewards": {
+  "free": 0,
+  "inv": {},
+  "pend": 0,
+  "ready": 2
+ },
+ "sandbox": false,
+ "shop": {
+  "boost": 1.29,
+  "campaigns": {},
+  "capacity": 66,
+  "contracts": {},
+  "dock": {
+   "cookies": 2,
+   "juice_box": 2,
+   "pasta": 2,
+   "rice_bag": 2,
+   "soda_can": 2,
+   "water_bottle": 2
+  },
+  "drivers": {},
+  "hasDock": true,
+  "level": 12,
+  "partial": {
+   "pasta": 10,
+   "rice_bag": 5,
+   "water_bottle": 6
+  },
+  "pending": {},
+  "pendingBoxes": 0,
+  "stock": {
+   "cookies": 6,
+   "juice_box": 6,
+   "pasta": 5,
+   "rice_bag": 5,
+   "soda_can": 5,
+   "water_bottle": 5
+  },
+  "stored": 32
+ },
+ "store": {
+  "arrivals": 15.48,
+  "candidates": {
+   "boxoffice": [
+    {
+     "k": 1,
+     "n": "Elisa Alves",
+     "v": 85,
+     "w": 4
+    },
+    {
+     "k": 2,
+     "n": "Hugo Souza",
+     "v": 100,
+     "w": 5
+    },
+    {
+     "k": 3,
+     "n": "Kátia Nunes",
+     "v": 125,
+     "w": 6
+    }
+   ],
+   "cashier": [
+    {
+     "k": 1,
+     "n": "Fábio Moura",
+     "v": 85,
+     "w": 5
+    },
+    {
+     "k": 2,
+     "n": "Iara Moura",
+     "v": 100,
+     "w": 6
+    },
+    {
+     "k": 3,
+     "n": "Luan Dias",
+     "v": 125,
+     "w": 8
+    }
+   ],
+   "cleaner": [
+    {
+     "k": 1,
+     "n": "Carla Prado",
+     "v": 85,
+     "w": 3
+    },
+    {
+     "k": 2,
+     "n": "Fábio Nunes",
+     "v": 100,
+     "w": 4
+    },
+    {
+     "k": 3,
+     "n": "Iara Farias",
+     "v": 125,
+     "w": 5
+    }
+   ],
+   "mechanic": [
+    {
+     "k": 1,
+     "n": "Tais Moura",
+     "v": 85,
+     "w": 6
+    },
+    {
+     "k": 2,
+     "n": "Bruno Farias",
+     "v": 100,
+     "w": 7
+    },
+    {
+     "k": 3,
+     "n": "Elisa Dias",
+     "v": 125,
+     "w": 9
+    }
+   ],
+   "receptionist": [
+    {
+     "k": 1,
+     "n": "Iara Lima",
+     "v": 85,
+     "w": 5
+    },
+    {
+     "k": 2,
+     "n": "Luan Farias",
+     "v": 100,
+     "w": 6
+    },
+    {
+     "k": 3,
+     "n": "Olga Campos",
+     "v": 125,
+     "w": 8
+    }
+   ],
+   "restocker": [
+    {
+     "k": 1,
+     "n": "Vítor Dias",
+     "v": 85,
+     "w": 4
+    },
+    {
+     "k": 2,
+     "n": "Paulo Moura",
+     "v": 100,
+     "w": 5
+    },
+    {
+     "k": 3,
+     "n": "Fábio Souza",
+     "v": 125,
+     "w": 6
+    }
+   ],
+   "seller": [
+    {
+     "k": 1,
+     "n": "Elisa Gomes",
+     "v": 85,
+     "w": 7
+    },
+    {
+     "k": 2,
+     "n": "Hugo Dias",
+     "v": 100,
+     "w": 8
+    },
+    {
+     "k": 3,
+     "n": "Kátia Brito",
+     "v": 125,
+     "w": 10
+    }
+   ],
+   "stocker": [
+    {
+     "k": 1,
+     "n": "Sami Lima",
+     "v": 85,
+     "w": 4
+    },
+    {
+     "k": 2,
+     "n": "Ana Lima",
+     "v": 100,
+     "w": 5
+    },
+    {
+     "k": 3,
+     "n": "Diego Campos",
+     "v": 125,
+     "w": 6
+    }
+   ]
+  },
+  "checkouts": 4,
+  "crew": {
+   "boxoffice": {},
+   "cashier": [
+    {
+     "k": 2,
+     "n": "Iara Gomes",
+     "v": 100,
+     "w": 6
+    },
+    {
+     "k": 2,
+     "n": "Carla Esteves",
+     "v": 100,
+     "w": 6
+    },
+    {
+     "k": 2,
+     "n": "João Moura",
+     "v": 100,
+     "w": 6
+    },
+    {
+     "k": 2,
+     "n": "Diego Lima",
+     "v": 100,
+     "w": 6
+    }
+   ],
+   "cleaner": [
+    {
+     "k": 2,
+     "n": "Fábio Lima",
+     "v": 100,
+     "w": 4
+    }
+   ],
+   "mechanic": {},
+   "receptionist": {},
+   "restocker": [
+    {
+     "k": 2,
+     "n": "Carla Brito",
+     "v": 100,
+     "w": 5
+    },
+    {
+     "k": 2,
+     "n": "João Esteves",
+     "v": 100,
+     "w": 5
+    }
+   ],
+   "seller": {},
+   "stocker": [
+    {
+     "k": 2,
+     "n": "Ana Farias",
+     "v": 100,
+     "w": 5
+    }
+   ]
+  },
+  "customers": 5,
+  "level": 12,
+  "open": true,
+  "prices": {
+   "apples": {
+    "pct": 0,
+    "price": 3
+   },
+   "bananas": {
+    "pct": 0,
+    "price": 4
+   },
+   "beans_1kg_nortense": {
+    "pct": 0,
+    "price": 9
+   },
+   "beans_1kg_pratavio": {
+    "pct": 0,
+    "price": 8
+   },
+   "beans_1kg_quintal": {
+    "pct": 0,
+    "price": 8
+   },
+   "beans_2kg_nortense": {
+    "pct": 0,
+    "price": 17
+   },
+   "beans_2kg_pratavio": {
+    "pct": 0,
+    "price": 15
+   },
+   "beans_2kg_quintal": {
+    "pct": 0,
+    "price": 15
+   },
+   "cookies": {
+    "pct": 0,
+    "price": 5
+   },
+   "juice_box": {
+    "pct": 0,
+    "price": 8
+   },
+   "mineral_500ml_brisamar": {
+    "pct": 0,
+    "price": 3
+   },
+   "mineral_500ml_lumare": {
+    "pct": 0,
+    "price": 3
+   },
+   "pasta": {
+    "pct": 0,
+    "price": 6
+   },
+   "rice_1kg_celia": {
+    "pct": 0,
+    "price": 8
+   },
+   "rice_1kg_nortense": {
+    "pct": 0,
+    "price": 7
+   },
+   "rice_1kg_pratavio": {
+    "pct": 0,
+    "price": 6
+   },
+   "rice_5kg_celia": {
+    "pct": 0,
+    "price": 37
+   },
+   "rice_5kg_nortense": {
+    "pct": 0,
+    "price": 32
+   },
+   "rice_5kg_pratavio": {
+    "pct": 0,
+    "price": 29
+   },
+   "rice_bag": {
+    "pct": 0,
+    "price": 25
+   },
+   "soda_can": {
+    "pct": 0,
+    "price": 6
+   },
+   "spaghetti_1kg_bravana": {
+    "pct": 0,
+    "price": 11
+   },
+   "spaghetti_1kg_celia": {
+    "pct": 0,
+    "price": 10
+   },
+   "spaghetti_500g_bravana": {
+    "pct": 0,
+    "price": 6
+   },
+   "spaghetti_500g_celia": {
+    "pct": 0,
+    "price": 6
+   },
+   "spaghetti_500g_quintal": {
+    "pct": 0,
+    "price": 4
+   },
+   "tomatoes": {
+    "pct": 0,
+    "price": 5
+   },
+   "water_bottle": {
+    "pct": 0,
+    "price": 3
+   }
+  },
+  "queue": 0,
+  "rating": 4.716113952631996,
+  "ratings": 50,
+  "ready": true,
+  "req": {
+   "checkout": true,
+   "door": true,
+   "stocked": true
+  },
+  "salary": 43,
+  "shelves": [
+   {
+    "capacity": 48,
+    "kind": "shelf",
+    "p": "pasta",
+    "pid": "p399-s1",
+    "u": 1
+   },
+   {
+    "capacity": 48,
+    "kind": "shelf",
+    "p": "pasta",
+    "pid": "p399-s2",
+    "u": 48
+   },
+   {
+    "capacity": 48,
+    "kind": "shelf",
+    "p": "cookies",
+    "pid": "p400-s1",
+    "u": 37
+   },
+   {
+    "capacity": 48,
+    "kind": "shelf",
+    "p": "bananas",
+    "pid": "p400-s2",
+    "u": 48
+   },
+   {
+    "capacity": 48,
+    "kind": "shelf",
+    "p": "apples",
+    "pid": "p401-s1",
+    "u": 45
+   },
+   {
+    "capacity": 48,
+    "kind": "shelf",
+    "p": "tomatoes",
+    "pid": "p401-s2",
+    "u": 45
+   },
+   {
+    "capacity": 48,
+    "kind": "shelf",
+    "p": "rice_1kg_pratavio",
+    "pid": "p402-s1",
+    "u": 47
+   },
+   {
+    "capacity": 48,
+    "kind": "shelf",
+    "p": "rice_1kg_nortense",
+    "pid": "p402-s2",
+    "u": 41
+   },
+   {
+    "capacity": 48,
+    "kind": "shelf",
+    "p": "rice_1kg_celia",
+    "pid": "p403-s1",
+    "u": 44
+   },
+   {
+    "capacity": 48,
+    "kind": "shelf",
+    "p": "rice_5kg_pratavio",
+    "pid": "p403-s2",
+    "u": 41
+   },
+   {
+    "capacity": 48,
+    "kind": "shelf",
+    "p": "rice_5kg_nortense",
+    "pid": "p404-s1",
+    "u": 48
+   },
+   {
+    "capacity": 48,
+    "kind": "shelf",
+    "p": "rice_5kg_celia",
+    "pid": "p404-s2",
+    "u": 45
+   },
+   {
+    "capacity": 48,
+    "kind": "shelf",
+    "p": "beans_1kg_pratavio",
+    "pid": "p405-s1",
+    "u": 39
+   },
+   {
+    "capacity": 48,
+    "kind": "shelf",
+    "p": "beans_1kg_nortense",
+    "pid": "p405-s2",
+    "u": 45
+   },
+   {
+    "capacity": 48,
+    "kind": "shelf",
+    "p": "beans_1kg_quintal",
+    "pid": "p406-s1",
+    "u": 43
+   },
+   {
+    "capacity": 48,
+    "kind": "shelf",
+    "p": "beans_2kg_pratavio",
+    "pid": "p406-s2",
+    "u": 46
+   },
+   {
+    "capacity": 48,
+    "kind": "shelf",
+    "p": "beans_2kg_nortense",
+    "pid": "p407-s1",
+    "u": 36
+   },
+   {
+    "capacity": 48,
+    "kind": "shelf",
+    "p": "beans_2kg_quintal",
+    "pid": "p407-s2",
+    "u": 39
+   },
+   {
+    "capacity": 48,
+    "kind": "shelf",
+    "p": "spaghetti_500g_bravana",
+    "pid": "p408-s1",
+    "u": 37
+   },
+   {
+    "capacity": 48,
+    "kind": "shelf",
+    "p": "spaghetti_500g_celia",
+    "pid": "p408-s2",
+    "u": 41
+   },
+   {
+    "capacity": 60,
+    "kind": "fridge",
+    "p": "soda_can",
+    "pid": "p409",
+    "u": 56
+   },
+   {
+    "capacity": 60,
+    "kind": "fridge",
+    "p": "water_bottle",
+    "pid": "p410",
+    "u": 56
+   },
+   {
+    "capacity": 60,
+    "kind": "fridge",
+    "p": "juice_box",
+    "pid": "p411",
+    "u": 59
+   },
+   {
+    "capacity": 60,
+    "kind": "fridge",
+    "p": "mineral_500ml_lumare",
+    "pid": "p412",
+    "u": 54
+   },
+   {
+    "capacity": 60,
+    "kind": "fridge",
+    "p": "mineral_500ml_brisamar",
+    "pid": "p413",
+    "u": 58
+   },
+   {
+    "capacity": 40,
+    "kind": "barista",
+    "pid": "p432",
+    "u": 0
+   },
+   {
+    "capacity": 24,
+    "kind": "bakery",
+    "pid": "p433",
+    "u": 0
+   },
+   {
+    "capacity": 36,
+    "kind": "rack",
+    "pid": "p811",
+    "u": 0
+   },
+   {
+    "capacity": 36,
+    "kind": "rack",
+    "pid": "p812",
+    "u": 0
+   },
+   {
+    "capacity": 24,
+    "kind": "rack",
+    "pid": "p813",
+    "u": 0
+   },
+   {
+    "capacity": 20,
+    "kind": "jewel",
+    "pid": "p816",
+    "u": 0
+   },
+   {
+    "capacity": 20,
+    "kind": "jewel",
+    "pid": "p817",
+    "u": 0
+   },
+   {
+    "capacity": 20,
+    "kind": "jewel",
+    "pid": "p818",
+    "u": 0
+   },
+   {
+    "capacity": 20,
+    "kind": "jewel",
+    "pid": "p819",
+    "u": 0
+   },
+   {
+    "capacity": 1,
+    "kind": "demo",
+    "pid": "p820",
+    "u": 0
+   },
+   {
+    "capacity": 1,
+    "kind": "demo",
+    "pid": "p821",
+    "u": 0
+   },
+   {
+    "capacity": 48,
+    "kind": "shelf",
+    "p": "spaghetti_500g_quintal",
+    "pid": "p822",
+    "u": 48
+   },
+   {
+    "capacity": 48,
+    "kind": "shelf",
+    "p": "spaghetti_1kg_bravana",
+    "pid": "p829-s1",
+    "u": 41
+   },
+   {
+    "capacity": 48,
+    "kind": "shelf",
+    "p": "spaghetti_1kg_celia",
+    "pid": "p829-s2",
+    "u": 48
+   },
+   {
+    "capacity": 36,
+    "kind": "rack",
+    "pid": "p830",
+    "u": 0
+   },
+   {
+    "capacity": 24,
+    "kind": "rack",
+    "pid": "p831",
+    "u": 0
+   }
+  ],
+  "staff": {
+   "cashier": 4,
+   "cleaner": 1,
+   "restocker": 2,
+   "stocker": 1
+  },
+  "stations": [
+   {
+    "menu": "icecream",
+    "off": {},
+    "pid": "p823"
+   },
+   {
+    "menu": "icecream",
+    "off": {},
+    "pid": "p824"
+   },
+   {
+    "menu": "acai",
+    "off": {},
+    "pid": "p826"
+   },
+   {
+    "menu": "acai",
+    "off": {},
+    "pid": "p827"
+   }
+  ],
+  "stats": {
+   "customers": 69,
+   "lost": 7,
+   "sales": 57,
+   "units": 169
+  },
+  "uniforms": {
+   "boxoffice": {
+    "c": 7,
+    "h": false,
+    "p": "vest"
+   },
+   "cashier": {
+    "c": 1,
+    "h": true,
+    "p": "vest"
+   },
+   "cleaner": {
+    "c": 4,
+    "h": false,
+    "p": "overall"
+   },
+   "mechanic": {
+    "c": 5,
+    "h": true,
+    "p": "overall"
+   },
+   "receptionist": {
+    "c": 6,
+    "h": false,
+    "p": "shirt"
+   },
+   "restocker": {
+    "c": 3,
+    "h": true,
+    "p": "apron"
+   },
+   "seller": {
+    "c": 5,
+    "h": false,
+    "p": "shirt"
+   },
+   "stocker": {
+    "c": 2,
+    "h": true,
+    "p": "overall"
+   }
+  },
+  "unpaid": false,
+  "upkeep": 34,
+  "xp": 454,
+  "xpNext": 5329
+ },
+ "swatches": {},
+ "totals": {
+  "businessCash": 0,
+  "expenses": 4924,
+  "profit": -3049,
+  "revenue": 1875
+ },
+ "tutorialStep": "done",
+ "vehicle": {
+  "active": "pickup",
+  "boxes": 0,
+  "capacity": 12,
+  "cargo": {},
+  "nearDC": false,
+  "nearDock": false,
+  "owned": {
+   "pickup": true
+  },
+  "spawned": false
+ }
+}

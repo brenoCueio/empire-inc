@@ -54,6 +54,33 @@ return function(t)
 		return layout
 	end
 
+	t.describe("Subsolo (docs/BASEMENT_PLAN.md)", function()
+		t.it("a rota já desce para o andar -1 e volta", function()
+			-- Só a conta pura: o jogo ainda recusa f negativo ao construir.
+			local ramp = Catalog.get("ramp_straight") :: any
+			local layout: { [string]: any } = {}
+			pave(layout, "drive", 0, 47, 0, 52, 11)
+			for x = 34, 76 do
+				for z = 12, 40 do
+					local hole = x >= 40 and x < 40 + ramp.w and z >= 20 and z < 20 + ramp.d
+					if not hole then
+						layout[`t{x}_{z}`] = { i = "road_1", x = x, z = z, f = 0, r = 0 }
+					end
+					layout[`b{x}_{z}`] = { i = "road_1", x = x, z = z, f = -1, r = 0 }
+				end
+			end
+			layout.ramp = { i = "ramp_straight", x = 40, z = 20, f = -1, r = 0 }
+			layout.v = { i = "parking_spot", x = 60, z = 35, f = -1, r = 0 }
+			local state = survey(layout).v
+			t.truthy(state.ok, tostring(state.reason))
+			local found = Parking.find(layout, Catalog, Build, N, {})
+			t.eq(found.pid, "v")
+			t.eq(found.route[#found.route].y, -Infra.FLOOR_HEIGHT)
+			layout.ramp = nil
+			t.falsy(survey(layout).v.ok)
+		end)
+	end)
+
 	t.describe("Traçado das rampas", function()
 		t.it("sobe um andar inteiro, sem degrau, e cabe na área ocupada", function()
 			for id, ramp in Ramps.ITEMS do

@@ -97,8 +97,13 @@ Infra.VEHICLES = {
 Infra.STREET_FROM, Infra.STREET_TO = -3, 2
 
 -- Peças de parede por onde um carro passa e objetos que ele pode atropelar
--- (pinturas no chão, lombadas). Vazios por enquanto.
-Infra.VEHICLE_OPENINGS = {} :: { [string]: boolean }
-Infra.DRIVE_OVER = {} :: { [string]: boolean }
+-- (pinturas no chão, lombadas).
+Infra.VEHICLE_OPENINGS = { parking_gate = true } :: { [string]: boolean }
+Infra.DRIVE_OVER = {
+	crosswalk = true,
+	road_arrow = true,
+	road_arrow_turn = true,
+	speed_bump = true,
+} :: { [string]: boolean }
 
 return Infra

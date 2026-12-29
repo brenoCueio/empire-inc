@@ -78,6 +78,9 @@ do
 end
 AccessNeeds.ITEMS = needs
 
+-- Peças de borda que não são porta de loja e mesmo assim deixam passar a pé.
+AccessNeeds.OPEN_EDGES = { parking_gate = true } :: { [string]: boolean }
+
 -- Objetos por onde se passa por baixo ou por cima (além dos baixinhos).
 AccessNeeds.STEP_HEIGHT = 1.2
 AccessNeeds.WALK_UNDER = {

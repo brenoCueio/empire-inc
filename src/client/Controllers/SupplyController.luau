@@ -65,6 +65,10 @@ type Card = {
 local searchKeys: { [string]: string } = {}
 local cards: { [string]: Card } = {}
 local MAX_CARDS = 40
+local BUY_HEIGHT = 44
+local AUTO_HEIGHT = 40
+local CARD_HEIGHT = 16 + 64 + BUY_HEIGHT -- sem a fileira de automação
+local grid: UIGridLayout
 local productsFrame: ScrollingFrame
 local searchBox: TextBox
 local moreLabel: TextLabel
@@ -315,15 +319,30 @@ local function render()
 		local steps = if pickupMode then PICKUP_STEPS else BUY_STEPS
 		for n, b in card.buttons do
 			b.Visible = steps[n] ~= nil
-			b.Position = UDim2.new((n - 1) / #steps, if n > 1 then 4 else 0, 1, 0)
-			b.Size = UDim2.new(1 / #steps, -4, 0, 36)
+			b.Position = UDim2.new((n - 1) / #steps, if n > 1 then 2 else 0, 0, 64)
+			b.Size = UDim2.new(1 / #steps, -4, 0, BUY_HEIGHT)
 			if steps[n] then
 				b.Text = t(if pickupMode then "supply.load" else "supply.buy", { boxes = steps[n] })
 			end
+			-- Três botões na retirada: letra menor, em duas linhas.
+			b.TextSize = if pickupMode then 13 else 16
+			b.TextWrapped = pickupMode
 			b.BackgroundColor3 = if pickupMode then Theme.colors.actionDark else Theme.colors.action
 		end
 	end
+	-- Na retirada não há automação: o cartão encolhe.
+	grid.CellSize =
+		UDim2.new(0.5, -6, 0, if pickupMode then CARD_HEIGHT else CARD_HEIGHT + 6 + AUTO_HEIGHT)
 	renderLists()
+end
+
+-- Automação do produto (contrato, prazo, motorista): fileira própria embaixo
+-- da compra, com altura de toque.
+local function autoButton(b: TextButton, n: number)
+	b.Position = UDim2.new((n - 1) / 3, if n > 1 then 2 else 0, 0, 64 + BUY_HEIGHT + 6)
+	b.Size = UDim2.new(1 / 3, -4, 0, AUTO_HEIGHT)
+	b.TextSize = 12
+	b.TextWrapped = true
 end
 
 makeCard = function(p: any, index: number): Card
@@ -340,6 +359,8 @@ makeCard = function(p: any, index: number): Card
 	name.TextTruncate = Enum.TextTruncate.AtEnd
 	name.TextWrapped = false
 	local info = Theme.label(card, "Info", 12, Theme.fonts.body, Theme.colors.textMuted)
+	info.TextWrapped = false
+	info.TextTruncate = Enum.TextTruncate.AtEnd
 	info.Position = UDim2.fromOffset(0, 22)
 	info.Size = UDim2.new(1, 0, 0, 16)
 	local cost = Theme.label(card, "Cost", 14, Theme.fonts.bold, Theme.colors.positive)
@@ -348,9 +369,6 @@ makeCard = function(p: any, index: number): Card
 	local buttons = {}
 	for n = 1, #PICKUP_STEPS do
 		local b = Theme.button(card, `Buy{n}`, Theme.colors.action)
-		b.AnchorPoint = Vector2.new(0, 1)
-		b.Position = UDim2.new((n - 1) * 0.5, if n > 1 then 4 else 0, 1, 0)
-		b.Size = UDim2.new(0.5, -4, 0, 36)
 		b.TextSize = 16
 		b.Activated:Connect(function()
 			if pickupMode then
@@ -363,10 +381,7 @@ makeCard = function(p: any, index: number): Card
 	end
 	-- Contrato: o mesmo pedido de 1 caixa a cada 10 min (toque de novo cancela).
 	local contract = Theme.button(card, "Contract", Theme.colors.panelLight)
-	contract.AnchorPoint = Vector2.new(1, 0)
-	contract.Position = UDim2.fromScale(1, 0)
-	contract.Size = UDim2.fromOffset(84, 18)
-	contract.TextSize = 12
+	autoButton(contract, 1)
 	contract.Activated:Connect(function()
 		local state = ClientState.get()
 		local shop = state and (state :: any).shop
@@ -375,10 +390,7 @@ makeCard = function(p: any, index: number): Card
 	end)
 	-- Contrato com prazo: 12 entregas por +2% (cancelar antes tem multa).
 	local term = Theme.button(card, "Term", Theme.colors.panelLight)
-	term.AnchorPoint = Vector2.new(1, 0)
-	term.Position = UDim2.new(1, 0, 0, 20)
-	term.Size = UDim2.fromOffset(84, 18)
-	term.TextSize = 12
+	autoButton(term, 2)
 	term.Activated:Connect(function()
 		local state = ClientState.get()
 		local shop = state and (state :: any).shop
@@ -391,10 +403,7 @@ makeCard = function(p: any, index: number): Card
 	end)
 	-- Motorista da frota (fila 23): busca este produto sozinho, sem acréscimo.
 	local driver = Theme.button(card, "Driver", Theme.colors.panelLight)
-	driver.AnchorPoint = Vector2.new(1, 0)
-	driver.Position = UDim2.new(1, 0, 0, 40)
-	driver.Size = UDim2.fromOffset(84, 18)
-	driver.TextSize = 12
+	autoButton(driver, 3)
 	driver.Activated:Connect(function()
 		local state = ClientState.get()
 		local shop = state and (state :: any).shop
@@ -406,9 +415,6 @@ makeCard = function(p: any, index: number): Card
 		end
 		Net.fire("SetDriver", p.id, not on)
 	end)
-	name.Size = UDim2.new(1, -88, 0, 22)
-	info.Size = UDim2.new(1, -88, 0, 16)
-	cost.Size = UDim2.new(1, -88, 0, 18)
 	local entry = {
 		frame = card,
 		name = name,
@@ -527,8 +533,8 @@ local function build()
 	-- Abas roláveis na horizontal (muitas categorias; celular arrasta).
 	local tabs = Instance.new("ScrollingFrame")
 	tabs.Name = "Categories"
-	tabs.Position = UDim2.fromOffset(0, 122)
-	tabs.Size = UDim2.new(0.62, -8, 0, 34)
+	tabs.Position = UDim2.fromOffset(0, 120)
+	tabs.Size = UDim2.new(0.62, -8, 0, 40)
 	tabs.BackgroundTransparency = 1
 	tabs.BorderSizePixel = 0
 	tabs.ScrollBarThickness = 3
@@ -548,10 +554,13 @@ local function build()
 	for n, c in cats do
 		local b = Theme.button(tabs, c, Theme.colors.panelLight)
 		b.LayoutOrder = n
-		b.Size = UDim2.fromOffset(104, 30)
+		b.Size = UDim2.fromOffset(0, 36)
+		b.AutomaticSize = Enum.AutomaticSize.X
 		b.TextSize = 13
-		b.TextScaled = false
-		b.TextTruncate = Enum.TextTruncate.AtEnd
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft = UDim.new(0, 12)
+		pad.PaddingRight = UDim.new(0, 12)
+		pad.Parent = b
 		b.Activated:Connect(function()
 			category = if c == "all" then nil else c
 			render()
@@ -561,16 +570,16 @@ local function build()
 	local products = Instance.new("ScrollingFrame")
 	productsFrame = products
 	products.Name = "Products"
-	products.Position = UDim2.fromOffset(0, 158)
-	products.Size = UDim2.new(0.62, -8, 1, -158)
+	products.Position = UDim2.fromOffset(0, 164)
+	products.Size = UDim2.new(0.62, -8, 1, -164)
 	products.BackgroundTransparency = 1
 	products.BorderSizePixel = 0
 	products.ScrollBarThickness = 5
 	products.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	products.CanvasSize = UDim2.new()
 	products.Parent = panel
-	local grid = Instance.new("UIGridLayout")
-	grid.CellSize = UDim2.new(0.5, -6, 0, 112)
+	grid = Instance.new("UIGridLayout")
+	grid.CellSize = UDim2.new(0.5, -6, 0, CARD_HEIGHT)
 	grid.CellPadding = UDim2.fromOffset(8, 8)
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = products
@@ -606,7 +615,7 @@ local function build()
 	cargoLabel.Size = UDim2.new(1, 0, 0, 20)
 	callButton = Theme.button(side, "CallPickup", Theme.colors.actionDark)
 	callButton.LayoutOrder = 5
-	callButton.Size = UDim2.new(1, 0, 0, 36)
+	callButton.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
 	callButton.TextSize = 14
 	callButton.Activated:Connect(function()
 		Net.fire("CallVehicle")
@@ -621,7 +630,7 @@ local function build()
 	navigateButton.Activated:Connect(navigateToSupplier)
 	unloadButton = Theme.button(side, "Unload", Theme.colors.action)
 	unloadButton.LayoutOrder = 6
-	unloadButton.Size = UDim2.new(1, 0, 0, 36)
+	unloadButton.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
 	unloadButton.TextSize = 14
 	unloadButton.Visible = false
 	unloadButton.Activated:Connect(function()
@@ -630,7 +639,7 @@ local function build()
 
 	collectButton = Theme.button(side, "CollectPickup", Theme.colors.gold)
 	collectButton.LayoutOrder = 6
-	collectButton.Size = UDim2.new(1, 0, 0, 36)
+	collectButton.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
 	collectButton.TextSize = 14
 	collectButton.TextColor3 = Theme.colors.background
 	collectButton.Visible = false
@@ -726,7 +735,10 @@ function SupplyController.start()
 	HudController.setSupplyToggle(SupplyController.toggle)
 	ClientState.subscribe(function()
 		syncedAt = os.clock()
-		render()
+		-- Fechado não redesenha: abrir já monta a tela com o estado atual.
+		if panel.Visible then
+			render()
+		end
 	end)
 	Mode.subscribe(function(mode)
 		if mode ~= "play" and panel.Visible then

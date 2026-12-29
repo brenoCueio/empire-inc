@@ -109,7 +109,8 @@ local DRAG_SHAPES = {
 
 -- Tamanhos do painel (px antes do UIScale).
 local PANEL_H = 204
-local TABS_W = 132
+local TABS_W = 150 -- no toque vira TABS_W_TOUCH: categorias em duas colunas
+local TABS_W_TOUCH = 240
 local DETAIL_W = 268
 local CARD_W, CARD_H = 112, 140
 
@@ -1708,7 +1709,7 @@ function BuildController.refresh()
 	local searchRow = tabsFrame and tabsFrame:FindFirstChild("SearchRow")
 	local searchBox = searchRow and searchRow:FindFirstChild("Search") :: TextBox?
 	if searchBox then
-		searchBox.PlaceholderText = "🔍 " .. t("build.search")
+		searchBox.PlaceholderText = t("build.search")
 	end
 	for _, name in { "Undo", "Redo" } do
 		local topBar = gui:FindFirstChild("Top")
@@ -1861,6 +1862,7 @@ local function buildToolRail()
 		key.Position = UDim2.new(1, -16, 0, 2)
 		key.Size = UDim2.fromOffset(14, 12)
 		key.TextXAlignment = Enum.TextXAlignment.Center
+		key.Visible = not isTouch -- sem teclado a letra não diz nada
 		toolButtons[info.id] = b
 		b.Activated:Connect(function()
 			if info.id == "rotate" then
@@ -1877,7 +1879,7 @@ local function buildFloorRail()
 	local rail = frame(gui, "Floors", Theme.colors.background, 0.08)
 	rail.AnchorPoint = Vector2.new(1, 0.5)
 	rail.Position = UDim2.new(1, -8, 0.42, 0)
-	rail.Size = UDim2.fromOffset(72, 150)
+	rail.Size = UDim2.fromOffset(72, if isTouch then 130 else 164)
 	Theme.corner(rail, 14)
 	Theme.stroke(rail)
 	Theme.padding(rail, 6)
@@ -1889,10 +1891,10 @@ local function buildFloorRail()
 	end)
 	local label = Theme.label(rail, "FloorN", 12, Theme.fonts.bold, GOLD)
 	label.LayoutOrder = 2
-	label.Size = UDim2.fromOffset(60, 14)
+	label.Size = UDim2.fromOffset(60, 28)
 	label.TextXAlignment = Enum.TextXAlignment.Center
-	label.Text = "PgUp / PgDn"
-	label.TextScaled = true
+	label.Text = "PgUp\nPgDn"
+	label.Visible = not isTouch
 	floorDown = iconButton(rail, "Down", "⬇", 60, 56)
 	floorDown.LayoutOrder = 3
 	floorDown.Activated:Connect(function()
@@ -1913,15 +1915,19 @@ local function buildPanel()
 	limit.Parent = panel
 
 	-- Abas de categoria (coluna da esquerda)
+	if isTouch then
+		TABS_W = TABS_W_TOUCH
+	end
+	local rowH = if isTouch then 40 else 24
 	tabsFrame = frame(panel, "Tabs", Theme.colors.background, 1)
 	tabsFrame.Size = UDim2.new(0, TABS_W, 1, 0)
 	list(tabsFrame, false, 3)
 	local searchRow = frame(tabsFrame, "SearchRow", Theme.colors.background, 1)
 	searchRow.LayoutOrder = 0
-	searchRow.Size = UDim2.new(1, 0, 0, 22)
+	searchRow.Size = UDim2.new(1, 0, 0, rowH)
 	local search = Instance.new("TextBox")
 	search.Name = "Search"
-	search.Size = UDim2.new(1, -54, 1, 0)
+	search.Size = UDim2.new(1, -(2 * rowH + 8), 1, 0)
 	search.BackgroundColor3 = Theme.colors.panel
 	search.TextColor3 = Theme.colors.text
 	search.PlaceholderColor3 = Theme.colors.textMuted
@@ -1941,10 +1947,18 @@ local function buildPanel()
 		buildSearch()
 		BuildController.refresh()
 	end)
+	local cats = frame(tabsFrame, "Categories", Theme.colors.background, 1)
+	cats.LayoutOrder = 1
+	cats.Size = UDim2.new(1, 0, 1, -(rowH + 3))
+	local catGrid = Instance.new("UIGridLayout")
+	-- Oito categorias: uma coluna fina no mouse, duas colunas altas no toque.
+	catGrid.CellSize = if isTouch then UDim2.new(0.5, -2, 0, 33) else UDim2.new(1, 0, 0, 17)
+	catGrid.CellPadding = UDim2.fromOffset(4, 3)
+	catGrid.SortOrder = Enum.SortOrder.LayoutOrder
+	catGrid.Parent = cats
 	for index, cat in Catalog.CATEGORIES do
-		local b = Theme.button(tabsFrame, cat, Theme.colors.panelLight)
+		local b = Theme.button(cats, cat, Theme.colors.panelLight)
 		b.LayoutOrder = index
-		b.Size = UDim2.new(1, 0, 0, 17) -- 8 abas + busca cabem na altura do painel
 		b.TextSize = 12
 		b.TextXAlignment = Enum.TextXAlignment.Left
 		local pad = Instance.new("UIPadding")
@@ -1962,7 +1976,7 @@ local function buildPanel()
 	local favTab = Theme.button(searchRow, "Favorites", Theme.colors.panelLight)
 	favTab.AnchorPoint = Vector2.new(1, 0)
 	favTab.Position = UDim2.fromScale(1, 0)
-	favTab.Size = UDim2.fromOffset(24, 24)
+	favTab.Size = UDim2.fromOffset(rowH, rowH)
 	favTab.TextSize = 14
 	favTab.Text = "★"
 	favTab.Activated:Connect(function()
@@ -1972,8 +1986,8 @@ local function buildPanel()
 	end)
 	local giftTab = Theme.button(searchRow, "Gifts", Theme.colors.panelLight)
 	giftTab.AnchorPoint = Vector2.new(1, 0)
-	giftTab.Position = UDim2.new(1, -26, 0, 0)
-	giftTab.Size = UDim2.fromOffset(24, 24)
+	giftTab.Position = UDim2.new(1, -(rowH + 3), 0, 0)
+	giftTab.Size = UDim2.fromOffset(rowH, rowH)
 	giftTab.TextSize = 14
 	giftTab.Text = "🎁"
 	giftTab.Activated:Connect(function()
@@ -2027,15 +2041,17 @@ local function buildPanel()
 
 	-- Cores (2 fileiras de 8) e material
 	local colors = frame(detail, "Colors", Theme.colors.panel, 1)
-	colors.Position = UDim2.fromOffset(0, 92)
+	colors.Position = UDim2.fromOffset(0, 88)
 	colors.Size = UDim2.new(1, 0, 0, 52)
 	local grid = Instance.new("UIGridLayout")
-	grid.CellSize = UDim2.fromOffset(26, 24)
+	-- No toque, dez cores maiores; as outras ficam em Acabamentos.
+	local quick = if isTouch then 10 else 16
+	grid.CellSize = if isTouch then UDim2.fromOffset(46, 24) else UDim2.fromOffset(26, 24)
 	grid.CellPadding = UDim2.fromOffset(4, 4)
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = colors
 	for index, rgb in Build.PALETTE do
-		if index > 16 then
+		if index > quick then
 			break -- as demais cores ficam no painel 🎨 (2 fileiras cabem aqui)
 		end
 		local s = Instance.new("TextButton")
@@ -2094,10 +2110,15 @@ function buildFinishPanel()
 	finishPanel = fp
 	fp.AnchorPoint = Vector2.new(1, 1)
 	fp.Position = UDim2.new(1, -12, 1, -(PANEL_H + 20))
-	fp.Size = UDim2.fromOffset(330, 300)
+	-- Tela baixa: a altura para abaixo da barra do topo (o Sair fica livre).
+	local room = Workspace.CurrentCamera.ViewportSize.Y / uiScale.Scale - PANEL_H - 20 - 64
+	fp.Size = UDim2.fromOffset(330, math.clamp(room, 180, 300))
 	fp.Visible = false
 	Theme.corner(fp, 14)
 	Theme.stroke(fp)
+	-- No toque tudo fica mais alto; a lista já rola.
+	local head = if isTouch then 40 else 24
+	local cell = if isTouch then 40 else 28
 	local title = Theme.label(fp, "Title", 15, Theme.fonts.title, GOLD)
 	title.Position = UDim2.fromOffset(12, 6)
 	title.Size = UDim2.new(1, -60, 0, 22)
@@ -2105,14 +2126,14 @@ function buildFinishPanel()
 	local close = Theme.button(fp, "Close", Theme.colors.panelLight)
 	close.AnchorPoint = Vector2.new(1, 0)
 	close.Position = UDim2.new(1, -6, 0, 6)
-	close.Size = UDim2.fromOffset(28, 24)
+	close.Size = if isTouch then UDim2.fromOffset(44, 40) else UDim2.fromOffset(28, 24)
 	close.Text = "X"
 	close.Activated:Connect(function()
 		fp.Visible = false
 	end)
 	local channel = Theme.button(fp, "Channel", Theme.colors.panelLight)
-	channel.Position = UDim2.new(1, -170, 0, 6)
-	channel.Size = UDim2.fromOffset(128, 24)
+	channel.Position = UDim2.new(1, if isTouch then -184 else -170, 0, 6)
+	channel.Size = UDim2.fromOffset(128, head)
 	channel.TextSize = 11
 	local function channelText()
 		channel.Text = if paintChannel == "accent"
@@ -2137,8 +2158,8 @@ function buildFinishPanel()
 	scroll.Name = "List"
 	scroll.BackgroundTransparency = 1
 	scroll.BorderSizePixel = 0
-	scroll.Position = UDim2.fromOffset(8, 34)
-	scroll.Size = UDim2.new(1, -16, 1, -42)
+	scroll.Position = UDim2.fromOffset(8, head + 10)
+	scroll.Size = UDim2.new(1, -16, 1, -(head + 18))
 	scroll.ScrollBarThickness = 6
 	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	scroll.CanvasSize = UDim2.new()
@@ -2164,7 +2185,7 @@ function buildFinishPanel()
 		local l = Theme.label(scroll, key, 12, Theme.fonts.bold, Theme.colors.textMuted)
 		l.LayoutOrder = order
 		l.Size = UDim2.new(1, 0, 0, 16)
-		l.Text = string.upper(t(key))
+		l.Text = t(key)
 		order += 1
 		local g = frame(scroll, key .. "Grid", Theme.colors.background, 1)
 		g.LayoutOrder = order
@@ -2209,7 +2230,7 @@ function buildFinishPanel()
 	order += 1
 	local tools = frame(scroll, "SwatchTools", Theme.colors.background, 1)
 	tools.LayoutOrder = order
-	tools.Size = UDim2.new(1, 0, 0, 28)
+	tools.Size = UDim2.new(1, 0, 0, cell)
 	local pick = Theme.button(tools, "Pick", Theme.colors.panelLight)
 	pick.Size = UDim2.new(0.5, -2, 1, 0)
 	pick.TextSize = 11
@@ -2238,7 +2259,7 @@ function buildFinishPanel()
 	end)
 	local mine, mineGrid = section("build.mySwatches")
 	lastSwatches = "-" -- painel novo: desenha as cores salvas de novo
-	mineGrid.CellSize = UDim2.fromOffset(34, 26)
+	mineGrid.CellSize = UDim2.fromOffset(cell + 6, cell)
 	renderSwatches = function()
 		local state = ClientState.get()
 		local sw = state and state.swatches or {}
@@ -2273,26 +2294,31 @@ function buildFinishPanel()
 				b.MouseButton2Click:Connect(function()
 					Net.fire("RemoveSwatch", i)
 				end)
+				b.TouchLongPress:Connect(function(_, phase)
+					if phase == Enum.UserInputState.Begin then
+						Net.fire("RemoveSwatch", i)
+					end
+				end)
 			end
 		end
 	end
 	renderSwatches()
 	local ready, readyGrid = section("build.finishesReady")
-	readyGrid.CellSize = UDim2.new(0.5, -2, 0, 28)
+	readyGrid.CellSize = UDim2.new(0.5, -2, 0, cell)
 	for i, f in Build.FINISHES do
 		chip(ready, i, Build.PALETTE[f.c], t("finish." .. f.id), function()
 			apply(f.c, f.m)
 		end)
 	end
 	local mats, matsGrid = section("build.finishesMaterials")
-	matsGrid.CellSize = UDim2.new(0.5, -2, 0, 26)
+	matsGrid.CellSize = UDim2.new(0.5, -2, 0, cell)
 	for i, name in Build.MATERIALS do
 		chip(mats, i, { 150, 156, 168 }, t("material." .. name), function()
 			apply(nil, i)
 		end)
 	end
 	local cols, colsGrid = section("build.finishesColors")
-	colsGrid.CellSize = UDim2.fromOffset(26, 24)
+	colsGrid.CellSize = if isTouch then UDim2.fromOffset(46, 40) else UDim2.fromOffset(26, 24)
 	for i, rgb in Build.PALETTE do
 		local s = Instance.new("TextButton")
 		s.LayoutOrder = i
@@ -2336,6 +2362,7 @@ local function rescale()
 end
 
 local function buildGui(parent: Instance)
+	isTouch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 	gui = Instance.new("ScreenGui")
 	gui.Name = "EmpireBuild"
 	gui.ResetOnSpawn = false
