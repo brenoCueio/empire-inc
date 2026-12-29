@@ -68,6 +68,11 @@ local clearButton: TextButton
 local closeButton: TextButton
 local destLabel: TextLabel
 local miniHolder: Frame
+-- Lista de destinos ao lado do mapa: no celular os prédios do desenho são
+-- pequenos demais para o dedo.
+type Row = { tag: string, button: TextButton, name: TextLabel, far: TextLabel }
+local rows: { Row } = {}
+local LIST_W = 276
 local status: Instance? = nil
 
 local destination: Target? = nil
@@ -515,6 +520,60 @@ local function buildGui(parent: Instance)
 	aspect.Parent = mapFrame
 	full = drawCity(mapFrame, true)
 
+	local list = Instance.new("ScrollingFrame")
+	list.Name = "Places"
+	list.BackgroundTransparency = 1
+	list.BorderSizePixel = 0
+	list.ScrollBarThickness = 5
+	list.ScrollBarImageColor3 = Theme.colors.gold
+	list.ScrollingDirection = Enum.ScrollingDirection.Y
+	list.Size = UDim2.new(0, LIST_W, 1, 0)
+	list.Parent = area
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 4)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = list
+	local rowH = if UserInputService.TouchEnabled then 44 else 34
+	local function addRow(tag: string)
+		local b =
+			Theme.button(list, "Place_" .. string.gsub(tag, ":", "_"), Theme.colors.panelLight)
+		b.Size = UDim2.new(1, -8, 0, rowH)
+		b.LayoutOrder = #rows + 1
+		local name = Theme.label(b, "Name", 13, Theme.fonts.bold)
+		name.Position = UDim2.fromOffset(10, 0)
+		name.Size = UDim2.new(1, -76, 1, 0)
+		name.TextWrapped = false
+		name.TextTruncate = Enum.TextTruncate.AtEnd
+		local far = Theme.label(b, "Far", 12, Theme.fonts.body, Theme.colors.textMuted)
+		far.AnchorPoint = Vector2.new(1, 0)
+		far.Position = UDim2.new(1, -8, 0, 0)
+		far.Size = UDim2.new(0, 56, 1, 0)
+		far.TextXAlignment = Enum.TextXAlignment.Right
+		b.Activated:Connect(function()
+			setDestination(targetFor(tag))
+			fullPanel.Visible = false
+		end)
+		table.insert(rows, { tag = tag, button = b, name = name, far = far })
+	end
+	for _, l in City.LANDMARKS do
+		addRow("landmark:" .. l.id)
+	end
+	for _, terr in City.territories() do
+		addRow("territory:" .. terr.id)
+	end
+	list.CanvasSize = UDim2.fromOffset(0, #rows * (rowH + 4))
+	-- Tela em pé: o mapa usa a largura toda e a lista sai.
+	local function fitList()
+		local size = gui.AbsoluteSize
+		local side = size.X >= size.Y + 120
+		list.Visible = side
+		local left = if side then LIST_W + 10 else 0
+		mapFrame.Position = UDim2.new(0.5, left / 2, 0.5, 0)
+		mapFrame.Size = UDim2.new(1, -left, 1, 0)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitList)
+	fitList()
+
 	-- Toques nos terrenos/prédios do mapa completo marcam destino.
 	for _, f in mapFrame:GetChildren() do
 		local tag = f:GetAttribute("Target")
@@ -607,8 +666,40 @@ local function attachToCharacter(character: Model)
 	end
 end
 
+-- Nomes, donos e distâncias da lista. O próprio terreno vem primeiro.
+local function refreshRows()
+	local mine = myTerritory()
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	for n, row in rows do
+		local kind, id = string.match(row.tag, "^(%a+):(.+)$")
+		local target = targetFor(row.tag)
+		local own = kind == "territory" and id == mine
+		-- Só o nome: o endereço aparece depois de marcar.
+		local text = if target then string.split(target.name, " · ")[1] else ""
+		if own then
+			text = t("map.mine")
+		elseif kind == "territory" then
+			local owner = status and status:GetAttribute(id :: string)
+			local taken = type(owner) == "string" and owner ~= ""
+			text ..= " · " .. (if taken then owner :: string else t("map.free"))
+		end
+		row.name.Text = text
+		row.name.TextColor3 = if own then Theme.colors.gold else Theme.colors.text
+		row.button.LayoutOrder = if own then 0 else n
+		row.far.Text = ""
+		if target and root then
+			local dist = Vector2.new(target.x - root.Position.X, target.z - root.Position.Z)
+			row.far.Text = `{math.floor(dist.Magnitude * METERS_PER_STUD)} m`
+		end
+	end
+end
+
 function MapController.toggle()
 	fullPanel.Visible = not fullPanel.Visible
+	if fullPanel.Visible then
+		refreshRows()
+	end
 end
 
 -- Donos e textos que mudam (idioma, territórios ocupados).
@@ -650,6 +741,9 @@ local function refreshLabels()
 	fullHint.Text = t("map.hint")
 	clearButton.Text = t("map.clear")
 	closeButton.Text = t("common.close")
+	if fullPanel.Visible then
+		refreshRows()
+	end
 end
 
 function MapController.init()

@@ -24,5 +24,22 @@ Foto de cada tela em PC e no emulador de celular (deitado).
 - Emulador de celular: um dedo gira, dois movem, pinça aproxima. Com Retirar escolhido, arrastar sobre peças não retira nada; toque curto retira.
 - Comprar um balcão, esperar 2 minutos, retirar: volta o preço inteiro. Trocar parede de vidro por comum: volta a diferença.
 
+**0ct. Catálogo do Construir**
+- Funcionalidades, Por negócio, Restaurante, Produção: aparecem fogão e chapa. Voltar volta um nível e mantém a rolagem.
+- Estrutura, Pisos, Madeira: as setinhas trocam o desenho no cartão e no fantasma; colocar e conferir a cor no chão. Placas, Letreiros de loja: 12 modelos num cartão.
+- Rolar rápido em Tudo: as miniaturas aparecem em seguida, sem travar; anotar fps. Nenhum cartão repetido ou vazio no fim da lista.
+- Busca: "geladera", "banco", "luz"; tocar num assunto dos resultados. Filtros: Supermercado mais Cafeteria, menor preço.
+- Recolher, colocar três peças, abrir: continua na mesma categoria. Duplicar uma peça do mapa abre a categoria dela.
+- Repetir no emulador de celular.
+
+**0fp. Ficha e pastas de favoritos**
+- Botão "i" de um cartão: a ficha abre, o modelo gira sozinho; arrastar gira para qualquer lado e a câmera do mapa não se mexe junto. Colocar fecha a ficha e traz o fantasma.
+- Favoritos, Nova pasta: digitar um nome e salvar; a pasta abre sozinha. Guardar três peças pela ficha, renomear, sair do jogo e voltar: a pasta e as peças continuam lá. Apagar pede confirmação.
+- No emulador de celular: o teclado não cobre o campo do nome; girar o modelo com o dedo.
+
+**0mp. Mapa com lista**
+- Abrir o mapa (M): Meu terreno vem primeiro; tocar em Banco central marca o destino e fecha o mapa. As distâncias batem com a do destino marcado.
+- No emulador de celular: deitado, lista e mapa lado a lado, nada cortado; em pé, só o mapa.
+
 **C. Conferir ao sair**
 11. Saldo, diamantes e território iguais aos de antes do Modo de teste.

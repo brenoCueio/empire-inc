@@ -110,6 +110,9 @@ meta.__index = function(self, key)
 	if key == "AbsoluteSize" and self.ClassName == "ScreenGui" then
 		return Vector2.new(W, H)
 	end
+	if key == "AbsoluteSize" and self.ClassName == "ScrollingFrame" then
+		return Vector2.new(W, 200)
+	end
 	return DEFAULTS[key]
 end
 meta.__newindex = function(self, key, value)
@@ -148,6 +151,11 @@ function methods:GetDescendants()
 	end
 	walk(self)
 	return all
+end
+function methods:ClearAllChildren()
+	for _, k in table.clone(self._kids) do
+		k:Destroy()
+	end
 end
 function methods:FindFirstChild(name, deep)
 	for _, k in if deep then self:GetDescendants() else self._kids do
@@ -402,6 +410,10 @@ local function emit(i, buffer, flow, cell)
 	local autoX, autoY = string.find(auto, "X") ~= nil, string.find(auto, "Y") ~= nil
 	add(if autoX then "min-width:%s;width:max-content" else "width:%s", len(size.X))
 	add(if autoY then "min-height:%s;height:max-content" else "height:%s", len(size.Y))
+	-- Proporção fixa: a altura manda (telas deitadas).
+	if mods.UIAspectRatioConstraint then
+		add("width:auto;aspect-ratio:%.3f", mods.UIAspectRatioConstraint.AspectRatio)
+	end
 	if mods.UISizeConstraint and mods.UISizeConstraint.MaxSize then
 		local m = mods.UISizeConstraint.MaxSize
 		add("max-width:%dpx;max-height:%dpx", math.min(m.X, 9999), math.min(m.Y, 9999))
@@ -587,6 +599,15 @@ scene({
 		overrides[path] = module
 	end,
 	-- Toca num botão pelo nome, como o jogador faria.
+	type = function(name, text)
+		for _, d in playerGui:GetDescendants() do
+			if d.Name == name and d.ClassName == "TextBox" then
+				d.Text = text
+				return
+			end
+		end
+		error(`caixa não encontrada: {name}`)
+	end,
 	press = function(name)
 		for _, d in playerGui:GetDescendants() do
 			if d.Name == name and d.ClassName == "TextButton" then
