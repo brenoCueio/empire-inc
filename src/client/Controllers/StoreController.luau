@@ -240,6 +240,61 @@ end
 
 -- ----------------------------------------------------------------- expositores no mundo
 
+-- Expositores com modelo da Creator Store (geladeira de bebidas, gôndola...)
+-- trazem produtos fixos dentro. Eles somem conforme o estoque cai e todos
+-- somem com o expositor vazio (só visual, neste cliente). "Mercadoria" = peça
+-- pequena perto do volume do móvel, sem etiqueta de texto.
+local goodsCache: { [Model]: { BasePart } } = setmetatable({}, { __mode = "k" }) :: any
+local function goodsOf(model: Model): { BasePart }
+	local cached = goodsCache[model]
+	if cached then
+		return cached
+	end
+	local list: { BasePart } = {}
+	local asset = model:FindFirstChild("Asset")
+	if asset then
+		local _, size = (asset :: Model):GetBoundingBox()
+		local whole = size.X * size.Y * size.Z
+		for _, d in asset:GetDescendants() do
+			if d:IsA("BasePart") and d.Transparency < 1 then
+				local v = d.Size.X * d.Size.Y * d.Size.Z
+				local biggest = math.max(d.Size.X, d.Size.Y, d.Size.Z)
+				if
+					v < whole * 0.004
+					and biggest < size.Y * 0.25
+					and not d:FindFirstChildWhichIsA("SurfaceGui")
+					and not d:FindFirstChildWhichIsA("Decal")
+				then
+					d:SetAttribute("GoodsAlpha", d.Transparency)
+					table.insert(list, d)
+				end
+			end
+		end
+		-- De cima para baixo: o que sobra fica nas prateleiras de baixo.
+		table.sort(list, function(a: BasePart, b: BasePart): boolean
+			return a.Position.Y > b.Position.Y
+		end)
+	end
+	goodsCache[model] = list
+	return list
+end
+
+local function showGoods(model: Model, units: number, capacity: number)
+	local list = goodsOf(model)
+	if #list == 0 then
+		return
+	end
+	local fill = if capacity > 0 then math.clamp(units / capacity, 0, 1) else 0
+	local visible = if units <= 0 then 0 else math.max(1, math.ceil(#list * fill))
+	local hidden = #list - visible
+	for i, part in list do
+		local alpha = part:GetAttribute("GoodsAlpha")
+		part.Transparency = if i <= hidden
+			then 1
+			else (if type(alpha) == "number" then alpha else 0)
+	end
+end
+
 local decorate: (Instance) -> ()
 -- Com StreamingEnabled as peças chegam depois do modelo (e podem sair e
 -- voltar): toda peça nova tenta decorar de novo. As verificações de "já tem
@@ -338,6 +393,19 @@ function decorate(model: Instance)
 			label.Text = if isStation then t("store.stationEmpty") else t("store.emptyShelf")
 			label.TextColor3 = Theme.colors.textMuted
 		end
+	end
+	local spec = Store.DISPLAYS[itemId]
+	local function refreshGoods()
+		if spec then
+			local u1: number = (model:GetAttribute("Units") :: number?) or 0
+			local u2: number = (model:GetAttribute("Units2") :: number?) or 0
+			showGoods(model, u1 + u2, spec.units)
+		end
+	end
+	local plain = refresh
+	refresh = function()
+		plain()
+		refreshGoods()
 	end
 	refresh()
 	local c1 = model:GetAttributeChangedSignal("Units"):Connect(refresh)
