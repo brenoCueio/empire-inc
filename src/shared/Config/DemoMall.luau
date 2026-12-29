@@ -4,11 +4,15 @@
 	Modo de teste com as mesmas regras do jogador (BuildService.devBuild).
 	Só DEV/TESTE. Módulo PURO.
 
-	Parte 1 (esta): estacionamento com 36 vagas, faixa de caminhão até a
+	Parte 1: estacionamento com 36 vagas, faixa de caminhão até a
 	doca, calçada até a entrada, e o térreo: supermercado (4 caixas, 12
 	gôndolas largas, geladeiras no fundo, depósito na doca), átrio de vidro
-	com elevadores, café e banco, e a praça lateral. Os andares de cima
-	entram nas partes 2 e 3.
+	com elevadores, café e banco, e a praça lateral.
+	Parte 2: 2º piso com galeria em volta do vão do átrio, escada rolante,
+	6 lojas (moda, joalheria, eletrônicos, sorveteria, açaí, departamentos),
+	pele de vidro na fachada, cobertura e entrada com marquise, colunas,
+	letreiro da marca e luz de fachada. A parte 3 (praça de alimentação,
+	cinema, academia) usa a ala da direita e o 3º piso.
 
 	Coordenadas locais do território (célula de 4 studs; z = 0 encosta na
 	avenida). Parcelas 1..3 × 0..1 (x 20..79, z 0..39).
@@ -183,8 +187,9 @@ function DemoMall.entries(): { Entry }
 	add("ceiling_light_linear", 40, 34)
 
 	-- ----------------------------------------------------------- átrio
-	add("elevator", 51, 37)
-	add("elevator", 55, 37)
+	-- Portas viradas para o átrio (frente do item = +Z; r = 2 vira para -Z).
+	add("elevator", 51, 37, 2)
+	add("elevator", 55, 37, 2)
 	add("directory_totem", 50, 24)
 	add("plant_big", 50, 22)
 	add("plant_big", 57 - 0, 22)
@@ -262,6 +267,164 @@ function DemoMall.entries(): { Entry }
 	add("store_sign_market", 39, 19, 0)
 	add("store_sign_cafe", 60, 19, 0)
 	add("store_sign_bank", 64, 19, 0)
+
+	-- ============================================ parte 2: 2º piso e fachada
+	local F1 = 1
+	-- Átrio no 2º piso: galeria em volta do vão (x 51..56, z 26..33).
+	for x = 50, 56, 2 do
+		for z = 20, 24, 2 do
+			add("floor_porcelain", x, z, 0, F1)
+		end
+		add("floor_porcelain", x, 34, 0, F1)
+	end
+	for _, x in { 50, 57 } do
+		for z = 26, 33 do
+			add("floor_tile", x, z, 0, F1)
+		end
+	end
+	-- Fundos do átrio: piso em volta dos poços dos elevadores (x 51-52 e 55-56, z 37-38).
+	for x = 50, 57 do
+		add("floor_tile", x, 36, 0, F1)
+		add("floor_tile", x, 39, 0, F1)
+		if x == 50 or x == 53 or x == 54 or x == 57 then
+			add("floor_tile", x, 37, 0, F1)
+			add("floor_tile", x, 38, 0, F1)
+		end
+	end
+	-- Escada rolante do térreo, dentro do vão, chegando à galeria da frente.
+	add("escalator", 53, 26, 0)
+	-- Guarda-corpo de vidro em volta do vão (menos na chegada da escada rolante).
+	for x = 51, 56 do
+		if x ~= 53 and x ~= 54 then
+			add("railing_glass", x, 25, 2, F1)
+		end
+		add("railing_glass", x, 34, 0, F1)
+	end
+	for z = 26, 33 do
+		add("railing_glass", 50, z, 1, F1)
+		add("railing_glass", 57, z, 3, F1)
+	end
+
+	-- Ala das lojas (x 32..49): corredor em z 28..31 até a galeria; 3 lojas
+	-- na frente (z 20..27) e 3 nos fundos (z 32..39), de 6 células cada.
+	local SHOPS = { 32, 38, 44 }
+	for _, x0 in SHOPS do
+		-- Vitrine + porta dupla + vidro para o corredor.
+		add("wall_shopfront_wide", x0, 27, 2, F1)
+		add("wall_door_double", x0 + 3, 27, 2, F1)
+		add("wall_glass", x0 + 5, 27, 2, F1)
+		add("wall_shopfront_wide", x0, 32, 0, F1)
+		add("wall_door_double", x0 + 3, 32, 0, F1)
+		add("wall_glass", x0 + 5, 32, 0, F1)
+		-- Divisória com a loja do lado.
+		if x0 + 5 < MARKET_X1 then
+			for _, z in { 20, 21, 22, 23, 24, 25, 26, 27, 32, 33, 34, 35, 36, 37, 38, 39 } do
+				add("wall_plaster", x0 + 5, z, 1, F1)
+			end
+		end
+	end
+	-- Ala das lojas | átrio: parede nas lojas, corredor aberto.
+	for z = BZ0, BZ1 do
+		if z < 28 or z > 31 then
+			add("wall_plaster", MARKET_X1, z, 1, F1)
+		end
+	end
+	-- Ala da direita (praça de alimentação, parte 3) fechada por enquanto.
+	for z = BZ0, BZ1 do
+		add("wall_plaster", ATRIUM_X1, z, 1, F1)
+	end
+	-- Fachada do 2º piso: pele de vidro alta; fundos e laterais em tijolo.
+	for x = BX0, BX1 do
+		add("wall_window_tall", x, BZ0, 0, F1)
+		add("wall_brick", x, BZ1, 2, F1)
+	end
+	for z = BZ0, BZ1 do
+		add("wall_brick", BX0, z, 3, F1)
+		add(if z <= CAFE_Z1 then "wall_window_tall" else "wall_brick", BX1, z, 1, F1)
+	end
+	-- Corredor: luminárias de teto vêm na laje do 3º piso (parte 3); por ora
+	-- bancos e plantas.
+	add("bench", 36, 29, 0, F1)
+	add("plant_big", 42, 30, 0, F1)
+	add("bench", 45, 29, 0, F1)
+	add("plant_big", 33, 30, 0, F1)
+
+	-- Lojas (frente: moda, joalheria, eletrônicos; fundos: sorveteria, açaí,
+	-- departamentos), viradas para o corredor.
+	-- Moda (x 32..37, z 20..27).
+	add("clothes_rack", 33, 25, 2, F1)
+	add("clothes_rack", 33, 22, 2, F1)
+	add("shoe_shelf", 35, 21, 2, F1)
+	add("fitting_room", 36, 23, 0, F1)
+	add("fitting_room", 36, 24, 0, F1)
+	-- Joalheria (x 38..43).
+	add("jewel_case", 39, 25, 2, F1)
+	add("jewel_case", 41, 25, 2, F1)
+	add("jewel_case", 39, 22, 2, F1)
+	add("jewel_case", 41, 22, 2, F1)
+	-- Eletrônicos (x 44..49).
+	add("demo_table", 45, 25, 2, F1)
+	add("demo_table", 45, 22, 2, F1)
+	add("shelf", 47, 21, 2, F1)
+	-- Sorveteria (x 32..37, z 32..39).
+	add("icecream_freezer", 33, 35, 0, F1)
+	add("icecream_freezer", 35, 38, 2, F1)
+	add("bistro_set", 33, 37, 0, F1)
+	-- Açaí (x 38..43).
+	add("acai_station", 39, 38, 2, F1)
+	add("acai_station", 41, 38, 2, F1)
+	add("bistro_set", 40, 35, 0, F1)
+	-- Departamentos (x 44..49).
+	add("shelf_wide", 45, 34, 0, F1)
+	add("clothes_rack", 45, 38, 2, F1)
+	add("shoe_shelf", 48, 36, 1, F1)
+	-- Letreiros das lojas acima das vitrines, do lado do corredor.
+	add("neon_sign", 33, 28, 0, F1)
+	add("neon_sign", 39, 28, 0, F1)
+	add("neon_sign", 45, 28, 0, F1)
+
+	-- Cobertura (laje do 3º piso, por ora o teto do 2º) com o letreiro da
+	-- marca. Os poços dos elevadores (x 51-52 e 55-56, z 37-38) ficam livres.
+	for x = BX0, 64, 4 do
+		for z = BZ0, BZ1, 4 do
+			if z ~= 36 or (x ~= 48 and x ~= 52 and x ~= 56) then
+				add("floor_slab", x, z, 0, 2)
+			end
+		end
+	end
+	for _, x in { 48, 58 } do
+		add("floor_porcelain", x, 36, 0, 2)
+		add("floor_porcelain", x, 38, 0, 2)
+	end
+	for x = 50, 57 do
+		add("floor_tile", x, 36, 0, 2)
+		add("floor_tile", x, 39, 0, 2)
+		if x == 50 or x == 53 or x == 54 or x == 57 then
+			add("floor_tile", x, 37, 0, 2)
+			add("floor_tile", x, 38, 0, 2)
+		end
+	end
+
+	-- Entrada com presença: marquise sobre a porta do átrio, apoiada em
+	-- colunas, com o letreiro grande da marca em cima e luz de fachada.
+	for x = 50, 56, 2 do
+		add("floor_porcelain", x, 18, 0, F1)
+	end
+	add("column_round", 50, 18)
+	add("column_round", 57, 18)
+	add("brand_fascia", 52, 18, 0, F1)
+	add("brand_fascia", 50, 20, 0, 2)
+	add("brand_fascia", 54, 20, 0, 2)
+	for _, x in { 33, 36, 43, 46, 58, 67 } do
+		add("ground_spot", x, 19)
+	end
+	add("hedge", 44, 19)
+	add("hedge", 47, 18)
+	add("flower_bed", 60, 18)
+	add("palm_tree", 32, 19)
+	add("palm_tree", 67, 18)
+	add("flag_pole", 58, 18)
+	add("flag_pole", 65, 18)
 
 	return list
 end

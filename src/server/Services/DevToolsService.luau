@@ -291,6 +291,19 @@ buildMall = function(player: Player, data: any)
 			end
 		end
 	end
+	-- Estações de receita (açaí, sorvete) com insumos.
+	for pid, e in data.estate.layout do
+		local st = (Store.STATIONS :: any)[e.i]
+		local menu = st and (RecipeLogic.MENUS :: any)[st.menu]
+		if menu then
+			local stock = {}
+			for key in menu.cost do
+				stock[key] = (Store.STATION_CAP :: any)[key] or 0
+			end
+			data.shop.station = data.shop.station or {}
+			data.shop.station[pid] = stock
+		end
+	end
 	for role, n in { cashier = 4, restocker = 2, stocker = 1, cleaner = 1 } do
 		local spec = (Store.STAFF :: any)[role]
 		data.shop.staff[role] = math.min(n, spec and spec.max or n)
