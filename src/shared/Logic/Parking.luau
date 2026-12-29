@@ -26,7 +26,7 @@ export type Reason =
 	| "obstacle" -- algo ocupa a entrada ou a própria vaga
 	| "disconnected" -- nenhuma rua liga a vaga à rua pública
 export type Point = { x: number, z: number, f: number }
-export type State = { ok: boolean, reason: Reason?, route: { Point }? }
+export type State = { ok: boolean, reason: Reason?, hit: string?, route: { Point }? }
 
 -- Lado da entrada (-Z do modelo) para cada giro: DIRS[r + 1].
 local DIRS = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } }
@@ -250,9 +250,9 @@ end
 local function stateOf(net: Net, seen: { [number]: any }, catalog: any, pid: string, e: any): State
 	local item = catalog.get(e.i)
 	local f, r = e.f or 0, e.r % 4
-	local why = problem(net, item, e.x, e.z, f, r, pid, e.o)
+	local why, hit = problem(net, item, e.x, e.z, f, r, pid, e.o)
 	if why then
-		return { ok = false, reason = why }
+		return { ok = false, reason = why, hit = hit }
 	end
 	local spot, lane = Parking.areas(item, e.x, e.z, r)
 	local node = seen[key(net.size, (lane.x0 + lane.x1) // 2, (lane.z0 + lane.z1) // 2, f)]

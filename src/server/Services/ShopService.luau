@@ -53,6 +53,7 @@ local MallLogic = require(ReplicatedStorage.Shared.Logic.MallLogic)
 local UniformLogic = require(ReplicatedStorage.Shared.Logic.UniformLogic)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
+local AccessService = require(script.Parent.AccessService)
 local BuildService = require(script.Parent.BuildService)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
@@ -2219,6 +2220,14 @@ function ShopService.servableLayout(profile: any): { [string]: any }
 				walled = walled or {}
 				table.insert(walled :: { string }, pid)
 			end
+		end
+	end
+	-- Objetos sem caminho até a rua (cercados, sem frente, andar sem escada)
+	-- não atendem; voltam sozinhos quando o acesso é refeito.
+	for pid in AccessService.inoperative(profile) do
+		if layout[pid] then
+			walled = walled or {}
+			table.insert(walled :: { string }, pid)
 		end
 	end
 	if not walled then

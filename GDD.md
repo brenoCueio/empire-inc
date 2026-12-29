@@ -1010,6 +1010,7 @@ Texto integral em docs/prompts/DIRETRIZES_2026-12-29.md, seção 4. Resumo do qu
 Texto integral em docs/prompts/DIRETRIZ_2026-12-29_INFRA.md; divisão de trabalho em docs/FRENTES.md. Resumo:
 - Vagas sem limite físico de 40; custo progressivo pela curva aprovada (docs/PARKING_CURVE.md: $1.000, $2.000, $5.000 ... 40ª = $14.000.000) e curva configurável depois da 40ª. Nada de nível, tempo ou missão para comprar. Teto técnico de 200 clientes por empreendimento.
 - Estacionamento em qualquer andar (térreo, andares, edifício-garagem, fundos), preparado para subsolo.
+- Acesso dos objetos: cada objeto funcional tem um lado de uso (Config/AccessNeeds) que precisa estar livre e ligado à rua a pé. Clientes passam por portas e escadas; a equipe passa também pela porta de doca. Sem acesso o objeto fica inoperante com ⚠ e aparece no Diagnóstico da empresa; construir nunca é proibido por isso.
 - Categoria Ruas e Infraestrutura com pisos de tráfego e propriedades por material (veículos, pedestres, estacionamento, caminhões, equipamentos, velocidade, som, superfície). Vaga só sobre asfalto de estacionamento, com 3 blocos de manobra livres atrás, compartilháveis.
 - Rampas veiculares com subida física; redes de navegação separadas (pedestres, funcionários, veículos leves, comerciais, logística interna, acessibilidade).
 - Regra universal: todo objeto funcional precisa de acesso e espaço de uso; construção incompleta é permitida e fica inoperante com aviso ⚠ até o acesso existir; Diagnóstico da empresa lista os problemas.

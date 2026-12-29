@@ -2655,6 +2655,22 @@ local function exit()
 	end
 end
 
+-- Abre o Construir olhando para uma peça, no andar dela (Diagnóstico).
+function BuildController.focusOn(pid: string)
+	local entry = Territory.layout()[pid]
+	local item = entry and Catalog.get(entry.i)
+	if not entry or not item then
+		return
+	end
+	Mode.set("build")
+	setTool("move") -- nada de comprar sem querer no primeiro toque
+	setFloor(entry.f or 0)
+	local cf = Territory.itemCFrame(item, entry.x, entry.z, entry.f or 0, entry.r)
+	if cf then
+		BuildCamera.lookAt(cf.Position, 60)
+	end
+end
+
 function BuildController.init()
 	buildGui(Players.LocalPlayer:WaitForChild("PlayerGui"))
 end
