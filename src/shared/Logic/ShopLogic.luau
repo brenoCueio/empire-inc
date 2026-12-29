@@ -1554,7 +1554,8 @@ local function abandon(sim: Sim, c: Customer, stars: number, cause: string): Eve
 	}
 end
 
-function ShopLogic.giveUp(sim: Sim, id: number, config: any): Event?
+-- cause: motivo técnico (NavLogic.TECHNICAL), padrão "blocked".
+function ShopLogic.giveUp(sim: Sim, id: number, config: any, cause: string?): Event?
 	for _, c in sim.customers do
 		if
 			c.id == id
@@ -1577,7 +1578,7 @@ function ShopLogic.giveUp(sim: Sim, id: number, config: any): Event?
 			putBack(sim, c)
 			c.state, c.t, c.stars = "walkOut", config.WALK_OUT, 1
 			c.hold, c.holdTag = nil, nil
-			return abandon(sim, c, 1, "blocked")
+			return abandon(sim, c, 1, cause or "blocked")
 		end
 	end
 	return nil

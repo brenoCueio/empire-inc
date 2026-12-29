@@ -28,6 +28,7 @@ local SPECS = {
 	"./specs/TrafficLogicSpec",
 	"./specs/NpcStyleSpec",
 	"./specs/CrowdPathSpec",
+	"./specs/NavLogicSpec",
 	"./specs/ProgressionSimSpec",
 	"./specs/DemoMallSpec",
 	"./specs/SecuritySpec",

@@ -2733,6 +2733,81 @@ do
 		end
 	end
 	check(dirsOk, "shopping: fila de cada caixa sai pela frente do caixa")
+	-- Rodada 15:40 (NPCs travados): nenhum ponto onde o NPC para (porta,
+	-- frente das prateleiras com as três posições, balcão e os seis lugares
+	-- de cada fila) pode cair dentro de uma peça sólida de outro objeto.
+	do
+		local NavLogicT = require("../../src/shared/Logic/NavLogic")
+		local _, mallModel = EstateService.territoryOf(p2)
+		local folder = mallModel and mallModel:FindFirstChild("Items")
+		local solids = {}
+		for _, d in if folder then folder:GetDescendants() else {} do
+			if d:IsA("BasePart") and d.CanCollide and d.Size.Y >= 1 then
+				table.insert(solids, d)
+			end
+		end
+		local function inside(pt: any): string?
+			for _, part in solids do
+				local rel = part.CFrame:PointToObjectSpace(pt)
+				local h = part.Size / 2
+				if
+					math.abs(rel.X) < h.X - 0.3
+					and math.abs(rel.Z) < h.Z - 0.3
+					and rel.Y > -h.Y - 3
+					and rel.Y < h.Y + 1
+				then
+					local model = part:FindFirstAncestorOfClass("Model")
+					return `{model and model.Name or "?"}.{part.Name}`
+				end
+			end
+			return nil
+		end
+		local bad = {}
+		local function probe(label: string, pt: any)
+			local hit = inside(pt + roblox.Vector3.new(0, 1, 0))
+			if hit then
+				table.insert(bad, `{label}->{hit}`)
+			end
+		end
+		if mallPts then
+			for pid, pt in mallPts.shelves do
+				local face = mallPts.faces and mallPts.faces[pid]
+				for k = 0, 2 do
+					local off = if face
+						then roblox.Vector3.new(-face.Z, 0, face.X) * NavLogicT.lateral(k, 1.2, 3)
+						else roblox.Vector3.new(0, 0, 0)
+					probe(`prateleira {pid}`, pt + off)
+				end
+			end
+			for i, lane in mallPts.lanes do
+				probe(`balcão {i}`, lane)
+				local d = mallPts.laneDirs and mallPts.laneDirs[i]
+				if d then
+					for row = 1, 6 do
+						probe(`fila {i}.{row}`, lane + d * (2.6 * row))
+					end
+				end
+			end
+			probe("entrada", mallPts.inside)
+			probe("fora", mallPts.outside)
+		end
+		print(
+			`    pontos de parada dentro de objetos: {#bad} {table.concat(
+				bad,
+				"; ",
+				1,
+				math.min(#bad, 12)
+			)}`
+		)
+		-- Controle: atrás do balcão do caixa tem que contar como ocupado.
+		local probeOk = false
+		if mallPts and #mallPts.lanes > 0 then
+			local d = if mallPts.laneDirs then mallPts.laneDirs[1] else roblox.Vector3.new(0, 0, 1)
+			probeOk = inside(mallPts.lanes[1] - d * 3 + roblox.Vector3.new(0, 1, 0)) ~= nil
+		end
+		check(probeOk, `shopping: a sonda dos pontos de parada enxerga as peças ({#solids})`)
+		check(#bad == 0, `shopping: nenhum ponto de parada dos NPCs dentro de objeto ({#bad})`)
+	end
 	-- Cenas novas e a sequência de todas.
 	local function rootAt()
 		return p2.Character and p2.Character.root and p2.Character.root.CFrame.Position
