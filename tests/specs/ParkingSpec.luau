@@ -236,6 +236,48 @@ return function(t)
 		end)
 	end)
 
+	t.describe("Sinalização de garagem", function()
+		-- Pista de 3 células da rua (z 0) até uma vaga no fundo.
+		local function lot(extra: { any })
+			local layout: { [string]: any } = {
+				spot = { i = "parking_spot", x = 49, z = 9, r = 0 },
+			}
+			for n, z in { 0, 3, 6 } do
+				layout[`road{n}`] = { i = "asphalt_dark_3", x = 49, z = z, r = 0 }
+			end
+			layout.ground = { i = "asphalt_dark_6", x = 49, z = 9, r = 0 }
+			for n, e in extra do
+				layout[`extra{n}`] = e
+			end
+			-- Muro dos dois lados: a única entrada é a pista.
+			for z = 0, 14 do
+				layout[`left{z}`] = { i = "wall_brick", x = 49, z = z, r = 3 }
+				layout[`right{z}`] = { i = "wall_brick", x = 51, z = z, r = 1 }
+			end
+			return layout
+		end
+		t.it("carro passa por faixa, seta, lombada e cancela", function()
+			t.truthy(survey(lot({})).spot.ok, "sem nada")
+			for _, id in { "crosswalk", "road_arrow", "road_arrow_turn", "speed_bump" } do
+				t.truthy(survey(lot({ { i = id, x = 49, z = 4, r = 0 } })).spot.ok, id)
+			end
+			t.truthy(
+				survey(lot({ { i = "parking_gate", x = 49, z = 4, r = 0 } })).spot.ok,
+				"cancela"
+			)
+		end)
+		t.it("mureta e espelho no meio da pista continuam fechando", function()
+			for _, e in
+				{
+					{ i = "parking_parapet", x = 49, z = 4, r = 0 },
+					{ i = "convex_mirror", x = 50, z = 4, r = 0 },
+				}
+			do
+				t.falsy(survey(lot({ e })).spot.ok, e.i)
+			end
+		end)
+	end)
+
 	t.describe("Vagas das plantas de demonstração", function()
 		for name, demo in { shopping = DemoMall, supermercado = DemoStore } :: { [string]: any } do
 			t.it(`{name}: toda vaga funciona`, function()

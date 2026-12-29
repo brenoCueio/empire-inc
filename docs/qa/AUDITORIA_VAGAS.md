@@ -28,7 +28,7 @@ que a integração mantém. Atualizado em 2026-12-29.
 | Funcionário com carrinho usando elevador | ⚪ | |
 | Caminhões nas rampas | ⚪ | A rampa industrial existe; os caminhões ainda não a usam |
 | Estacionamento no subsolo | ⚪ | |
-| Cancelas, faixas de pedestre e iluminação de garagem | ⚪ | |
+| Cancelas, faixas de pedestre e iluminação de garagem | 🟡 | Peças na aba Ruas, com teste de passagem de carro e pedestre. Falta ver na tela (0rs) e pôr no shopping. |
 
 Contagem simples: 2 validadas, 11 aguardando a tela, 2 em desenvolvimento e 4
 não iniciadas. Estimativa, pesando a complexidade: cerca de 75% implementado e

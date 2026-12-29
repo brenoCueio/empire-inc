@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2026-12-29
+- Sinalização de garagem na aba Ruas (9 itens): faixa de pedestre, seta reta e de curva, lombada, cancela que sobe sozinha com carro ou pessoa perto, espelho convexo, placa P, placa de saída e luz de garagem acesa de dia e de noite. Pinturas, lombada e cancela não fecham o caminho dos carros; a cancela também não conta como porta da loja. Roteiro 0rs.
 - Rota de reserva a pé (Logic/AccessRoute e AccessService.route): caminho pela planta com portas, escadas e doca, para quando o PathfindingService falhar. Ainda não ligada nos personagens.
 - Diagnóstico da empresa avisa quando um andar em uso só tem escada (cadeira de rodas e carrinho de carga não sobem). É só aviso; um elevador com a frente livre resolve.
 - Shopping demonstrativo com 40 vagas (antes 36): segundo piso de estacionamento sobre a rua lateral, com 9 vagas, rampa de carro, escada, colunas e guarda-corpo. Item novo na aba Ruas: mureta de garagem (3 células). Fica em 998 itens, dentro do limite combinado para as partes 1 e 2.

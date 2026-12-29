@@ -24,6 +24,14 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   6. Cercar um quarto de hotel e um aparelho da academia: a placa do quarto mostra "Sem acesso" e ninguém novo entra.
   7. Repetir 5 no emulador de celular deitado: o botão e o painel não cobrem o saldo nem o menu.
 
+0rs. Sinalização de garagem (junto com o 0rv; uns 3 minutos).
+  1. Quadros:
+    { "RD", false, { "crosswalk", "road_arrow", "road_arrow_turn", "speed_bump" } },
+    { "RE", false, { "parking_gate", "convex_mirror", "parking_sign", "exit_sign" } },
+  Conferir: pintura visível sobre o asfalto, sem piscar; ponta das setas inteira; P e SAÍDA (EXIT em inglês) legíveis dos dois lados.
+  2. Pôr uma cancela na pista entre a rua e as vagas do shopping. O braço sobe girando no totem, sem se soltar, quando chega um carro de cliente, a picape ou o jogador, e desce depois. A luz do totem vai de vermelha a verde. As vagas continuam sem ⚠.
+  3. Luz de garagem embaixo do segundo piso: acesa de dia, colada na laje.
+
 0g. (Reteste com a correção dos painéis sem onHide.) Sons: venda no balcão tem bipe + caixa registradora vindo do balcão; porta de vidro faz som ao abrir; clicar botões, abrir painel, construir e vender item fazem som; Configurações tem "Efeitos" e "Ambiente" que desligam o som na hora.
 0k2. Reteste do 0k: (1) sobre os ladrilhos claros lisos (parcela própria sem piso) tentar colocar 1 decoração; se recusar, anotar o TEXTO VERMELHO que aparece acima do painel (é o motivo); passar o mouse para fora do terreno deve mostrar "Fora do seu território". (2) Piano num vão de 1 célula: texto do motivo. (3) "Empire Tycoon Inc. · DEV · rev. N" no topo ao centro, legível, e some no Construir. (4) Bebedouro de coluna parece bebedouro. (5) Fogueira apagada de dia, acesa ao entardecer.
 0u. Gôndola larga com 2 produtos: pegue uma caixa de um produto e use Repor na gôndola larga (vai para a metade esquerda); pegue outro produto e Repor de novo (vai para a outra metade). A placa mostra "Produto A · N | Produto B · N". Clientes param na frente da metade certa. Conferir que a placa maior não corta texto.

@@ -174,6 +174,8 @@ return function(t)
 		t.it("toda luz de item segue a regra da noite (atributo Night)", function()
 			-- QA 0k: seta de neon, churrasqueira e ponto de ônibus ficavam acesos de dia.
 			-- O WorldService só apaga de dia a luz marcada com Night.
+			-- Exceção de propósito: embaixo da laje da garagem é escuro de dia.
+			local always = { garage_light = true }
 			local bad = {}
 			for _, item in Catalog.all() do
 				local model = ItemModel.build(rbx, item, Estate.CELL, roblox.CFrame.new(0, 0, 0), {
@@ -182,7 +184,8 @@ return function(t)
 				})
 				for _, d in model:GetDescendants() do
 					if
-						(d:IsA("Light") or d:IsA("Fire"))
+						not always[item.id]
+						and (d:IsA("Light") or d:IsA("Fire"))
 						and (d:GetAttribute("Night") ~= true or (d :: any).Enabled)
 					then
 						table.insert(bad, `{item.id}.{d.Parent and d.Parent.Name}.{d.ClassName}`)
