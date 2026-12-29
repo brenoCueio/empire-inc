@@ -53,6 +53,7 @@ export type Ctx = {
 	getItem: (string) -> ItemLike?,
 	gridN: number,
 	maxFloors: number,
+	basements: number?, -- subsolos existentes no jogo (nil = nenhum)
 	maxItems: number,
 	ownsCell: (x: number, z: number) -> boolean,
 	floorAllowed: (f: number) -> boolean,
@@ -185,14 +186,19 @@ end
 
 -- Reservas que um item faz: lista de { camada, x, z, andar }.
 -- Paredes (layer "edge") reservam bordas: x vira "h<x>"/"v<x>".
-function BuildLogic.claims(item: ItemLike, e: Entry, maxFloors: number): { { any } }
+function BuildLogic.claims(
+	item: ItemLike,
+	e: Entry,
+	maxFloors: number,
+	basements: number?
+): { { any } }
 	local f = e.f or 0
 	local out = {}
 	for _, c in BuildLogic.cells(item, e.x, e.z, e.r) do
 		if item.special == "elevator" then
-			for level = 0, maxFloors - 1 do
+			for level = -(basements or 0), maxFloors - 1 do
 				table.insert(out, { "object", c[1], c[2], level })
-				if level > 0 then
+				if level ~= 0 then
 					table.insert(out, { "floor", c[1], c[2], level })
 				end
 			end
@@ -219,7 +225,7 @@ function BuildLogic.occupancy(
 	for pid, entry in layout do
 		local item = ctx.getItem(entry.i)
 		if item then
-			for _, c in BuildLogic.claims(item, entry, ctx.maxFloors) do
+			for _, c in BuildLogic.claims(item, entry, ctx.maxFloors, ctx.basements) do
 				local layer = occ[c[1]]
 				if layer then
 					layer[BuildLogic.cellKey(c[2], c[3], c[4])] = pid
@@ -287,17 +293,32 @@ function BuildLogic.validatePlace(
 	end
 	local occ = BuildLogic.occupancy(layout, ctx)
 	local entry: Entry = { i = item.id, x = x, z = z, f = f, r = r, t = 0 }
-	for _, c in BuildLogic.claims(item, entry, ctx.maxFloors) do
+	for _, c in BuildLogic.claims(item, entry, ctx.maxFloors, ctx.basements) do
 		local layer = occ[c[1]]
 		if layer == nil or layer[BuildLogic.cellKey(c[2], c[3], c[4])] then
 			return false, "blocked"
 		end
 	end
-	-- Acima do térreo, objetos, paredes e escadas precisam de piso embaixo.
-	if f > 0 and item.layer ~= "floor" then
+	-- Fora do térreo, objetos, paredes e escadas precisam de piso embaixo.
+	if f ~= 0 and item.layer ~= "floor" then
 		for _, c in cells do
 			if not hasFloorTile(layout, occ, ctx, c[1], c[2], f) then
 				return false, "no_support"
+			end
+		end
+	end
+	-- No térreo o chão é natural, menos no vão de escada ou rampa do subsolo.
+	if f == 0 and item.layer ~= "floor" then
+		for _, c in cells do
+			local pid = occ.floor[BuildLogic.cellKey(c[1], c[2], 0)]
+			if pid and not hasFloorTile(layout, occ, ctx, c[1], c[2], 0) then
+				return false, "no_support"
+			end
+		end
+	elseif f == -1 and (item.special == "stairs" or item.special == "ramp") then
+		for _, c in cells do
+			if occ.object[BuildLogic.cellKey(c[1], c[2], 0)] then
+				return false, "blocked"
 			end
 		end
 	end
@@ -339,7 +360,7 @@ function BuildLogic.replacePlan(
 	local entry: Entry = { i = item.id, x = x, z = z, f = f, r = r, t = 0 }
 	local mine: { [string]: boolean } = {}
 	local hit: { [string]: boolean } = {}
-	for _, c in BuildLogic.claims(item, entry, ctx.maxFloors) do
+	for _, c in BuildLogic.claims(item, entry, ctx.maxFloors, ctx.basements) do
 		local key = BuildLogic.cellKey(c[2], c[3], c[4])
 		mine[key] = true
 		local pid = occ.edge[key]
@@ -355,7 +376,7 @@ function BuildLogic.replacePlan(
 		if not oldItem or oldItem.layer ~= "edge" or old.i == item.id then
 			return false, "blocked", nil, nil -- trocar pelo mesmo item não faz sentido
 		end
-		for _, c in BuildLogic.claims(oldItem, old, ctx.maxFloors) do
+		for _, c in BuildLogic.claims(oldItem, old, ctx.maxFloors, ctx.basements) do
 			if not mine[BuildLogic.cellKey(c[2], c[3], c[4])] then
 				return false, "blocked", nil, nil -- peça maior que o vão: não corta
 			end
