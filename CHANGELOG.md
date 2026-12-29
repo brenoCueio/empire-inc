@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2026-12-29
+- Rota de reserva a pé (Logic/AccessRoute e AccessService.route): caminho pela planta com portas, escadas e doca, para quando o PathfindingService falhar. Ainda não ligada nos personagens.
 - Diagnóstico da empresa avisa quando um andar em uso só tem escada (cadeira de rodas e carrinho de carga não sobem). É só aviso; um elevador com a frente livre resolve.
 - Shopping demonstrativo com 40 vagas (antes 36): segundo piso de estacionamento sobre a rua lateral, com 9 vagas, rampa de carro, escada, colunas e guarda-corpo. Item novo na aba Ruas: mureta de garagem (3 células). Fica em 998 itens, dentro do limite combinado para as partes 1 e 2.
 - Painel administrativo (Ajustes, Geral, só contas de Config/Admins, só DEV e TESTE): programa prêmios futuros do calendário, eventos, códigos e campanhas, envia prêmios a um jogador mesmo fora do jogo, mostra o registro de cada ação e os números dos últimos 14 dias. O servidor confere e registra cada pedido antes de valer. Diamantes não cabem no calendário nem em eventos. Roteiro 0ad.
