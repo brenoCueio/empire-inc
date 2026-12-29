@@ -35,6 +35,18 @@ return function(t)
 			end
 		end)
 
+		t.it("box com mecânico conclui 1,5× mais rápido; o outro box segue normal", function()
+			local shop = shopWith({})
+			local w = WorkshopLogic.new()
+			WorkshopLogic.accept(w, shop, "wash", Products) -- 20 s, sem peças
+			WorkshopLogic.accept(w, shop, "wash", Products)
+			local speed = { b1 = 1.5 }
+			local done = WorkshopLogic.step(w, shop, { "b1", "b2" }, 14, Products, speed)
+			t.eq(#done, 1)
+			done = WorkshopLogic.step(w, shop, { "b1", "b2" }, 6, Products, speed)
+			t.eq(#done, 1)
+		end)
+
 		t.it("aceite separa as peças; concluir paga uma vez e não devolve nada", function()
 			local shop = shopWith({ part_oil = 1, part_oil_filter = 1 })
 			local w = WorkshopLogic.new()

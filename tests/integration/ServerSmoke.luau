@@ -1235,6 +1235,14 @@ for _, id in
 do
 	bobShop.stock[id] = (bobShop.stock[id] or 0) + 1
 end
+-- Cardápio do balcão pelo remote: desliga o copo de 700 ml; valor inválido
+-- não passa do validador.
+A:fire(p2, "SetMenuItem", acaiPid, "acai_700", false)
+A:fire(p2, "SetMenuItem", acaiPid, "acai_300", "nao")
+waitFor(function()
+	return bobShop.menuOff ~= nil and bobShop.menuOff[acaiPid] ~= nil
+end, 3, "cardápio do balcão: 700 ml desligado")
+check(bobShop.menuOff[acaiPid].acai_300 == nil, "valor inválido não mexe no cardápio")
 local acaiRevenueBefore = bobProfile.businesses.acai and bobProfile.businesses.acai.revenue or 0
 -- Primeiro o repositor abastece (a empresa pode estar fechada); depois abre.
 for _ = 1, 120 do
@@ -1401,6 +1409,16 @@ local wsBiz = bobProfile.businesses.workshop
 check(bobShop.workshop ~= nil and bobShop.workshop.done > 0, "ordens de serviço concluídas")
 check(wsBiz ~= nil and wsBiz.revenue > wsBefore, "serviços pagos no relatório da Oficina")
 check(partUnits() < partsBefore, "peças saíram do depósito para os serviços")
+-- Mecânico (segmentos parte 2): contrata pela função nova e o box acelera.
+task.wait(0.6)
+A:fire(p2, "HireStaff", "mechanic", 1)
+waitFor(function()
+	return (bobShop.staff.mechanic or 0) == 1
+end, 3, "contratou mecânico")
+check(
+	bobShop.crew and bobShop.crew.mechanic and #bobShop.crew.mechanic == 1,
+	"mecânico com nome na equipe"
+)
 print("Cinema: tela, fileiras, ingressos pagos e sessões")
 local function placeAnywhere(itemId: string): number
 	for z = 22, 62, 2 do

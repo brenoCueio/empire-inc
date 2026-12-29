@@ -8,7 +8,7 @@ Atualizado em 2026-12-29.
 - Decorações: 185 de 400 (levas de 8, uma por conferência nos quadros; D4 entregue, D5 espera os quadros da D4).
 - Produtos: 5.025 SKUs, meta da V50 cumprida (lotes L01 a L12, nomes e preços coerentes).
 - Capítulo 23 restante: agenda e espera na doca compartilhada (B10, depende de unidades separadas no mesmo terreno). Feitos: endereço de depósito com etiqueta e zonas (12.4) e depósito cheio → área de recebimento da doca, com estoquista guardando depois (12.5); roteiro 0aq.
-- Partes 2 que faltam nos segmentos (equipes por função nos novos fluxos) e personalização no balcão pelo jogador.
+- Segmentos parte 2 e personalização no balcão: feitos (mecânico na oficina, faxineiro já cobre academia e hotel; cardápio das estações de receita pelo jogador; roteiro 0ar). Ainda sem equipe própria: recepção do hotel, vendedor da concessionária e bilheteria do cinema (funcionam sozinhos hoje).
 
 **Depende da tela (Studio/PC, roteiro único):**
 - Retestes 0ad a 0am (frota com carroceria, conta-gotas, retirada em viagens, cena piloto, doca animada, 0ak do QA 0ac, produtos fixos que somem, efeito de carga).

@@ -253,6 +253,80 @@ local function stationOf(layout: { [string]: any }, pid: string, config: any): a
 end
 ShopLogic.stationOf = stationOf
 
+-- Cardápio da estação (personalização no balcão): o jogador desliga
+-- tamanhos ou adicionais; clientes só pedem o que está ligado.
+-- Salvo em shop.menuOff[pid] = { [id] = true }.
+function ShopLogic.menuOn(shop: any, pid: string, id: string): boolean
+	local off = shop.menuOff and shop.menuOff[pid]
+	return not (off and off[id])
+end
+
+export type MenuError = "not_station" | "unknown_item" | "last_size"
+
+function ShopLogic.setMenu(
+	shop: any,
+	layout: { [string]: any },
+	pid: string,
+	id: string,
+	on: boolean,
+	config: any
+): (boolean, MenuError?)
+	local st = stationOf(layout, pid, config)
+	local menu = st and RecipeLogic.MENUS[st.menu]
+	if not menu then
+		return false, "not_station"
+	end
+	local isSize = false
+	for _, size in menu.sizes do
+		if size.id == id then
+			isSize = true
+		end
+	end
+	if not isSize and menu.extras[id] == nil then
+		return false, "unknown_item"
+	end
+	if not on and isSize then
+		-- Pelo menos um tamanho fica ligado.
+		local left = 0
+		for _, size in menu.sizes do
+			if size.id ~= id and ShopLogic.menuOn(shop, pid, size.id) then
+				left += 1
+			end
+		end
+		if left == 0 then
+			return false, "last_size"
+		end
+	end
+	shop.menuOff = shop.menuOff or {}
+	local off = shop.menuOff[pid] or {}
+	off[id] = if on then nil else true
+	shop.menuOff[pid] = if next(off) then off else nil
+	return true, nil
+end
+
+-- Confere o formato salvo do cardápio.
+function ShopLogic.isMenuValid(menuOff: any): boolean
+	if menuOff == nil then
+		return true
+	end
+	if type(menuOff) ~= "table" then
+		return false
+	end
+	for pid, off in menuOff do
+		if type(pid) ~= "string" or type(off) ~= "table" then
+			return false
+		end
+		local n = 0
+		for id, v in off do
+			n += 1
+			if type(id) ~= "string" or v ~= true or n > 32 then
+				return false
+			end
+		end
+	end
+	return true
+end
+
 -- Copos que a estação ainda monta, por tamanho do cardápio (ordem do cardápio).
 function ShopLogic.servable(shop: any, pid: string, menuId: string): { { id: string, n: number } }
 	local out = {}
@@ -1049,7 +1123,7 @@ local function pickWants(
 	-- Copos que alguma estação ainda monta entram no cardápio do dia.
 	for _, st in ShopLogic.stations(layout, config) do
 		for _, s in ShopLogic.servable(shop, st.pid, st.menu) do
-			if s.n > 0 and not seen[s.id] then
+			if s.n > 0 and not seen[s.id] and ShopLogic.menuOn(shop, st.pid, s.id) then
 				seen[s.id] = true
 				table.insert(offered, s.id)
 			end
@@ -1236,7 +1310,7 @@ local function findStation(
 ): { pid: string, menu: string }?
 	for _, st in ShopLogic.stations(layout, config) do
 		for _, s in ShopLogic.servable(shop, st.pid, st.menu) do
-			if s.id == sizeId and s.n > 0 then
+			if s.id == sizeId and s.n > 0 and ShopLogic.menuOn(shop, st.pid, sizeId) then
 				return st
 			end
 		end
@@ -1260,12 +1334,14 @@ local function orderRecipe(
 	if rng() < (config.RECIPE_EXTRA_CHANCE or 0) then
 		local keys = {}
 		for k in menu.extras do
-			table.insert(keys, k)
+			if ShopLogic.menuOn(shop, st.pid, k) then
+				table.insert(keys, k)
+			end
 		end
 		table.sort(keys)
 		local k = keys[1 + math.floor(rng() * #keys)]
-		local try = { [k] = 20 }
-		if RecipeLogic.check(stock, menu, { size = sizeId, extras = try }) then
+		local try = if k then { [k] = 20 } else nil
+		if try and RecipeLogic.check(stock, menu, { size = sizeId, extras = try }) then
 			extras = try
 		end
 	end

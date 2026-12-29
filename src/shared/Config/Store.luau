@@ -247,8 +247,12 @@ Store.STAFF = table.freeze({
 	stocker = table.freeze({ salary = 5, max = 3, seconds = 7, icon = "📦" }),
 	restocker = table.freeze({ salary = 5, max = 3, seconds = 9, icon = "🛒" }),
 	cleaner = table.freeze({ salary = 4, max = 3, seconds = 5, icon = "🧹" }),
+	-- Oficina (segmentos parte 2): fica no box e acelera o serviço.
+	mechanic = table.freeze({ salary = 7, max = 3, icon = "🔧" }),
 })
-Store.STAFF_ROLES = table.freeze({ "cashier", "stocker", "restocker", "cleaner" })
+Store.STAFF_ROLES = table.freeze({ "cashier", "stocker", "restocker", "cleaner", "mechanic" })
+-- Box com mecânico anda MECHANIC_SPEED vezes mais rápido.
+Store.MECHANIC_SPEED = 1.5
 Store.CASHIER_REACH = 10
 
 return table.freeze(Store)

@@ -95,6 +95,7 @@ export type ClientState = {
 				assign: string?,
 			}
 		},
+		stations: { { pid: string, menu: string, off: { string } } }?,
 	}?,
 }
 

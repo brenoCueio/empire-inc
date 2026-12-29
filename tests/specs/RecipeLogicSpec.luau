@@ -1,10 +1,36 @@
 --!strict
 local RecipeLogic = require("../../src/shared/Logic/RecipeLogic")
+local ShopLogic = require("../../src/shared/Logic/ShopLogic")
+local Store = require("../../src/shared/Config/Store")
 
 local MENU = RecipeLogic.ACAI
 
 return function(t)
 	t.describe("RecipeLogic (açaí por receita)", function()
+		t.it("cardápio do balcão: desliga tamanho/adicional, nunca o último tamanho", function()
+			local layout = { s1 = { i = "acai_station", x = 1, z = 1, f = 0, r = 0, t = 1 } }
+			local shop: any = { station = {} }
+			t.truthy(ShopLogic.setMenu(shop, layout, "s1", "acai_700", false, Store))
+			t.truthy(ShopLogic.setMenu(shop, layout, "s1", "pacoca", false, Store))
+			t.falsy(ShopLogic.menuOn(shop, "s1", "acai_700"))
+			t.truthy(ShopLogic.menuOn(shop, "s1", "acai_300"))
+			t.truthy(ShopLogic.setMenu(shop, layout, "s1", "acai_500", false, Store))
+			local ok, err = ShopLogic.setMenu(shop, layout, "s1", "acai_300", false, Store)
+			t.falsy(ok)
+			t.eq(err, "last_size")
+			local _, bad = ShopLogic.setMenu(shop, layout, "s1", "bacon", false, Store)
+			t.eq(bad, "unknown_item")
+			local _, notSt = ShopLogic.setMenu(shop, layout, "nope", "acai_300", false, Store)
+			t.eq(notSt, "not_station")
+			t.truthy(ShopLogic.isMenuValid(shop.menuOff))
+			-- Religar volta ao padrão e limpa o salvo.
+			for _, id in { "acai_700", "acai_500", "pacoca" } do
+				ShopLogic.setMenu(shop, layout, "s1", id, true, Store)
+			end
+			t.eq(shop.menuOff.s1, nil)
+			t.falsy(ShopLogic.isMenuValid({ s1 = { x = false } }))
+		end)
+
 		t.it("500 ml usa 350 de açaí e 100 de creme; adicionais em gramas com limite", function()
 			local stock = { acai = 1000, cream = 300, cup_500 = 2, granola = 100 }
 			local r =
