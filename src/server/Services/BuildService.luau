@@ -27,6 +27,7 @@ local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
 local ElevatorLogic = require(ReplicatedStorage.Shared.Logic.ElevatorLogic)
 local EstateLogic = require(ReplicatedStorage.Shared.Logic.EstateLogic)
+local Parking = require(ReplicatedStorage.Shared.Logic.Parking)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
 local AssetLibrary = require(ReplicatedStorage.Shared.Build.AssetLibrary)
 local ItemModel = require(ReplicatedStorage.Shared.Build.ItemModel)
@@ -86,6 +87,11 @@ function BuildService.ctxFor(estate: any): BuildLogic.Ctx
 		undoWindow = Build.UNDO_WINDOW,
 		paletteSize = #Build.PALETTE,
 		materialCount = #Build.MATERIALS,
+		placeRule = function(layout, itemId, x, z, f, r)
+			local why =
+				Parking.check(layout, Catalog, BuildLogic, Estate.gridCells(), itemId, x, z, f, r)
+			return why and `parking_{why}` :: any
+		end,
 	}
 end
 

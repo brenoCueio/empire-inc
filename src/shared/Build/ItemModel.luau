@@ -365,6 +365,33 @@ function ItemModel.build(
 	local L = W + T
 	if shape == "floor" then
 		part("Floor", W, h, D, 0, h / 2, 0, c)
+	elseif shape == "paving" then
+		-- Pavimento: detalhes rentes ao chão, em proporção ao tamanho.
+		part("Floor", W, h, D, 0, h / 2, 0, c)
+		local function mark(name: string, sx: number, sz: number, ox: number, oz: number, rgb: any)
+			return part(name, sx, 0.02, sz, ox, h + 0.005, oz, rgb, nil, { CanCollide = false })
+		end
+		local kind = item.surface
+		if kind == "new" then
+			mark("Seam", 0.12, D, 0, 0, shade(c, 0.8))
+		elseif kind == "worn" then
+			mark("Patch1", W * 0.34, D * 0.22, -W * 0.2, D * 0.18, shade(c, 0.78))
+			mark("Patch2", W * 0.2, D * 0.3, W * 0.26, -D * 0.2, shade(c, 1.12))
+		elseif kind == "cracked" then
+			for n, k in { { -0.2, 0.1, 0.5 }, { 0.08, -0.12, -0.6 }, { 0.25, 0.22, 0.2 } } do
+				local crack = mark(`Crack{n}`, W * 0.36, 0.12, 0, 0, shade(c, 0.45))
+				crack.CFrame = base
+					* rbx.CFrame.new(W * k[1], h + 0.005, D * k[2])
+					* rbx.CFrame.Angles(0, k[3], 0)
+			end
+		elseif kind == "concrete" or kind == "garage" or kind == "industrial" then
+			local tone = shade(c, if kind == "industrial" then 0.55 else 0.8)
+			mark("JointX", W, 0.12, 0, -D / 2 + 0.06, tone)
+			mark("JointZ", 0.12, D, -W / 2 + 0.06, 0, tone)
+			if item.w >= 6 then
+				mark("JointM", 0.12, D, 0, 0, tone)
+			end
+		end
 	elseif shape == "wall" or shape == "halfWall" then
 		part("Wall", L, h, T, 0, h / 2, edgeZ, c)
 	elseif shape == "wallWindow" then
@@ -1493,7 +1520,9 @@ function ItemModel.build(
 		end
 		part("Light", 0.6, 0.6, 0.3, W / 2 - 0.5, h + 0.4, -D / 2 + 0.2, { 255, 140, 60 }, "Neon")
 	elseif shape == "parking" then
-		part("Asphalt", W, h, D, 0, h / 2, 0, c, "Asphalt")
+		-- Vagas antigas, sem piso embaixo, mostram este asfalto; nas novas ele
+		-- some dentro do pavimento (um pouco mais baixo, sem disputar a face).
+		part("Asphalt", W, h - 0.03, D, 0, (h - 0.03) / 2, 0, c, "Asphalt")
 		for _, sx in { -1, 1 } do
 			part(
 				`Line{sx}`,

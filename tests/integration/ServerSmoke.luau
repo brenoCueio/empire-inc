@@ -2412,6 +2412,76 @@ do
 		mall.shop.stats.sales > mallSales0,
 		`shopping: vendas no térreo ({mall.shop.stats.sales - mallSales0})`
 	)
+	-- Vaga pelo caminho do jogo: o servidor recusa grama e falta de manobra,
+	-- aceita no asfalto, e o holograma do cliente mostra o mesmo.
+	do
+		local function pidOf(id, x, z)
+			for pid, e in mall.estate.layout do
+				if e.i == id and e.x == x and e.z == z then
+					return pid
+				end
+			end
+			return nil
+		end
+		local function act(...)
+			A:fire(p2, ...)
+			task.wait(0.05)
+		end
+		local function refusal()
+			local last = A:remote("Notify"):last(p2)
+			return last and last[1]
+		end
+		mall.personal.cash += 100000
+		act("RemoveItem", pidOf("parking_spot", 32, 3))
+		act("RemoveItem", pidOf("asphalt_dark_lot", 32, 3))
+		act("PlaceItem", "parking_spot", 32, 3, 0, 0)
+		check(
+			not pidOf("parking_spot", 32, 3) and refusal() == "notify.build.parking_ground",
+			"vaga na grama recusada, com o motivo"
+		)
+		act("PlaceItem", "asphalt_dark_lot", 32, 3, 0, 0)
+		act("RemoveItem", pidOf("road_3", 32, 0))
+		act("PlaceItem", "parking_spot", 32, 3, 0, 0)
+		check(
+			not pidOf("parking_spot", 32, 3) and refusal() == "notify.build.parking_maneuver",
+			"vaga sem os 3 blocos de manobra recusada, com o motivo"
+		)
+		act("PlaceItem", "road_3", 32, 0, 0, 0)
+		act("PlaceItem", "parking_spot", 32, 3, 0, 0)
+		check(pidOf("parking_spot", 32, 3) ~= nil, "com asfalto e manobra a vaga entra")
+		local clientRoot = A.place:GetService("StarterPlayer").StarterPlayerScripts.Client
+		A.require(clientRoot.ClientState).set({
+			locale = "pt-br",
+			personalCash = 1000,
+			estate = {
+				territoryId = EstateService.territoryId(p2),
+				parcels = { "1,0", "2,0", "3,0", "1,1", "2,1", "3,1" },
+				floors = 4,
+				premiumFloors = false,
+			},
+		})
+		local Guide = A.require(clientRoot.UI.ParkingGuide)
+		local spot = A.require(A.place:GetService("ReplicatedStorage").Shared.Config.Catalog)
+			.get("parking_spot")
+		local camera = roblox.Instance.new("Folder")
+		camera.Parent = A.workspace
+		local realCamera = A.workspace.CurrentCamera
+		A.workspace.CurrentCamera = camera
+		local moving = nil
+		for pid, e in mall.estate.layout do
+			if e.i == "parking_spot" and e.x == 32 and e.z == 8 then
+				moving = pid
+			end
+		end
+		local linked = Guide.update(spot, 32, 8, 0, 2, moving)
+		local shown = camera:FindFirstChild("EmpireParkingGuide")
+		local n = if shown then #shown:GetChildren() else 0
+		check(linked and n > 20, `holograma da vaga: ligada à rua, {n} marcas`)
+		Guide.clear()
+		check(camera:FindFirstChild("EmpireParkingGuide") == nil, "holograma da vaga some ao sair")
+		A.workspace.CurrentCamera = realCamera
+		camera:Destroy()
+	end
 	A:fire(p2, "DevCommand", "scene", 99)
 	task.wait(0.1)
 	-- Salvar no meio grava o perfil verdadeiro, nunca a cópia.

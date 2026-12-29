@@ -13,6 +13,7 @@ local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local EstateLogic = require(ReplicatedStorage.Shared.Logic.EstateLogic)
+local Parking = require(ReplicatedStorage.Shared.Logic.Parking)
 local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
 local ClientState = require(script.Parent.ClientState)
 
@@ -98,6 +99,11 @@ function Territory.ctx(): any?
 		undoWindow = Build.UNDO_WINDOW,
 		paletteSize = #Build.PALETTE,
 		materialCount = #Build.MATERIALS,
+		placeRule = function(layout, itemId, x, z, f, r)
+			local why =
+				Parking.check(layout, Catalog, BuildLogic, Estate.gridCells(), itemId, x, z, f, r)
+			return why and `parking_{why}` :: any
+		end,
 	}
 end
 

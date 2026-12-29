@@ -4,6 +4,7 @@ local DemoMall = require("../../src/shared/Config/DemoMall")
 local Estate = require("../../src/shared/Config/Estate")
 local Store = require("../../src/shared/Config/Store")
 local BuildLogic = require("../../src/shared/Logic/BuildLogic")
+local Parking = require("../../src/shared/Logic/Parking")
 local EstateLogic = require("../../src/shared/Logic/EstateLogic")
 
 local function estateWithMall()
@@ -34,6 +35,20 @@ return function(t)
 				undoWindow = Build.UNDO_WINDOW,
 				paletteSize = #Build.PALETTE,
 				materialCount = #Build.MATERIALS,
+				placeRule = function(layout, id, x, z, f, r)
+					local why = Parking.check(
+						layout,
+						Catalog,
+						BuildLogic,
+						Estate.gridCells(),
+						id,
+						x,
+						z,
+						f,
+						r
+					)
+					return why and `parking_{why}`
+				end,
 			}
 			local bad = {}
 			for n, entry in DemoMall.entries() do
