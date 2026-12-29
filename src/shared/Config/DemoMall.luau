@@ -414,6 +414,13 @@ function DemoMall.entries(): { Entry }
 	add("shelf_wide", 45, 34, 0, F1)
 	add("clothes_rack", 45, 38, 2, F1)
 	add("shoe_shelf", 48, 36, 1, F1)
+	-- Vitrines preenchidas (rodada 15:40, acabamento): manequins na moda e
+	-- bustos com joias na joalheria, virados para o corredor, fora da faixa
+	-- da porta e dos provadores.
+	add("mannequin", 32, 26, 0, F1)
+	add("mannequin", 34, 26, 0, F1)
+	add("bust_statue", 38, 26, 0, F1)
+	add("bust_statue", 40, 26, 0, F1)
 	-- Letreiros das lojas acima das vitrines, do lado do corredor.
 	add("neon_sign", 33, 28, 0, F1)
 	add("neon_sign", 39, 28, 0, F1)

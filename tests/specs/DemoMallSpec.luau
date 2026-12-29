@@ -108,9 +108,9 @@ return function(t)
 			t.eq(spots, 40)
 			t.eq(checkouts, 4)
 			t.eq(outside, 1)
-			-- Planta inteira fecha em 1.350 itens; partes 1 e 2 deixam espaço
-			-- para a parte 3.
-			t.truthy(items <= 1000, `{items} itens nas partes 1 e 2`)
+			-- Planta inteira fecha em até 1.500 itens; partes 1 e 2 (com a
+			-- sinalização da garagem e as vitrines) deixam espaço para a parte 3.
+			t.truthy(items <= 1100, `{items} itens nas partes 1 e 2`)
 		end)
 	end)
 end
