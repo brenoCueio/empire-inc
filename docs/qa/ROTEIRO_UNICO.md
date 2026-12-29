@@ -30,6 +30,12 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   Observação: as garrafas e pacotes que vêm dentro desses modelos são cenário fixo; o estoque real continua na placa acima do expositor.
 0al. Geladeira de bebidas / gôndola de loja (modelos da Creator Store): vazias, não mostram garrafas nem pacotes; ao repor, os produtos aparecem de baixo para cima na proporção do estoque; vendendo, somem de cima para baixo até sumir tudo no zero. Conferir que vidro, prateleiras e etiquetas de preço nunca somem.
 0am. Carga no centro: cada caixa nova "cai" na caçamba com um quique e som de caixa; ao descarregar na doca toca o som de pegar. Com asset de van/caminhão (carroceria fechada) só o som aparece.
+0ay. Leva D10 (8 decorações novas, 233 no total) + leão refeito, pelo script de quadros:
+    { "AN", false, { "lion_statue", "christmas_tree", "snowman", "pizza_oven" } },
+    { "AO", false, { "barrel_table", "small_pool", "cactus_garden", "photo_cutout" } },
+    { "AP", false, { "ice_cream_bike", "lion_statue", "small_pool", "christmas_tree" } },
+    { "AQ", true, { "christmas_tree", "pizza_oven", "small_pool", "lion_statue" } },
+  Leão (QA 0ax): agora sentado, 2×2 células, 35% maior, com ancas redondas, peito alto, patas dianteiras retas, juba em bolas em volta do rosto, olhos, orelhas e cauda com tufo (um leão já colocado ocupa mais células). Novas: árvore de Natal (enfeites e estrela acendem à noite, presentes), boneco de neve, forno a lenha (brasa acesa à noite, lenha empilhada na frente), mesa de barril com banquinhos, piscina pequena (luz na água à noite, escada, boia, espreguiçadeiras na frente), jardim de cactos, painel de fotos com dois buracos para o rosto e triciclo de sorvete. Conferir: nada flutua, frente do lado da seta, leão lido como leão de longe, AQ à noite.
 0ax. Leva D9 (8 decorações novas, 225 no total), pelo script de quadros:
     { "AK", false, { "guard_booth", "vault_door", "lion_statue", "red_carpet" } },
     { "AL", false, { "valet_stand", "water_tank", "outdoor_shower", "electric_box" } },

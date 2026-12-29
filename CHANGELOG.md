@@ -9,6 +9,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Lotes L07 a L12: 5.025 produtos no total (meta de 5.000 da V50).
 - Nomes dos produtos em inglês: rótulos de tamanho e sabor traduzidos (Config/SizeLabels; teste barra rótulo em português sem tradução).
 - Perfil: cores salvas e pedido de retirada validados antes de salvar.
+- Decorações D10 (233 no total): árvore de Natal, boneco de neve, forno a lenha, mesa de barril, piscina pequena, jardim de cactos, painel de fotos recortado, triciclo de sorvete. Estátua de leão refeita (sentado, maior, juba volumosa).
 - Decorações D9 (225 no total): guarita de segurança, porta de cofre, estátua de leão, tapete vermelho, púlpito de manobrista, caixa d'água em torre, ducha externa, caixa de energia.
 - Decorações D8 (217 no total): condensadora de ar, quiosque de bebidas, bicicletário coberto, escada horizontal, muro com mural, bilheteria, carrinho de bagagem, elevador automotivo. QA 0av: números da amarelinha de pé para quem olha da frente.
 - Decorações D7 (209 no total): amarelinha, relógio floral, domo de escalada, xadrez gigante, árvore solar, letreiro EMPIRE, rampa de skate, caçamba de lixo.
