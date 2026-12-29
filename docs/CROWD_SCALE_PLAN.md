@@ -1,0 +1,72 @@
+# Plano de multidão em grande escala (100–200 clientes por empresa)
+
+Pedido do Breno (2026-12-29): "mete logo 100 clientes, temos que pensar no
+game em grande escala!!!! 200 clientes maximo teto". O jogo normal continua
+com `Store.MAX_CUSTOMERS = 12` até haver medição; o teste usa o botão de
+lotação do sandbox (12 → 200, roteiro 0bn).
+
+## Como é hoje (e por que não escala)
+
+- Cada cliente é um boneco R15 com Humanoid criado **no servidor**
+  (CustomerVisuals), andando com PathfindingService e `MoveTo`.
+- Todas as peças do boneco (~16 + roupa + cesta) são replicadas para todos os
+  jogadores do servidor, e a física do Humanoid roda no servidor.
+- 200 clientes × 10 jogadores = 2.000 Humanoids: inviável no servidor e no
+  celular. Na prática o limite atual fica perto de algumas dezenas por
+  servidor; o 0bn com 60–200 vai mostrar onde quebra.
+
+## Arquitetura alvo
+
+1. **Servidor guarda só dados.** O cliente da simulação (ShopLogic) já é uma
+   tabela: estado, desejos, cesto, reservas. Isso continua igual e continua
+   sendo a única fonte de verdade de estoque, reservas e dinheiro.
+   Nenhuma Instance por cliente no servidor.
+2. **Trajeto em vez de posição.** O servidor calcula o caminho numa grade de
+   navegação da loja (gerada do layout, em cache, como o cache de caminhos
+   atual) e manda ao jogador um evento curto: `id, pontos, hora de início,
+   velocidade, aparência (semente), ação no fim`. Cada aparelho interpola
+   sozinho. Tráfego só quando o cliente muda de destino (algumas mensagens por
+   minuto por cliente), em vez de posições contínuas.
+3. **Cada aparelho desenha o que está perto**, em três níveis:
+   - perto (≤ 40 studs): boneco completo com animação, cesta e gestos;
+   - médio (40–120 studs): boneco simples (6–8 peças, sem Humanoid, balanço
+     por código);
+   - longe (> 120 studs) ou fora da tela: nada.
+   Limite por aparelho: PC ~60 completos, celular ~20 completos e ~60
+   simples (PerfController escolhe pelo fps medido e pela memória). O
+   excedente vira boneco simples ou some.
+4. **Colisão entre clientes** fica só no desenho (desvio local simples); a
+   fila e as prateleiras usam vagas numeradas do servidor, então ninguém
+   atravessa ninguém no ponto que importa.
+
+## Vários jogadores com empresas cheias no mesmo servidor
+
+- Teto do servidor `SERVER_CUSTOMER_BUDGET` (ex.: 1.200 clientes-dados),
+  dividido entre as empresas abertas na proporção da demanda de cada uma.
+  Dados são baratos; o custo real é o passo da simulação, medido no 0bn.
+- O dono ausente ou longe (fora do alcance de streaming de todos) passa a
+  simulação agregada: compras por minuto sem cliente individual nem trajeto.
+- Cada jogador só recebe trajetos dos territórios a até ~250 studs dele.
+
+## Economia: 100 clientes ≠ 100× mais dinheiro
+
+- Separar **presença** (quantos aparecem andando) de **demanda** (compras por
+  minuto). A demanda continua vindo de `arrivalsPerMinute`, com o teto
+  `MAX_ARRIVALS_PER_MIN`. A presença cresce com o tamanho do empreendimento
+  (mais tempo olhando, vitrines, praça de alimentação, cinema).
+- No shopping, a visita é do prédio: o fluxo do shopping se divide entre as
+  lojas, e cada loja tem o próprio teto de compras por minuto.
+- EconomySimSpec ganha um caso "lotação 100": a renda por hora não pode
+  passar da curva atual em mais que o previsto pela expansão (área, SKUs,
+  nível).
+
+## Etapas
+
+| Etapa | O que entrega | Pronto quando |
+|---|---|---|
+| C1 | Medição 0bn com 60, 100, 150 e 200 (fps PC e celular, memória e tempo de passo no servidor) | Números anotados no roteiro |
+| C2 | Clientes só-dados no servidor e desenho no aparelho com trajetos, atrás de chave de configuração | Venda, reserva e desistência iguais aos testes atuais; smoke verde |
+| C3 | Níveis perto/médio/longe e limite por aparelho | 200 clientes com fps aceitável no celular de teste |
+| C4 | Teto do servidor, simulação agregada e filtro por distância | 10 jogadores com empresas cheias sem queda de servidor |
+| C5 | Presença separada de demanda, fluxo do shopping, EconomySimSpec | Renda por hora dentro da curva |
+| C6 | Subir o padrão do jogo normal em degraus (12 → 30 → 60 → 100), cada degrau com medição | Decisão do Breno a cada degrau |

@@ -28,6 +28,12 @@ Atualizado em 2026-12-29.
    - P2: painel do presente.
    - P3: eventos e códigos oficiais.
    - P4: diamantes com histórico e painel administrativo.
+8. Multidão em grande escala (Breno, 2026-12-29: "100 clientes, teto 200"). Plano em docs/CROWD_SCALE_PLAN.md:
+   - servidor só com dados e reservas, trajetos interpolados em cada aparelho;
+   - bonecos simples ao longe e limite por aparelho;
+   - teto por servidor para vários jogadores;
+   - presença separada de demanda na economia.
+   O botão de lotação do sandbox já vai até 200 (c6fefba). O jogo normal fica em 12 até a medição.
    A política dos diamantes já vale: nenhuma fonte comum. Conferido que o código não concede nenhum; o GDD foi corrigido.
 
 **Só código (segue sem ninguém):**
