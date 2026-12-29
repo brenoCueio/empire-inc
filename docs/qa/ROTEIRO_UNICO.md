@@ -30,6 +30,12 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   Observação: as garrafas e pacotes que vêm dentro desses modelos são cenário fixo; o estoque real continua na placa acima do expositor.
 0al. Geladeira de bebidas / gôndola de loja (modelos da Creator Store): vazias, não mostram garrafas nem pacotes; ao repor, os produtos aparecem de baixo para cima na proporção do estoque; vendendo, somem de cima para baixo até sumir tudo no zero. Conferir que vidro, prateleiras e etiquetas de preço nunca somem.
 0am. Carga no centro: cada caixa nova "cai" na caçamba com um quique e som de caixa; ao descarregar na doca toca o som de pegar. Com asset de van/caminhão (carroceria fechada) só o som aparece.
+0au. Leva D6 (8 decorações novas, 201 no total) + correções do QA 0at, pelo script de quadros:
+    { "Z", false, { "coffee_cart", "water_jets", "swing_bench", "mini_carousel" } },
+    { "AA", false, { "video_wall", "pallet_sofa", "ping_pong", "basketball_hoop" } },
+    { "AB", true, { "trampoline", "food_truck", "selfie_frame", "mini_carousel" } },
+    { "AC", true, { "video_wall", "water_jets", "lamp_banner", "coffee_cart" } },
+  Carrinho de café: guarda-sol listrado de 8 gomos, logo acima do carrinho, preso por haste grossa na lateral do tampo. Noite (AB): moldura para fotos com lâmpadas de 0,6 e luz que banha a moldura; food truck com cardápio maior e claro, faixa de LED sob o toldo e letreiro aceso no teto. Novas: fonte de jatos (bicos azuis à noite), banco-balanço, carrossel infantil (lâmpadas na borda), telão de LED (brilha à noite), sofá de paletes, mesa de pingue-pongue, cesta de basquete e cama elástica (abertura da rede e escadinha na frente). Conferir: nada flutua, frente do lado da seta, AB/AC à noite.
 0at. Leva D5 (8 decorações novas, 193 no total) + correções do QA 0ap, pelo script de quadros:
     { "V", false, { "bistro_set", "bunting_flags", "food_truck", "shade_sail" } },
     { "W", false, { "selfie_frame", "outdoor_gym", "lamp_banner", "coffee_cart" } },
