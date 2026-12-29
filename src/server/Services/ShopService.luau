@@ -310,7 +310,7 @@ end
 
 -- Segmento da venda -> som que acompanha o caixa.
 local SEGMENT_SOUND =
-	table.freeze({ acai = "blend", icecream = "blend", snack = "fry", cafe = "espresso" })
+	table.freeze({ acai = "blend", icecream = "scoop", snack = "fry", cafe = "espresso" })
 
 -- Restaurante: mesa suja mostra louça e um aviso "Limpar mesa" (só o dono
 -- limpa). Refeito a cada passo, então volta depois de a mesa ser redesenhada.

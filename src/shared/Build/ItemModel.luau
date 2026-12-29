@@ -116,6 +116,20 @@ function ItemModel.fitAsset(rbx: Rbx, model: any, base: any, spec: { [string]: a
 	model:PivotTo(base * foot:Inverse() * model:GetPivot())
 end
 
+-- Itens com som em laço (chaves de Config/Sounds).
+ItemModel.LOOP_SOUND = table.freeze({
+	fountain = "water",
+	wall_fountain = "water",
+	pond = "water",
+	volcano_fountain = "water",
+	water_wheel = "water",
+	ferris_wheel = "creak",
+	swing_set = "creak",
+	tire_swing = "creak",
+	rocking_horse = "creak",
+	mini_windmill = "creak",
+} :: { [string]: string })
+
 function ItemModel.build(
 	rbx: Rbx,
 	item: any,
@@ -11416,6 +11430,13 @@ function ItemModel.build(
 		end
 	else
 		part("Block", W - 0.2, h, D - 0.2, 0, h / 2, 0, c)
+	end
+	-- Som em laço no lugar do item (água, rangido): o DecorAnimController
+	-- liga só perto da câmera. A chave fica na raiz.
+	local loop = ItemModel.LOOP_SOUND[item.id]
+	if loop and root.Parent == model then
+		root:SetAttribute("LoopSound", loop)
+		root:AddTag("EmpireLoopSound")
 	end
 	-- Todo item nasce "de dia": luz da noite apagada e brilho noturno fosco.
 	-- O WorldService acende ao anoitecer (e logo ao construir, se já for noite).

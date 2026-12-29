@@ -49,6 +49,9 @@ local function make(key: string, parent: Instance): Sound?
 	sound.Volume = spec.volume
 	sound.PlaybackSpeed = spec.speed or 1
 	sound.Looped = spec.loop == true
+	if spec.offset then
+		sound.TimePosition = spec.offset
+	end
 	sound.SoundGroup = group(spec.group)
 	sound.Parent = parent
 	-- Id escolhido que não carregou (removido ou sem permissão): volta ao embutido.
