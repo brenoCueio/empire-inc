@@ -57,6 +57,7 @@ export type Item = {
 	thin: boolean?,
 	-- Pavimento (shape "paving"): desenho da superfície.
 	surface: string?,
+	tags: any?, -- lugar no menu do Construir (formato em Config/CatalogTags)
 }
 
 local Catalog = {}
@@ -5935,6 +5936,7 @@ for _, k in DecorKits.LIST do
 		price = k.price,
 		color = k.color,
 		material = k.material,
+		tags = (k :: any).tags,
 	})
 end
 
