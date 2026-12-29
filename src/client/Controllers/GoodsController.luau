@@ -78,6 +78,11 @@ local function refresh(disp: Display, animate: boolean)
 		local sec = disp.sections[s]
 		local productId = attr(disp.model, if s == 1 then "Product" else "Product2")
 		local units = attr(disp.model, if s == 1 then "Units" else "Units2")
+		-- O que já está nas cestas dos clientes saiu da prateleira.
+		local held = attr(disp.model, if s == 1 then "Held" else "Held2")
+		if type(units) == "number" and type(held) == "number" then
+			units = math.max(0, units - held)
+		end
 		local pid = if type(productId) == "string" and productId ~= "" then productId else nil
 		local product = pid and Products.get(pid)
 		if sec.product ~= pid then
@@ -163,7 +168,7 @@ local function track(model: Instance)
 	end
 	local disp: Display = { model = model, spec = spec, sections = {}, conns = {} }
 	displays[model] = disp
-	for _, name in { "Units", "Units2", "Product", "Product2" } do
+	for _, name in { "Units", "Units2", "Held", "Held2", "Product", "Product2" } do
 		table.insert(
 			disp.conns,
 			model:GetAttributeChangedSignal(name):Connect(function()

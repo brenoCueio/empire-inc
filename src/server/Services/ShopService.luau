@@ -126,6 +126,18 @@ local function findVisitor(rt: Runtime, id: number): any
 	return nil
 end
 
+-- O que o cliente leva na cesta, para o desenho: "produto:unidades;...".
+-- Linhas de estação (montadas no pagamento) não entram.
+local function basketItems(visitor: any): string
+	local parts = {}
+	for _, line in (visitor and visitor.basket) or {} do
+		if not line.station and line.u > 0 then
+			table.insert(parts, `{line.p}:{line.u}`)
+		end
+	end
+	return table.concat(parts, ";")
+end
+
 local function notify(player: Player, key: string, params: { [string]: any }?)
 	NetService.get("Notify"):FireClient(player, key, params)
 end
@@ -179,6 +191,12 @@ local function refreshVisual(player: Player)
 				end
 				if child:GetAttribute(`Units{suffix}`) ~= units then
 					child:SetAttribute(`Units{suffix}`, units)
+				end
+				-- Unidades já nas cestas (reservadas): saem da prateleira no desenho.
+				local rt = runtimes[player]
+				local held = math.min(units, (rt and rt.sim.reserved[key]) or 0)
+				if child:GetAttribute(`Held{suffix}`) ~= held then
+					child:SetAttribute(`Held{suffix}`, held)
 				end
 			end
 			child:SetAttribute("Display", true)
@@ -3320,6 +3338,7 @@ local function simulate(player: Player, dt: number)
 						if ev then
 							shop.stats.lost += 1
 							ShopLogic.addRating(shop, 1, Store)
+							CustomerVisuals.bag(rt.visuals, shopperId, false)
 							CustomerVisuals.leave(rt.visuals, shopperId)
 							StateService.markDirty(player)
 						end
@@ -3329,7 +3348,21 @@ local function simulate(player: Player, dt: number)
 			if visitor then
 				visitor.hold, visitor.holdTag = true, tag
 			end
-			if CustomerVisuals.shop(rt.visuals, e.id, e.shelves or {}, release) then
+			-- Pega a cesta na entrada e põe um produto de cada prateleira
+			-- (só desenho; o que vale é o cesto da simulação, ao entrar na fila).
+			CustomerVisuals.basket(rt.visuals, e.id, "")
+			local picked = {}
+			local function onPick(pid: string)
+				local _, estate = EstateService.territoryOf(player)
+				local items = estate and estate:FindFirstChild("Items")
+				local item = items and items:FindFirstChild(pid)
+				local product = item and item:GetAttribute("Product")
+				if type(product) == "string" and product ~= "" then
+					table.insert(picked, `{product}:1`)
+					CustomerVisuals.basket(rt.visuals, shopperId, table.concat(picked, ";"))
+				end
+			end
+			if CustomerVisuals.shop(rt.visuals, e.id, e.shelves or {}, release, onPick) then
 				task.delay(HOLD_LIMIT, release)
 			else
 				release()
@@ -3338,7 +3371,13 @@ local function simulate(player: Player, dt: number)
 			-- Vai até o provador (o tempo provando é da simulação).
 			CustomerVisuals.shop(rt.visuals, e.id, { e.cabin }, function() end)
 		elseif e.kind == "queue" then
+			-- Agora a cesta mostra exatamente o que foi reservado.
+			local visitor = findVisitor(rt, e.id)
+			if visitor then
+				CustomerVisuals.basket(rt.visuals, e.id, basketItems(visitor))
+			end
 			CustomerVisuals.queue(rt.visuals, e.id, #rt.sim.queue)
+			changed = true
 		elseif e.kind == "pay" then
 			local lane = 1
 			for l, id in rt.sim.lanes do
@@ -3363,6 +3402,7 @@ local function simulate(player: Player, dt: number)
 					if ev then
 						shop.stats.lost += 1
 						ShopLogic.addRating(shop, 1, Store)
+						CustomerVisuals.bag(rt.visuals, customerId, false)
 						CustomerVisuals.leave(rt.visuals, customerId)
 						StateService.markDirty(player)
 					end
@@ -3442,6 +3482,7 @@ local function simulate(player: Player, dt: number)
 				end
 			end
 			ShopLogic.addRating(shop, e.stars or 5, Store)
+			CustomerVisuals.bag(rt.visuals, e.id, true)
 			CustomerVisuals.leave(rt.visuals, e.id)
 			changed = true
 		elseif e.kind == "dine" and e.table then
@@ -3460,6 +3501,7 @@ local function simulate(player: Player, dt: number)
 			if e.cause then
 				CustomerVisuals.say(rt.visuals, e.id, `exit.{e.cause}`, e.product)
 			end
+			CustomerVisuals.bag(rt.visuals, e.id, false)
 			CustomerVisuals.leave(rt.visuals, e.id)
 			changed = true
 		elseif e.kind == "leave" and rt.visuals.cars[e.id] then

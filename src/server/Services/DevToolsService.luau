@@ -52,7 +52,16 @@ local COMMANDS = {
 	crowd = true,
 }
 -- Lotação de teste que o painel oferece (medição de fps, roteiro 0bn).
-local CROWD_SIZES = { [12] = true, [20] = true, [30] = true, [40] = true }
+local CROWD_SIZES = {
+	[12] = true,
+	[20] = true,
+	[30] = true,
+	[40] = true,
+	[60] = true,
+	[100] = true,
+	[150] = true,
+	[200] = true,
+}
 
 local function isAllowed(player: Player): boolean
 	return Environment.devToolsAllowedFor(
@@ -371,7 +380,7 @@ function DevToolsService.start()
 				return Validate.integer(amount, 1, 1_000_000_000)
 			end
 			if command == "crowd" then
-				return Validate.integer(amount, 12, 40) and CROWD_SIZES[amount] == true
+				return Validate.integer(amount, 12, 200) and CROWD_SIZES[amount] == true
 			end
 			if command == "scene" then
 				return Validate.integer(amount, 1, SCENE_COUNT)
