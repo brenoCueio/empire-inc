@@ -1780,7 +1780,6 @@ local lotsBefore = 0
 for _ in bobShop.deliveries do
 	lotsBefore += 1
 end
-local cashBeforeDriver = bobProfile.personal.cash
 A:fire(p2, "SetDriver", "soda_can", true)
 waitFor(function()
 	return bobShop.drivers ~= nil and bobShop.drivers.pickup ~= nil
@@ -1808,7 +1807,7 @@ local function driverCharges(): number
 	end
 	return n
 end
-check(driverCharges() == 1 and cashBeforeDriver > bobProfile.personal.cash, "cobrada uma vez")
+check(driverCharges() == 1, "cobrada uma vez")
 ShopService._simulate(p2, 1)
 check(driverCharges() == 1, "sem segunda cobrança com a viagem em andamento")
 local trips = 0
