@@ -30,6 +30,12 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   Observação: as garrafas e pacotes que vêm dentro desses modelos são cenário fixo; o estoque real continua na placa acima do expositor.
 0al. Geladeira de bebidas / gôndola de loja (modelos da Creator Store): vazias, não mostram garrafas nem pacotes; ao repor, os produtos aparecem de baixo para cima na proporção do estoque; vendendo, somem de cima para baixo até sumir tudo no zero. Conferir que vidro, prateleiras e etiquetas de preço nunca somem.
 0am. Carga no centro: cada caixa nova "cai" na caçamba com um quique e som de caixa; ao descarregar na doca toca o som de pegar. Com asset de van/caminhão (carroceria fechada) só o som aparece.
+0ba. Leva D12 (8 decorações novas, 249 no total) + casinha recolorida, pelo script de quadros:
+    { "AV", false, { "garden_shed", "playhouse", "food_tent", "heart_sculpture" } },
+    { "AW", false, { "giant_cone", "corn_cart", "garden_bridge", "parklet" } },
+    { "AX", false, { "dog_agility", "playhouse", "parklet", "garden_shed" } },
+    { "AY", true, { "food_tent", "heart_sculpture", "giant_cone", "playhouse" } },
+  Casinha de ferramentas (QA 0az): paredes verde-claro, porta creme com travessas escuras, telhado terracota. Novas: casinha de brinquedo elevada (oitões em cunha, escada na frente, escorregador à direita), tenda de feira (teto branco em pirâmide, saia vermelha, placa acesa à noite), coração para fotos (cadeados, luzes rosa à noite), casquinha gigante (granulado acende à noite), carrinho de milho, ponte de jardim em arco sobre riacho, parklet e circuito canino. Conferir: nada flutua, frente do lado da seta, teto da tenda fechado, AY à noite.
 0az. Leva D11 (8 decorações novas, 241 no total) + correções do QA 0ay, pelo script de quadros:
     { "AR", false, { "photo_cutout", "fruit_tree", "garden_shed", "greenhouse" } },
     { "AS", false, { "little_library", "neon_wings", "ice_rink", "foosball" } },
