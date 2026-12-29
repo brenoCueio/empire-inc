@@ -58,6 +58,17 @@ local function paintSign(part: Instance?, text: string, rgb: { number })
 		-- A frente dos itens é +Z (lado do cliente), que é a face Back da peça.
 		g.Face = Enum.NormalId.Back
 		g.CanvasSize = Vector2.new(600, 120)
+		-- QA 0ae (3ª vez): a placa ficava escura à noite. O painel agora emite
+		-- luz própria: a SurfaceGui ignora a iluminação do mundo e tem fundo de
+		-- painel iluminado; não depende dos refletores.
+		g.LightInfluence = 0
+		g.Brightness = 1.6
+		local back = Instance.new("Frame")
+		back.Name = "Backlight"
+		back.Size = UDim2.fromScale(1, 1)
+		back.BorderSizePixel = 0
+		back.BackgroundColor3 = Color3.fromRGB(22, 26, 40)
+		back.Parent = g
 		local l = Instance.new("TextLabel")
 		l.Name = "Label"
 		l.BackgroundTransparency = 1
@@ -65,6 +76,7 @@ local function paintSign(part: Instance?, text: string, rgb: { number })
 		l.Position = UDim2.fromScale(0.03, 0.1)
 		l.TextScaled = true
 		l.Font = Enum.Font.GothamBlack
+		l.ZIndex = 2
 		l.Parent = g
 		g.Parent = part
 		gui = g
