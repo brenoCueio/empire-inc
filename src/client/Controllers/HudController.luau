@@ -1262,32 +1262,70 @@ end
 -- Solo) até ele sair, e depois volta para o jogador. Com o cliente atrás de
 -- uma gôndola, a câmera do Roblox se aproxima sozinha (nada na frente).
 local followToken = 0
-local function followSolo()
-	followToken += 1
-	local token = followToken
-	task.spawn(function()
-		local camera = workspace.CurrentCamera
-		local started = os.clock()
-		local target: Humanoid? = nil
-		while token == followToken and os.clock() - started < 120 do
-			if not target or not target.Parent or not target.Parent.Parent then
-				if target then
-					break
-				end
-				for _, d in workspace:GetDescendants() do
-					if d:IsA("Model") and d:GetAttribute("Solo") == true then
-						local h = d:FindFirstChildOfClass("Humanoid")
-						if h then
-							target = h
-							camera.CameraSubject = h
-							break
-						end
-					end
+-- Cena de compra única: a câmera fica no alto, com o mesmo ângulo que o
+-- servidor mandou, e acompanha o cliente marcado Solo até ele sair. Câmera
+-- Scriptable: a câmera padrão não volta a seguir o jogador (QA cb7785a).
+-- O jogador retoma o controle andando.
+local function soloPart(): BasePart?
+	for _, d in workspace:GetDescendants() do
+		if d:GetAttribute("Solo") == true then
+			if d:IsA("BasePart") then
+				return d
+			elseif d:IsA("Model") then
+				local part = d:FindFirstChild("HumanoidRootPart") or d.PrimaryPart
+				if part and part:IsA("BasePart") then
+					return part
 				end
 			end
-			task.wait(0.5)
+		end
+	end
+	return nil
+end
+
+local function followSolo(from: Vector3, at: Vector3)
+	followToken += 1
+	local token = followToken
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local RunService = game:GetService("RunService")
+	camera.CameraType = Enum.CameraType.Scriptable
+	local offset = from - at
+	local focus = at
+	camera.CFrame = CFrame.lookAt(focus + offset, focus)
+	task.spawn(function()
+		local started = os.clock()
+		local target: BasePart? = nil
+		local seen = false
+		local lastSeen = os.clock()
+		local nextSearch = 0
+		while token == followToken and os.clock() - started < 150 do
+			local dt = RunService.RenderStepped:Wait()
+			local now = os.clock()
+			if not target or not target.Parent then
+				target = nil
+				if now >= nextSearch then
+					nextSearch = now + 0.5
+					target = soloPart()
+				end
+			end
+			if target then
+				seen, lastSeen = true, now
+				focus = focus:Lerp(target.Position, math.min(1, dt * 3))
+			elseif seen and now - lastSeen > 3 then
+				break -- o cliente foi embora
+			end
+			camera.CFrame = CFrame.lookAt(focus + offset, focus)
+			-- O jogador andou: devolve a câmera.
+			local character = Players.LocalPlayer.Character
+			local own = character and character:FindFirstChildOfClass("Humanoid")
+			if own and now - started > 1 and own.MoveDirection.Magnitude > 0.1 then
+				break
+			end
 		end
 		if token == followToken then
+			camera.CameraType = Enum.CameraType.Custom
 			local character = Players.LocalPlayer.Character
 			local own = character and character:FindFirstChildOfClass("Humanoid")
 			if own then
@@ -1307,8 +1345,8 @@ function HudController.start()
 		if camera and typeof(from) == "Vector3" and typeof(at) == "Vector3" then
 			camera.CFrame = CFrame.lookAt(from, at)
 		end
-		if follow == "solo" then
-			followSolo()
+		if follow == "solo" and typeof(from) == "Vector3" and typeof(at) == "Vector3" then
+			followSolo(from, at)
 		end
 	end)
 	Net.remote("Notify").OnClientEvent:Connect(function(key: string, params: { [string]: any }?)

@@ -178,11 +178,11 @@ local function enterSandbox(player: Player, variant: string?)
 		local menu = st and (RecipeLogic.MENUS :: any)[st.menu]
 		if menu then
 			local stock = {}
-			for key in menu.cost do
+			for key in pairs(menu.cost) do
 				stock[key] = (Store.STATION_CAP :: any)[key] or 0
 			end
-			data.shop.station = data.shop.station or {}
-			data.shop.station[pid] = stock
+			(data.shop :: any).station = (data.shop :: any).station or {}
+			(data.shop :: any).station[pid] = stock
 		end
 	end
 	-- Academia (parcela 1,1): armários e um de cada aparelho.
@@ -297,14 +297,16 @@ buildMall = function(player: Player, data: any)
 		local menu = st and (RecipeLogic.MENUS :: any)[st.menu]
 		if menu then
 			local stock = {}
-			for key in menu.cost do
+			for key in pairs(menu.cost) do
 				stock[key] = (Store.STATION_CAP :: any)[key] or 0
 			end
-			data.shop.station = data.shop.station or {}
-			data.shop.station[pid] = stock
+			(data.shop :: any).station = (data.shop :: any).station or {}
+			(data.shop :: any).station[pid] = stock
 		end
 	end
-	for role, n in { cashier = 4, restocker = 2, stocker = 1, cleaner = 1 } do
+	for role, n in
+		pairs({ cashier = 4, restocker = 2, stocker = 1, cleaner = 1 } :: { [string]: number })
+	do
 		local spec = (Store.STAFF :: any)[role]
 		data.shop.staff[role] = math.min(n, spec and spec.max or n)
 	end

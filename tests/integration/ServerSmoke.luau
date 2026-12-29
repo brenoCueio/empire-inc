@@ -2238,6 +2238,77 @@ do
 		soloMax = math.max(soloMax, alive)
 	end
 	check(soloMax == 1, `cena de compra única: um cliente por vez ({soloMax})`)
+	-- QA de tela cb7785a: a placa dizia 30 latas e a geladeira estava vazia
+	-- no jogo. Agora pelo caminho do jogo: o GoodsController do cliente sobre
+	-- o modelo que o servidor montou, com perda da pasta (streaming) e
+	-- atributo que muda sem sinal.
+	do
+		local Goods = A.require(
+			A.place:GetService("StarterPlayer").StarterPlayerScripts.Client.Controllers.GoodsController
+		)
+		local fridgePid = nil
+		for pid, e in sb.estate.layout do
+			if e.i == "fridge_drinks" and sb.shop.shelves[pid] and sb.shop.shelves[pid].u > 0 then
+				fridgePid = pid
+			end
+		end
+		local fm = nil
+		for _, d in A.workspace:GetDescendants() do
+			if
+				d:IsA("Model")
+				and d.Name == fridgePid
+				and d:GetAttribute("ItemId") == "fridge_drinks"
+			then
+				fm = d
+			end
+		end
+		local hasAsset = fm ~= nil and fm:FindFirstChild("Asset") ~= nil
+		Goods.scan(false)
+		local eye = fm
+			and fm.PrimaryPart
+			and fm.PrimaryPart.CFrame.Position + roblox.Vector3.new(0, 3, 14)
+		local want = 0
+		if fm then
+			want = (fm:GetAttribute("Units") or 0) - (fm:GetAttribute("Held") or 0)
+		end
+		if eye then
+			Goods.step(eye)
+		end
+		local n1 = if fm then Goods.shown(fm) else 0
+		check(
+			fm ~= nil and fm:FindFirstChild("Goods") ~= nil and n1 > 0 and n1 <= 60 and want > 0,
+			`cena 8: geladeira com mercadoria no cliente ({n1} peças para {want}; modelo importado: {hasAsset}; estado {fm and fm:GetAttribute(
+				"GoodsState"
+			)} {fm and fm:GetAttribute("GoodsError")})`
+		)
+		-- Streaming tirou a pasta: a próxima volta monta de novo.
+		if fm and eye then
+			local folder = fm:FindFirstChild("Goods")
+			if folder then
+				folder.Parent = nil
+			end
+			Goods.step(eye)
+		end
+		local n2 = if fm then Goods.shown(fm) else 0
+		check(n2 == n1 and n2 > 0, `cena 8: mercadoria volta depois do streaming ({n2})`)
+		-- Estoque mudou sem o sinal chegar: a volta de conferência acerta.
+		if fm and eye then
+			fm:SetAttribute("Units", 5)
+			fm:SetAttribute("Held", 0)
+			Goods.step(eye)
+		end
+		local n3 = if fm then Goods.shown(fm) else -1
+		if fm and eye then
+			fm:SetAttribute("Units", 0)
+			Goods.step(eye)
+		end
+		local n4 = if fm then Goods.shown(fm) else -1
+		check(n3 == 5 and n4 == 0, `cena 8: geladeira acompanha o estoque (5 -> {n3}, 0 -> {n4})`)
+		-- Longe: apaga tudo (e não deixa peças para o resto do teste).
+		Goods.step(roblox.Vector3.new(1e6, 0, 1e6))
+		check(fm == nil or fm:FindFirstChild("Goods") == nil, "cena 8: mercadoria some de longe")
+		ShopService.devRefresh(p2)
+	end
 	A:fire(p2, "DevCommand", "crowd", 12)
 	task.wait(0.1)
 	-- C2: clientes só-dados (desenhados no aparelho). Mesma venda, reserva e
