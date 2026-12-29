@@ -23,6 +23,9 @@ local DriverLogic = if script ~= nil
 local VehiclesConfig = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Config.Vehicles)
 	else (require :: any)("../../shared/Config/Vehicles")
+local StockLogic = if script ~= nil
+	then require(game:GetService("ReplicatedStorage").Shared.Logic.StockLogic)
+	else (require :: any)("../../shared/Logic/StockLogic")
 local StaffLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.StaffLogic)
 	else (require :: any)("../../shared/Logic/StaffLogic")
@@ -453,6 +456,24 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	if type(p.businesses) ~= "table" then
 		return false, "businesses missing"
 	end
+	-- Cores salvas do pincel (fila 14): até 8, índices inteiros da paleta.
+	local sw = type(p.settings) == "table" and p.settings.sw
+	if sw ~= nil and sw ~= false then
+		if type(sw) ~= "table" or #sw > 8 then
+			return false, "settings.sw"
+		end
+		for _, e in sw do
+			if
+				type(e) ~= "table"
+				or type(e.c) ~= "number"
+				or e.c < 1
+				or math.floor(e.c) ~= e.c
+				or (e.m ~= nil and (type(e.m) ~= "number" or e.m < 1 or math.floor(e.m) ~= e.m))
+			then
+				return false, "settings.sw"
+			end
+		end
+	end
 	if p.brand ~= nil and not BrandLogic.isValid(p.brand) then
 		return false, "brand"
 	end
@@ -629,6 +650,9 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	end
 	if shop.campaignSeq ~= nil and (type(shop.campaignSeq) ~= "number" or shop.campaignSeq < 0) then
 		return false, "shop.campaignSeq"
+	end
+	if not StockLogic.isPickupValid(shop.pickup) then
+		return false, "shop.pickup"
 	end
 	if shop.fleet ~= nil and not FleetLogic.isValid(shop.fleet, Vehicles) then
 		return false, "shop.fleet"

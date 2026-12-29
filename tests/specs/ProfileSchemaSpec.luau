@@ -26,6 +26,20 @@ return function(t)
 			end
 		end)
 
+		t.it("cores salvas e pedido de retirada (29/12) validados", function()
+			local p = ProfileSchema.default(1)
+			p.settings.sw = { { c = 3, m = 2 }, { c = 1 } }
+			p.shop.pickup = { id = "o1", p = "pasta", n = 30, got = 12 }
+			t.truthy(ProfileSchema.validate(p))
+			p.settings.sw = { { c = 1.5 } }
+			t.falsy((ProfileSchema.validate(p)))
+			p.settings.sw = nil
+			p.shop.pickup = { id = "o1", p = "pasta", n = 30, got = 30 }
+			t.falsy((ProfileSchema.validate(p)))
+			p.shop.pickup = { id = "o1", p = "pasta", n = 999, got = 0 }
+			t.falsy((ProfileSchema.validate(p)))
+		end)
+
 		t.it("recusa caixa de empresa inválido", function()
 			local p = ProfileSchema.default(1)
 			p.businesses.b1 = { cash = -5, revenue = 0, expenses = 0 }

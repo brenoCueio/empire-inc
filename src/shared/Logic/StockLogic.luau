@@ -472,6 +472,23 @@ function StockLogic.collectPickup(shop: any, vehicleCapacity: number): number
 	return now
 end
 
+-- Confere o pedido de retirada salvo (12.2): inteiros, 0 <= got < n <= 60.
+function StockLogic.isPickupValid(o: any): boolean
+	if o == nil then
+		return true
+	end
+	return type(o) == "table"
+		and type(o.id) == "string"
+		and type(o.p) == "string"
+		and type(o.n) == "number"
+		and type(o.got) == "number"
+		and math.floor(o.n) == o.n
+		and math.floor(o.got) == o.got
+		and o.got >= 0
+		and o.got < o.n
+		and o.n <= StockLogic.PICKUP_ORDER_MAX
+end
+
 -- Estado visível do pedido de retirada: pago (nada retirado), em viagens
 -- (parte retirada) ou nil (sem pedido; o resto segue como carga/doca/depósito).
 function StockLogic.pickupState(shop: any): ("paid" | "partial")?

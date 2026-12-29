@@ -14497,12 +14497,17 @@ function ProductLots.expand(): { any }
 end
 
 -- Nome de cada SKU num idioma: família traduzida + marca + tamanho.
-function ProductLots.names(families: { [string]: string }): { [string]: string }
+-- sizeNames: tradução opcional dos rótulos de tamanho (Config/SizeLabels no inglês).
+function ProductLots.names(
+	families: { [string]: string },
+	sizeNames: { [string]: string }?
+): { [string]: string }
 	local out = {}
 	for _, p in ProductLots.expand() do
 		local f = families[`family.{p.family}`]
 		if f then
-			out[`product.{p.id}`] = `{f} {p.brand} {p.size}`
+			local size = if sizeNames then sizeNames[p.size] or p.size else p.size
+			out[`product.{p.id}`] = `{f} {p.brand} {size}`
 		end
 	end
 	return out

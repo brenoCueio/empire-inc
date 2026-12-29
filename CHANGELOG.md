@@ -7,6 +7,8 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ## 2026-12-29
 - Lotes L07 a L12: 5.025 produtos no total (meta de 5.000 da V50).
+- Nomes dos produtos em inglês: rótulos de tamanho e sabor traduzidos (Config/SizeLabels; teste barra rótulo em português sem tradução).
+- Perfil: cores salvas e pedido de retirada validados antes de salvar.
 - Leva D3 de decorações (177); placa do outdoor e letreiros brilham à noite; prateleira em postes.
 - Cena piloto "loja de esquina ao entardecer" no Modo de teste.
 - Porta de doca com lâmina animada e luz de sinal.

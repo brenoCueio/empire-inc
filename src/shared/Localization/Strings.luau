@@ -17,8 +17,12 @@ local ProductLots = if script ~= nil
 	then require(script.Parent.Parent.Config.ProductLots)
 	else (require :: any)("../Config/ProductLots")
 
-local function withLots(t: { [string]: string }): { [string]: string }
-	for key, text in ProductLots.names(t) do
+local SizeLabels = if script ~= nil
+	then require(script.Parent.Parent.Config.SizeLabels)
+	else (require :: any)("../Config/SizeLabels")
+
+local function withLots(t: { [string]: string }, sizes: { [string]: string }?): { [string]: string }
+	for key, text in ProductLots.names(t, sizes) do
 		if t[key] == nil then
 			t[key] = text
 		end
@@ -5698,7 +5702,7 @@ Strings.TABLES = table.freeze({
 		["tutorial.progress"] = "Step {n} of {total}",
 		["tutorial.skip"] = "Skip tutorial",
 		["settings.tutorial.resume"] = "Resume tutorial",
-	}),
+	}, SizeLabels),
 })
 
 -- Converte o código de idioma do Roblox (ex.: "pt-br", "en-us") para um suportado.
