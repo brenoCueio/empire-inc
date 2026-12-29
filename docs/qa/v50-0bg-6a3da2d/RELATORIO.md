@@ -14,3 +14,9 @@
 - O texto fica de frente e se lê bem, em rosa sobre a placa branca, que à noite fica acesa.
 - **Observação:** as letras ocupam só cerca de um terço da altura e da largura da placa, então de
   longe somem. Vale aumentar o texto.
+
+## 0bh (app Roblox, TESTE privada, conta do Breno)
+- Abri a TESTE pelo app ("Empire Tycoon Inc. · TEST · rev. 122"). **O botão de testes (ícone verde
+  ao lado do saldo) aparece na conta do Breno** (0bh-teste-app.jpg).
+- O app não aceita clique em segundo plano, e o pedido de tela cheia expirou sem resposta. Por isso
+  não toquei em "+$1.000" nem no Modo de teste. **Breno testa,** e também o teste com outra conta.
