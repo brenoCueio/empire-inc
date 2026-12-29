@@ -4,8 +4,8 @@
 	Modo de teste com as mesmas regras do jogador (BuildService.devBuild).
 	Só DEV/TESTE. Módulo PURO.
 
-	Parte 1: estacionamento com 36 vagas, faixa de caminhão até a
-	doca, calçada até a entrada, e o térreo: supermercado (4 caixas, 12
+	Parte 1: estacionamento com 36 vagas ligadas à avenida por ruas
+	internas, rua lateral até a doca, calçada até a entrada, e o térreo: supermercado (4 caixas, 12
 	gôndolas largas, geladeiras no fundo, depósito na doca), átrio de vidro
 	com elevadores, café e banco, e a praça lateral.
 	Parte 2: 2º piso com galeria em volta do vão do átrio, escada rolante,
@@ -66,26 +66,42 @@ function DemoMall.entries(): { Entry }
 			add("floor_cobble", x, z)
 		end
 	end
-	-- Calçada da avenida até a entrada (corredor de pedestres no meio do
-	-- estacionamento).
+	-- ------------------------------------------- ruas e estacionamento
+	-- Rua da frente (z 0..2), ligada à avenida pela rampa do meio-fio, e rua
+	-- interna (z 13..15). As duas cruzam o corredor de pedestres do meio.
+	for x = 23, 71, 3 do
+		add("road_3", x, 0)
+	end
+	for x = 32, 71, 3 do
+		add("road_3", x, 13)
+	end
+	-- Rua lateral até a doca (caminhões) e as vagas da esquerda.
+	for z = 3, 33, 6 do
+		add("road_6", 26, z)
+	end
+	-- Duas fileiras de costas uma para a outra: a da frente entra pela rua da
+	-- frente, a de trás pela rua interna. 24 vagas.
+	for _, x0 in { 32, 38, 44, 56, 62, 68 } do
+		for _, row in { { 3, 0 }, { 8, 2 } } do
+			add("asphalt_dark_lot", x0, row[1])
+			add("parking_spot", x0, row[1], row[2])
+			add("parking_spot", x0 + 3, row[1], row[2])
+		end
+	end
+	-- Mais 12 vagas ao longo da rua lateral.
+	for z = 3, 33, 6 do
+		add("asphalt_dark_lot", 21, z, 1)
+		add("parking_spot", 21, z, 1)
+		add("parking_spot", 21, z + 3, 1)
+	end
+	-- Corredor de pedestres da rua até a entrada, e calçada da fachada.
 	for x = 50, 54, 2 do
-		for z = 0, 18, 2 do
+		for _, z in { 3, 5, 7, 9, 11, 16, 18 } do
 			add("floor_sidewalk", x, z)
 		end
 	end
-	-- Faixa de caminhão da avenida até a doca (lateral esquerda).
-	for x = 23, 29, 3 do
-		for z = 0, 36, 3 do
-			add("road_3", x, z)
-		end
-	end
-
-	-- ------------------------------------------------- estacionamento
-	-- 3 fileiras × 12 vagas, com o corredor de pedestres livre no meio.
-	for _, z in { 1, 8, 13 } do
-		for _, x in { 32, 35, 38, 41, 44, 47, 56, 59, 62, 65, 68, 71 } do
-			add("parking_spot", x, z)
-		end
+	for _, x in { 32, 36, 40, 44, 56, 60, 64, 68 } do
+		add("floor_slab", x, 16)
 	end
 	for _, z in { 3, 10, 16 } do
 		add("lantern_post", 50, z)
@@ -248,7 +264,7 @@ function DemoMall.entries(): { Entry }
 
 	-- ------------------------------------------------------------ doca
 	add("pallet", 30, 37)
-	add("road_barrier", 22, 38)
+	add("road_barrier", 26, 39)
 
 	-- Teto do supermercado, do café e do banco (laje do 2º piso). O átrio
 	-- fica aberto até a parte 2, que põe a galeria em volta do vão.
