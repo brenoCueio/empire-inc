@@ -24,7 +24,7 @@ complexidade: 🟢 = 100%, 🟡 = 75%, 🔵 = 40%, 🔴 = 50%, ⚪ = 0%. Itens g
 | Primeiros 30 minutos (4) | 45% |
 | Construção profissional (5) | 80% |
 | Tudo pode coexistir, segmentos (6, 7, 8) | 65% |
-| Decorações, meta inicial 400 (9) | 60% |
+| Decorações, meta inicial 400 (9) | 70% |
 | Catálogo de 5.000 produtos (10) | 85% |
 | Biblioteca de recursos (11) | 55% |
 | Logística física e estoque visível (12) | 70% |
@@ -57,6 +57,7 @@ complexidade: 🟢 = 100%, 🟡 = 75%, 🔵 = 40%, 🔴 = 50%, ⚪ = 0%. Itens g
 - 🟢 Câmera, grade, miniaturas, mover, girar, duplicar, vender, pintar, desfazer/refazer, janela sobre parede (QA r2, v50-a, relatório único).
 - 🟢 Elevador e escadas; 🟡 escada rolante (cena 10 corrigida, falta rever).
 - 🟡 54 módulos estruturais, pintura por detalhe, busca e favoritos.
+- ⚪ Reestruturação do modo Construir pedida pelo Breno em 2026-12-29: categorias em níveis, etiquetas, busca, filtros, ficha do item, pastas de favoritos, inventário e variações de mesmo preço num slot só com setas (frente "Criar recompensas, loja e menus"; etiquetas no Catalog, decorações novas já nascem com elas).
 
 ### 6–8. Segmentos coexistindo
 - 🟢 Mercado, restaurante, açaí, sorvete, lanches, banco, concessionária, cinema, hotel, academia, moda, joalheria, eletrônicos, oficina (relatório único, uma volta cada).
@@ -65,7 +66,7 @@ complexidade: 🟢 = 100%, 🟡 = 75%, 🔵 = 40%, 🔴 = 50%, ⚪ = 0%. Itens g
 - ⚪ Shopping parte 3.
 
 ### 9. Decorações
-- 🟡 319 decorações no catálogo (meta inicial 400; meta final 2.000). Animadas (carrossel, cata-ventos, moinho, biruta): 🟡.
+- 🟡 420 decorações no catálogo (meta inicial de 400 atingida em quantidade; meta final 2.000). As 101 novas (Config/DecorKits, os 25 grupos do cap. 9) estão nos quadros CC a DB do lineup, ainda não vistas. Animadas (carrossel, cata-ventos, moinho, biruta): 🟡.
 
 ### 10. Produtos
 - 🟡 5.025 produtos vendáveis em lotes validados (meta 5.000 atingida em quantidade; amostragem visual por lote pendente).
