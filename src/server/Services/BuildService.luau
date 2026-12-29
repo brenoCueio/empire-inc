@@ -24,9 +24,12 @@ local Build = require(ReplicatedStorage.Shared.Config.Build)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
+local Rewards = require(ReplicatedStorage.Shared.Config.Rewards)
 local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
 local ElevatorLogic = require(ReplicatedStorage.Shared.Logic.ElevatorLogic)
 local EstateLogic = require(ReplicatedStorage.Shared.Logic.EstateLogic)
+local RewardLogic = require(ReplicatedStorage.Shared.Logic.RewardLogic)
+local Parking = require(ReplicatedStorage.Shared.Logic.Parking)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
 local AssetLibrary = require(ReplicatedStorage.Shared.Build.AssetLibrary)
 local ItemModel = require(ReplicatedStorage.Shared.Build.ItemModel)
@@ -86,6 +89,11 @@ function BuildService.ctxFor(estate: any): BuildLogic.Ctx
 		undoWindow = Build.UNDO_WINDOW,
 		paletteSize = #Build.PALETTE,
 		materialCount = #Build.MATERIALS,
+		placeRule = function(layout, itemId, x, z, f, r)
+			local why =
+				Parking.check(layout, Catalog, BuildLogic, Estate.gridCells(), itemId, x, z, f, r)
+			return why and `parking_{why}` :: any
+		end,
 	}
 end
 
@@ -192,8 +200,10 @@ local function place(
 	if not BuildLogic.validStyle(c, m, ctx) then
 		return
 	end
-	local ok, err =
-		BuildLogic.validatePlace(estate.layout, ctx, itemId, x, z, f, r, profile.personal.cash)
+	-- Presente guardado (recompensas): a primeira colocação não custa nada.
+	local gift = RewardLogic.invCount(profile.rewards, itemId) > 0
+	local budget = if gift then math.huge else profile.personal.cash
+	local ok, err = BuildLogic.validatePlace(estate.layout, ctx, itemId, x, z, f, r, budget)
 	local replaced: { string }? = nil
 	local price = 0
 	if not ok and err == "blocked" then
@@ -211,7 +221,9 @@ local function place(
 		return
 	end
 	local item = Catalog.get(itemId) :: Catalog.Item
-	if not replaced then
+	if replaced then
+		gift = false -- troca de parede cobra só a diferença, nunca usa presente
+	elseif not gift then
 		price = item.price
 	end
 	local pidPreview = `p{estate.seq + 1}`
@@ -255,6 +267,9 @@ local function place(
 		-- (fração do preço). Ver remove().
 		estate.layout[pid].rp = restorable
 		estate.layout[pid].rc = price
+	end
+	if gift and RewardLogic.invTake(profile.rewards, itemId) then
+		estate.layout[pid].g = true -- vender devolve ao inventário, sem dinheiro
 	end
 	render(folder :: Instance, territory, estate, pid)
 	StateService.markDirty(player)
@@ -335,6 +350,12 @@ local function remove(player: Player, pid: string)
 		-- total; só a fração normal de venda.
 		refund = math.floor(item.price * ctx.sellRefund)
 	end
+	if entry.g and profile.rewards then
+		-- Presente: volta para o inventário; nunca vira dinheiro.
+		refund = 0
+		RewardLogic.invAdd(profile.rewards, entry.i, 1, Rewards, true)
+		notify(player, "notify.reward.returned", { name = `@item.{entry.i}` })
+	end
 	estate.layout[pid] = nil
 	-- Guarda a venda por alguns instantes para o "desfazer" (RestoreItem)
 	-- devolver a peça pelo mesmo valor recebido, sem perda nem ganho.
@@ -394,6 +415,9 @@ local function restore(player: Player, pid: string)
 			notify(player, "notify.noFunds")
 			return
 		end
+	end
+	if e.g and not RewardLogic.invTake(profile.rewards, e.i) then
+		return -- o presente já foi colocado em outro lugar
 	end
 	recentlySold[player][pid] = nil
 	estate.layout[pid] = e

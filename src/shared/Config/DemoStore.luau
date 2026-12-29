@@ -35,7 +35,9 @@ function DemoStore.entries(): { Entry }
 	end
 
 	-- Estacionamento na frente (2 vagas) e plantas na entrada.
-	add("parking_spot", 42, 0, 0, 0)
+	-- Entram direto da rampa do meio-fio (o asfalto dela serve de manobra).
+	add("road_6", 47, 0, 0, 0)
+	add("parking_spot", 47, 0, 0, 0)
 	add("parking_spot", 50, 0, 0, 0)
 	add("plant_big", 46, 5, 0, 0)
 	add("plant_big", 49, 5, 0, 0)

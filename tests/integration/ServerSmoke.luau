@@ -2412,6 +2412,76 @@ do
 		mall.shop.stats.sales > mallSales0,
 		`shopping: vendas no térreo ({mall.shop.stats.sales - mallSales0})`
 	)
+	-- Vaga pelo caminho do jogo: o servidor recusa grama e falta de manobra,
+	-- aceita no asfalto, e o holograma do cliente mostra o mesmo.
+	do
+		local function pidOf(id, x, z)
+			for pid, e in mall.estate.layout do
+				if e.i == id and e.x == x and e.z == z then
+					return pid
+				end
+			end
+			return nil
+		end
+		local function act(...)
+			A:fire(p2, ...)
+			task.wait(0.05)
+		end
+		local function refusal()
+			local last = A:remote("Notify"):last(p2)
+			return last and last[1]
+		end
+		mall.personal.cash += 100000
+		act("RemoveItem", pidOf("parking_spot", 32, 3))
+		act("RemoveItem", pidOf("asphalt_dark_lot", 32, 3))
+		act("PlaceItem", "parking_spot", 32, 3, 0, 0)
+		check(
+			not pidOf("parking_spot", 32, 3) and refusal() == "notify.build.parking_ground",
+			"vaga na grama recusada, com o motivo"
+		)
+		act("PlaceItem", "asphalt_dark_lot", 32, 3, 0, 0)
+		act("RemoveItem", pidOf("road_3", 32, 0))
+		act("PlaceItem", "parking_spot", 32, 3, 0, 0)
+		check(
+			not pidOf("parking_spot", 32, 3) and refusal() == "notify.build.parking_maneuver",
+			"vaga sem os 3 blocos de manobra recusada, com o motivo"
+		)
+		act("PlaceItem", "road_3", 32, 0, 0, 0)
+		act("PlaceItem", "parking_spot", 32, 3, 0, 0)
+		check(pidOf("parking_spot", 32, 3) ~= nil, "com asfalto e manobra a vaga entra")
+		local clientRoot = A.place:GetService("StarterPlayer").StarterPlayerScripts.Client
+		A.require(clientRoot.ClientState).set({
+			locale = "pt-br",
+			personalCash = 1000,
+			estate = {
+				territoryId = EstateService.territoryId(p2),
+				parcels = { "1,0", "2,0", "3,0", "1,1", "2,1", "3,1" },
+				floors = 4,
+				premiumFloors = false,
+			},
+		})
+		local Guide = A.require(clientRoot.UI.ParkingGuide)
+		local spot = A.require(A.place:GetService("ReplicatedStorage").Shared.Config.Catalog)
+			.get("parking_spot")
+		local camera = roblox.Instance.new("Folder")
+		camera.Parent = A.workspace
+		local realCamera = A.workspace.CurrentCamera
+		A.workspace.CurrentCamera = camera
+		local moving = nil
+		for pid, e in mall.estate.layout do
+			if e.i == "parking_spot" and e.x == 32 and e.z == 8 then
+				moving = pid
+			end
+		end
+		local linked = Guide.update(spot, 32, 8, 0, 2, moving)
+		local shown = camera:FindFirstChild("EmpireParkingGuide")
+		local n = if shown then #shown:GetChildren() else 0
+		check(linked and n > 20, `holograma da vaga: ligada à rua, {n} marcas`)
+		Guide.clear()
+		check(camera:FindFirstChild("EmpireParkingGuide") == nil, "holograma da vaga some ao sair")
+		A.workspace.CurrentCamera = realCamera
+		camera:Destroy()
+	end
 	-- QA de tela cb7785a: fila cresce pela frente de cada caixa (antes ia na
 	-- direção da porta, atravessando os outros caixas e a parede do átrio).
 	local dirsOk = mallPts ~= nil and mallPts.laneDirs ~= nil and #mallPts.laneDirs == 4
@@ -2433,7 +2503,8 @@ do
 	task.wait(0.2)
 	local lowShelf = false
 	for _, sh in mall.shop.shelves do
-		if sh.p == "pasta" and sh.u == 1 then
+		-- O repositor pode já ter começado a encher (no CI ele é rápido).
+		if sh.p == "pasta" and sh.u >= 1 then
 			lowShelf = true
 		end
 	end
@@ -2481,6 +2552,104 @@ do
 	check(
 		DataService.getProfile(p2) == real and real.personal.cash == realCash,
 		"progresso volta igual"
+	)
+end
+print("Recompensas: resgate único, presente grátis, pendência e datas simuladas")
+do
+	local RewardService = A:service("RewardService")
+	local Rewards = A.require(A.place:GetService("ReplicatedStorage").Shared.Config.Rewards)
+	local prof = DataService.getProfile(p2)
+	RewardService.tick(p2, 1)
+	local r = prof.rewards
+	check(r ~= nil and r.streak.count >= 1, "primeiro acesso cria calendário e sequência")
+	local before = #(A:remote("RewardGranted").sent[p2] or {})
+	for _ = 1, 3 do
+		A:fire(p2, "ClaimReward", "daily")
+	end
+	A:fire(p2, "ClaimReward", "streak")
+	A:fire(p2, "ClaimReward", "diamonds")
+	task.wait(0.1)
+	check(
+		#A:remote("RewardGranted").sent[p2] == before + 2,
+		"3 pedidos do calendário e 1 da sequência: 2 entregas"
+	)
+	check(prof.personal.diamonds == 0, "nenhum diamante")
+	local view = A:remote("RewardsSync"):last(p2)[1]
+	check(view.daily == false and view.streak.ready == false, "painel mostra tudo resgatado")
+	local today = view.days[view.date.d]
+	check(today.s == "claimed", "dia de hoje marcado")
+
+	-- Presente no Construir: não cobra, e vender devolve ao inventário.
+	r.inv = { plant = 1 }
+	local cash = prof.personal.cash
+	local seq = prof.estate.seq
+	local pid = nil
+	for z = 1, 14 do
+		for x = 32, 47 do
+			A:remote("PlaceItem").OnServerEvent:Fire(p2, "plant", x, z, 0, 0)
+			if prof.estate.seq > seq then
+				pid = `p{prof.estate.seq}`
+				break
+			end
+			if x % 8 == 0 then
+				task.wait(0.4)
+			end
+		end
+		if pid then
+			break
+		end
+	end
+	check(pid ~= nil and prof.estate.layout[pid].g == true, "presente colocado")
+	check(prof.personal.cash == cash and r.inv.plant == nil, "presente não custa nada")
+	if pid then
+		A:fire(p2, "RemoveItem", pid)
+		check(prof.personal.cash == cash and r.inv.plant == 1, "vender presente não dá dinheiro")
+		A:fire(p2, "RestoreItem", pid)
+		check(
+			prof.estate.layout[pid] ~= nil and r.inv.plant == nil and prof.personal.cash == cash,
+			"desfazer recoloca o presente"
+		)
+		A:fire(p2, "RemoveItem", pid)
+	end
+
+	-- Pendência: inventário cheio guarda o prêmio e entrega depois.
+	r.inv = { lamp = Rewards.INVENTORY_MAX }
+	r.pend = { { kind = "item", id = "plant", n = 1 } }
+	check(
+		RewardService.deliverPending(p2) == 0 and #r.pend == 1,
+		"inventário cheio: fica reservado"
+	)
+	r.inv = {}
+	check(
+		RewardService.deliverPending(p2) == 1 and #r.pend == 0 and r.inv.plant == 1,
+		"abriu espaço: prêmio entregue"
+	)
+	r.inv = {}
+
+	-- Datas simuladas: recusadas no perfil verdadeiro, livres no de teste.
+	local realLast = r.last
+	RewardService.devSim(p2, 1)
+	check(
+		RewardService.today(p2) == realLast and r.last == realLast,
+		"perfil verdadeiro nunca vê data simulada"
+	)
+	local copy = A.require(A.place:GetService("ServerScriptService").Server.Core.ProfileSchema)
+		.default(os.time())
+	DataService.setSandbox(p2, copy)
+	RewardService.devSim(p2, 5)
+	local leap = RewardService.view(p2)
+	check(leap.date.m == 2 and leap.date.d == 29 and #leap.days == 29, "ano bissexto: 29 dias")
+	check(leap.days[29].g.big == true, "último dia do mês é grande prêmio")
+	RewardService.devSim(p2, 7)
+	check(RewardService.view(p2).streak.count == 7, "sétimo dia, já no mês seguinte")
+	check(#(RewardService.claim(p2, "streak") or {}) == 2, "sétimo dia entrega o prêmio duplo")
+	RewardService.devSim(p2, 6)
+	check(RewardService.view(p2).streak.count == 1, "faltou: sequência volta ao dia 1")
+	DataService.setSandbox(p2, nil)
+	RewardService.tick(p2, 1)
+	check(
+		DataService.getProfile(p2).rewards == r and RewardService.today(p2) == realLast,
+		"sair do Modo de teste volta à data real"
 	)
 end
 print("Bob sai e o servidor A desliga logo depois (DataStore lento)")

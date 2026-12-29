@@ -57,6 +57,16 @@ export type Ctx = {
 	undoWindow: number,
 	paletteSize: number,
 	materialCount: number,
+	-- Regra própria de alguns itens (vaga exige asfalto e manobra): devolve o
+	-- motivo da recusa. Opcional; vem de fora para este módulo seguir puro.
+	placeRule: ((
+		layout: { [string]: Entry },
+		itemId: string,
+		x: number,
+		z: number,
+		f: number,
+		r: number
+	) -> PlaceError?)?,
 }
 
 export type PlaceError =
@@ -70,6 +80,9 @@ export type PlaceError =
 	| "max_items"
 	| "insufficient_funds"
 	| "supports"
+	| "parking_ground"
+	| "parking_maneuver"
+	| "parking_obstacle"
 
 local function isInt(v: any): boolean
 	return type(v) == "number" and v == v and math.floor(v) == v
@@ -273,6 +286,12 @@ function BuildLogic.validatePlace(
 			if not hasFloorTile(layout, occ, ctx, c[1], c[2], f) then
 				return false, "no_support"
 			end
+		end
+	end
+	if ctx.placeRule then
+		local why = ctx.placeRule(layout, item.id, x, z, f, r)
+		if why then
+			return false, why
 		end
 	end
 	if cash < item.price then

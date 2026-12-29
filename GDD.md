@@ -132,7 +132,8 @@ A construção usa uma grade de 4 studs por célula, rotação em passos de 90°
 | Paredes | Parede, tijolo, janela, vitrine de vidro, porta, porta dupla, mureta | Ficam nas bordas das células e fecham cantos sem fresta |
 | Escadas | Escada de concreto ou de madeira com corrimão, escada aberta, elevador | Ligam andares |
 | Loja | Caixa, balcão, prateleira, gôndola, mesa expositora, geladeira | Capacidade e produção (a partir da V0.3) |
-| Logística | Doca de carga, vaga de estacionamento, porta-paletes, palete | Recebimento e estoque (ver Logística) |
+| Ruas | Pavimentos (asfaltos, concreto, garagem, industrial, intertravado) e vaga de estacionamento | Circulação de veículos e estacionamento |
+| Logística | Doca de carga, porta-paletes, palete | Recebimento e estoque (ver Logística) |
 | Móveis | Mesa, cadeira, escrivaninha, sofá | Conforto e escritório |
 | Decoração | Vasos, luminária, banco, floreira | Beleza (cosmético + pequeno bônus futuro) |
 
@@ -956,7 +957,7 @@ Depois da v1, o jogo cresce por atualizações curtas e previsíveis: uma atuali
 
 ## Chegadas e apresentação da empresa
 
-Vagas no centro da frente ou ligadas por pista de três células até o acesso central recebem visitas de carro. Sem acesso livre o visitante vem a pé. A reserva dura até a saída. Veículos são visuais, sem benefício de renda. Efeito sonoro e valor no balcão dependem da confirmação da venda. Variação do saldo no HUD inclui despesas.
+Vagas sobre asfalto, com três blocos livres na entrada e ligadas por pista de três células até o acesso central recebem visitas de carro. Piso de loja não é rua, e parede fecha a passagem. Vagas de antes desta regra continuam valendo sem asfalto embaixo. Sem acesso livre o visitante vem a pé. A reserva dura até a saída. Veículos são visuais, sem benefício de renda. Efeito sonoro e valor no balcão dependem da confirmação da venda. Variação do saldo no HUD inclui despesas.
 
 Recursos de apresentação: carros B/C, duas árvores, rocha, arbusto, banco e poste da biblioteca auditada. Caminhada e repouso R15 padrão (507777826 e 507766666). Áudio por referência da Creator Store https://create.roblox.com/store/asset/1319346243/MoneyCoinsDrop-In-Cash-Register com alternativa local switch.wav. Validar áudio e permissões no TESTE antes de produção.
 
