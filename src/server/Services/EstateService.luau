@@ -19,6 +19,7 @@ local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Passes = require(ReplicatedStorage.Shared.Config.Passes)
 local EstateLogic = require(ReplicatedStorage.Shared.Logic.EstateLogic)
+local SpotLogic = require(ReplicatedStorage.Shared.Logic.SpotLogic)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -379,6 +380,8 @@ function EstateService.init()
 			itemCount = count,
 			maxItems = Estate.MAX_ITEMS,
 			passes = passes,
+			spots = estate.spots,
+			spotsInstalled = SpotLogic.installed(estate.layout),
 		}
 	end)
 	MonetizationService.onPassPurchased(function(player: Player)

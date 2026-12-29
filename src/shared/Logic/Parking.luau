@@ -167,25 +167,22 @@ local function problem(
 	z: number,
 	f: number,
 	r: number,
-	pid: string?
+	pid: string?,
+	old: boolean?
 ): (Reason?, string?)
 	local spot, lane = Parking.areas(item, x, z, r)
-	local paved, bare = 0, 0
+	local paved = 0
 	for cx = spot.x0, spot.x1 do
 		for cz = spot.z0, spot.z1 do
 			local s = net.floors[key(net.size, cx, cz, f)]
 			if s and s.parking then
 				paved += 1
-			elseif s == nil then
-				bare += 1
 			end
 		end
 	end
-	local total = item.w * item.d
-	-- Vaga de antes desta regra (já instalada, no térreo, sem piso nenhum):
-	-- ela traz o próprio asfalto e continua valendo.
-	local ownPad = pid ~= nil and f == 0 and bare == total
-	if paved < total and not ownPad then
+	-- Vaga de antes desta regra (marca `o`, perfil v11): traz o próprio
+	-- asfalto e continua valendo enquanto não sair do lugar.
+	if paved < item.w * item.d and not (old and f == 0) then
 		return "ground", nil
 	end
 	for cx = lane.x0, lane.x1 do
@@ -253,7 +250,7 @@ end
 local function stateOf(net: Net, seen: { [number]: any }, catalog: any, pid: string, e: any): State
 	local item = catalog.get(e.i)
 	local f, r = e.f or 0, e.r % 4
-	local why = problem(net, item, e.x, e.z, f, r, pid)
+	local why = problem(net, item, e.x, e.z, f, r, pid, e.o)
 	if why then
 		return { ok = false, reason = why }
 	end

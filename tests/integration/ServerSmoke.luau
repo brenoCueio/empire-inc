@@ -457,7 +457,7 @@ waitFor(function()
 end, 5, "perfil e território de Ana")
 local profile = DataService.getProfile(p1)
 local estate = profile and profile.estate
-check(profile and profile.schemaVersion == 10, "perfil novo na versão 10")
+check(profile and profile.schemaVersion == 11, "perfil novo na versão 11")
 check(profile and profile.tutorial.step == "welcome", "tutorial começa em welcome")
 local tid = EstateService.territoryId(p1)
 check(tid == "T1", "Ana ficou com o território T1")
@@ -2449,6 +2449,50 @@ do
 		act("PlaceItem", "road_3", 32, 0, 0, 0)
 		act("PlaceItem", "parking_spot", 32, 3, 0, 0)
 		check(pidOf("parking_spot", 32, 3) ~= nil, "com asfalto e manobra a vaga entra")
+		-- Compra: a vaga recolocada foi de graça; a 35ª exige o preço certo.
+		local estate = mall.estate
+		check(estate.spots == 36, "guardar e recolocar não mexe nos desbloqueios")
+		act("RemoveItem", pidOf("parking_spot", 32, 3))
+		act("RemoveItem", pidOf("parking_spot", 35, 3))
+		estate.spots = 34 -- como se só as 34 do terreno tivessem sido compradas
+		local price35 = 730_000
+		mall.personal.cash = price35 + 500
+		act("PlaceItem", "parking_spot", 32, 3, 0, 0)
+		check(
+			estate.spots == 34
+				and mall.personal.cash == price35 + 500
+				and refusal() == "notify.build.parking_price",
+			"vaga nova sem preço confirmado não é cobrada"
+		)
+		act("PlaceItem", "parking_spot", 32, 3, 0, 0, nil, nil, price35)
+		local bought = pidOf("parking_spot", 32, 3)
+		check(
+			bought ~= nil and estate.spots == 35 and mall.personal.cash == 500,
+			`35ª vaga comprada pela curva (sobrou {mall.personal.cash})`
+		)
+		act("CopyItems", { bought }, 3, 0)
+		check(estate.spots == 35 and mall.personal.cash == 500, "copiar não compra vaga")
+		act("RemoveItem", bought)
+		check(
+			not pidOf("parking_spot", 32, 3) and estate.spots == 35 and mall.personal.cash == 500,
+			"guardar não devolve dinheiro nem tira o direito"
+		)
+		act("PlaceItem", "parking_spot", 35, 3, 0, 0)
+		act("RestoreItem", bought)
+		check(
+			pidOf("parking_spot", 35, 3) ~= nil
+				and not pidOf("parking_spot", 32, 3)
+				and mall.personal.cash == 500,
+			"desfazer não duplica a vaga que já foi usada em outro lugar"
+		)
+		act("RemoveItem", pidOf("parking_spot", 35, 3))
+		act("RestoreItem", bought)
+		check(
+			pidOf("parking_spot", 32, 3) == bought and mall.personal.cash == 500,
+			"desfazer traz a vaga guardada de volta"
+		)
+		estate.spots = 36
+		act("PlaceItem", "parking_spot", 35, 3, 0, 0)
 		local clientRoot = A.place:GetService("StarterPlayer").StarterPlayerScripts.Client
 		A.require(clientRoot.ClientState).set({
 			locale = "pt-br",

@@ -35,6 +35,7 @@ local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local Store = require(ReplicatedStorage.Shared.Config.Store)
 local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
+local SpotLogic = require(ReplicatedStorage.Shared.Logic.SpotLogic)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local AssetLibrary = require(ReplicatedStorage.Shared.Build.AssetLibrary)
 local ItemModel = require(ReplicatedStorage.Shared.Build.ItemModel)
@@ -584,6 +585,29 @@ local function showReason()
 	end
 end
 
+-- Vaga nova é cara e fica para sempre: o primeiro toque mostra o preço, o
+-- segundo na mesma célula compra. `spotPrice` = preço da vaga do fantasma.
+local spotPrice = 0
+local spotArmed: { x: number, z: number, f: number, price: number, at: number }? = nil
+local SPOT_CONFIRM = 6 -- segundos para o segundo toque
+
+local function spotHint(x: number, z: number): string?
+	if spotPrice <= 0 then
+		return nil
+	end
+	local state = ClientState.get()
+	local estate = state and state.estate
+	local params = {
+		n = (estate and estate.spots or 0) + 1,
+		price = money(spotPrice),
+	}
+	local a = spotArmed
+	if a and a.x == x and a.z == z and a.f == floor and a.price == spotPrice then
+		return t("build.parking.confirm", params)
+	end
+	return t("build.parking.price", params)
+end
+
 local function updateGhost()
 	local item = currentItem()
 	if not ghost or not item or not pointer then
@@ -671,6 +695,10 @@ local function updateGhost()
 			end
 		end
 	end
+	spotPrice = 0
+	if ctx and not carrying and SpotLogic.isSpot(item.id) then
+		spotPrice = BuildLogic.priceFor(Territory.layout(), ctx, item)
+	end
 	-- Vaga: três blocos de manobra, carro, setas e o caminho até a rua. Sem
 	-- rua ligada ela pode ser posta, só não funciona ainda (aviso laranja).
 	if ParkingGuide.handles(item.id) then
@@ -678,6 +706,10 @@ local function updateGhost()
 		if ok and not linked then
 			replaceText = t("build.parking.disconnected")
 			replacing = true
+		end
+		local price = ok and spotHint(x, z)
+		if price then
+			replaceText = if replaceText then `{price}\n{replaceText}` else price
 		end
 	end
 	ghostValid = ok
@@ -814,6 +846,22 @@ local function placeNow()
 		BuildController.refresh()
 		return
 	end
+	if spotPrice > 0 then
+		local a = spotArmed
+		if
+			not a
+			or a.x ~= ghostCell.x
+			or a.z ~= ghostCell.z
+			or a.f ~= floor
+			or a.price ~= spotPrice
+			or now - a.at > SPOT_CONFIRM
+		then
+			spotArmed = { x = ghostCell.x, z = ghostCell.z, f = floor, price = spotPrice, at = now }
+			lastSignature = "" -- refaz a dica com o pedido de confirmação
+			return
+		end
+		spotArmed = nil
+	end
 	Net.fire(
 		"PlaceItem",
 		item.id,
@@ -822,7 +870,8 @@ local function placeNow()
 		floor,
 		rotation,
 		styleColor,
-		styleMaterial
+		styleMaterial,
+		if spotPrice > 0 then spotPrice else nil
 	)
 	rememberPlace(item.id, ghostCell.x, ghostCell.z, floor, rotation, styleColor, styleMaterial)
 	ghostValid = false -- evita duplo clique na mesma célula antes da resposta
@@ -841,8 +890,8 @@ local function fillDrag(from: { x: number, z: number }, to: { x: number, z: numb
 	local item = currentItem()
 	local ctx = Territory.ctx()
 	local state = ClientState.get()
-	if not item or not ctx or not state then
-		return
+	if not item or not ctx or not state or SpotLogic.isSpot(item.id) then
+		return -- vaga é uma por toque
 	end
 	local fw, fd = BuildLogic.footprint(item, rotation)
 	local dx, dz = to.x - from.x, to.z - from.z
@@ -876,8 +925,8 @@ local function fillRect(from: { x: number, z: number }, to: { x: number, z: numb
 	local item = currentItem()
 	local ctx = Territory.ctx()
 	local state = ClientState.get()
-	if not item or not ctx or not state then
-		return
+	if not item or not ctx or not state or SpotLogic.isSpot(item.id) then
+		return -- vaga é uma por toque
 	end
 	local fw, fd = BuildLogic.footprint(item, rotation)
 	local layout = Territory.layout()
@@ -1335,6 +1384,22 @@ end
 
 -- ------------------------------------------------------------------ interface: atualização
 
+-- Preço mostrado no catálogo. Vaga: o da próxima, ou "Grátis" se há guardada.
+local function priceText(item: any): (string, number)
+	if not SpotLogic.isSpot(item.id) then
+		return money(item.price), item.price
+	end
+	local state = ClientState.get()
+	local estate = state and state.estate
+	local owned = estate and estate.spots or 0
+	local installed = estate and estate.spotsInstalled or 0
+	local price = SpotLogic.nextPrice(installed, owned)
+	if price == 0 then
+		return t("build.parking.stored", { n = owned - installed }), 0
+	end
+	return money(price), price
+end
+
 local function refreshDetail()
 	local id = detailItem or selected
 	local item = id and Catalog.get(id)
@@ -1356,10 +1421,9 @@ local function refreshDetail()
 	detailSize.Text = t("build.size", { w = item.w, d = item.d })
 	local state = ClientState.get()
 	local cash = state and state.personalCash or 0
-	detailPrice.Text = money(item.price)
-	detailPrice.TextColor3 = if cash >= item.price
-		then Theme.colors.positive
-		else Theme.colors.negative
+	local priceLabel, price = priceText(item)
+	detailPrice.Text = priceLabel
+	detailPrice.TextColor3 = if cash >= price then Theme.colors.positive else Theme.colors.negative
 end
 
 local function cardList(cat: string): ScrollingFrame
@@ -1559,8 +1623,9 @@ local function refreshCards()
 		end
 		local price = card:FindFirstChild("Price") :: TextLabel?
 		if price and item then
-			price.Text = money(item.price)
-			price.TextColor3 = if cash >= item.price
+			local label, value = priceText(item)
+			price.Text = label
+			price.TextColor3 = if cash >= value
 				then Theme.colors.positive
 				else Theme.colors.negative
 		end
