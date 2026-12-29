@@ -201,7 +201,7 @@ end
 -- cena, e deixa a cena no estado certo. 1 semáforo, 2 shopping, 3 doca
 -- abrindo, 4 cinema em exibição, 5 picape carregando, 6 geladeiras meio
 -- vazia/vazia, 7 cena piloto ao entardecer.
-local SCENE_COUNT = 7
+local SCENE_COUNT = 8
 
 local function look(player: Player, from: Vector3, at: Vector3)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -316,6 +316,26 @@ local function scene(player: Player, n: number)
 		local at = cellPos(territory, "floor_slab", 65, 14)
 		if at then
 			look(player, at + Vector3.new(0, 4, -12) + up, at)
+		end
+	elseif n == 8 then
+		-- Compra única: geladeira de bebidas cheia e um cliente só, devagar.
+		local fridgeP = productFor("fridge")
+		local shop = profile.shop
+		local target: string? = nil
+		for pid, e in profile.estate.layout do
+			if e.i == "fridge_drinks" and fridgeP and not target then
+				shop.shelves[pid] = { p = fridgeP, u = 30 }
+				target = pid
+			end
+		end
+		ShopService.devRefresh(player)
+		if fridgeP and target then
+			ShopService.devSolo(player, fridgeP)
+			local _, cf = firstOf(profile, territory, { fridge_drinks = true })
+			if cf then
+				local at = cf.Position + Vector3.new(0, 3, 0)
+				look(player, cf.Position + cf:VectorToWorldSpace(Vector3.new(6, 0, 14)) + up, at)
+			end
 		end
 	elseif n == 7 then
 		WorldService.setClock(18.2)

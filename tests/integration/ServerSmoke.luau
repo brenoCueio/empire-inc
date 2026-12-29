@@ -2205,6 +2205,23 @@ do
 	A:fire(p2, "DevCommand", "scene", 4)
 	task.wait(0.5)
 	check(ShopService.cinemaShowing(p2), "cena do cinema: sessão em exibição")
+	-- Cena de compra única: um cliente só, que procura a bebida da geladeira.
+	A:fire(p2, "DevCommand", "scene", 8)
+	task.wait(0.3)
+	local soloMax = 0
+	for _ = 1, 120 do
+		ShopService._simulate(p2, 1)
+		local alive = 0
+		for _, c in ShopService._sim(p2).customers do
+			if c.state ~= "walkOut" then
+				alive += 1
+			end
+		end
+		soloMax = math.max(soloMax, alive)
+	end
+	check(soloMax == 1, `cena de compra única: um cliente por vez ({soloMax})`)
+	A:fire(p2, "DevCommand", "crowd", 12)
+	task.wait(0.1)
 	A:fire(p2, "DevCommand", "scene", 99)
 	task.wait(0.1)
 	-- Salvar no meio grava o perfil verdadeiro, nunca a cópia.
