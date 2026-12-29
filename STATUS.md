@@ -34,6 +34,7 @@ Atualizado em 2026-12-29.
    - teto por servidor para vários jogadores;
    - presença separada de demanda na economia.
    O botão de lotação do sandbox já vai até 200 (c6fefba). O jogo normal fica em 12 até a medição.
+   C2 feita atrás da chave Store.CROWD_ON_DEVICE (desligada); no Modo de teste o botão "Bonecos: no aparelho (C2)" liga. Falta medir no 0bn (PC e celular) com a chave ligada. Detalhes no plano.
 9. Progressão por estacionamento e otimização em grande escala (Breno, 2026-12-29 09:33 BRT; texto em docs/prompts/DIRETRIZES_2026-12-29.md §4, resumo no GDD). Ordem combinada:
    1. Correções da seção 18 (geladeiras feitas em a19ad1b; caixa com esteira feito) e o resto da R1.
    2. C2 da multidão e a causa dos 168 bonecos no teste de 200. Até as vagas entrarem, a TESTE pode ir a 60 clientes.

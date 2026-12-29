@@ -2364,6 +2364,7 @@ local function runtimeOf(player: Player): Runtime?
 		visuals = CustomerVisuals.new(model),
 		rng = newRng(),
 	}
+	rt.visuals.ghosts = Store.CROWD_ON_DEVICE
 	runtimes[player] = rt
 	return rt
 end
@@ -3683,6 +3684,11 @@ function ShopService._sim(player: Player): any
 	return if rt then rt.sim else { customers = {} }
 end
 
+function ShopService._visuals(player: Player): any
+	local rt = runtimeOf(player)
+	return rt and rt.visuals
+end
+
 function ShopService._points(player: Player): any
 	local rt = runtimeOf(player)
 	return rt and rt.visuals.points
@@ -3716,6 +3722,15 @@ end
 -- Modo de teste: cena de compra única. Os outros clientes vão embora, um
 -- só entra procurando `productId`, anda devagar e pausa em cada etapa
 -- (pega, cesta, fila, esteira, sacola). Só visual e só no perfil de teste.
+-- Modo de teste: clientes novos só-dados (desenhados no aparelho) ou bonecos
+-- do servidor. Os que já estão na loja terminam a visita como estão.
+function ShopService.devCrowdOnDevice(player: Player, on: boolean)
+	local rt = runtimeOf(player)
+	if rt then
+		rt.visuals.ghosts = on
+	end
+end
+
 function ShopService.devSolo(player: Player, productId: string, focusPid: string?)
 	local rt = runtimeOf(player)
 	if not rt then

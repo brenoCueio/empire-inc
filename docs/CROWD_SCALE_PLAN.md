@@ -29,6 +29,22 @@ Memória de 3,55 a 3,85 GB, perto de 3 MB por boneco. A mediana do quadro fica e
 
 **Por que 200 parou em 168.** Não é um teto de código. A população é chegadas por minuto × tempo dentro da loja. Na demo (2 caixas), com o reforço de chegadas ×3 do botão, a simulação estabiliza perto de 100 clientes (script Lune com a planta da demo, 10 min de jogo): uns 30 entrando, 22 comprando, 10 na fila, 2 pagando e 30 saindo. Quem encontra a fila cheia (5 por caixa) desiste ("Fila cheia demais"). Com o reforço ×6 a simulação chega a ~190–200. No Studio a caminhada real é mais lenta, por isso deu 156–168. Correção na hora: o botão de lotação usa ×6. A conta mostra também que o shopping precisa de caixas suficientes para a lotação (no mínimo 1 caixa para cada ~10 clientes na fila).
 
+## C2 feito (2026-12-29, atrás da chave)
+
+- `Store.CROWD_ON_DEVICE` (desligado no jogo normal). No Modo de teste, o botão
+  "Bonecos: no aparelho (C2)" liga para os clientes novos.
+- Servidor: cada cliente vira um Model sem peças (marca `EmpireCrowd`) com
+  `Crowd` (semente), `Speed`, `Path` e `PathAt` (CrowdPath). Venda, reserva e
+  desistência são as mesmas (smoke: 18 vendas, nenhuma reserva acima do
+  estoque, zero peças no servidor).
+- Aparelho (CrowdController): perto ≤ 40 studs R15 animado (molde
+  `EmpireCrowdRig`), médio ≤ 120 boneco de 6 peças, longe nada. Limites PC
+  60 + 140, celular 20 + 60, cortados em 25% quando o fps cai.
+- Picos: criação de bonecos do servidor em fila (1 a cada 0,12 s) e no máximo
+  3 rotas calculadas ao mesmo tempo.
+- Medidor (Registrar no F9): `c2=total/completos/simples` e
+  `srv=passos por segundo/p95 do passo` do servidor.
+
 ## Arquitetura alvo
 
 1. **Servidor guarda só dados.** O cliente da simulação (ShopLogic) já é uma
