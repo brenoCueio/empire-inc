@@ -192,6 +192,10 @@ Store.BASE_ARRIVALS_PER_MIN = 3
 Store.ARRIVALS_PER_PRODUCT = 0.6
 Store.MAX_ARRIVALS_PER_MIN = 12
 Store.MAX_CUSTOMERS = 12 -- ao mesmo tempo dentro de uma loja
+-- Diretriz das vagas: clientes = 3 + 5 por vaga operante (teto 200). Fica
+-- desligada até a medição de desempenho e os defeitos do QA fecharem; o
+-- jogo normal segue com MAX_CUSTOMERS.
+Store.SPOT_CAPACITY = false
 -- C2 (docs/CROWD_SCALE_PLAN.md): clientes só-dados no servidor, desenhados
 -- no aparelho com níveis de detalhe. Desligado no jogo normal até a medição;
 -- o Modo de teste liga pelo painel ("Bonecos no aparelho").

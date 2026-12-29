@@ -1,6 +1,6 @@
 # Curva das vagas (proposta, gerada por tools/parking_curve.luau)
 
-Modelo em src/shared/Logic/ProgressionSim.luau. As vagas 1 a 3 são as do Breno; da 4ª em diante o preço é o que o jogador grátis de 1 h/dia junta até o dia-alvo de cada vaga. Valores para decisão, ainda não usados no jogo.
+Modelo em src/shared/Logic/ProgressionSim.luau. As vagas 1 a 3 são as do Breno; da 4ª em diante o preço é o que o jogador grátis de 1 h/dia junta até o dia-alvo de cada vaga. Curva aprovada pelo Breno em 2026-12-29; os preços em uso ficam em src/shared/Config/ParkingSpots.luau.
 
 | Vaga | Clientes | Preço proposto | Referência da diretriz | Dia (15 min/dia) | Dia (1 h/dia) | Dia (4 h/dia) |
 |---|---|---|---|---|---|---|

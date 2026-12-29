@@ -41,7 +41,7 @@ return function(t)
 
 	t.describe("Acesso das vagas", function()
 		t.it("vaga direta, ocupada ou invertida", function()
-			local layout = { a = { i = "parking_spot", x = 49, z = 0, r = 0 } }
+			local layout = { a = { i = "parking_spot", x = 49, z = 0, r = 0, o = true } }
 			t.truthy(find(layout))
 			t.falsy(find(layout, { a = true }))
 			layout.a.r = 2
@@ -49,7 +49,7 @@ return function(t)
 		end)
 		t.it("rua contínua, bloqueio e vaga lateral", function()
 			local layout = {
-				a = { i = "parking_spot", x = 52, z = 3, r = 3 },
+				a = { i = "parking_spot", x = 52, z = 3, r = 3, o = true },
 				b = { i = "road_3", x = 49, z = 0, r = 0 },
 				c = { i = "road_3", x = 49, z = 3, r = 0 },
 			}
