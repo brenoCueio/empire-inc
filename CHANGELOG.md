@@ -9,6 +9,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Lotes L07 a L12: 5.025 produtos no total (meta de 5.000 da V50).
 - Nomes dos produtos em inglês: rótulos de tamanho e sabor traduzidos (Config/SizeLabels; teste barra rótulo em português sem tradução).
 - Perfil: cores salvas e pedido de retirada validados antes de salvar.
+- Decorações D15 (273 no total): barraca de limonada, roda d'água, teste de força, arco de entrada, casa na árvore, cogumelos gigantes, cata-ventos, xícara gigante. X e O do jogo da velha em peças (QA 0bc).
 - Decorações D14 (265 no total): veleiro, quiosque de praia, dados gigantes, canteiro de abóboras, biombo de bambu, jogo da velha gigante, miniobservatório, âncora. Binóculo maior e placa da parede de flores legível (QA 0bb).
 - Decorações D13 (257 no total): farol, balão de ar quente, roda-gigante, cabana de praia, parede de flores, binóculo de mirante, minilabirinto, espantalho. Correções do QA 0ba: teto da tenda branco (pirâmide de cunhas), granulado aceso da casquinha, coração maior.
 - Decorações D12 (249 no total): casinha de brinquedo, tenda de feira, coração para fotos, casquinha gigante, carrinho de milho, ponte de jardim, parklet, circuito canino. Casinha de ferramentas em cores claras e contrastadas (QA 0az).

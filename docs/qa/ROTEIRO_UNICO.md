@@ -30,6 +30,12 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   Observação: as garrafas e pacotes que vêm dentro desses modelos são cenário fixo; o estoque real continua na placa acima do expositor.
 0al. Geladeira de bebidas / gôndola de loja (modelos da Creator Store): vazias, não mostram garrafas nem pacotes; ao repor, os produtos aparecem de baixo para cima na proporção do estoque; vendendo, somem de cima para baixo até sumir tudo no zero. Conferir que vidro, prateleiras e etiquetas de preço nunca somem.
 0am. Carga no centro: cada caixa nova "cai" na caçamba com um quique e som de caixa; ao descarregar na doca toca o som de pegar. Com asset de van/caminhão (carroceria fechada) só o som aparece.
+0bd. Leva D15 (8 decorações novas, 273 no total) + X/O do jogo da velha, pelo script de quadros:
+    { "BH", false, { "tic_tac_toe", "lemonade_stand", "water_wheel", "strength_tester" } },
+    { "BI", false, { "entrance_arch", "tree_house", "mushroom_cluster", "pinwheel_garden" } },
+    { "BJ", false, { "giant_teacup", "tic_tac_toe", "tree_house", "entrance_arch" } },
+    { "BK", true, { "strength_tester", "entrance_arch", "mushroom_cluster", "tree_house" } },
+  Ajuste: X e O do jogo da velha agora são peças na face da frente (X vermelho em duas barras, O azul em anel), sem texto. Novas: barraca de limonada (toldo listrado, limão pintado na frente), roda d'água sobre canal, teste de força (luzes do verde ao vermelho, sino acende à noite), arco de entrada iluminado com faixa pendurada, casa na árvore (escada na frente), cogumelos gigantes (pintas acendem à noite), cata-ventos e xícara gigante (alça à direita). Conferir: X/O visíveis de longe, faixa do arco presa por dois cabos, nada flutua, BK à noite.
 0bc. Leva D14 (8 decorações novas, 265 no total) + observações do QA 0bb, pelo script de quadros:
     { "BD", false, { "coin_binoculars", "flower_wall", "sailboat_display", "beach_bar" } },
     { "BE", false, { "giant_dice", "pumpkin_patch", "bamboo_screen", "tic_tac_toe" } },
