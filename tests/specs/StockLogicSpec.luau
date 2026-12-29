@@ -5,6 +5,7 @@ local Strings = require("../../src/shared/Localization/Strings")
 local StockLogic = require("../../src/shared/Logic/StockLogic")
 local ProductLots = require("../../src/shared/Config/ProductLots")
 local Store = require("../../src/shared/Config/Store")
+local SizeLabels = require("../../src/shared/Config/SizeLabels")
 
 local function layout(items: { string }): { [string]: any }
 	local l = {}
@@ -220,6 +221,49 @@ return function(t)
 			end
 			t.eq(total, 11)
 		end)
+
+		t.it(
+			"rótulo de tamanho com palavra em português tem tradução para o inglês",
+			function()
+				local missing = {}
+				for _, p in ProductLots.expand() do
+					local lower = string.lower(p.size)
+					local portuguese = false
+					for _, ch in
+						{ "ã", "õ", "ç", "á", "é", "í", "ó", "ú", "â", "ê", "ô", "à" }
+					do
+						if string.find(lower, ch, 1, true) then
+							portuguese = true
+						end
+					end
+					for _, w in
+						{
+							"saco",
+							"caixa",
+							"tubo",
+							"com",
+							"sem",
+							"de",
+							"para",
+							"folhas",
+							"peças",
+							"un",
+							"UI",
+						}
+					do
+						if string.find(" " .. p.size .. " ", `[%s%(]{w}[%s%.%)]`) then
+							portuguese = true
+						end
+					end
+					local plainUnit = not portuguese
+					if not plainUnit and SizeLabels[p.size] == nil and not missing[p.size] then
+						missing[p.size] = true
+						table.insert(missing :: any, p.size)
+					end
+				end
+				t.eq(#(missing :: any), 0, `sem tradução: {table.concat(missing :: any, ", ")}`)
+			end
+		)
 
 		t.it("formato salvo validado", function()
 			t.truthy(StockLogic.isValid(StockLogic.newShop()))
