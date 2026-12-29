@@ -678,3 +678,253 @@ Criar ferramentas exclusivas de DEV e TESTE para simular:
 
 Garantir que as simulações de tempo e os comandos de teste permaneçam indisponíveis em produção.
 Registrar tudo no planejamento mestre da V50, preservar o progresso existente e continuar o desenvolvimento com autonomia.
+
+## 4. Diretriz complementar V50: progressão empresarial, estacionamento, clientes, monetização e otimização (2026-12-29, 09:33 BRT)
+
+Mensagem do Breno com duas versões; vale a segunda (texto integral abaixo), que ele mandou no lugar da primeira. Da primeira ficam só os pontos que a segunda não contraria:
+
+- Portes de referência (configuráveis): quiosque 3–8 clientes simultâneos; pequena empresa 8–15; média 15–30; grande 30–60; supermercado 40–80; hipermercado 60–120; shopping 80–150; megaempreendimento até 200.
+- "Autorizo utilizar inicialmente até 60 clientes nos testes normais da TESTE privada, respeitando os limites de desempenho e o balanceamento. Manter os valores maiores disponíveis para testes de estresse."
+- A classificação empresarial (Microempreendedor … Imperador Empresarial, por número de vagas) é ideia para depois.
+
+### Texto integral (segunda versão)
+
+Continue normalmente o desenvolvimento do Empire Tycoon Inc., preservando todo o progresso existente, o shopping demonstrativo, as recompensas, as melhorias visuais e todas as funcionalidades anteriormente solicitadas.
+
+Quero estabelecer uma nova diretriz fundamental para a progressão econômica e comercial do jogo.
+
+O Empire Tycoon Inc. deverá ser um jogo de longo prazo, planejado para proporcionar meses de evolução, conquistas, investimentos, expansões e objetivos.
+
+Não quero que um jogador consiga construir um império completo em poucas horas ou em alguns dias.
+
+Quero que cada conquista tenha importância, que cada investimento represente uma decisão estratégica e que sempre exista algo interessante para conquistar.
+
+**1. SISTEMA DE PROGRESSÃO POR ESTACIONAMENTO**
+
+O estacionamento será uma das principais mecânicas de crescimento empresarial. O jogador começará com uma pequena quantidade de clientes pedestres e poderá aumentar progressivamente sua capacidade de atendimento através da construção de estacionamentos. Cada vaga comercial desbloqueada e funcional aumentará a capacidade máxima de clientes simultâneos da empresa.
+
+Configuração inicial:
+- Capacidade inicial de 3 clientes pedestres.
+- Primeira vaga aumenta a capacidade total para 5 clientes.
+- Cada vaga adicional acrescenta 5 clientes à capacidade.
+- Limite inicial de 40 vagas comerciais por empreendimento.
+- Capacidade máxima de 200 clientes simultâneos por empreendimento.
+- Todos os valores configuráveis centralmente.
+
+| Vagas | Capacidade simultânea |
+|---|---|
+| 0 | 3 |
+| 1 | 5 |
+| 2 | 10 |
+| 3 | 15 |
+| 4 | 20 |
+| 5 | 25 |
+| 6 | 30 |
+| 8 | 40 |
+| 10 | 50 |
+| 12 | 60 |
+| 15 | 75 |
+| 20 | 100 |
+| 25 | 125 |
+| 30 | 150 |
+| 35 | 175 |
+| 40 | 200 |
+
+A capacidade representa o limite de clientes que o empreendimento consegue receber. A demanda real dependerá também da qualidade, atratividade e eficiência da empresa.
+
+**2. PREÇOS PROGRESSIVOS DAS VAGAS**
+
+Os preços deverão aumentar individualmente conforme a quantidade de vagas comerciais adquiridas. As primeiras vagas serão acessíveis para incentivar o crescimento inicial. As últimas deverão exigir investimentos extremamente elevados. Utilizar a seguinte tabela como referência inicial de balanceamento.
+
+| Vaga | Preço individual | Capacidade |
+|---|---|---|
+| 01 | $1.000,00 | 5 |
+| 02 | $2.000,00 | 10 |
+| 03 | $5.000,00 | 15 |
+| 04 | $10.000,00 | 20 |
+| 05 | $18.000,00 | 25 |
+| 06 | $30.000,00 | 30 |
+| 07 | $50.000,00 | 35 |
+| 08 | $80.000,00 | 40 |
+| 09 | $120.000,00 | 45 |
+| 10 | $200.000,00 | 50 |
+| 11 | $350.000,00 | 55 |
+| 12 | $550.000,00 | 60 |
+| 13 | $850.000,00 | 65 |
+| 14 | $1.250.000,00 | 70 |
+| 15 | $2.000.000,00 | 75 |
+| 16 | $3.000.000,00 | 80 |
+| 17 | $4.500.000,00 | 85 |
+| 18 | $7.000.000,00 | 90 |
+| 19 | $10.000.000,00 | 95 |
+| 20 | $15.000.000,00 | 100 |
+| 21 | $25.000.000,00 | 105 |
+| 22 | $40.000.000,00 | 110 |
+| 23 | $60.000.000,00 | 115 |
+| 24 | $90.000.000,00 | 120 |
+| 25 | $150.000.000,00 | 125 |
+| 26 | $230.000.000,00 | 130 |
+| 27 | $350.000.000,00 | 135 |
+| 28 | $500.000.000,00 | 140 |
+| 29 | $750.000.000,00 | 145 |
+| 30 | $1.000.000.000,00 | 150 |
+| 31 | $1.500.000.000,00 | 155 |
+| 32 | $2.500.000.000,00 | 160 |
+| 33 | $4.000.000.000,00 | 165 |
+| 34 | $6.000.000.000,00 | 170 |
+| 35 | $10.000.000.000,00 | 175 |
+| 36 | $15.000.000.000,00 | 180 |
+| 37 | $25.000.000.000,00 | 185 |
+| 38 | $40.000.000.000,00 | 190 |
+| 39 | $65.000.000.000,00 | 195 |
+| 40 | $100.000.000.000,00 | 200 |
+
+IMPORTANTE: Os valores das três primeiras vagas ficam definidos inicialmente em $1.000,00, $2.000,00 e $5.000,00. Os demais valores são referências ilustrativas. Antes de consolidá-los, analisar profundamente a economia existente no jogo, o lucro por minuto, a progressão média e o tempo necessário para cada aquisição. Não implementar os valores bilionários cegamente. A curva definitiva deverá ser construída com base em simulações econômicas.
+
+**3. PROGRESSÃO DE LONGO PRAZO**
+
+Planejar uma economia capaz de manter o jogador interessado durante meses. Utilizar como referência inicial um jogador gratuito ativo, que joga aproximadamente uma hora por dia.
+
+| Período de evolução | Objetivo aproximado |
+|---|---|
+| Primeiros 15 minutos | Primeiras vendas e investimentos |
+| Primeiro dia | 2 a 4 vagas |
+| Primeira semana | 5 a 8 vagas |
+| Segunda semana | 8 a 12 vagas |
+| Primeiro mês | 12 a 18 vagas |
+| Segundo mês | 18 a 24 vagas |
+| Terceiro mês | 24 a 29 vagas |
+| Quarto mês | 29 a 33 vagas |
+| Quinto mês | 33 a 36 vagas |
+| Sexto mês | 36 a 38 vagas |
+| Longo prazo | 39ª e 40ª vagas |
+
+Esses períodos são objetivos de balanceamento, sujeitos às simulações e aos testes com jogadores. A última vaga deverá ser uma conquista rara, destinada aos maiores empresários do servidor. Durante toda a evolução, o jogador deverá continuar tendo acesso a investimentos menores, novidades e objetivos intermediários. Evitar períodos em que a única atividade possível seja permanecer parado esperando dinheiro acumular.
+
+**4. SIMULADOR DE ECONOMIA E PROGRESSÃO**
+
+Criar ou aprimorar o simulador econômico existente para calcular automaticamente: lucro bruto por minuto; lucro líquido por minuto; faturamento diário; custo das mercadorias; salários; investimentos em infraestrutura; custos de expansão; gastos com estacionamento; tempo médio de atendimento; fila média; ticket médio; retorno sobre investimento; tempo necessário para adquirir cada vaga; tempo necessário para alcançar cada estágio empresarial.
+
+Simular diferentes perfis: jogador gratuito casual; jogador gratuito frequente; jogador altamente eficiente; jogador com VIP; jogador com multiplicadores; jogador com Empire Prime; jogador com compras frequentes; jogador com todos os benefícios comerciais permitidos.
+
+Considerar sessões de 15 minutos, 30 minutos, 1 hora, 2 horas e 4 horas diárias. Apresentar uma estimativa de evolução para 7, 30, 60, 90, 180 e 365 dias. Utilizar os resultados para ajustar a curva de estacionamento e toda a economia empresarial.
+
+**5. FUNCIONAMENTO FÍSICO DOS ESTACIONAMENTOS**
+
+O estacionamento deverá funcionar fisicamente dentro do mapa. Cada vaga deverá possuir: demarcação no chão; espaço proporcional aos veículos; direção de entrada; direção de saída; área de manobra; identificação de ocupação; orientação visual durante a construção; conexão com uma via acessível; validação de obstáculos; estado livre, reservada, ocupada ou bloqueada.
+
+Uma vaga somente contribuirá para a capacidade comercial quando estiver corretamente instalada e acessível. Se o jogador construir uma parede impedindo a entrada, aquela vaga deverá ficar temporariamente inoperante, com aviso explicando o problema. Não destruir a vaga nem remover permanentemente o investimento.
+
+Comportamento dos veículos: 1. Veículo aparece na rede viária da cidade. 2. Circula pelas ruas. 3. Identifica a entrada do empreendimento. 4. Reduz a velocidade. 5. Aciona a seta. 6. Entra no estacionamento. 7. Procura uma vaga disponível. 8. Realiza a manobra. 9. Estaciona corretamente. 10. Desliga o motor. 11. Abre as portas. 12. Passageiros desembarcam. 13. Clientes caminham até o estabelecimento. 14. Realizam suas compras. 15. Retornam ao veículo. 16. Guardam as compras. 17. Entram no veículo. 18. Saem da vaga. 19. Retornam à cidade.
+
+Um veículo poderá transportar uma ou mais pessoas, respeitando sua capacidade (motocicleta com uma ou duas pessoas; carro popular com uma a cinco; SUV com famílias; van com grupos maiores). A capacidade comercial de cinco clientes por vaga é uma regra de progressão. A ocupação real dos veículos deverá variar naturalmente, complementada por pedestres e outros meios de chegada.
+
+**6. CONSTRUÇÃO DE RUAS INTERNAS**
+
+Adicionar uma categoria completa ao modo Construir denominada Infraestrutura e Estacionamento.
+- Pavimentação: asfalto; asfalto novo; asfalto envelhecido; concreto; paralelepípedo; piso intertravado; piso de estacionamento; calçadas; meio-fio; rampas; lombadas.
+- Sinalização horizontal: faixa branca; faixa amarela; faixa de pedestres; setas direcionais; setas de entrada; setas de saída; faixas de parada; demarcação de vagas; áreas de carga e descarga; linhas de circulação.
+- Sinalização vertical: placas de entrada; placas de saída; PARE; limite de velocidade; sentido obrigatório; estacionamento; entrada proibida; carga e descarga; identificação de setores; identificação de andares.
+- Equipamentos: cancelas automáticas; guaritas; cones; balizadores; protetores de coluna; iluminação; coberturas; câmeras decorativas; estações de carrinhos; carregadores de veículos elétricos; totens; painéis de vagas disponíveis.
+
+O jogador deverá conseguir construir livremente a circulação interna do próprio empreendimento. As vias deverão conectar-se à rua pública através de acessos autorizados na frente do terreno.
+
+**7. VARIEDADE DE VAGAS**
+
+Disponibilizar diferentes modelos de estacionamento: vaga comum; coberta; diagonal; paralela; para motocicleta; acessível; para veículos elétricos; executiva; de luxo; para vans; para caminhões; de carga e descarga; para funcionários. Separar as vagas comerciais de clientes das vagas operacionais. Uma vaga utilizada para caminhão de entrega ou funcionário não deverá consumir automaticamente um desbloqueio comercial de clientes. Permitir melhorias visuais e funcionais das vagas já adquiridas.
+
+**8. ESTACIONAMENTOS VERTICAIS E SUBTERRÂNEOS**
+
+Preparar a arquitetura para permitir futuramente: edifícios-garagem; estacionamentos em múltiplos andares; estacionamentos subterrâneos; rampas de acesso; rampas curvas; elevadores automotivos; cancela de entrada e saída; identificação de setores; iluminação interna; painéis indicando vagas livres. Um jogador poderá desejar utilizar o térreo inteiro como estacionamento e construir o shopping nos andares superiores. O sistema deverá permitir essa liberdade arquitetônica.
+
+**9. COMPRA, VENDA E REPOSICIONAMENTO DE VAGAS**
+
+Separar o desbloqueio comercial da vaga e sua representação física. O jogador adquire permanentemente o direito de possuir determinada quantidade de vagas comerciais. Após adquirir uma vaga: poderá reposicioná-la; girá-la; armazená-la temporariamente; mudar seu modelo; reorganizar o estacionamento; melhorar sua aparência. Não deverá precisar pagar novamente o valor progressivo ao reorganizar sua construção. Se remover uma vaga, sua capacidade ativa diminui até que ela seja reinstalada. O preço da próxima vaga deverá considerar a quantidade permanente de desbloqueios adquiridos. Impedir qualquer possibilidade de duplicação, manipulação dos preços, revenda abusiva ou aquisição repetida da primeira vaga pelo valor inicial. Preservar as vagas existentes nos perfis atuais através de uma migração segura, sem cobranças retroativas automáticas.
+
+**10. MONETIZAÇÃO DAS VAGAS**
+
+Quero utilizar o estacionamento como uma oportunidade de monetização permanente do jogo. Preparar duas formas de aquisição das vagas comerciais: dinheiro comum acumulado através da empresa; compra direta com Robux, mediante Developer Products apropriados. A aquisição premium deverá ser opcional, direta, transparente e sem qualquer mecanismo de sorte. O jogador poderá conquistar as 40 vagas gratuitamente através da evolução empresarial ou acelerar seu crescimento através de compras.
+
+| Faixa de vagas | Robux sugeridos por vaga |
+|---|---|
+| 1 a 5 | 19 |
+| 6 a 10 | 39 |
+| 11 a 15 | 69 |
+| 16 a 20 | 99 |
+| 21 a 25 | 149 |
+| 26 a 30 | 249 |
+| 31 a 35 | 399 |
+| 36 a 39 | 599 |
+| 40 | 999 |
+
+Esses preços são apenas propostas comerciais para avaliação futura. Não criar cobranças reais ou ativar produtos pagos sem minha aprovação.
+
+Interface de compra, exemplo: "DESBLOQUEAR 21ª VAGA / Capacidade atual — 100 clientes. / Nova capacidade — 105 clientes. / Comprar com dinheiro empresarial $25.000.000,00 / Comprar com Robux 149 Robux". Exibir previamente todos os benefícios, requisitos e limitações da aquisição. Validar compras e concessões no servidor, com proteção contra processamento duplicado e recuperação de compras pendentes. Utilizar os preços efetivamente retornados pelo Roblox na interface de compra.
+
+**11. INDICADORES DE ESTACIONAMENTO E DEMANDA**
+
+Adicionar ao painel empresarial informações relevantes para gestão. Exemplo: vagas adquiridas 20/40; vagas instaladas 18; vagas bloqueadas 2; vagas ocupadas 15; capacidade ativa 80 clientes; clientes presentes 67; clientes aguardando 8; clientes perdidos 12; ocupação das vagas operantes 93,75%.
+
+O gerente empresarial poderá apresentar recomendações contextualizadas: seu estacionamento está lotado; clientes estão desistindo por falta de vagas; existem vagas inacessíveis; sua empresa precisa de mais caixas; sua empresa possui capacidade superior à demanda atual; seus produtos estão acabando; sua equipe não consegue atender todos os clientes; a publicidade pode aumentar a demanda. Quando possível, estimar a receita que deixou de ser obtida por problemas operacionais, identificando-a claramente como estimativa.
+
+**12. CAPACIDADE DE CLIENTES E OTIMIZAÇÃO EM GRANDE ESCALA**
+
+O objetivo máximo de engenharia será suportar até 200 clientes simultâneos por grande empreendimento. Considerando os 10 jogadores por servidor: 20 clientes por empresa = 200 no total; 40 = 400; 60 = 600; 100 = 1.000; 150 = 1.500; 200 = 2.000. Isso representa um objetivo de escalabilidade que deverá ser validado progressivamente.
+
+Investigar e implementar, quando apropriado: níveis de detalhe dinâmicos; simulação simplificada de NPCs distantes; renderização local; reutilização de personagens; reutilização de veículos; compartilhamento de rotas; cache de caminhos; atualizações distribuídas entre quadros; redução de cálculos desnecessários; controle de colisões; carregamento por distância; gerenciamento inteligente de animações; controle de orçamento de processamento; limites globais de simulação por servidor.
+
+- NPC próximo: modelo completo; roupas; cabelo; expressões; acessórios; animações; carrinhos; cestas; produtos; interações completas.
+- NPC em distância intermediária: animações simplificadas; menor frequência de atualização; acessórios menos detalhados; modelos otimizados.
+- NPC distante: simulação simplificada; representação visual econômica quando necessária; atualização reduzida.
+- Empresa fora da área carregada: simulação econômica controlada pelo servidor; preservação de vendas legítimas; controle de estoque; funcionários; salários; filas e capacidade; logística.
+
+Garantir que mudanças de distância, carregamento ou qualidade gráfica não dupliquem vendas, clientes ou mercadorias.
+
+**13. CLIENTES COM COMPORTAMENTOS DIFERENTES**
+
+Nem todo visitante deverá obrigatoriamente comprar. Implementar perfis variados: cliente apressado; indeciso; econômico; de alto poder aquisitivo; que pesquisa produtos; que compra em grandes quantidades; que compra somente um produto; que passeia pelo shopping; que utiliza a praça de alimentação; que visita várias lojas; famílias; casais; grupos de amigos. Um mesmo cliente poderá estacionar, comprar roupas, tomar café, assistir a um filme e retornar ao veículo. Evitar percursos idênticos e animações artificialmente sincronizadas.
+
+**14. ATRAÇÃO E RETENÇÃO DE CLIENTES**
+
+A vaga desbloqueia capacidade. A gestão do jogador determina o aproveitamento dessa capacidade. Considerar: reputação empresarial; variedade de produtos; disponibilidade de estoque; qualidade da decoração; limpeza; iluminação; quantidade de funcionários; qualidade do atendimento; tempo de espera; facilidade de acesso; publicidade; horário; variedade de serviços; eventos sazonais; atratividade das vitrines; disponibilidade de circulação; organização do empreendimento. O jogador poderá possuir 40 vagas e ainda receber poucos clientes se administrar mal sua empresa. Da mesma maneira, um estabelecimento pequeno e eficiente poderá operar frequentemente em sua capacidade máxima.
+
+**15. PRESERVAÇÃO DA ECONOMIA**
+
+O aumento da população visual não deverá multiplicar automaticamente o lucro na mesma proporção. Balancear cuidadosamente: taxa de conversão; ticket médio; frequência de compras; tempo de permanência; capacidade dos caixas; custos operacionais; salários; mercadorias; demanda; eficiência logística. Manter os preços de venda tabelados pelo servidor. Toda receita deverá possuir uma origem válida dentro da simulação empresarial.
+
+**16. METAS DE DESEMPENHO**
+
+| Plataforma | Desempenho desejado |
+|---|---|
+| PC intermediário | 60 FPS |
+| PC de entrada | 40–60 FPS |
+| Celular intermediário | 30–60 FPS |
+| Celular de entrada | 30 FPS estáveis |
+
+Medir também: consumo de memória; processamento do servidor; processamento do cliente; tráfego de rede; tempo de carregamento; travamentos momentâneos; tempo por quadro; quantidade real de NPCs; quantidade de NPCs simulados; desempenho após sessões prolongadas. Investigar especificamente por que o teste de 200 clientes realizado anteriormente ficou limitado a 168 personagens. Identificar os gargalos antes de definir os limites definitivos.
+
+**17. CONFIGURAÇÕES GRÁFICAS**
+
+Preparar um menu de qualidade gráfica complementar às configurações do Roblox: Automático; Econômico; Baixo; Médio; Alto; Ultra. Permitir configurar individualmente: distância de renderização; quantidade de efeitos; partículas; sombras; animações decorativas; detalhamento dos produtos; detalhamento dos NPCs distantes; iluminação decorativa; volume dos diferentes efeitos sonoros. A qualidade gráfica nunca deverá alterar a economia ou prejudicar a competitividade do jogador.
+
+**18. PRIORIDADES IMEDIATAS DE CORREÇÃO**
+
+Antes de considerar concluída a experiência comercial do supermercado: corrigir produtos aparecendo no chão das geladeiras; validar produtos em todos os expositores; finalizar as animações dos clientes; finalizar as animações dos funcionários; implementar carrinhos convencionais e elétricos; finalizar caixa com esteira e scanner; validar reposição física; validar escadas rolantes; conferir hologramas; validar efeitos de pagamento; validar efeitos de dinheiro; conferir veículos e estacionamento; conferir o comportamento das filas; validar a circulação entre andares.
+
+**19. SHOPPING DEMONSTRATIVO**
+
+Preservar o planejamento existente em docs/DEMO_MALL_PLAN.md. O shopping demonstrativo atualmente possui previsão de 36 vagas. Com a nova regra, ele poderá atingir capacidade de até 180 clientes simultâneos. Utilizar esse empreendimento como cenário principal para validar o sistema de estacionamento e a evolução da demanda. Preparar também uma configuração de teste com 40 vagas e capacidade de 200 clientes. O Modo de teste poderá liberar temporariamente os desbloqueios comerciais necessários, sem alterar o progresso permanente do jogador.
+
+**20. TESTES DE ESTRESSE**
+
+Realizar testes progressivos com 3, 5, 10, 20, 40, 60, 100, 150, 180 e 200 clientes. Executar os testes com: prateleiras abastecidas; funcionários trabalhando; veículos circulando; estacionamento funcionando; iluminação ligada; decorações animadas; clientes utilizando carrinhos; filas; reposição; elevadores; escadas rolantes; diferentes segmentos comerciais. Posteriormente, realizar testes com múltiplas empresas simultaneamente. Validar também o funcionamento no celular e no aplicativo oficial do Roblox.
+
+**21. CONTINUIDADE DO DESENVOLVIMENTO**
+
+Incorporar todas essas diretrizes ao GDD, ao planejamento mestre da V50 e ao STATUS.md. Manter em andamento: shopping demonstrativo; recompensas diárias e semanais; eventos sazonais; expansão dos catálogos; acabamento visual; efeitos sonoros; animações; interface; inteligência dos NPCs; monetização comercial; demais objetivos anteriormente definidos. Preservar os dados existentes. Não ativar cobranças reais. Não publicar em produção. Continuar utilizando a TESTE privada para validação. Agrupar os pedidos de controle do computador para reduzir interrupções. Executar autonomamente tudo que estiver ao alcance e registrar o progresso para retomada.
+
+**OBJETIVO FINAL**
+
+Quero que o Empire Tycoon Inc. seja um jogo empresarial com profundidade suficiente para manter jogadores interessados durante meses e, idealmente, anos. Quero que um jogador iniciante veja outro empresário com um shopping gigantesco, estacionamento lotado, centenas de clientes, funcionários trabalhando, veículos circulando, fachadas iluminadas e vários andares funcionando, e pense: "Um dia eu também vou conseguir construir um negócio desse tamanho." Cada vaga, funcionário, produto, decoração, expansão e investimento deverá aproximá-lo desse objetivo.
+
+Ideia para depois (classificação empresarial por vagas): ⭐ 0–3 Microempreendedor; ⭐⭐ 4–8 Pequeno empresário; ⭐⭐⭐ 9–15 Empresário; ⭐⭐⭐⭐ 16–22 Grande empresário; ⭐⭐⭐⭐⭐ 23–30 Magnata; 💎 31–35 Multimilionário; 👑 36–39 Bilionário; 🏆 40 Imperador Empresarial. Com títulos, troféus, placas comemorativas, conquistas, ranking e animação especial na 40ª vaga.
