@@ -6,6 +6,8 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2026-12-29
+- Diagnóstico da empresa avisa quando um andar em uso só tem escada (cadeira de rodas e carrinho de carga não sobem). É só aviso; um elevador com a frente livre resolve.
+- Shopping demonstrativo com 40 vagas (antes 36): segundo piso de estacionamento sobre a rua lateral, com 9 vagas, rampa de carro, escada, colunas e guarda-corpo. Item novo na aba Ruas: mureta de garagem (3 células). Fica em 998 itens, dentro do limite combinado para as partes 1 e 2.
 - Loja premium em simulação: 11 abas, botão "+" ao lado do dinheiro e dos diamantes, arte 3D dos pacotes, detalhes com área e prévia das expansões, compra em dois toques e comemoração com o dinheiro indo para o saldo. No Modo de teste a compra é simulada e passa pelo mesmo processador de recibos das compras de verdade. Fora dele nada é vendido: Premium.REAL_PURCHASES é false e nenhum produto existe. Quando falta dinheiro, um aviso diz quanto falta e abre a loja se tocado, no máximo a cada 2 minutos. Roteiro 0lj.
 - Pacotes fixos de dinheiro com estudo de impacto em docs/CASH_PACKS.md, esperando a aprovação do Breno. Os de $500.000 e $1.000.000 ficam a partir da 10ª vaga até a decisão.
 - Textos das expansões premium corrigidos: laterais (8 parcelas) e fundo (5 parcelas).

@@ -36,7 +36,8 @@ local YELLOW = Color3.fromRGB(250, 205, 50)
 local MARKERS_MAX = 40
 local MARKER_DISTANCE = 90 -- studs; no Construir vale MARKER_BUILD
 local MARKER_BUILD = 260
-local ROLES = { "vehicle", "ramp", "queue", "customer", "staff", "dock", "operator", "landing" }
+local ROLES =
+	{ "vehicle", "ramp", "queue", "customer", "staff", "dock", "operator", "landing", "steps" }
 local DEPS = { catalog = Catalog, build = BuildLogic, size = Estate.gridCells() }
 
 local issues: { Access.Issue } = {}

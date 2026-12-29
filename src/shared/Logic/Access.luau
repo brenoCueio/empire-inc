@@ -55,6 +55,9 @@ export type State = {
 	issues: { Issue },
 	-- Andares a que se chega a pé da rua.
 	arrives: { [number]: boolean },
+	-- Andares a que se chega sem degrau (elevador): cadeira de rodas e
+	-- carrinho de carga. Só aviso; não para nada.
+	stepFree: { [number]: boolean },
 	-- Quantos andares a última atualização refez (medição e testes).
 	rebuilt: number,
 }
@@ -64,7 +67,7 @@ local FRONT = { { 0, 1 }, { -1, 0 }, { 0, -1 }, { 1, 0 } }
 local STEPS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
 
 function Access.new(): State
-	return { seen = {}, floors = {}, issues = {}, arrives = {}, rebuilt = 0 }
+	return { seen = {}, floors = {}, issues = {}, arrives = {}, stepFree = {}, rebuilt = 0 }
 end
 
 -- A grade tem uma célula de folga em volta: a calçada em torno do terreno.
@@ -235,6 +238,7 @@ local function evaluate(state: State, layout: { [string]: any }, deps: Deps): { 
 	local floors = state.floors
 	local findC, joinC = finder({})
 	local findS, joinS = finder({})
+	local findF, joinF = finder({}) -- sem degrau
 	-- Áreas encostadas num lado do item, sem parede no meio.
 	local function areasAt(e: any, f: number, side: string): { number }
 		local fl = floors[f]
@@ -274,6 +278,21 @@ local function evaluate(state: State, layout: { [string]: any }, deps: Deps): { 
 				local b = fl.area[key(size, c[1] + d[1], c[2] + d[2])]
 				if a and b then
 					joinS(node(f, a), node(f, b))
+					joinF(node(f, a), node(f, b))
+				end
+			end
+		end
+	end
+	for _, e in layout do
+		if deps.catalog.get(e.i).special == "elevator" then
+			local first: number? = nil
+			for f in floors do
+				for _, n in areasAt(e, f, "front") do
+					if first then
+						joinF(first, n)
+					else
+						first = n
+					end
 				end
 			end
 		end
@@ -293,6 +312,10 @@ local function evaluate(state: State, layout: { [string]: any }, deps: Deps): { 
 	end
 
 	state.arrives = arrives
+	local stepFree: { [number]: boolean } = { [0] = true }
+	state.stepFree = stepFree
+	-- Andares com objeto que funciona: é neles que o elevador faz falta.
+	local used: { [number]: boolean } = {}
 	local issues: { Issue } = {}
 	local pids = {}
 	for pid, e in layout do
@@ -309,6 +332,7 @@ local function evaluate(state: State, layout: { [string]: any }, deps: Deps): { 
 			local find = if need.who == "staff" then findS else findC
 			local goal = find(streetNode)
 			local ok, free, hit = false, false, nil :: string?
+			local smooth = findF(streetNode)
 			if need.side == "inside" then
 				for _, c in deps.build.cells(deps.catalog.get(e.i), e.x, e.z, e.r) do
 					local on = fl.blocked[key(size, c[1], c[2])]
@@ -325,6 +349,9 @@ local function evaluate(state: State, layout: { [string]: any }, deps: Deps): { 
 					else
 						free = true
 						ok = ok or find(node(f, a)) == goal
+						if findF(node(f, a)) == smooth then
+							stepFree[f] = true
+						end
 					end
 				end
 			end
@@ -341,6 +368,24 @@ local function evaluate(state: State, layout: { [string]: any }, deps: Deps): { 
 					hit = if free then nil else hit,
 				})
 				break -- um aviso por objeto; o próximo aparece depois deste
+			elseif need.side ~= "inside" and e.i ~= "elevator" then
+				used[f] = true
+			end
+		end
+	end
+	-- Um aviso por andar, na escada que chega a ele.
+	for f in used do
+		if not stepFree[f] and floors[f - 1] then
+			local stairs = table.clone(floors[f - 1].stairs)
+			table.sort(stairs)
+			if stairs[1] then
+				table.insert(issues, {
+					pid = stairs[1],
+					item = layout[stairs[1]].i,
+					reason = "steps",
+					role = "steps",
+					stop = false,
+				})
 			end
 		end
 	end
