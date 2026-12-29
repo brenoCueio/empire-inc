@@ -174,19 +174,22 @@ end
 -- "12 min: entraram=40 compraram=31 desistiram=7 (técnicas=1) | queueFull=4 ..."
 function NavLogic.format(report: Report, now: number): string
 	local all, technical = NavLogic.totals(report)
-	local causes = {}
+	local causes: { { cause: string, n: number } } = {}
 	for cause, n in report.left do
-		table.insert(causes, { cause, n })
+		table.insert(causes, { cause = cause, n = n })
 	end
-	table.sort(causes, function(a, b)
-		if a[2] ~= b[2] then
-			return a[2] > b[2]
+	table.sort(
+		causes,
+		function(a: { cause: string, n: number }, b: { cause: string, n: number }): boolean
+			if a.n ~= b.n then
+				return a.n > b.n
+			end
+			return a.cause < b.cause
 		end
-		return a[1] < b[1]
-	end)
+	)
 	local parts = {}
 	for _, pair in causes do
-		table.insert(parts, `{pair[1]}={pair[2]}`)
+		table.insert(parts, `{pair.cause}={pair.n}`)
 	end
 	return string.format(
 		"%d min: entraram=%d compraram=%d desistiram=%d (técnicas=%d) | %s",

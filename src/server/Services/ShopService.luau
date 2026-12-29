@@ -2579,6 +2579,21 @@ local function runtimeOf(player: Player): Runtime?
 		rng = newRng(),
 	}
 	rt.visuals.ghosts = Store.CROWD_ON_DEVICE
+	-- Rodada 15:40: sem caminho pelo PathfindingService, o NPC segue a rota
+	-- em células do Diagnóstico (contorna paredes e móveis; usa escadas).
+	rt.visuals.reserve = function(from: Vector3, to: Vector3, who: string): { Vector3 }?
+		local route = AccessService.route(player, from, to, who)
+		if not route then
+			return nil
+		end
+		local list = {}
+		for _, w in route do
+			table.insert(list, w.position)
+		end
+		-- Último trecho até o ponto exato (a rota termina no centro da célula).
+		table.insert(list, to)
+		return list
+	end
 	runtimes[player] = rt
 	return rt
 end

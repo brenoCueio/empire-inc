@@ -95,7 +95,7 @@ complexidade: 🟢 = 100%, 🟡 = 75%, 🔵 = 40%, 🔴 = 50%, ⚪ = 0%. Itens g
 | Amontoados na entrada, mesma posição | Porta e prateleira eram um ponto só para todos | 5 faixas na porta, 3 posições por prateleira | 🟡 |
 | Filas bloqueando outras áreas | Excesso da fila ia para o lado, na fila do vizinho | Com vários caixas a fila cresce só para trás (6 lugares) | 🟡 |
 | Pontos de interação mal posicionados | Não encontrado no shopping | Teste de fumaça: nenhum ponto de parada dentro de objeto (sonda conferida) | 🟡 |
-| Rotas atravessando paredes | Plano B andava em linha reta | Rota em células da frente de ruas como reserva (PR a juntar) | 🔵 |
+| Rotas atravessando paredes | Plano B andava em linha reta | Rota em células do Diagnóstico (PR 13) quando o PathfindingService falha, para clientes e funcionários | 🟡 |
 | Contagem e motivos | Não havia | EmpireVisits: entraram, compraram, desistiram por motivo, técnicas separadas | 🟡 |
 
 ### 14. Cidade, veículos, vagas

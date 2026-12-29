@@ -57,3 +57,14 @@ ProfileSchema.validate, sem subir versão. Próximo número livre: v12.
   integração liga ao `sim.crowdCap` quando a medição permitir.
 - A frente de ruas mexe só no estacionamento de Config/DemoMall.luau (asfalto,
   corredores de 3 blocos, ligação com a rua); o prédio é da integração.
+
+## Rota de reserva a pé (para clientes e funcionários)
+
+`AccessService.route(player, de, ate, who)` recebe e devolve pontos do mundo:
+lista de `{ position, f, stairs? }`, na altura do piso, sem o ponto de partida.
+`who` é "customer" ou "staff" (a equipe passa pela porta de doca). Sem caminho
+devolve `nil` e o motivo: "from" ou "to" (nenhuma célula livre por perto),
+"path" (não existe ligação a pé) ou "unloaded". `stairs = true` marca as duas
+pontas de uma escada, com `f` do andar de cada uma. Não usa elevador nem rampa
+de carro. A parte pura é `Logic/AccessRoute.find`. No shopping a rota mais lenta
+medida no Lune levou cerca de 7 ms: usar só quando o PathfindingService falhar.
