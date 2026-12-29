@@ -159,8 +159,10 @@ Alternativas:
 | `water` | 9120557306 | Water Fountain 1 (SFX), chafariz de perto, respingos | Pro Sound Effects | Gratuito, licença Roblox | 36 s | Pendente de audição |
 | `creak` | 9118714001 | Rope Creaks Handling Various Creaks 1 (SFX) | Pro Sound Effects | Gratuito, licença Roblox | 13 s | Pendente de audição |
 | `scoop` | 9125610697 | Ice Cream Scooping Out Of Container Metal Scoop (SFX) | Pro Sound Effects | Gratuito, licença Roblox | 2 s | Pendente de audição |
+| `ambEvent` | 9112820612 | Las Vegas Shopping Mall 1 (SFX), o mesmo de `ambStore` | Pro Sound Effects | Gratuito, licença Roblox | 36 s | Pendente de audição |
 
 Alternativas:
+- `ambEvent`: a busca de 29/12/2026 não achou som de feira ou festival da Pro Sound Effects; 9114014598 (Crowd Small Audience 15) é a opção seguinte.
 - `water`: 9120557629 (fonte interna, com vozes ao fundo).
 - `creak`: 9120830761 (Wood Creak Constant Creaks 1, 1,5 s, curto para repetir) e 9120829478.
 - `scoop`: o pedido era de até 1 s, e o mais curto encontrado tem 2 s. Dá para usar o começo dele

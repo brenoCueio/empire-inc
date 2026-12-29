@@ -185,11 +185,9 @@ local function pill(parent: Instance, name: string, icon: string, color: Color3)
 	Theme.corner(f, 20)
 	Theme.stroke(f)
 	f.Parent = parent
-	local i = Theme.label(f, "Icon", 20, Theme.fonts.bold)
-	i.Text = icon
-	i.Size = UDim2.fromOffset(36, 40)
-	i.Position = UDim2.fromOffset(6, 0)
-	i.TextXAlignment = Enum.TextXAlignment.Center
+	local i = Icon.new(f, icon, 22)
+	i.AnchorPoint = Vector2.new(0, 0.5)
+	i.Position = UDim2.new(0, 13, 0.5, 0)
 	local v = Theme.label(f, "Value", 20, Theme.fonts.title, color)
 	v.Position = UDim2.fromOffset(42, 0)
 	v.Size = UDim2.new(1, -52, 1, 0)
@@ -214,9 +212,9 @@ local function buildCard()
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Padding = UDim.new(0, 6)
 	list.Parent = card
-	cashLabel = pill(card, "Cash", "💵", Theme.colors.positive);
+	cashLabel = pill(card, "Cash", "cash", Theme.colors.positive);
 	(cashLabel.Parent :: Frame).LayoutOrder = 1
-	diamondLabel = pill(card, "Diamonds", "💎", Color3.fromRGB(120, 200, 255))
+	diamondLabel = pill(card, "Diamonds", "diamond", Color3.fromRGB(120, 200, 255))
 	local diamondPill = diamondLabel.Parent :: Frame
 	diamondPill.LayoutOrder = 2
 	diamondPill.Size = UDim2.fromOffset(170, 36)
@@ -240,8 +238,9 @@ local function buildCard()
 	settingsButton = Theme.button(diamondPill, "Settings", Theme.colors.panelLight)
 	settingsButton.Position = UDim2.fromOffset(176, 0)
 	settingsButton.Size = UDim2.fromOffset(52, 36)
-	settingsButton.Text = "🔧"
-	settingsButton.TextSize = 18
+	local gear = Icon.new(settingsButton, "settings", 22)
+	gear.AnchorPoint = Vector2.new(0.5, 0.5)
+	gear.Position = UDim2.fromScale(0.5, 0.5)
 	settingsButton.Activated:Connect(function()
 		if settingsToggle then
 			settingsToggle()

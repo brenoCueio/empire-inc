@@ -47,6 +47,7 @@ local Territory = require(script.Parent.Parent.Territory)
 local ParkingGuide = require(script.Parent.Parent.UI.ParkingGuide)
 local BuildCamera = require(script.Parent.Parent.UI.BuildCamera)
 local ItemView = require(script.Parent.Parent.UI.ItemView)
+local Icon = require(script.Parent.Parent.UI.Icon)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
 local BuildController = {}
@@ -80,12 +81,12 @@ type Tool = "place" | "move" | "copy" | "paint" | "sell"
 
 -- Ícones (emoji têm fonte própria no Roblox; símbolos soltos viram quadrados).
 local TOOL_INFO: { { id: Tool | "rotate", icon: string, key: string, label: string } } = {
-	{ id = "place", icon = "🔨", key = "1", label = "build.place" },
-	{ id = "move", icon = "✋", key = "M", label = "build.move" },
-	{ id = "rotate", icon = "🔄", key = "R", label = "build.rotate" },
-	{ id = "copy", icon = "📄", key = "F", label = "build.copy" },
-	{ id = "paint", icon = "🎨", key = "C", label = "build.paint" },
-	{ id = "sell", icon = "💰", key = "X", label = "build.sell" },
+	{ id = "place", icon = "build", key = "1", label = "build.place" },
+	{ id = "move", icon = "move", key = "M", label = "build.move" },
+	{ id = "rotate", icon = "rotate", key = "R", label = "build.rotate" },
+	{ id = "copy", icon = "copy", key = "F", label = "build.copy" },
+	{ id = "paint", icon = "paint", key = "C", label = "build.paint" },
+	{ id = "sell", icon = "sell", key = "X", label = "build.sell" },
 }
 local CATEGORY_ICON: { [string]: string } = {
 	floors = "🟫",
@@ -1326,11 +1327,17 @@ local function iconButton(
 	local b = Theme.button(parent, name, Theme.colors.panelLight)
 	b.Size = UDim2.fromOffset(w, h)
 	b.Text = ""
-	local iconLabel = Theme.label(b, "Icon", 24, Theme.fonts.bold)
-	iconLabel.Text = icon
-	iconLabel.TextXAlignment = Enum.TextXAlignment.Center
-	iconLabel.Size = UDim2.new(1, 0, 0, 30)
-	iconLabel.Position = UDim2.fromOffset(0, 6)
+	if Icon.has(icon) then
+		local drawn = Icon.new(b, icon, 28)
+		drawn.AnchorPoint = Vector2.new(0.5, 0)
+		drawn.Position = UDim2.new(0.5, 0, 0, 8)
+	else
+		local iconLabel = Theme.label(b, "Icon", 24, Theme.fonts.bold)
+		iconLabel.Text = icon
+		iconLabel.TextXAlignment = Enum.TextXAlignment.Center
+		iconLabel.Size = UDim2.new(1, 0, 0, 30)
+		iconLabel.Position = UDim2.fromOffset(0, 6)
+	end
 	local caption = Theme.label(b, "Caption", 11, Theme.fonts.bold)
 	caption.TextXAlignment = Enum.TextXAlignment.Center
 	caption.Size = UDim2.new(1, -4, 0, 14)
@@ -1697,7 +1704,7 @@ function BuildController.refresh()
 	local state = ClientState.get()
 	local e = state and state.estate
 	local top = e and e.topFloor or 0
-	titleLabel.Text = `🏗  {t("build.mode")}`
+	titleLabel.Text = t("build.mode")
 	floorLabel.Text = t("build.floor", { n = floor + 1 })
 	floorUp.AutoButtonColor = floor < top
 	floorUp.BackgroundTransparency = if floor < top then 0 else 0.6
