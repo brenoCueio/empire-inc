@@ -2089,6 +2089,10 @@ do
 	check((have.service_bay or 0) >= 1, "oficina montada")
 	check((have.cinema_screen or 0) == 1 and (have.cinema_seats or 0) >= 1, "cinema montado")
 	check((have.locker_bank or 0) == 1 and (have.treadmill or 0) == 1, "academia montada")
+	check(
+		(have.awning or 0) == 2 and (have.pastry_case or 0) == 1 and (have.lantern_post or 0) == 2,
+		"loja de esquina montada (cena piloto)"
+	)
 	for _ = 1, 150 do
 		ShopService._simulate(p2, 1)
 	end

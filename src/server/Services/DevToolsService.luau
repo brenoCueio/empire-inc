@@ -15,6 +15,7 @@ local Admins = require(ReplicatedStorage.Shared.Config.Admins)
 local Environment = require(ReplicatedStorage.Shared.Config.Environment)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
 local DemoStore = require(ReplicatedStorage.Shared.Config.DemoStore)
+local CornerShop = require(ReplicatedStorage.Shared.Config.CornerShop)
 local BuildService = require(script.Parent.BuildService)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -98,10 +99,12 @@ local function enterSandbox(player: Player)
 	for _, id in PARTS do
 		data.shop.stock[id] = (data.shop.stock[id] or 0) + 6
 	end
-	-- Cinema (parcela 3,0): tela no fundo e 3 fileiras viradas para ela.
-	placeFirst(player, "cinema_screen", 2, 62, 74, 16, 18)
+	-- Cena piloto da fila 17 (parcela 3,0): loja de esquina.
+	BuildService.devBuild(player, CornerShop.entries())
+	-- Cinema (parcela 3,1): tela no fundo e 3 fileiras viradas para ela.
+	placeFirst(player, "cinema_screen", 2, 62, 74, 36, 38)
 	for _ = 1, 3 do
-		placeFirst(player, "cinema_seats", 0, 63, 75, 4, 13)
+		placeFirst(player, "cinema_seats", 0, 63, 75, 24, 33)
 	end
 	-- Academia (parcela 1,1): armários e um de cada aparelho.
 	placeFirst(player, "locker_bank", 0, 21, 37, 22, 36)
@@ -184,7 +187,11 @@ function DevToolsService.start()
 			EstateService.devGrant(player, DemoStore.PARCELS, DemoStore.FLOORS)
 			BuildService.devBuild(player, DemoStore.entries())
 		elseif command == "dusk" then
-			-- Cena piloto: loja de esquina ao entardecer (luzes acesas).
+			-- Cena piloto: loja de esquina ao entardecer (luzes acesas). Só monta
+			-- a loja no Modo de teste, para não mexer no terreno real.
+			if DataService.inSandbox(player) then
+				BuildService.devBuild(player, CornerShop.entries())
+			end
 			WorldService.setClock(18.2)
 		elseif command == "stockDemo" then
 			ShopService.devStock(player)
