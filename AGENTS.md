@@ -6,8 +6,8 @@ também o [GDD.md](GDD.md) (design oficial), o [ROADMAP.md](ROADMAP.md) (etapas 
 portões) e o [STATUS.md](STATUS.md) (onde o projeto está agora).
 Diretrizes do dono em vigor: [docs/prompts/PROMPT_MESTRE_V50.txt](docs/prompts/PROMPT_MESTRE_V50.txt)
 e [docs/prompts/DIRETRIZES_2026-12-29.md](docs/prompts/DIRETRIZES_2026-12-29.md)
-(qualidade, shopping demonstrativo e realismo; plano em
-[docs/REALISM_PLAN.md](docs/REALISM_PLAN.md)).
+(qualidade, shopping demonstrativo, realismo e recompensas; planos em
+[docs/REALISM_PLAN.md](docs/REALISM_PLAN.md) e [docs/REWARDS_PLAN.md](docs/REWARDS_PLAN.md)).
 
 ## O projeto
 

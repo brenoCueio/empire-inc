@@ -23,6 +23,12 @@ Atualizado em 2026-12-29.
    - R5: segmentos.
    - R6: ambiente.
    A cada rodada, medir de novo com o roteiro 0bn.
+7. Recompensas, retenção, eventos e diamantes (Breno, 2026-12-29 08:45 BRT). Plano em docs/REWARDS_PLAN.md. Entra depois da R1:
+   - P1: base no servidor (relógio, calendário, sequência, resgate sem duplicação e simulações de tempo só em DEV e TESTE).
+   - P2: painel do presente.
+   - P3: eventos e códigos oficiais.
+   - P4: diamantes com histórico e painel administrativo.
+   A política dos diamantes já vale: nenhuma fonte comum. Conferido que o código não concede nenhum; o GDD foi corrigido.
 
 **Só código (segue sem ninguém):**
 - Decorações: 305 de 400 (levas de 8, uma por conferência nos quadros; D18 conferida no QA 0bj, D19 entregue, quadros BW/BX/BY/BZ no roteiro 0bm).

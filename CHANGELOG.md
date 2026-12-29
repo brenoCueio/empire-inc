@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2026-12-29
+- Realismo R1: montagem da mercadoria em Build/GoodsBuild (usada pelo jogo e pelos quadros GA-GE de QA, docs/qa/v50-goods); geladeira própria aberta por dentro com 4 prateleiras, porta de vidro clara e puxador.
 - Realismo R1 (parte 1): mercadoria física nos expositores (GoodsController + GoodsLayout): uma peça por unidade até a capacidade, nas prateleiras reconhecidas do móvel ou do asset; 11 formas por família (lata, garrafa, caixa de leite, pote, pacote, saco, caixa, vidro, pão, fruta, bola) com cor da marca fictícia; a última unidade some ao vender e volta ao repor; só a até 70 studs da câmera, sem colisão nem sombra. O expositor continua uma peça de construção. Placas de loja com letra até a borda (QA 0bo). Roteiro 0bp.
 - Peças do shopping: escada rolante (special stairs, degraus andam no cliente no modo "slide"), 12 placas de loja com nome do segmento no idioma de quem olha (TextKey), luminária de embutir e linear numa camada nova de teto ("ceiling", não ocupa o chão). Robô com olhos e botões maiores e facho no chão (QA 0bm). Roteiro 0bo.
 - Modo de teste: botão "Clientes ao mesmo tempo" (12, 20, 30, 40; só no perfil de teste, sai sozinho ao deixar o modo) que abre o medidor de fps (roteiro 0bn). NPCs mais baratos: estados que não usam desligados, corpo sem toque nem raio, caminhos repetidos reaproveitados por 20 s. Plano do shopping demonstrativo em docs/DEMO_MALL_PLAN.md (meta de até 1.350 itens, folga de 150 no limite de 1.500).

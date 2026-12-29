@@ -331,7 +331,7 @@ A economia mira um ritmo de “uma conquista grande por sessão” nas primeiras
 | Moeda | Como ganha | Para que serve | Trocável? |
 | --- | --- | --- | --- |
 | Dinheiro ($) | Vendas, missões, renda offline | Parcelas, andares, itens, estoque, salários | Não (v1) |
-| Diamantes | Robux, conquistas raras, ranking semanal | Cosméticos, acelerar entregas, skins | Nunca vira $ em grande escala |
+| Diamantes | Só compra com Robux, distribuição administrativa autorizada, código promocional oficial ou campanha manual (política de 2026-12-29; nunca login, sequência, venda, nível ou missão) | Cosméticos, acelerar entregas, skins | Nunca vira $ em grande escala |
 
 Formato do dinheiro: só o símbolo "$". Em português: $500,00 e $1.986.324,00; em inglês: $500.00 e $1,986,324.00 (`Format.money`).
 
@@ -976,3 +976,16 @@ supermercado do térreo, é a vitrine e o teste de desempenho dessa diretriz.
 Regra permanente: antes de dar algo por concluído, responder às perguntas da
 seção 13 das diretrizes. Texto integral em `docs/prompts/DIRETRIZES_2026-12-29.md`;
 ordem das rodadas e alternativas onde o Roblox limita em `docs/REALISM_PLAN.md`.
+
+## Recompensas, retenção, eventos e economia premium (diretriz de 2026-12-29)
+
+- **Calendário mensal pelas datas reais**, no horário único do servidor. Perder um dia perde só aquela data.
+- **Sequência de 7 dias**, independente do calendário. Perder um dia zera; a virada de mês preserva.
+- **Painel do presente** com as abas Diário, Sequência, Eventos e Códigos.
+- **Eventos sazonais** programados por configuração, que só mudam a cidade pública.
+- **Diamantes:** só entram por Robux, ação de administrador, código oficial ou campanha manual, e cada movimentação fica registrada.
+- **Painel administrativo:** só contas autorizadas, com registro das ações.
+
+Recompensas nunca pagam diamantes, e a emissão diária de $ tem teto. Texto
+integral: `docs/prompts/DIRETRIZES_2026-12-29.md`; plano e padrões
+configuráveis: `docs/REWARDS_PLAN.md`.
