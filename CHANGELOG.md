@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2026-12-29
+- Recompensas P1 (só servidor, sem painel ainda): calendário mensal, sequência de 7 dias, inventário de presentes com colocação grátis, entregas sem taxa e impulso de movimento. Resgate único por dia, datas simuladas só no Modo de teste e nenhum diamante. Valores em Config/Rewards.
 - Realismo R1: montagem da mercadoria em Build/GoodsBuild (usada pelo jogo e pelos quadros GA-GE de QA, docs/qa/v50-goods); geladeira própria aberta por dentro com 4 prateleiras, porta de vidro clara e puxador.
 - Realismo R1 (parte 1): mercadoria física nos expositores (GoodsController + GoodsLayout): uma peça por unidade até a capacidade, nas prateleiras reconhecidas do móvel ou do asset; 11 formas por família (lata, garrafa, caixa de leite, pote, pacote, saco, caixa, vidro, pão, fruta, bola) com cor da marca fictícia; a última unidade some ao vender e volta ao repor; só a até 70 studs da câmera, sem colisão nem sombra. O expositor continua uma peça de construção. Placas de loja com letra até a borda (QA 0bo). Roteiro 0bp.
 - Peças do shopping: escada rolante (special stairs, degraus andam no cliente no modo "slide"), 12 placas de loja com nome do segmento no idioma de quem olha (TextKey), luminária de embutir e linear numa camada nova de teto ("ceiling", não ocupa o chão). Robô com olhos e botões maiores e facho no chão (QA 0bm). Roteiro 0bo.

@@ -62,6 +62,9 @@ local Vehicles = if script ~= nil
 local ContractLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.ContractLogic)
 	else (require :: any)("../../shared/Logic/ContractLogic")
+local RewardLogic = if script ~= nil
+	then require(game:GetService("ReplicatedStorage").Shared.Logic.RewardLogic)
+	else (require :: any)("../../shared/Logic/RewardLogic")
 local HotelLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.HotelLogic)
 	else (require :: any)("../../shared/Logic/HotelLogic")
@@ -126,6 +129,7 @@ export type Profile = {
 		favs: { [string]: boolean }?,
 		sw: { { c: number, m: number? } }?,
 	},
+	rewards: any?, -- RewardLogic: calendário, sequência e presentes
 	brand: { n: string, c: number }?, -- nome filtrado pelo Roblox + cor
 	ledger: {
 		recentTxIds: { string },
@@ -485,6 +489,10 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	end
 	if p.loan ~= nil and not LoanLogic.isValid(p.loan) then
 		return false, "loan"
+	end
+	-- Calendário, sequência e presentes (V50, P1; criado no primeiro acesso).
+	if p.rewards ~= nil and not RewardLogic.isValid(p.rewards) then
+		return false, "rewards"
 	end
 	for id, b in p.businesses do
 		if type(id) ~= "string" or type(b) ~= "table" then

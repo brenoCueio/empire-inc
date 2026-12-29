@@ -58,6 +58,14 @@ export type ClientState = {
 		nearDC: boolean,
 		nearDock: boolean,
 	}?,
+	-- Recompensas: quantas esperam hoje, presentes guardados e impulsos.
+	rewards: {
+		ready: number,
+		inv: { [string]: number },
+		pend: number,
+		free: number,
+		boost: { pct: number, left: number }?,
+	}?,
 	-- Missão de introdução atual (nil quando todas acabaram).
 	mission: {
 		id: string,
