@@ -122,4 +122,44 @@ scenes.graphics = settings("graphics")
 scenes.sound = settings("sound")
 scenes.general = settings("general")
 
+local function premium(tab, mode, id, party)
+	return function(ctx)
+		local ClientState = ctx.load("src/client/ClientState")
+		local Hud = ctx.load("src/client/Controllers/HudController")
+		local P = ctx.load("src/client/Controllers/PremiumController")
+		Hud.init()
+		P.init()
+		Hud.start()
+		P.start()
+		ClientState.set(state(ctx, {
+			sandbox = mode == "sim",
+			estate = {
+				slot = 1,
+				parcels = { ["2,0"] = true, ["2,1"] = true },
+				layout = {},
+				passes = { "expansionII" },
+			},
+			premium = {
+				mode = mode,
+				spots = 4,
+				hist = { { id = "a", o = "cash_10k", a = 10000, r = 29, t = 0, s = true } },
+			},
+		}))
+		P.open(tab)
+		if id then
+			P.detail(id)
+		end
+		if party then
+			ctx.remote("PremiumGranted").OnClientEvent:Fire(party, true)
+		end
+		ctx.wait(0.9)
+	end
+end
+scenes.premium = premium("highlights", "sim")
+scenes.premiumCash = premium("cash", "sim")
+scenes.premiumPasses = premium("passes", "off")
+scenes.premiumLand = premium("expansions", "sim", "expansionI")
+scenes.premiumDiamonds = premium("diamonds", "off")
+scenes.premiumParty = premium("cash", "sim", nil, "cash_50k")
+
 return scenes

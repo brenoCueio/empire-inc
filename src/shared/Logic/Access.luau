@@ -283,7 +283,7 @@ local function evaluate(state: State, layout: { [string]: any }, deps: Deps): { 
 			end
 		end
 	end
-	for pid, e in layout do
+	for _, e in layout do
 		if deps.catalog.get(e.i).special == "elevator" then
 			local first: number? = nil
 			for f in floors do

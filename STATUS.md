@@ -43,6 +43,7 @@ Atualizado em 2026-12-29.
    - P2: painel do presente. FEITA (testes automáticos e prévia de layout); falta ver no Roblox, roteiro 0rw.
    - P3: eventos e códigos oficiais.
    - P4: diamantes com histórico e painel administrativo.
+   Loja premium em simulação FEITA em código (roteiro 0lj); cobrança real desligada. Falta ver no Roblox e a aprovação dos pacotes (docs/CASH_PACKS.md).
    Menu de gráficos e volumes FEITO em código (roteiro 0gx); falta ver no Roblox.
 8. Multidão em grande escala (Breno, 2026-12-29: "100 clientes, teto 200"). Plano em docs/CROWD_SCALE_PLAN.md:
    - servidor só com dados e reservas, trajetos interpolados em cada aparelho;

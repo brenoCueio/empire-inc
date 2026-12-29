@@ -2794,6 +2794,29 @@ do
 		storedItems += 1
 	end
 	check(storedItems == realItems, "DataStore guarda a planta verdadeira")
+	print("Loja premium: compra simulada só no Modo de teste")
+	do
+		local Premium = A:service("PremiumService")
+		local grants = A:remote("PremiumGranted")
+		local sb = DataService.getProfile(p2) -- as cenas trocaram o perfil de teste
+		local cash = sb.personal.cash
+		check(Premium.buy(p2, "cash_50k") == nil, "pacote simulado aceito")
+		check(sb.personal.cash == cash + 50000, "entrega exatamente o valor anunciado")
+		check(
+			#sb.store.hist == 1 and sb.store.hist[1].s == true and sb.store.hist[1].r == 119,
+			"histórico marca a compra como simulada"
+		)
+		check(next(sb.receipts.pending) == nil, "recibo confirmado, nada pendente")
+		check(#(grants.sent[p2] or {}) == 1, "cliente avisado uma vez")
+		sb.estate.passes.expansionI = nil
+		sb.estate.parcels["0,0"] = nil
+		check(Premium.buy(p2, "expansionI") == nil, "expansão simulada aceita")
+		check(sb.estate.parcels["0,0"] == true, "parcelas premium liberadas")
+		check(Premium.buy(p2, "expansionI") == "owned", "passe não é vendido duas vezes")
+		check(Premium.buy(p2, "vip") == "soon", "oferta em preparação não vende")
+		check(Premium.buy(p2, "diamonds") == "off", "oferta desconhecida recusada")
+		check(real.store == nil and real.personal.cash == realCash, "perfil de verdade intacto")
+	end
 	A:fire(p2, "DevCommand", "sandboxExit")
 	waitFor(function()
 		return not A:service("DataService").inSandbox(p2)
@@ -2801,6 +2824,16 @@ do
 	check(
 		DataService.getProfile(p2) == real and real.personal.cash == realCash,
 		"progresso volta igual"
+	)
+end
+do
+	local cash = DataService.getProfile(p2).personal.cash
+	A:fire(p2, "PremiumBuy", "cash_5k")
+	A:fire(p2, "PremiumBuy", 5000)
+	task.wait(0.1)
+	check(
+		DataService.getProfile(p2).personal.cash == cash,
+		"fora do Modo de teste a loja não entrega nada"
 	)
 end
 print("Recompensas: resgate único, presente grátis, pendência e datas simuladas")

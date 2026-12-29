@@ -38,9 +38,10 @@ function ItemView.assetModel(key: string): Model?
 	return nil
 end
 
-function ItemView.new(
+-- Mostra um modelo pronto (o viewport fica com ele).
+function ItemView.show(
 	parent: Instance,
-	item: any,
+	model: Model,
 	size: UDim2,
 	position: UDim2,
 	spin: boolean?
@@ -56,11 +57,6 @@ function ItemView.new(
 	viewport.LightDirection = Vector3.new(-1, -2, -1)
 	Theme.corner(viewport, 8)
 	viewport.Parent = parent
-	local model = ItemModel.build(RBX, item, Estate.CELL, CFrame.new(), {
-		floors = 2,
-		floorHeight = Estate.FLOOR_HEIGHT,
-		assets = ItemView.assetModel,
-	})
 	for _, d in model:GetDescendants() do
 		if d:IsA("Light") then
 			d:Destroy()
@@ -97,6 +93,21 @@ function ItemView.new(
 		end)
 	end
 	return viewport
+end
+
+function ItemView.new(
+	parent: Instance,
+	item: any,
+	size: UDim2,
+	position: UDim2,
+	spin: boolean?
+): ViewportFrame
+	local model = ItemModel.build(RBX, item, Estate.CELL, CFrame.new(), {
+		floors = 2,
+		floorHeight = Estate.FLOOR_HEIGHT,
+		assets = ItemView.assetModel,
+	})
+	return ItemView.show(parent, model, size, position, spin)
 end
 
 return ItemView
