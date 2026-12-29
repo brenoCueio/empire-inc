@@ -73,6 +73,16 @@ Assets.SLOTS = table.freeze({
 	"vehicles.carE",
 	"vehicles.van",
 	"vehicles.pickup",
+	-- Quarto pacote: geladeiras, gôndolas, cestas e caminhão baú de outros
+	-- criadores, trazidos pela Caixa de ferramentas do Studio. Ficam na biblioteca
+	-- até o catálogo escolher entre eles e os modelos atuais.
+	"furniture.fridgeSoda",
+	"furniture.fridgeMilk",
+	"furniture.shelfStore",
+	"furniture.shelfFood",
+	"props.basket",
+	"props.basketRed",
+	"vehicles.truck",
 })
 
 local LICENSE = "Roblox Creator Store (modelo gratuito, uso em experiências)"
@@ -327,8 +337,81 @@ Assets.ENTRIES = {
 		"Pickup Truck (blue), 41 peças; frente em -Z; a frota ainda usa o modelo próprio",
 		DATE_2
 	),
+	-- Quarto pacote (2026-12-28): inseridos pela Caixa de ferramentas (o
+	-- InsertService recusa modelos de outros criadores), limpos no Lune: sem
+	-- scripts, câmeras, soldas e decalques; frente em +Z (caminhão em -Z, como os
+	-- carros) e pivô na base.
+	store(
+		"furniture.fridgeSoda",
+		"Furniture",
+		"SodaFridge",
+		10821124288,
+		"pretztailz",
+		0,
+		"GASA4 Soda Fridge, 72 peças; etiquetas $0.99",
+		DATE_2
+	),
+	store(
+		"furniture.fridgeMilk",
+		"Furniture",
+		"FridgeMilk",
+		10821636591,
+		"pretztailz",
+		0,
+		"GASA4 Milk Fridge, 72 peças; etiquetas $0.99",
+		DATE_2
+	),
+	store(
+		"furniture.shelfStore",
+		"Furniture",
+		"StoreShelf",
+		5452093753,
+		"jrex78",
+		0,
+		"Store Shelf, 27 peças",
+		DATE_2
+	),
+	store(
+		"furniture.shelfFood",
+		"Furniture",
+		"ShelfFood",
+		10463197885,
+		"imliamob",
+		0,
+		"Store Shelf w/ Food, 5 peças; câmera removida",
+		DATE_2
+	),
+	store(
+		"props.basket",
+		"Props",
+		"Basket",
+		112327883845967,
+		"NoNa99",
+		0,
+		"4 Ceste Plastica Color, 4 peças",
+		DATE_2
+	),
+	store(
+		"props.basketRed",
+		"Props",
+		"BasketRed",
+		3354789028,
+		"Ben123654",
+		0,
+		"Red Basket, 2 peças",
+		DATE_2
+	),
+	store(
+		"vehicles.truck",
+		"Vehicles",
+		"Truck",
+		7170735914,
+		"alosks",
+		0,
+		"Mesh Box Truck, 4 peças; decalque e soldas removidos; frente em -Z",
+		DATE_2
+	),
 } :: { Entry }
-
 function Assets.byKey(key: string): Entry?
 	for _, entry in Assets.ENTRIES do
 		if entry.key == key then
