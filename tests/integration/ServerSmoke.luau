@@ -548,9 +548,24 @@ check(
 )
 
 print("Andar 2")
-A:fire(p1, "BuyFloor")
+A:fire(p1, "BuyParcel", 1, 0, 7500) -- preço de antes da primeira compra
 task.wait(0.1)
-check(estate.floors == 2 and profile.personal.cash == 82500, "andar 2 liberado por $15.000")
+check(
+	lastNotify(A, p1)[1] == "notify.estate.price_changed"
+		and profile.personal.cash == 97500
+		and not estate.parcels["1,0"],
+	"preço antigo na confirmação: nada é cobrado"
+)
+A:fire(p1, "BuyFloor", 3)
+task.wait(0.1)
+check(estate.floors == 1 and profile.personal.cash == 97500, "andar fora de ordem: ignorado")
+A:fire(p1, "BuyFloor", 2)
+A:fire(p1, "BuyFloor", 2)
+task.wait(0.1)
+check(
+	estate.floors == 2 and profile.personal.cash == 82500,
+	"dois toques em Andar 2 compram só o andar 2, por $15.000"
+)
 
 print("Tutorial: welcome -> build")
 A:fire(p1, "TutorialAck", "build") -- passo errado: ignorado

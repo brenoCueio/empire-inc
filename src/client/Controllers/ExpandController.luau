@@ -6,13 +6,13 @@
 	- Cada parcela ganha uma camada colorida com o estado:
 	    dourado = sua • verde = à venda agora • cinza = bloqueada (compre uma
 	    vizinha antes) • roxo = premium (Game Pass, sem sorteio).
-	- Tocar numa parcela verde abre a confirmação com o preço; o servidor
-	  valida tudo de novo (posse, vizinhança, saldo).
-	- Painel lateral: andares liberados, botão do próximo andar e os
-	  Game Passes de expansão com descrição completa.
+	- Tocar numa parcela verde abre a confirmação com preço, medidas e saldo
+	  depois da compra; o servidor valida tudo de novo (posse, vizinhança, saldo).
+	- Andar também pede confirmação.
+	- Tocar numa parcela roxa ou num Game Pass mostra o que ele libera, com um
+	  volume 3D em cima de cada parcela. A compra em si fica na loja premium.
 ]]
 
-local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -21,7 +21,6 @@ local Workspace = game:GetService("Workspace")
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Passes = require(ReplicatedStorage.Shared.Config.Passes)
-local Premium = require(ReplicatedStorage.Shared.Config.Premium)
 local EstateLogic = require(ReplicatedStorage.Shared.Logic.EstateLogic)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
@@ -29,6 +28,7 @@ local ClientState = require(script.Parent.Parent.ClientState)
 local Mode = require(script.Parent.Parent.Mode)
 local Net = require(script.Parent.Parent.Net)
 local Territory = require(script.Parent.Parent.Territory)
+local PremiumController = require(script.Parent.PremiumController)
 local BuildCamera = require(script.Parent.Parent.UI.BuildCamera)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
@@ -63,7 +63,18 @@ local confirmCancel: TextButton
 
 local overlay: Folder? = nil
 local tiles: { [string]: { part: Part, label: TextLabel } } = {}
-local selected: { px: number, pz: number }? = nil
+-- O que a confirmação está mostrando.
+type Choice = {
+	kind: "parcel" | "floor" | "pass" | "note",
+	px: number?,
+	pz: number?,
+	pass: string?,
+	price: number?,
+	number: number?,
+}
+local selected: Choice? = nil
+local volumes: Folder? = nil
+local choose: (Choice?) -> ()
 local connections: { RBXScriptConnection } = {}
 
 local function t(key: string, params: { [string]: any }?): string
@@ -181,7 +192,11 @@ local function buildGui(parent: Instance)
 	floorButton.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
 	floorButton.TextScaled = true
 	floorButton.Activated:Connect(function()
-		Net.fire("BuyFloor")
+		local state = ClientState.get()
+		local e = state and state.estate
+		if e and e.nextFloorNumber and e.nextFloorPrice then
+			choose({ kind = "floor", number = e.nextFloorNumber, price = e.nextFloorPrice })
+		end
 	end)
 
 	floorNote = Theme.label(scroll, "FloorNote", 13, Theme.fonts.body, Theme.colors.textMuted)
@@ -224,10 +239,7 @@ local function buildGui(parent: Instance)
 		buy.LayoutOrder = 3
 		buy.Size = UDim2.new(1, 0, 0, 38)
 		buy.Activated:Connect(function()
-			local pass = Passes[key]
-			if Premium.REAL_PURCHASES and pass and pass.id ~= 0 and not ownsPass(key) then
-				MarketplaceService:PromptGamePassPurchase(player, pass.id)
-			end
+			choose({ kind = "pass", pass = key })
 		end)
 		passCards[key] = { frame = frame, name = name, desc = desc, buy = buy }
 	end
@@ -240,11 +252,11 @@ local function buildGui(parent: Instance)
 		Mode.set("play")
 	end)
 
-	-- Confirmação de compra (centro da tela, embaixo).
+	-- Confirmação de compra (embaixo, no meio da área livre à esquerda do painel).
 	confirm = Instance.new("Frame")
 	confirm.Name = "Confirm"
 	confirm.AnchorPoint = Vector2.new(0.5, 1)
-	confirm.Position = UDim2.new(0.5, 0, 1, -16)
+	confirm.Position = UDim2.new(0.33, 0, 1, -16)
 	confirm.Size = UDim2.fromOffset(340, 0)
 	confirm.AutomaticSize = Enum.AutomaticSize.Y
 	confirm.BackgroundColor3 = Theme.colors.background
@@ -276,20 +288,71 @@ local function buildGui(parent: Instance)
 	confirmCancel = Theme.button(row, "Cancel", Theme.colors.panelLight)
 	confirmCancel.Size = UDim2.new(0.4, -4, 1, 0)
 	confirmBuy.Activated:Connect(function()
-		local s = selected
-		if s then
-			Net.fire("BuyParcel", s.px, s.pz)
+		local c = selected
+		choose(nil)
+		if not c then
+			return
+		elseif c.kind == "parcel" then
+			Net.fire("BuyParcel", c.px, c.pz, c.price)
+		elseif c.kind == "floor" then
+			Net.fire("BuyFloor", c.number)
+		elseif c.kind == "pass" and c.pass then
+			Mode.set("play")
+			PremiumController.open("expansions")
+			PremiumController.detail(c.pass)
 		end
-		selected = nil
-		confirm.Visible = false
 	end)
 	confirmCancel.Activated:Connect(function()
-		selected = nil
-		confirm.Visible = false
+		choose(nil)
 	end)
 end
 
 -- ------------------------------------------------------------------ camada das parcelas
+
+local function clearVolumes()
+	if volumes then
+		volumes:Destroy()
+	end
+	volumes = nil
+end
+
+-- Caixa translúcida em cima de cada parcela, do andar `from` até o `to`
+-- (1 = térreo): mostra no terreno o espaço que a compra libera.
+local function showVolumes(keys: { string }, from: number, to: number, color: Color3)
+	clearVolumes()
+	local spec = Territory.spec()
+	if not spec then
+		return
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "EmpireExpandPreview"
+	local side = EstateLogic.area(1, Estate)
+	local height = (to - from + 1) * Estate.FLOOR_HEIGHT
+	local base = Territory.SURFACE_Y + (from - 1) * Estate.FLOOR_HEIGHT
+	for _, key in keys do
+		local px, pz = string.match(key, "^(%d+),(%d+)$")
+		local x, z = City.parcelCenter(spec, tonumber(px) or 0, tonumber(pz) or 0, Estate)
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanTouch = false
+		p.CanQuery = false
+		p.CastShadow = false
+		p.Material = Enum.Material.SmoothPlastic
+		p.Color = color
+		p.Transparency = 0.75
+		p.Size = Vector3.new(side - 2, height, side - 2)
+		p.CFrame = CFrame.new(x, base + height / 2, z) * CFrame.Angles(0, City.yaw(spec), 0)
+		local edges = Instance.new("SelectionBox")
+		edges.Adornee = p
+		edges.Color3 = color
+		edges.LineThickness = 0.35
+		edges.Parent = p
+		p.Parent = folder
+	end
+	folder.Parent = Workspace.CurrentCamera
+	volumes = folder
+end
 
 local function clearOverlay()
 	if overlay then
@@ -350,6 +413,96 @@ local function makeOverlay()
 	end
 	folder.Parent = Workspace.CurrentCamera
 	overlay = folder
+end
+
+-- Preenche a confirmação com o que a compra dá.
+local function describe(c: Choice)
+	local state = ClientState.get()
+	local estate = Territory.estateLike()
+	if not state or not estate then
+		return
+	end
+	local locale = ClientState.locale()
+	local side, area = EstateLogic.area(1, Estate)
+	local floors = EstateLogic.floorCount(estate, Estate)
+	local lines = {}
+	if c.kind == "parcel" and c.price then
+		table.insert(lines, t("expand.available", { price = money(c.price) }))
+		table.insert(
+			lines,
+			t("expand.parcelInfo", { side = side, area = Format.integer(area, locale), n = floors })
+		)
+	elseif c.kind == "floor" and c.price then
+		local count = 0
+		for _ in estate.parcels do
+			count += 1
+		end
+		local _, total = EstateLogic.area(count, Estate)
+		table.insert(lines, t("expand.buyFloor", { floor = c.number, price = money(c.price) }))
+		table.insert(lines, t("expand.floorInfo", { area = Format.integer(total, locale) }))
+	elseif c.kind == "pass" and c.pass then
+		table.insert(lines, t(`pass.{c.pass}.name`))
+		table.insert(lines, t(`pass.{c.pass}.desc`))
+		local list = Estate.PREMIUM_PARCEL_PASSES[c.pass]
+		if list then
+			local _, total = EstateLogic.area(#list, Estate)
+			table.insert(
+				lines,
+				t("premium.area", {
+					n = #list,
+					side = side,
+					total = Format.integer(total, locale),
+				})
+			)
+		end
+		if ownsPass(c.pass) then
+			table.insert(lines, t("pass.owned"))
+		end
+	end
+	if c.price then
+		local left = state.personalCash - c.price
+		table.insert(
+			lines,
+			if left >= 0
+				then t("expand.after", { cash = money(left) })
+				else t("premium.missing", { missing = money(-left) })
+		)
+		confirmBuy.BackgroundColor3 = if left >= 0
+			then Theme.colors.action
+			else Theme.colors.panelLight
+	elseif c.kind == "pass" then
+		confirmBuy.BackgroundColor3 = Color3.fromRGB(112, 64, 190)
+	end
+	confirmBuy.Text = t(if c.kind == "pass" then "expand.openStore" else "expand.confirm")
+	confirmBuy.Visible = c.kind ~= "note" and not (c.pass and ownsPass(c.pass))
+	if #lines > 0 then
+		confirmText.Text = table.concat(lines, "\n")
+	end
+end
+
+function choose(c: Choice?)
+	selected = c
+	clearVolumes()
+	confirm.Visible = c ~= nil
+	local estate = Territory.estateLike()
+	if not c or not estate then
+		return
+	end
+	describe(c)
+	local floors = EstateLogic.floorCount(estate, Estate)
+	local owned = {}
+	for key in estate.parcels do
+		table.insert(owned, key)
+	end
+	if c.kind == "parcel" and c.px and c.pz then
+		showVolumes({ EstateLogic.key(c.px, c.pz) }, 1, floors, STATE_COLORS.available)
+	elseif c.kind == "floor" and c.number then
+		showVolumes(owned, c.number, c.number, STATE_COLORS.available)
+	elseif c.pass == Estate.PREMIUM_FLOOR_PASS then
+		showVolumes(owned, Estate.PREMIUM_FLOOR_FROM, Estate.MAX_FLOORS, STATE_COLORS.premium)
+	elseif c.pass then
+		showVolumes(Estate.PREMIUM_PARCEL_PASSES[c.pass], 1, floors, STATE_COLORS.premium)
+	end
 end
 
 local function stateText(state: string, px: number, pz: number, price: number?): string
@@ -427,24 +580,34 @@ function ExpandController.refresh()
 	for key, card in passCards do
 		local pass = Passes[key]
 		card.name.Text = t(`pass.{key}.name`)
-		card.desc.Text = t(`pass.{key}.desc`)
-		if ownsPass(key) then
-			card.buy.Text = t("pass.owned")
-			card.buy.AutoButtonColor = false
-			card.buy.BackgroundColor3 = Theme.colors.actionDark
-		elseif not pass or pass.id == 0 then
-			card.buy.Text = t("common.soon")
-			card.buy.AutoButtonColor = false
-			card.buy.BackgroundColor3 = Theme.colors.panelLight
-		else
-			card.buy.Text = t("pass.buy", { robux = pass.price })
-			card.buy.AutoButtonColor = true
-			card.buy.BackgroundColor3 = Color3.fromRGB(112, 64, 190)
-		end
+		card.desc.Text = `{t(`pass.{key}.desc`)}\n{t(
+			"premium.robux",
+			{ robux = Format.integer(pass.price, ClientState.locale()) }
+		)} • {t("premium.permanent")}`
+		local mine = ownsPass(key)
+		card.buy.Text = t(if mine then "pass.owned" else "expand.preview")
+		card.buy.BackgroundColor3 = if mine
+			then Theme.colors.actionDark
+			else Color3.fromRGB(112, 64, 190)
 	end
 	exitButton.Text = t("build.exit")
 	confirmCancel.Text = t("common.close")
-	confirmBuy.Text = t("expand.confirm")
+	-- A compra anterior muda o preço: a confirmação aberta nunca fica velha.
+	local c = selected
+	if c and c.kind == "parcel" then
+		if
+			c.price ~= e.nextParcelPrice
+			or EstateLogic.owns(estate, c.px :: number, c.pz :: number)
+		then
+			choose(nil)
+		else
+			describe(c)
+		end
+	elseif c and c.kind == "floor" and c.number ~= e.nextFloorNumber then
+		choose(nil)
+	elseif c then
+		describe(c)
+	end
 end
 
 local function onPick(screen: Vector2)
@@ -474,28 +637,14 @@ local function onPick(screen: Vector2)
 	local s = EstateLogic.parcelState(estate, px, pz, Estate)
 	local price = state.estate.nextParcelPrice
 	if s == "available" and price then
-		selected = { px = px, pz = pz }
-		confirmText.Text = t("expand.available", { price = money(price) })
-		confirmBuy.Visible = true
-		confirmBuy.BackgroundColor3 = if state.personalCash >= price
-			then Theme.colors.action
-			else Theme.colors.panelLight
-		confirm.Visible = true
+		choose({ kind = "parcel", px = px, pz = pz, price = price })
 	elseif s == "premium" then
-		selected = nil
-		local passKey = passFor(px, pz)
-		confirmText.Text = if passKey
-			then t("pass.contains", { name = t(`pass.{passKey}.name`) })
-			else t("expand.premium")
-		confirmBuy.Visible = false
-		confirm.Visible = true
+		choose({ kind = "pass", pass = passFor(px, pz) })
 	elseif s ~= "owned" then
-		selected = nil
-		confirmText.Text = stateText(s, px, pz, price)
-		confirmBuy.Visible = false
-		confirm.Visible = true
+		choose({ kind = "note" })
+		confirmText.Text = t(if s == "maxed" then "expand.maxed" else "expand.blocked")
 	else
-		confirm.Visible = false
+		choose(nil)
 	end
 end
 
@@ -508,8 +657,7 @@ local function enter()
 		return
 	end
 	gui.Enabled = true
-	confirm.Visible = false
-	selected = nil
+	choose(nil)
 	local half = City.TERRITORY / 2
 	BuildCamera.enter(Vector3.new(spec.x, Territory.SURFACE_Y, spec.z), {
 		minX = spec.x - half,
@@ -553,6 +701,7 @@ local function exit()
 		c:Disconnect()
 	end
 	table.clear(connections)
+	choose(nil)
 	clearOverlay()
 	if gui then
 		gui.Enabled = false

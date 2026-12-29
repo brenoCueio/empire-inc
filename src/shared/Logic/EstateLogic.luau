@@ -139,6 +139,17 @@ function EstateLogic.parcelState(estate: any, px: number, pz: number, E: any): P
 	return "available"
 end
 
+-- Área de `count` parcelas: lado de cada uma e total, em studs.
+function EstateLogic.area(count: number, E: any): (number, number)
+	local side = E.PARCEL_CELLS * E.CELL
+	return side, count * side * side
+end
+
+-- Quantos andares já podem ser usados.
+function EstateLogic.floorCount(estate: any, E: any): number
+	return EstateLogic.topFloor(estate, E) + 1
+end
+
 -- Entrega as parcelas de um Game Pass de expansão. Devolve quantas eram novas.
 function EstateLogic.grantPremiumParcels(estate: any, passKey: string, E: any): number
 	local list = E.PREMIUM_PARCEL_PASSES[passKey]

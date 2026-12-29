@@ -10,6 +10,7 @@
 	d1, d7, d30           voltaram 1, 7 e 30 dias depois do primeiro acesso
 	daily, streak, event, code, campaign, admin   resgates por origem
 	cash, gems            $ e diamantes distribuídos
+	parcels, floors       expansões compradas com $
 	buys, robux           compras de verdade na loja premium
 ]]
 

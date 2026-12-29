@@ -152,6 +152,36 @@ function ProgressionSim.run(profile: Profile, prices: { number }, days: number):
 	return { dayOf = dayOf, spotsOnDay = spotsOnDay }
 end
 
+-- Compra em ordem uma lista de preços com `share` do lucro (a mesma renda de
+-- `run`, com as vagas crescendo junto). Devolve o dia de cada compra. Serve
+-- para as expansões do terreno, que saem da parte reinvestida na empresa.
+function ProgressionSim.sideDays(
+	profile: Profile,
+	spotPrices: { number },
+	prices: { number },
+	share: number,
+	days: number
+): { [number]: number }
+	local spotsOnDay = ProgressionSim.run(profile, spotPrices, days).spotsOnDay
+	local out: { [number]: number } = {}
+	local saved, n = 0, 0
+	for day = 1, days do
+		-- Tira o desconto de reinvestimento: aqui a conta é sobre o lucro todo.
+		local perHour = ProgressionSim.savingsPerHour(
+			profile,
+			spotsOnDay[day],
+			day * profile.hoursPerDay
+		) / (1 - profile.reinvest)
+		saved += perHour * share * profile.hoursPerDay
+		while n < #prices and saved >= prices[n + 1] do
+			saved -= prices[n + 1]
+			n += 1
+			out[n] = day
+		end
+	end
+	return out
+end
+
 -- Metas da diretriz para o jogador grátis de 1 h/dia: dia em que chega a
 -- cada vaga (meio de cada faixa; 39 e 40 são conquista rara).
 ProgressionSim.TARGETS = {

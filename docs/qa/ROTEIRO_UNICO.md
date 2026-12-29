@@ -24,6 +24,13 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   6. Cercar um quarto de hotel e um aparelho da academia: a placa do quarto mostra "Sem acesso" e ninguém novo entra.
   7. Repetir 5 no emulador de celular deitado: o botão e o painel não cobrem o saldo nem o menu.
 
+0et. Expandir território (computador e celular deitado; uns 5 minutos, no Modo de teste).
+  1. Tocar numa parcela verde: aparece uma caixa verde translúcida em cima dela, com a altura dos andares liberados, e a confirmação com preço, medidas e saldo depois da compra. Confirmar: a parcela vira piso, árvores e arbustos somem e a caixa some.
+  2. Botão do próximo andar: a caixa mostra só o andar novo em cima de todas as parcelas. Confirmar com dois toques rápidos: só um andar é comprado.
+  3. Parcela roxa e botões "Ver no terreno": todas as parcelas do passe ficam destacadas; no Arranha-céu, os andares 8 a 10. "Ver na loja" fecha o Expandir e abre a oferta certa.
+  4. Parcela cinza: explica que é preciso comprar uma vizinha antes.
+  5. No celular a confirmação não cobre o painel da direita nem o Sair.
+
 0rs. Sinalização de garagem (junto com o 0rv; uns 3 minutos).
   1. Quadros:
     { "RD", false, { "crosswalk", "road_arrow", "road_arrow_turn", "speed_bump" } },
