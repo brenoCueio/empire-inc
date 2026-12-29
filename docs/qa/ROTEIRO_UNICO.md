@@ -30,6 +30,11 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   Observação: as garrafas e pacotes que vêm dentro desses modelos são cenário fixo; o estoque real continua na placa acima do expositor.
 0al. Geladeira de bebidas / gôndola de loja (modelos da Creator Store): vazias, não mostram garrafas nem pacotes; ao repor, os produtos aparecem de baixo para cima na proporção do estoque; vendendo, somem de cima para baixo até sumir tudo no zero. Conferir que vidro, prateleiras e etiquetas de preço nunca somem.
 0am. Carga no centro: cada caixa nova "cai" na caçamba com um quique e som de caixa; ao descarregar na doca toca o som de pegar. Com asset de van/caminhão (carroceria fechada) só o som aparece.
+0bf. Leva D17 (8 decorações novas, 289 no total), pelo script de quadros (3 quadros, sem repetição):
+    { "BP", false, { "bee_hives", "giant_bowling", "tire_swing", "rowboat_planter" } },
+    { "BQ", false, { "volcano_fountain", "obelisk", "gas_pump", "igloo" } },
+    { "BR", true, { "volcano_fountain", "obelisk", "gas_pump", "igloo" } },
+  Novas: colmeias com flores e girassol, boliche gigante (bola com furos na frente), balanço de pneu, barco floreira com remo, fonte vulcão (cratera e rios de lava acendem à noite), obelisco (ponta dourada, luz de chão), bomba de gasolina retrô (globo aceso à noite) e iglu (túnel na frente, luz azulada, pinguim). Conferir: nada flutua além do pneu pendurado na corda, frente do lado da seta, BR à noite.
 0be. Leva D16 (8 decorações novas, 281 no total) + sino do teste de força, pelo script de quadros:
     { "BL", false, { "clock_tower_mini", "fishing_pier", "giant_pencil", "flamingo_pair" } },
     { "BM", false, { "lifeguard_tower", "sand_castle", "giant_guitar", "camping_trailer" } },

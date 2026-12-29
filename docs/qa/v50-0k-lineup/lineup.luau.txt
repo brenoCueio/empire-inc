@@ -153,7 +153,9 @@ local FRAMES = {
 	{ "BK", true, { "strength_tester", "entrance_arch", "mushroom_cluster", "tree_house" } },	{ "BL", false, { "clock_tower_mini", "fishing_pier", "giant_pencil", "flamingo_pair" } },
 	{ "BM", false, { "lifeguard_tower", "sand_castle", "giant_guitar", "camping_trailer" } },
 	{ "BN", false, { "strength_tester", "camping_trailer", "fishing_pier", "lifeguard_tower" } },
-	{ "BO", true, { "strength_tester", "clock_tower_mini", "fishing_pier", "camping_trailer" } },
+	{ "BO", true, { "strength_tester", "clock_tower_mini", "fishing_pier", "camping_trailer" } },	{ "BP", false, { "bee_hives", "giant_bowling", "tire_swing", "rowboat_planter" } },
+	{ "BQ", false, { "volcano_fountain", "obelisk", "gas_pump", "igloo" } },
+	{ "BR", true, { "volcano_fountain", "obelisk", "gas_pump", "igloo" } },
 }
 for _, f in FRAMES do
 	fs.writeFile(`build/quadro_{f[1]}.rbxl`, roblox.serializePlace(make(f[3], f[2])))
