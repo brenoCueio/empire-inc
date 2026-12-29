@@ -48,7 +48,7 @@ local devSandbox: TextButton
 local devDusk: TextButton
 local devScenes: { TextButton } = {}
 local devCrowd: TextButton
-local crowdSizes = { 12, 20, 30, 40 }
+local crowdSizes = { 12, 20, 30, 40, 60, 100, 150, 200 }
 local crowdIndex = 1
 local devToggle: TextButton
 local devOpen = false

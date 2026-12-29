@@ -403,7 +403,7 @@ computePath = function(from: Vector3, target: Vector3, attempt: number): ({ Vect
 	return { target }, true
 end
 
-local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?)
+local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?, onEach: ((number) -> ())?)
 	npc.token += 1
 	npc.walking = true
 	npc.reached = nil
@@ -411,9 +411,18 @@ local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?)
 	npc.lastProgress = os.clock()
 	local token = npc.token
 	task.spawn(function()
-		for _, target in targets do
+		for step, target in targets do
 			if npc.token ~= token or not npc.model.Parent then
 				return
+			end
+			if step > 1 and onEach then
+				-- Chegou ao alvo anterior (ex.: prateleira): só visual, nunca
+				-- derruba a caminhada.
+				pcall(onEach :: (number) -> (), step - 1)
+				task.wait(0.8)
+				if npc.token ~= token or not npc.model.Parent then
+					return
+				end
 			end
 			local root = npc.model.PrimaryPart
 			if not root then
@@ -494,6 +503,9 @@ local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?)
 		if npc.token == token then
 			npc.walking = false
 			npc.reached = true
+			if onEach then
+				pcall(onEach :: (number) -> (), #targets)
+			end
 			if onDone then
 				onDone()
 			end
@@ -647,23 +659,31 @@ function CustomerVisuals.shop(
 	ctx: Context,
 	id: number,
 	shelves: { string },
-	onDone: (() -> ())?
+	onDone: (() -> ())?,
+	onPick: ((string) -> ())?
 ): boolean
 	local npc, points = ctx.npcs[id], ctx.points
 	if not npc or not points then
 		return false
 	end
-	local targets = {}
+	local targets, pids = {}, {}
 	for _, pid in shelves do
 		local p = points.shelves[pid]
 		if p then
 			table.insert(targets, p)
+			table.insert(pids, pid)
 		end
 	end
 	if #targets == 0 then
 		return false
 	end
-	walk(npc, targets, onDone)
+	-- Em cada prateleira: estende o braço e põe o produto na cesta.
+	walk(npc, targets, onDone, function(step)
+		CustomerVisuals.gesture(ctx, id, "pick")
+		if onPick and pids[step] then
+			onPick(pids[step])
+		end
+	end)
 	return true
 end
 
@@ -889,7 +909,31 @@ function CustomerVisuals.carry(ctx: Context, key: any, on: boolean)
 	end
 end
 
--- Gesto curto (o cliente anima os braços por ~1 s): "scan" (caixa passa
+-- Cesta de compras na mão do cliente (o cliente do jogador desenha a cesta
+-- e os produtos, ver BasketController): nil = sem cesta; "" = cesta vazia;
+-- "produto:unidades;..." = o que está dentro.
+function CustomerVisuals.basket(ctx: Context, key: any, items: string?)
+	local npc = ctx.npcs[key]
+	if npc and npc.model.Parent then
+		npc.model:SetAttribute("Basket", items)
+	end
+end
+
+-- Pagou: a cesta fica no caixa e o cliente sai com a sacola (o que estava
+-- na cesta). Desistiu: larga a cesta e sai de mãos vazias.
+function CustomerVisuals.bag(ctx: Context, key: any, paid: boolean)
+	local npc = ctx.npcs[key]
+	if npc and npc.model.Parent then
+		local items = npc.model:GetAttribute("Basket")
+		npc.model:SetAttribute("Basket", nil)
+		if paid then
+			npc.model:SetAttribute("Bag", if type(items) == "string" then items else "")
+		end
+	end
+end
+
+-- Gesto curto (o cliente anima os braços por ~1 s): "pick" (cliente pega
+-- da prateleira), "scan" (caixa passa
 -- item), "stock" (repositor alcança a prateleira), "wipe" (faxineiro limpa).
 function CustomerVisuals.gesture(ctx: Context, key: any, name: string)
 	local npc = ctx.npcs[key]

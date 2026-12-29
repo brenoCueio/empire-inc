@@ -45,7 +45,11 @@ local ARMS = CFrame.Angles(math.rad(75), 0, 0)
 local GESTURE_TIME = 1.1
 local function gestureArms(gesture: string, age: number): (CFrame?, CFrame?)
 	local wave = math.sin(age * math.pi * 4)
-	if gesture == "scan" then
+	if gesture == "pick" then
+		-- Cliente estica o braço até a prateleira e traz o produto à cesta.
+		local reach = math.sin(math.min(age / GESTURE_TIME, 1) * math.pi)
+		return CFrame.Angles(math.rad(20 + 75 * reach), 0, math.rad(-10 * reach)), nil
+	elseif gesture == "scan" then
 		-- Passa o item no leitor: braço direito vai e volta na altura do balcão.
 		return CFrame.Angles(math.rad(70), 0, math.rad(20 * wave)),
 			CFrame.Angles(math.rad(40), 0, 0)
@@ -94,6 +98,22 @@ local function pose()
 				if joint and angle then
 					joint.Transform = angle
 				end
+			end
+		elseif
+			type(character:GetAttribute("Basket")) == "string"
+			or type(character:GetAttribute("Bag")) == "string"
+		then
+			-- Cliente com cesta ou sacola: braço esquerdo parado ao lado do
+			-- corpo, segurando a alça (a cesta é soldada ao corpo).
+			local arm = character:FindFirstChild("LeftUpperArm")
+			local joint = arm and arm:FindFirstChild("LeftShoulder") :: Motor6D?
+			if joint then
+				joint.Transform = CFrame.identity
+			end
+			local fore = character:FindFirstChild("LeftLowerArm")
+			local elbow = fore and fore:FindFirstChild("LeftElbow") :: Motor6D?
+			if elbow then
+				elbow.Transform = CFrame.identity
 			end
 		elseif character:GetAttribute("Carrying") == true then
 			for _, name in { "RightUpperArm", "LeftUpperArm" } do
