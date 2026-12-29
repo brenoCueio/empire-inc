@@ -12379,13 +12379,24 @@ function ItemModel.build(
 		body.Name = "Truss"
 		body.Anchored = true
 		body.Size = rbx.Vector3.new(W - 1.4, h, run)
-		body.Color = rbx.Color3.fromRGB(c[1], c[2], c[3])
+		-- Quadro ME: o bloco cinza escuro da base dominava o átrio. Revestimento
+		-- de aço claro escovado, com friso de luz ao longo da subida.
+		local clad = shade(c, 1.25)
+		body.Color = rbx.Color3.fromRGB(clad[1], clad[2], clad[3])
 		body.Material = rbx.Enum.Material.Metal
+		body.Reflectance = 0.12
 		body.TopSurface = rbx.Enum.SurfaceType.Smooth
 		body.BottomSurface = rbx.Enum.SurfaceType.Smooth
 		-- Lado alto em -Z (topo da subida).
 		body.CFrame = base * rbx.CFrame.new(0, h / 2, 0) * rbx.CFrame.Angles(0, math.pi, 0)
 		body.Parent = model
+		for _, sx in { -1, 1 } do
+			part(`Trim{sx}`, 0.08, 0.18, slope - 0.4, 0, 0, 0, { 170, 215, 255 }, "Neon", {
+				CanCollide = false,
+			}).CFrame = base
+				* rbx.CFrame.new(sx * ((W - 1.4) / 2 + 0.04), h / 2 - 0.6, 0)
+				* rbx.CFrame.Angles(tilt, 0, 0)
+		end
 		local ramp = part("Ramp", tread, 0.4, slope, 0, 0, 0, c, nil, {
 			Transparency = 1,
 			CanQuery = false,
@@ -12682,6 +12693,58 @@ function ItemModel.build(
 				gui.Parent = face
 			end
 		end
+	elseif shape == "ceilingGrid" then
+		-- Forro modular com luminárias embutidas (camada "teto"): placas
+		-- claras em grade de 4 studs escondem a laje de cima e as bases das
+		-- paredes do andar de cima; duas calhas de luz sempre acesas.
+		local y = ((opts and opts.floorHeight) or 12) - 0.45
+		part(
+			"Panel",
+			W - 0.05,
+			0.12,
+			D - 0.05,
+			0,
+			y + 0.06,
+			0,
+			c,
+			"SmoothPlastic",
+			{ CanCollide = false }
+		)
+		local grid = { 170, 172, 176 }
+		for k = 1, item.w - 1 do
+			part("RailX", 0.12, 0.08, D - 0.05, -W / 2 + k * cell, y - 0.04, 0, grid, "Metal", {
+				CanCollide = false,
+			})
+		end
+		for k = 1, item.d - 1 do
+			part("RailZ", W - 0.05, 0.08, 0.12, 0, y - 0.04, -D / 2 + k * cell, grid, "Metal", {
+				CanCollide = false,
+			})
+		end
+		for _, sx in { -1, 1 } do
+			local tube = part(
+				"Tube",
+				1.1,
+				0.1,
+				D - 3,
+				sx * W / 4,
+				y - 0.06,
+				0,
+				{ 255, 250, 240 },
+				"Neon",
+				{
+					CanCollide = false,
+				}
+			)
+			local light = rbx.Instance.new("SurfaceLight")
+			light.Face = rbx.Enum.NormalId.Bottom
+			light.Range = 18
+			light.Angle = 120
+			light.Brightness = 1
+			light.Shadows = false
+			light.Color = rbx.Color3.fromRGB(255, 246, 230)
+			light.Parent = tube
+		end
 	elseif shape == "garageLight" then
 		-- Calha de garagem com dois tubos, presa embaixo da laje. Sempre acesa.
 		local y = ((opts and opts.floorHeight) or 12) - 0.5
@@ -12766,14 +12829,16 @@ function ItemModel.build(
 				CanCollide = false,
 			}
 		)
-		diffuser:SetAttribute("NightGlow", true)
+		-- Rodada 15:40 (quadros MC/MD/ME): interior sob laje ficava escuro de
+		-- dia. Luminária de teto fica sempre acesa, como a da garagem.
+		diffuser.Material = rbx.Enum.Material.Neon
 		local light = rbx.Instance.new("SurfaceLight")
 		light.Face = rbx.Enum.NormalId.Bottom
 		light.Range = 16
 		light.Angle = 110
-		light.Brightness = 1.3
+		light.Brightness = 1.1
+		light.Shadows = false
 		light.Color = rbx.Color3.fromRGB(255, 244, 225)
-		light:SetAttribute("Night", true)
 		light.Parent = diffuser
 	else
 		part("Block", W - 0.2, h, D - 0.2, 0, h / 2, 0, c)

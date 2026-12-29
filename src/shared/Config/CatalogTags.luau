@@ -268,7 +268,10 @@ CatalogTags.PLACES = {
 		"lighting.ceiling.pendants",
 		"pendant_industrial pendant_globe_trio pendant_copper_pair chandelier_crystal linear_suspended",
 	},
-	{ "lighting.ceiling.panels", "ceiling_light ceiling_light_linear track_spots garage_light" },
+	{
+		"lighting.ceiling.panels",
+		"ceiling_light ceiling_light_linear ceiling_grid_light track_spots garage_light",
+	},
 	{
 		"lighting.outdoor.posts",
 		"garden_post lantern_post double_lamp lamp_post_classic lamp_banner solar_tree",

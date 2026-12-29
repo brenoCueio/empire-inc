@@ -5027,6 +5027,19 @@ local ITEMS: { Item } = {
 		material = "Metal",
 	},
 	{
+		-- Forro modular 4x4 com duas calhas de luz (rodada 15:40).
+		id = "ceiling_grid_light",
+		category = "decor",
+		layer = "ceiling",
+		shape = "ceilingGrid",
+		w = 4,
+		d = 4,
+		h = 1,
+		price = 1200,
+		color = { 238, 238, 234 },
+		material = "SmoothPlastic",
+	},
+	{
 		id = "ceiling_light_linear",
 		category = "decor",
 		layer = "ceiling",
