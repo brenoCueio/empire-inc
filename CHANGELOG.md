@@ -9,6 +9,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Lotes L07 a L12: 5.025 produtos no total (meta de 5.000 da V50).
 - Nomes dos produtos em inglês: rótulos de tamanho e sabor traduzidos (Config/SizeLabels; teste barra rótulo em português sem tradução).
 - Perfil: cores salvas e pedido de retirada validados antes de salvar.
+- Testes de tela 0ao/0ar/0as corrigidos: cinema do Modo de teste em sala fechada e câmera virada para a tela; entardecer com sol baixo e imagem mais quente; lojas do shopping com teto e câmera de frente; Modo de teste monta hotel, concessionária e estação de açaí abastecida; recepcionista, vendedor, bilheteiro e mecânico só podem ser contratados com onde trabalhar. Testes novos: tamanho desligado nunca é vendido, sem hotel a contratação é recusada.
 - Conta do Breno como administradora só na TESTE privada (ferramentas 🧪 pelo app). Fora do Studio, as ferramentas exigem o PlaceId da TESTE: um lugar desconhecido (que pode ser a produção sem PlaceId preenchido) não libera nada, e o botão 🧪 só aparece para quem pode usar.
 - Decorações D18 (297 no total): pirulitos gigantes, biruta, cadeira gigante, cavalinho de balanço, árvore das lanternas, canhão, locomotiva decorativa, carroça de feno. Lava do vulcão em degraus e barco floreira maior (QA 0bf).
 - Decorações D17 (289 no total): colmeias, boliche gigante, balanço de pneu, barco floreira, fonte vulcão, obelisco, bomba de gasolina retrô, iglu.
