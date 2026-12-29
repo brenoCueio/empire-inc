@@ -68,6 +68,7 @@ function DemoStore.entries(): { Entry }
 	-- Caixas perto da entrada.
 	add("checkout", 43, 9, 0, 0)
 	add("checkout", 43, 12, 0, 0)
+	add("basket_stack", 46, 7, 0, 0)
 	-- Gôndolas em corredores.
 	for _, z in { 15, 18, 21 } do
 		add("shelf_wide", 43, z, 0, 0)

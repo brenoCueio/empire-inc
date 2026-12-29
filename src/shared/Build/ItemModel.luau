@@ -210,6 +210,15 @@ function ItemModel.build(
 			if biggest and opts and opts.material then
 				biggest.Material = (rbx.Enum.Material :: any)[opts.material]
 			end
+			-- Etiquetas de preço do asset ("$0.99") no formato do jogo ("$0,99").
+			for _, d in asset:GetDescendants() do
+				if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
+					local text = (d :: any).Text
+					if type(text) == "string" and string.find(text, "%$") then
+						(d :: any).Text = (string.gsub(text, "(%d)%.(%d%d)", "%1,%2"))
+					end
+				end
+			end
 			asset.Name = "Asset"
 			asset.Parent = model
 		end)

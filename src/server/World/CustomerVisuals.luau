@@ -20,6 +20,16 @@ local Sounds = require(ReplicatedStorage.Shared.Config.Sounds)
 
 local CustomerVisuals = {}
 
+-- QA 0ac: bonecos tropeçavam (em carros, caixas, degraus) e ficavam
+-- deitados no chão. NPC nunca cai nem vira boneco de pano.
+local function steady(humanoid: Humanoid)
+	pcall(function()
+		humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+		humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
+		humanoid:SetStateEnabled(Enum.HumanoidStateType.PlatformStanding, false)
+	end)
+end
+
 local function animate(humanoid: Humanoid)
 	local animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator")
 	animator.Parent = humanoid
@@ -538,6 +548,7 @@ function CustomerVisuals.spawn(ctx: Context, id: number)
 		npcModel.Name = `Cliente{id}`
 		pcall(dress, npcModel, style)
 		local humanoid = npcModel:FindFirstChildOfClass("Humanoid") :: Humanoid
+		steady(humanoid)
 		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 		humanoid.WalkSpeed = rng:NextNumber(9, 12)
 		local start = points.street + Vector3.new(rng:NextNumber(-3, 3), 0, rng:NextNumber(-3, 3))
@@ -701,6 +712,7 @@ function CustomerVisuals.spawnWorker(
 		pcall(wearUniform, npcModel, role, uniform or UniformLogic.get(nil, role))
 	end
 	local humanoid = npcModel:FindFirstChildOfClass("Humanoid") :: Humanoid
+	steady(humanoid)
 	humanoid.DisplayName = label
 	-- Sem rótulo (cliente comum): nada sobre a cabeça. Nome vazio faria o
 	-- Roblox mostrar o nome interno do modelo (bank_1...).

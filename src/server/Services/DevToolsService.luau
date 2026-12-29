@@ -101,11 +101,20 @@ local function enterSandbox(player: Player)
 	end
 	-- Cena piloto da fila 17 (parcela 3,0): loja de esquina.
 	BuildService.devBuild(player, CornerShop.entries())
-	-- Cinema (parcela 3,1): tela no fundo e 3 fileiras viradas para ela.
-	placeFirst(player, "cinema_screen", 2, 62, 74, 36, 38)
-	for _ = 1, 3 do
-		placeFirst(player, "cinema_seats", 0, 63, 75, 24, 33)
+	-- Cinema (parcela 3,1): sala com carpete, tela centrada no fundo virada
+	-- para a plateia e 3 fileiras uma atrás da outra (QA 0ac: antes saíam
+	-- numa linha só, com a tela de lado).
+	local room = {}
+	for x = 66, 73 do
+		for z = 28, 38 do
+			table.insert(room, { i = "floor_carpet", x = x, z = z, f = 0, r = 0 })
+		end
 	end
+	table.insert(room, { i = "cinema_screen", x = 68, z = 38, f = 0, r = 2 })
+	for _, z in { 30, 32, 34 } do
+		table.insert(room, { i = "cinema_seats", x = 68, z = z, f = 0, r = 0 })
+	end
+	BuildService.devBuild(player, room)
 	-- Academia (parcela 1,1): armários e um de cada aparelho.
 	placeFirst(player, "locker_bank", 0, 21, 37, 22, 36)
 	for _, id in { "treadmill", "exercise_bike", "weight_bench" } do

@@ -56,13 +56,14 @@ function CornerShop.entries(): { Entry }
 	add("checkout", 63, 7, 0)
 	add("pastry_case", 70, 7, 0)
 	add("shelf_wide", 63, 11, 0)
-	add("shelf_wide", 66, 11, 0)
+	add("shelf_store", 66, 11, 0)
 	add("display_table", 70, 10, 0)
-	add("fridge", 63, 15, 2)
-	add("fridge", 66, 15, 2)
+	add("fridge_drinks", 63, 15, 2)
+	add("fridge_dairy", 66, 15, 2)
 	add("coffee_machine", 70, 15, 2)
 	add("menu_board", 72, 15, 2)
 	add("hanging_plant", 72, 6, 0)
+	add("basket_stack", 65, 6, 0)
 
 	-- Fora: toldos sobre as vitrines, mesas, postes, floreiras e bancos.
 	add("awning", 62, 4, 2)
