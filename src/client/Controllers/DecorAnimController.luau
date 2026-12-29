@@ -88,6 +88,13 @@ local function apply(anim: Anim, t: number)
 		end
 		anim.rest, anim.pivot, anim.axis = fresh.rest, fresh.pivot, fresh.axis
 	end
+	if anim.mode == "slide" then
+		-- Degraus da escada rolante: andam um passo (SpinAmp) e recomeçam.
+		local shift = (t * anim.speed) % anim.amp
+		part.CFrame = anim.rest + anim.axis * shift
+		anim.last = part.CFrame
+		return
+	end
 	local angle = if anim.mode == "swing"
 		then anim.amp * math.sin(t * anim.speed)
 		else (t * anim.speed) % (2 * math.pi)

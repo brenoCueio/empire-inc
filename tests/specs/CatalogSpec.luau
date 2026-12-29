@@ -41,7 +41,10 @@ return function(t)
 				seen[item.id] = true
 				t.truthy(categories[item.category], `{item.id} categoria`)
 				t.truthy(
-					item.layer == "floor" or item.layer == "object" or item.layer == "edge",
+					item.layer == "floor"
+						or item.layer == "object"
+						or item.layer == "edge"
+						or item.layer == "ceiling",
 					`{item.id} layer`
 				)
 				t.truthy(
@@ -301,7 +304,7 @@ return function(t)
 						)
 						local mode = d:GetAttribute("SpinMode")
 						t.truthy(
-							mode == "spin" or mode == "swing" or mode == "orbit",
+							mode == "spin" or mode == "swing" or mode == "orbit" or mode == "slide",
 							`{item.id} modo {mode}`
 						)
 						-- O pivô no mundo fica dentro do volume do item.

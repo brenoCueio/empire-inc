@@ -194,7 +194,8 @@ function BuildLogic.occupancy(
 	layout: { [string]: Entry },
 	ctx: Ctx
 ): { [string]: { [string]: string } }
-	local occ: { [string]: { [string]: string } } = { floor = {}, object = {}, edge = {} }
+	local occ: { [string]: { [string]: string } } =
+		{ floor = {}, object = {}, edge = {}, ceiling = {} }
 	for pid, entry in layout do
 		local item = ctx.getItem(entry.i)
 		if item then
