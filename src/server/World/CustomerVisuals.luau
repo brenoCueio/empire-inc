@@ -27,7 +27,23 @@ local function steady(humanoid: Humanoid)
 		humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
 		humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
 		humanoid:SetStateEnabled(Enum.HumanoidStateType.PlatformStanding, false)
+		-- Lotação maior (roteiro 0bn): estados que um NPC nunca usa saem da
+		-- máquina de estados, e o corpo não dispara toque nem entra em raio.
+		humanoid:SetStateEnabled(Enum.HumanoidStateType.Swimming, false)
+		humanoid:SetStateEnabled(Enum.HumanoidStateType.Climbing, false)
+		humanoid:SetStateEnabled(Enum.HumanoidStateType.Flying, false)
+		humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+		humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)
 	end)
+	local body = humanoid.Parent
+	if body then
+		for _, p in body:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.CanTouch = false
+				p.CanQuery = false
+			end
+		end
+	end
 end
 
 local function animate(humanoid: Humanoid)
@@ -306,7 +322,53 @@ end
 local PATH_RADII = { 2.2, 1.6 }
 local REPLAN_RADII = { 2.6, 3 }
 
+-- Caminhos repetidos (porta -> prateleira -> caixa) são reaproveitados por
+-- alguns segundos: com 30-40 clientes o ComputeAsync era o maior custo.
+local PATH_CACHE_SECONDS = 20
+local pathCache: { [string]: { points: { Vector3 }, at: number } } = {}
+local pathCacheSize = 0
+
+local function cacheKey(from: Vector3, target: Vector3): string
+	return string.format(
+		"%d,%d,%d>%d,%d,%d",
+		math.round(from.X),
+		math.round(from.Y / 4),
+		math.round(from.Z),
+		math.round(target.X),
+		math.round(target.Y / 4),
+		math.round(target.Z)
+	)
+end
+
+local computePath: (Vector3, Vector3, number) -> ({ Vector3 }, boolean)
+
 local function planPath(from: Vector3, target: Vector3, attempt: number): ({ Vector3 }, boolean)
+	if attempt > 1 then
+		return computePath(from, target, attempt)
+	end
+	local key = cacheKey(from, target)
+	local hit = pathCache[key]
+	local now = os.clock()
+	if hit and now - hit.at < PATH_CACHE_SECONDS then
+		local copy = table.clone(hit.points)
+		copy[#copy] = target
+		return copy, false
+	end
+	local points, blocked = computePath(from, target, attempt)
+	if not blocked and #points > 1 then
+		if pathCacheSize > 400 then
+			table.clear(pathCache)
+			pathCacheSize = 0
+		end
+		if not hit then
+			pathCacheSize += 1
+		end
+		pathCache[key] = { points = points, at = now }
+	end
+	return points, blocked
+end
+
+computePath = function(from: Vector3, target: Vector3, attempt: number): ({ Vector3 }, boolean)
 	if not PathfindingService then
 		return { target }, false
 	end

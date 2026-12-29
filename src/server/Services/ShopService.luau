@@ -3557,6 +3557,22 @@ function ShopService._simulate(player: Player, dt: number)
 end
 
 -- Ferramenta de teste (DevToolsService): todos os pedidos chegam agora.
+-- Modo de teste: quantos clientes ao mesmo tempo (12, 20, 30 ou 40) para
+-- medir o fps no PC. Só vale no perfil de teste em memória; a loja de
+-- verdade continua com Store.MAX_CUSTOMERS.
+function ShopService.devCrowd(player: Player, n: number)
+	local rt = runtimeOf(player)
+	if not rt then
+		return
+	end
+	if n == Store.MAX_CUSTOMERS then
+		rt.sim.crowdCap, rt.sim.crowdBoost = nil, nil
+	else
+		rt.sim.crowdCap = n
+		rt.sim.crowdBoost = n / Store.MAX_CUSTOMERS * 3
+	end
+end
+
 function ShopService.devRush(player: Player)
 	local profile = DataService.getProfile(player)
 	if profile then

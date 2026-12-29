@@ -97,6 +97,10 @@ local function report(): string
 	)
 end
 
+function PerfController.isVisible(): boolean
+	return visible
+end
+
 function PerfController.toggle()
 	visible = not visible
 	if panel then

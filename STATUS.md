@@ -4,6 +4,18 @@ Atualizado em 2026-12-29.
 
 ## O que falta para a V50 (lista curta, 2026-12-29)
 
+**Diretriz de qualidade do Breno (2026-12-29 11:26), na fila em rodadas pequenas publicadas na TESTE, com levas de decorações entre elas:**
+1. Objetos de uso constante: paredes, pisos, portas, balcões, computadores, caixas registradoras, prateleiras, geladeiras, mesas e veículos. Rever um por um com mais detalhe, materiais e proporção.
+2. NPCs:
+   - Já existe: aparência variada (NpcStyle com roupa, pele, cabelo, chapéu e bolsa), boné por função, braços posicionados por código e carregar caixa.
+   - Falta: rostos, uniforme por função, cesta, carrinho e sacola, cliente olhando e pegando produto, funcionário mexendo em equipamento.
+   - As animações dependem de serem publicadas na conta do Breno (Sounds.ANIMATIONS está em 0).
+3. Efeitos e ambientação:
+   - Já existe: efeito de venda com valor, comemoração de nível, sons (0bk e 0bl), portas automáticas, decorações animadas e luzes ao entardecer.
+   - Falta: geladeiras e máquinas animadas, rodas girando, setas e lanternas nos veículos, iluminação comercial embutida e fachadas.
+4. Interface: revisão completa, com ícones, miniaturas, abrir e fechar animados, organização dos menus, gráficos e responsividade.
+5. Empreendimento demonstrativo, prioridade do Breno: planta e lacunas em docs/DEMO_MALL_PLAN.md. É montado pelas mesmas regras de construção (devBuild, só em DEV e TESTE).
+
 **Só código (segue sem ninguém):**
 - Decorações: 305 de 400 (levas de 8, uma por conferência nos quadros; D18 conferida no QA 0bj, D19 entregue, quadros BW/BX/BY/BZ no roteiro 0bm).
 - Produtos: 5.025 SKUs, meta da V50 cumprida (lotes L01 a L12, nomes e preços coerentes).

@@ -49,7 +49,10 @@ local COMMANDS = {
 	sandbox = true,
 	sandboxExit = true,
 	scene = true,
+	crowd = true,
 }
+-- Lotação de teste que o painel oferece (medição de fps, roteiro 0bn).
+local CROWD_SIZES = { [12] = true, [20] = true, [30] = true, [40] = true }
 
 local function isAllowed(player: Player): boolean
 	return Environment.devToolsAllowedFor(
@@ -319,6 +322,8 @@ local function exitSandbox(player: Player)
 	if not DataService.inSandbox(player) then
 		return
 	end
+	-- A lotação de teste nunca passa para a loja de verdade.
+	ShopService.devCrowd(player, Store.MAX_CUSTOMERS)
 	DataService.setSandbox(player, nil)
 	EstateService.reload(player)
 	NetService.get("Notify"):FireClient(player, "notify.dev.sandboxOff")
@@ -365,6 +370,9 @@ function DevToolsService.start()
 			if command == "addCash" then
 				return Validate.integer(amount, 1, 1_000_000_000)
 			end
+			if command == "crowd" then
+				return Validate.integer(amount, 12, 40) and CROWD_SIZES[amount] == true
+			end
 			if command == "scene" then
 				return Validate.integer(amount, 1, SCENE_COUNT)
 			end
@@ -404,6 +412,13 @@ function DevToolsService.start()
 			enterSandbox(player)
 		elseif command == "scene" then
 			scene(player, amount :: number)
+		elseif command == "crowd" then
+			if DataService.inSandbox(player) then
+				ShopService.devCrowd(player, amount :: number)
+				NetService.get("Notify"):FireClient(player, "notify.dev.crowd", { n = amount })
+			else
+				NetService.get("Notify"):FireClient(player, "notify.dev.sceneSandbox")
+			end
 		elseif command == "sandboxExit" then
 			exitSandbox(player)
 		elseif command == "saveNow" then
