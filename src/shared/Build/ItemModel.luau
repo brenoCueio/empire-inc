@@ -536,6 +536,16 @@ function ItemModel.build(
 				leaf:AddTag("EmpireAutoDoor")
 			end)
 		end
+	elseif shape == "parapet" then
+		-- Mureta de concreto com tubo de aço em cima e faixa refletiva.
+		local wall = h - 0.9
+		part("Wall", L, wall, 0.5, 0, wall / 2, edgeZ, c)
+		part("Band", L, 0.35, 0.56, 0, wall * 0.62, edgeZ, { 236, 190, 40 }, "SmoothPlastic")
+		for n = 0, 2 do
+			local x = (n - 1) * (L / 2 - 0.6)
+			part(`Post{n}`, 0.2, 0.8, 0.2, x, wall + 0.4, edgeZ, { 196, 200, 204 }, "Metal")
+		end
+		part("Rail", L, 0.22, 0.3, 0, h - 0.11, edgeZ, { 196, 200, 204 }, "Metal")
 	elseif shape == "railing" or shape == "fence" then
 		-- Guarda-corpo/cerca na borda: pilaretes nas pontas e travessas.
 		local post = if shape == "fence" then 0.35 else 0.25

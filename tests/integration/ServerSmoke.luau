@@ -2275,8 +2275,17 @@ do
 			layout[id] = nil
 		end
 		AccessService.refresh(p2)
-		for _ = 1, 150 do
+		-- Uma sessão inteira do cinema (venda, filme e limpeza) cabe no prazo.
+		for _ = 1, 600 do
+			-- Sem faxineiro os aparelhos ficam sujos e a academia enche.
+			for pid in fenced do
+				ShopService._cleanPlace(p2, pid)
+			end
 			ShopService._simulate(p2, 1)
+			local now = revenue()
+			if now.gym > after.gym and now.cinema > after.cinema then
+				break
+			end
 		end
 		check(
 			revenue().gym > after.gym and revenue().cinema > after.cinema,
@@ -2482,7 +2491,7 @@ do
 	end
 	local DemoMall = require("../../src/shared/Config/DemoMall")
 	check(
-		DataService.inSandbox(p2) and mallItems == #DemoMall.entries() and mallSpots == 36,
+		DataService.inSandbox(p2) and mallItems == #DemoMall.entries() and mallSpots == 40,
 		`shopping: {mallItems}/{#DemoMall.entries()} itens, {mallSpots} vagas`
 	)
 	local stocked = 0
@@ -2548,7 +2557,7 @@ do
 		act("PlaceItem", "road_3", 32, 0, 0, 0)
 		act("PlaceItem", "parking_spot", 32, 3, 0, 0)
 		check(pidOf("parking_spot", 32, 3) ~= nil, "com asfalto e manobra a vaga entra")
-		-- Compra: a vaga recolocada foi de graça; a 35ª exige o preço certo.
+		-- Compra: a vaga recolocada foi de graça; a 39ª exige o preço certo.
 		-- A loja segue vendendo durante o teste: o saldo pode subir sozinho,
 		-- então a construção é conferida pelo livro-caixa.
 		local estate = mall.estate
@@ -2561,35 +2570,36 @@ do
 			end
 			return n
 		end
-		check(estate.spots == 36, "guardar e recolocar não mexe nos desbloqueios")
+		check(estate.spots == 40, "guardar e recolocar não mexe nos desbloqueios")
 		act("RemoveItem", pidOf("parking_spot", 32, 3))
 		act("RemoveItem", pidOf("parking_spot", 35, 3))
-		estate.spots = 34 -- como se só as 34 do terreno tivessem sido compradas
-		local price35 = 730_000
-		mall.personal.cash = price35 + 500
+		estate.spots = 38 -- como se só as 38 do terreno tivessem sido compradas
+		local price39 = A.require(A.place:GetService("ReplicatedStorage").Shared.Logic.SpotLogic)
+			.price(39)
+		mall.personal.cash = price39 + 500
 		act("PlaceItem", "parking_spot", 32, 3, 0, 0)
 		check(
-			estate.spots == 34
-				and mall.personal.cash >= price35 + 500
+			estate.spots == 38
+				and mall.personal.cash >= price39 + 500
 				and refusal() == "notify.build.parking_price",
 			"vaga nova sem preço confirmado não é cobrada"
 		)
-		act("PlaceItem", "parking_spot", 32, 3, 0, 0, nil, nil, price35)
+		act("PlaceItem", "parking_spot", 32, 3, 0, 0, nil, nil, price39)
 		local bought = pidOf("parking_spot", 32, 3)
 		check(
 			bought ~= nil
-				and estate.spots == 35
+				and estate.spots == 39
 				and booked("build.spot") == 1
-				and mall.personal.cash < price35,
-			`35ª vaga comprada pela curva (sobrou {mall.personal.cash})`
+				and mall.personal.cash < price39,
+			`39ª vaga comprada pela curva (sobrou {mall.personal.cash})`
 		)
 		act("CopyItems", { bought }, 3, 0)
-		check(estate.spots == 35 and booked("build.spot") == 1, "copiar não compra vaga")
+		check(estate.spots == 39 and booked("build.spot") == 1, "copiar não compra vaga")
 		local sales = booked("build.sell")
 		act("RemoveItem", bought)
 		check(
 			not pidOf("parking_spot", 32, 3)
-				and estate.spots == 35
+				and estate.spots == 39
 				and booked("build.sell") <= sales,
 			"guardar não devolve dinheiro nem tira o direito"
 		)
@@ -2605,7 +2615,7 @@ do
 			pidOf("parking_spot", 32, 3) == bought and booked("build.spot") == 1,
 			"desfazer traz a vaga guardada de volta"
 		)
-		estate.spots = 36
+		estate.spots = 40
 		act("PlaceItem", "parking_spot", 35, 3, 0, 0)
 		local clientRoot = A.place:GetService("StarterPlayer").StarterPlayerScripts.Client
 		A.require(clientRoot.ClientState).set({
@@ -2790,7 +2800,20 @@ do
 
 	-- Presente no Construir: não cobra, e vender devolve ao inventário.
 	r.inv = { plant = 1 }
-	local cash = prof.personal.cash
+	-- Pelo livro-caixa: a loja segue vendendo, o saldo sobe sozinho.
+	local seen = {}
+	for _, entry in prof.ledger.log do
+		seen[entry] = true
+	end
+	local function booked(): number
+		local n = 0
+		for _, entry in prof.ledger.log do
+			if not seen[entry] and string.sub(entry.reason or "", 1, 6) == "build." then
+				n += 1
+			end
+		end
+		return n
+	end
 	local seq = prof.estate.seq
 	local pid = nil
 	for z = 1, 14 do
@@ -2809,13 +2832,13 @@ do
 		end
 	end
 	check(pid ~= nil and prof.estate.layout[pid].g == true, "presente colocado")
-	check(prof.personal.cash == cash and r.inv.plant == nil, "presente não custa nada")
+	check(booked() == 0 and r.inv.plant == nil, "presente não custa nada")
 	if pid then
 		A:fire(p2, "RemoveItem", pid)
-		check(prof.personal.cash == cash and r.inv.plant == 1, "vender presente não dá dinheiro")
+		check(booked() == 0 and r.inv.plant == 1, "vender presente não dá dinheiro")
 		A:fire(p2, "RestoreItem", pid)
 		check(
-			prof.estate.layout[pid] ~= nil and r.inv.plant == nil and prof.personal.cash == cash,
+			prof.estate.layout[pid] ~= nil and r.inv.plant == nil and booked() == 0,
 			"desfazer recoloca o presente"
 		)
 		A:fire(p2, "RemoveItem", pid)

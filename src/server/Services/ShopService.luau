@@ -3810,6 +3810,14 @@ function ShopService._simulate(player: Player, dt: number)
 	simulate(player, dt)
 end
 
+-- Para o teste de fumaça: faxina de uma peça, como o dono faria.
+function ShopService._cleanPlace(player: Player, pid: string)
+	local rt, profile = runtimeOf(player), DataService.getProfile(player)
+	if rt and profile then
+		cleanSpot(rt, profile.shop, pid)
+	end
+end
+
 -- Ferramenta de teste (DevToolsService): todos os pedidos chegam agora.
 -- Modo de teste: quantos clientes ao mesmo tempo (12, 20, 30 ou 40) para
 -- medir o fps no PC. Só vale no perfil de teste em memória; a loja de

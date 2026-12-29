@@ -14,7 +14,7 @@ Atualizado em 2026-12-29.
 - Parte 2, compra das vagas (perfil v11): implementada e com testes automáticos. Falta ver na tela (preço no catálogo, segundo toque para comprar, "Grátis (n guardadas)"). `SpotLogic.capacity(vagas funcionando)` dá o teto de clientes, mas ainda não está ligado ao movimento da loja.
 - Parte 3, acesso dos objetos e Diagnóstico da empresa: implementados e com testes automáticos. Falta ver na tela (⚠, botão à direita, painel, cartão e marcas no terreno, no computador e no celular). Expositores, caixas e estações saem de `ShopService.servableLayout`. Hotel, academia, cinema, oficina, concessionária, banco e lojas do shopping leem `AccessService.inoperative` no próprio passo: não recebem gente nova, terminam quem já atendem e não perdem carro, contrato nem dinheiro (a planta inteira continua no reconcile deles). Redes separadas para carrinho de carga e acessibilidade ainda não existem.
 - Parte 4, rampas e vagas em qualquer andar: implementadas e com testes automáticos (rota até o 2º e o 3º andar). Falta ver na tela o carro subindo, a rampa por fora e o holograma das duas bocas.
-- Falta nesta frente: ver na tela o carro saindo pela rampa de descida (já implementado), caminhões nas rampas, redes de carrinho de carga e acessibilidade, subsolo, rampas no shopping demonstrativo.
+- Falta nesta frente: ver na tela o carro saindo pela rampa de descida (já implementado), caminhões nas rampas, redes de carrinho de carga e acessibilidade, subsolo. O shopping demonstrativo já tem 40 vagas, 9 delas no segundo piso (x 20..31, z 4..39); falta ver na tela.
 - Já dá para usar: `Parking.find` (rota com `f`), `Parking.survey` (estado e motivo de cada vaga).
 
 ## O que falta para a V50 (lista curta, 2026-12-29)
