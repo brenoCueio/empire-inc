@@ -82,6 +82,16 @@ function Theme.button(parent: Instance, name: string, color: Color3?): TextButto
 	b.Text = ""
 	b.Size = UDim2.fromOffset(120, Theme.TOUCH_MIN)
 	Theme.corner(b, 10)
+	-- Letra branca sobre o dourado não se lê: botão dourado escurece a letra.
+	local function contrast()
+		if b.BackgroundColor3 == Theme.colors.gold then
+			b.TextColor3 = Theme.colors.background
+		elseif b.TextColor3 == Theme.colors.background then
+			b.TextColor3 = Theme.colors.text
+		end
+	end
+	contrast()
+	b:GetPropertyChangedSignal("BackgroundColor3"):Connect(contrast)
 	b.Parent = parent
 	return b
 end

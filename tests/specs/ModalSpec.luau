@@ -11,6 +11,11 @@ local function fakePanel(name: string)
 	local state = { Visible = false, Name = name }
 	local panel = setmetatable({}, {
 		__index = function(_, k)
+			if k == "FindFirstChildOfClass" then
+				return function(_, class)
+					return if class == "UIScale" then state.scale else nil
+				end
+			end
 			if k == "GetPropertyChangedSignal" then
 				return function(_, _prop)
 					return {
@@ -32,13 +37,38 @@ local function fakePanel(name: string)
 			end
 		end,
 	})
-	return panel
+	return panel, state
 end
 
 local function loadModal()
 	local played = {}
+	local tweens = {}
 	local env = setmetatable({
 		script = { Parent = { Controllers = { SoundController = "SoundController" } } },
+		game = {
+			GetService = function()
+				return {
+					Create = function(_, target, _, goal)
+						table.insert(tweens, { target = target, goal = goal, from = target.Scale })
+						return { Play = function() end }
+					end,
+				}
+			end,
+		},
+		TweenInfo = { new = function() end },
+		Enum = { EasingStyle = {}, EasingDirection = {} },
+		Instance = {
+			new = function()
+				return setmetatable({}, {
+					__newindex = function(self, k, v)
+						rawset(self, k, v)
+						if k == "Parent" then
+							v.scale = self
+						end
+					end,
+				})
+			end,
+		},
 		require = function(_)
 			return {
 				play = function(key)
@@ -49,7 +79,7 @@ local function loadModal()
 	}, { __index = _G })
 	local source = fs.readFile("src/client/Modal.luau")
 	local chunk = luau.load(source, { debugName = "Modal", environment = env })
-	return chunk(), played
+	return chunk(), played, tweens
 end
 
 return function(t)
@@ -73,6 +103,21 @@ return function(t)
 			t.eq(hidden, 1)
 			t.falsy(Modal.anyOpen(), "nada aberto")
 			t.truthy(#played >= 3, "som de abrir")
+		end)
+
+		t.it("todo painel abre com a animação, uma vez por abertura", function()
+			local Modal, _, tweens = loadModal()
+			local plain = fakePanel("Map")
+			local own, ownState = fakePanel("Finance")
+			ownState.scale = { Scale = 1 } -- UI/Panel já traz a própria
+			Modal.register(plain)
+			Modal.register(own)
+			plain.Visible = true
+			t.eq(#tweens, 1)
+			t.truthy(tweens[1].from < 1, "começa menor")
+			t.eq(tweens[1].goal.Scale, 1, "termina no tamanho certo")
+			own.Visible = true
+			t.eq(#tweens, 1, "painel com animação própria não ganha outra")
 		end)
 
 		t.it("HUD volta só quando o último painel fecha, mesmo sem onHide", function()

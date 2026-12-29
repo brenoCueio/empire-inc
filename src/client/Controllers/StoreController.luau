@@ -34,6 +34,7 @@ local Mode = require(script.Parent.Parent.Mode)
 local Net = require(script.Parent.Parent.Net)
 local Territory = require(script.Parent.Parent.Territory)
 local Theme = require(script.Parent.Parent.UI.Theme)
+local Tile = require(script.Parent.Parent.UI.Tile)
 local HudController = require(script.Parent.HudController)
 
 local StoreController = {}
@@ -45,9 +46,9 @@ local title: TextLabel
 local status: TextLabel
 local openButton: TextButton
 local reqLabel: TextLabel
-local statsLabel: TextLabel
-local moneyLabel: TextLabel
-local restockButton: TextButton
+local tiles: { Tile.Tile } = {}
+local body: Frame -- abas e listas; desce quando falta algo para abrir
+local staffTab: TextButton
 local supplyButton: TextButton
 local closeButton: TextButton
 local shelfTab: TextButton
@@ -608,6 +609,8 @@ end
 
 -- ----------------------------------------------------------------- painel
 
+local TILES_Y = 62 -- indicadores, logo abaixo do título
+
 local function render()
 	if not panel then
 		return
@@ -615,8 +618,10 @@ local function render()
 	local state = ClientState.get()
 	local store = state and state.store
 	title.Text = t("store.title")
-	restockButton.Text = t("store.staffTab")
-	restockButton.BackgroundColor3 = if showStaff then Theme.colors.gold else Theme.colors.action
+	staffTab.Text = t("store.staffShort")
+	staffTab.BackgroundColor3 = if showStaff and not showBrand
+		then Theme.colors.gold
+		else Theme.colors.panelLight
 	supplyButton.Text = t("store.buyGoods")
 	closeButton.Text = t("common.close")
 	shelfTab.Text = t("store.displays")
@@ -687,33 +692,50 @@ local function render()
 	openButton.BackgroundColor3 = if store.open
 		then Theme.colors.panelLight
 		else Theme.colors.action
-	local function mark(ok: boolean): string
-		return if ok then "✅" else "❌"
+	local missing = {}
+	for _, key in { "door", "checkout", "stocked" } do
+		if not (store.req :: any)[key] then
+			table.insert(missing, t(`store.req.{key}`))
+		end
 	end
-	reqLabel.Text = `{mark(store.req.door)} {t("store.req.door")}   {mark(store.req.checkout)} {t(
-		"store.req.checkout"
-	)}   {mark(store.req.stocked)} {t("store.req.stocked")}`
-	local rating = if store.ratings > 0 then string.format("%.1f", store.rating) else "—"
-	statsLabel.Text = t("store.stats", {
-		rating = rating,
-		ratings = store.ratings,
-		customers = store.customers,
-		queue = store.queue,
-		arrivals = string.format("%.1f", store.arrivals),
-		sales = store.stats.sales,
-		units = store.stats.units,
-		lost = store.stats.lost,
-	})
+	reqLabel.Visible = #missing > 0
+	reqLabel.Text = `{t("store.missing")} {table.concat(missing, " · ")}`
+	local top = TILES_Y + Tile.HEIGHT + (if #missing > 0 then 32 else 10)
+	body.Position = UDim2.fromOffset(0, top)
+	body.Size = UDim2.new(1, 0, 1, -top)
+	tiles[1].set(
+		t("store.tile.rating"),
+		if store.ratings > 0 then string.format("★ %.1f", store.rating) else "—",
+		t("store.tile.ratings", { n = store.ratings }),
+		Theme.colors.gold
+	)
+	tiles[2].set(
+		t("store.tile.customers"),
+		tostring(store.customers),
+		t(
+			"store.tile.queue",
+			{ queue = store.queue, arrivals = string.format("%.1f", store.arrivals) }
+		)
+	)
+	tiles[3].set(
+		t("store.tile.sales"),
+		tostring(store.stats.sales),
+		t("store.tile.units", { units = store.stats.units, lost = store.stats.lost })
+	)
 	local b = state.businesses[Products.BUSINESS_ID]
-	if b then
-		moneyLabel.Text = t("store.money", {
-			revenue = money(b.revenue),
-			expenses = money(b.expenses),
-			profit = money(b.revenue - b.expenses),
-			cash = money(state.personalCash),
-			upkeep = money(store.upkeep),
-		})
-	end
+	local profit = if b then b.revenue - b.expenses else 0
+	tiles[4].set(
+		t("store.tile.profit"),
+		money(profit),
+		t("store.tile.revenue", { revenue = money(if b then b.revenue else 0) }),
+		if profit < 0 then Theme.colors.negative else Theme.colors.positive
+	)
+	tiles[5].set(
+		t("store.tile.cash"),
+		money(state.personalCash),
+		t("store.tile.upkeep", { upkeep = money(store.upkeep) }),
+		Theme.colors.positive
+	)
 	-- Funcionários: contratar / demitir, salário e o que cada um faz.
 	for _, c in staffList:GetChildren() do
 		if c:IsA("GuiObject") then
@@ -937,6 +959,8 @@ local function render()
 	end
 end
 
+local TAB = Theme.TOUCH_MIN
+
 local function buildGui(parent: Instance)
 	gui = Instance.new("ScreenGui")
 	gui.Name = "EmpireStore"
@@ -1002,31 +1026,20 @@ local function buildGui(parent: Instance)
 		picker.Visible = false
 	end)
 
-	reqLabel = Theme.label(panel, "Requirements", 14, Theme.fonts.bold)
-	reqLabel.Position = UDim2.fromOffset(0, 62)
+	tiles = Tile.row(panel, 5, TILES_Y)
+	reqLabel = Theme.label(panel, "Requirements", 14, Theme.fonts.bold, Theme.colors.negative)
+	reqLabel.Position = UDim2.fromOffset(0, TILES_Y + Tile.HEIGHT + 4)
 	reqLabel.Size = UDim2.new(1, 0, 0, 22)
+	body = Instance.new("Frame")
+	body.Name = "Body"
+	body.BackgroundTransparency = 1
+	body.Parent = panel
 
-	statsLabel = Theme.label(panel, "Stats", 14, Theme.fonts.body)
-	statsLabel.Position = UDim2.fromOffset(0, 90)
-	statsLabel.Size = UDim2.new(1, 0, 0, 40)
-
-	moneyLabel = Theme.label(panel, "Money", 15, Theme.fonts.bold, Theme.colors.positive)
-	moneyLabel.Position = UDim2.fromOffset(0, 134)
-	moneyLabel.Size = UDim2.new(1, 0, 0, 40)
-
-	restockButton = Theme.button(panel, "RestockAll", Theme.colors.action)
-	restockButton.Position = UDim2.fromOffset(0, 180)
-	restockButton.Size = UDim2.new(0.5, -4, 0, Theme.TOUCH_MIN)
-	restockButton.Activated:Connect(function()
-		showStaff = not showStaff
-		showPrices = false
-		showBrand = false
-		render()
-	end)
-	supplyButton = Theme.button(panel, "Supply", Theme.colors.actionDark)
+	supplyButton = Theme.button(body, "Supply", Theme.colors.action)
 	supplyButton.AnchorPoint = Vector2.new(1, 0)
-	supplyButton.Position = UDim2.new(1, 0, 0, 180)
-	supplyButton.Size = UDim2.new(0.5, -4, 0, Theme.TOUCH_MIN)
+	supplyButton.Position = UDim2.fromScale(1, 0)
+	supplyButton.Size = UDim2.new(0.28, 0, 0, TAB)
+	supplyButton.TextSize = 14
 	supplyButton.Activated:Connect(function()
 		panel.Visible = false
 		picker.Visible = false
@@ -1034,9 +1047,9 @@ local function buildGui(parent: Instance)
 		HudController.openSupply()
 	end)
 
-	shelfTab = Theme.button(panel, "ShelfTab", Theme.colors.gold)
-	shelfTab.Position = UDim2.fromOffset(0, 230)
-	shelfTab.Size = UDim2.fromOffset(170, 26)
+	shelfTab = Theme.button(body, "ShelfTab", Theme.colors.panelLight)
+	shelfTab.Position = UDim2.fromScale(0, 0)
+	shelfTab.Size = UDim2.new(0.18, -6, 0, TAB)
 	shelfTab.TextSize = 14
 	shelfTab.Activated:Connect(function()
 		showPrices = false
@@ -1044,9 +1057,9 @@ local function buildGui(parent: Instance)
 		showBrand = false
 		render()
 	end)
-	priceTab = Theme.button(panel, "PriceTab", Theme.colors.panelLight)
-	priceTab.Position = UDim2.fromOffset(176, 230)
-	priceTab.Size = UDim2.fromOffset(170, 26)
+	priceTab = Theme.button(body, "PriceTab", Theme.colors.panelLight)
+	priceTab.Position = UDim2.fromScale(0.18, 0)
+	priceTab.Size = UDim2.new(0.18, -6, 0, TAB)
 	priceTab.TextSize = 14
 	priceTab.Activated:Connect(function()
 		showPrices = true
@@ -1054,25 +1067,35 @@ local function buildGui(parent: Instance)
 		showBrand = false
 		render()
 	end)
+	staffTab = Theme.button(body, "StaffTab", Theme.colors.panelLight)
+	staffTab.Position = UDim2.fromScale(0.36, 0)
+	staffTab.Size = UDim2.new(0.18, -6, 0, TAB)
+	staffTab.TextSize = 14
+	staffTab.Activated:Connect(function()
+		showPrices = false
+		showStaff = true
+		showBrand = false
+		render()
+	end)
 
 	shelfList = Instance.new("ScrollingFrame")
 	shelfList.Name = "Shelves"
-	shelfList.Position = UDim2.fromOffset(0, 258)
-	shelfList.Size = UDim2.new(1, 0, 1, -258)
+	shelfList.Position = UDim2.fromOffset(0, TAB + 8)
+	shelfList.Size = UDim2.new(1, 0, 1, -TAB - 8)
 	shelfList.BackgroundTransparency = 1
 	shelfList.BorderSizePixel = 0
 	shelfList.ScrollBarThickness = 5
 	shelfList.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	shelfList.CanvasSize = UDim2.new()
-	shelfList.Parent = panel
+	shelfList.Parent = body
 	local sl = Instance.new("UIListLayout")
 	sl.SortOrder = Enum.SortOrder.LayoutOrder
 	sl.Padding = UDim.new(0, 4)
 	sl.Parent = shelfList
 
-	brandTab = Theme.button(panel, "BrandTab", Theme.colors.panelLight)
-	brandTab.Position = UDim2.fromOffset(352, 230)
-	brandTab.Size = UDim2.fromOffset(170, 26)
+	brandTab = Theme.button(body, "BrandTab", Theme.colors.panelLight)
+	brandTab.Position = UDim2.fromScale(0.54, 0)
+	brandTab.Size = UDim2.new(0.18, -6, 0, TAB)
 	brandTab.TextSize = 14
 	brandTab.Activated:Connect(function()
 		showBrand = not showBrand
@@ -1092,11 +1115,11 @@ local function buildGui(parent: Instance)
 	brandPane.BorderSizePixel = 0
 	brandPane.ScrollBarThickness = 6
 	brandPane.ScrollingDirection = Enum.ScrollingDirection.Y
-	brandPane.Position = UDim2.fromOffset(0, 262)
-	brandPane.Size = UDim2.new(1, 0, 1, -262)
+	brandPane.Position = UDim2.fromOffset(0, TAB + 8)
+	brandPane.Size = UDim2.new(1, 0, 1, -TAB - 8)
 	brandPane.BackgroundTransparency = 1
 	brandPane.Visible = false
-	brandPane.Parent = panel
+	brandPane.Parent = body
 	brandTitle = Theme.label(brandPane, "Title", 18, Theme.fonts.bold, Theme.colors.gold)
 	brandTitle.Size = UDim2.new(1, 0, 0, 24)
 	brandCurrent = Theme.label(brandPane, "Current", 14, Theme.fonts.body)
@@ -1159,11 +1182,11 @@ local function buildGui(parent: Instance)
 	priceList = shelfList:Clone()
 	priceList.Name = "Prices"
 	priceList.Visible = false
-	priceList.Parent = panel
+	priceList.Parent = body
 	staffList = shelfList:Clone()
 	staffList.Name = "Staff"
 	staffList.Visible = false
-	staffList.Parent = panel
+	staffList.Parent = body
 
 	-- Escolha de produto para um expositor.
 	picker = Instance.new("Frame")

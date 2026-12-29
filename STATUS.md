@@ -12,9 +12,9 @@ Atualizado em 2026-12-29.
 
 - Parte 1, asfalto e manobra: implementada e com testes automáticos. Falta ver na tela (holograma da vaga girando e mudando de andar, aba "Ruas" no celular, estacionamento novo do shopping).
 - Parte 2, compra das vagas (perfil v11): implementada e com testes automáticos. Falta ver na tela (preço no catálogo, segundo toque para comprar, "Grátis (n guardadas)"). `SpotLogic.capacity(vagas funcionando)` dá o teto de clientes, mas ainda não está ligado ao movimento da loja.
-- Parte 3, acesso dos objetos e Diagnóstico da empresa: implementados e com testes automáticos. Falta ver na tela (⚠, botão à direita, painel, cartão e marcas no terreno, no computador e no celular). Expositores, caixas e estações saem de `ShopService.servableLayout`. Hotel, academia, cinema, oficina, concessionária, banco e lojas do shopping leem `AccessService.inoperative` no próprio passo: não recebem gente nova, terminam quem já atendem e não perdem carro, contrato nem dinheiro (a planta inteira continua no reconcile deles). Redes separadas para carrinho de carga e acessibilidade ainda não existem.
+- Parte 3, acesso dos objetos e Diagnóstico da empresa: implementados e com testes automáticos. Falta ver na tela (⚠, botão à direita, painel, cartão e marcas no terreno, no computador e no celular). Expositores, caixas e estações saem de `ShopService.servableLayout`. Hotel, academia, cinema, oficina, concessionária, banco e lojas do shopping leem `AccessService.inoperative` no próprio passo: não recebem gente nova, terminam quem já atendem e não perdem carro, contrato nem dinheiro (a planta inteira continua no reconcile deles). Rede sem degraus (`Access.stepFree`, por elevador) cobre cadeira de rodas e carrinho de carga: andar com objetos em uso e só escada ganha o aviso "Andares sem elevador", sem parar nada. Os funcionários ainda não usam carrinho nem escolhem o elevador por causa dela.
 - Parte 4, rampas e vagas em qualquer andar: implementadas e com testes automáticos (rota até o 2º e o 3º andar). Falta ver na tela o carro subindo, a rampa por fora e o holograma das duas bocas.
-- Falta nesta frente: ver na tela o carro saindo pela rampa de descida (já implementado), caminhões nas rampas, redes de carrinho de carga e acessibilidade, subsolo, rampas no shopping demonstrativo.
+- Falta nesta frente: ver na tela o carro saindo pela rampa de descida (já implementado), caminhões nas rampas, funcionário com carrinho usando a rede sem degraus, subsolo. O shopping demonstrativo já tem 40 vagas, 9 delas no segundo piso (x 20..31, z 4..39); falta ver na tela.
 - Já dá para usar: `Parking.find` (rota com `f`), `Parking.survey` (estado e motivo de cada vaga).
 
 ## O que falta para a V50 (lista curta, 2026-12-29)
@@ -47,6 +47,7 @@ Atualizado em 2026-12-29.
    Painel administrativo FEITO em código (roteiro 0ad), fechado na produção.
    Loja premium em simulação FEITA em código (roteiro 0lj); cobrança real desligada. Pacotes com a regra oficial do Breno (docs/CASH_PACKS.md). Falta ver no Roblox.
    Menu de gráficos e volumes FEITO em código (roteiro 0gx); falta ver no Roblox.
+   Revisão da interface FEITA em código (roteiro 0if): Finanças, Minha empresa, Fornecedor, ícones do menu e animação de abrir. Falta ver no Roblox. Restam Construir e Expandir. Tudo o que falta ver desta frente: docs/qa/v50-interface/ROTEIRO_PC.md.
 8. Multidão em grande escala (Breno, 2026-12-29: "100 clientes, teto 200"). Plano em docs/CROWD_SCALE_PLAN.md:
    - servidor só com dados e reservas, trajetos interpolados em cada aparelho;
    - bonecos simples ao longe e limite por aparelho;

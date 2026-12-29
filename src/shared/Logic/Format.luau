@@ -32,6 +32,25 @@ function Format.money(n: number, locale: string?): string
 	return (if n < 0 then "-$" else "$") .. text .. decimal .. "00"
 end
 
+-- Valor curto para eixos e etiquetas: "$1,5 mil", "$2 mi" ("$1.5K", "$2M").
+function Format.compact(n: number, locale: string?): string
+	local pt = locale ~= "en"
+	local size = math.abs(n)
+	local unit, suffix = 1, ""
+	if size >= 1e9 then
+		unit, suffix = 1e9, if pt then " bi" else "B"
+	elseif size >= 1e6 then
+		unit, suffix = 1e6, if pt then " mi" else "M"
+	elseif size >= 1e3 then
+		unit, suffix = 1e3, if pt then " mil" else "K"
+	end
+	local text = string.gsub(string.format("%.1f", size / unit), "%.0$", "")
+	if pt then
+		text = string.gsub(text, "%.", ",")
+	end
+	return `{if n < 0 then "-" else ""}${text}{suffix}`
+end
+
 -- Texto para busca: minúsculo e sem acentos ("Feijão" acha "feijao").
 local ACCENTS: { [string]: string } = {
 	["á"] = "a",

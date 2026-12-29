@@ -5792,6 +5792,19 @@ local ITEMS: { Item } = {
 		color = { 78, 80, 86 },
 		material = "Asphalt",
 	},
+	{
+		-- Mureta de garagem: protege a beirada dos andares de vagas.
+		id = "parking_parapet",
+		category = "infra",
+		layer = "edge",
+		shape = "parapet",
+		w = 3,
+		d = 1,
+		h = 3.6,
+		price = 240,
+		color = { 176, 178, 180 },
+		material = "Concrete",
+	},
 }
 
 local byId: { [string]: Item } = {}

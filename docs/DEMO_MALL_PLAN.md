@@ -25,7 +25,7 @@ Terreno usado: 6 parcelas, x de 1 a 3 e z de 0 a 1, que dão 240 × 160 studs
 
 | Faixa | Área | Uso |
 | --- | --- | --- |
-| Frente (z 0) | 240 × 80 | Estacionamento: 36 vagas em 3 corredores, faixas de pedestre, postes, canteiros com palmeiras, totem da marca e outdoor iluminado na calçada |
+| Frente (z 0) | 240 × 80 | Estacionamento: 40 vagas (24 na frente, 7 na rua lateral e 9 no segundo piso, com rampa e escada), faixas de pedestre, postes, canteiros com palmeiras, totem da marca e outdoor iluminado na calçada |
 | Fundo (z 1) | 144 × 80, centralizado | Prédio de 4 pisos mais a cobertura |
 | Laterais do prédio | 2 × 48 × 80 | Doca de carga com 2 portas de aço (esquerda) e praça com chafariz e mesas (direita) |
 

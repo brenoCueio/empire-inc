@@ -38,6 +38,7 @@ local Parking = require(ReplicatedStorage.Shared.Logic.Parking)
 local SpotLogic = require(ReplicatedStorage.Shared.Logic.SpotLogic)
 local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
 local ShopLogic = require(ReplicatedStorage.Shared.Logic.ShopLogic)
+local NavLogic = require(ReplicatedStorage.Shared.Logic.NavLogic)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local BankLogic = require(ReplicatedStorage.Shared.Logic.BankLogic)
 local DealerLogic = require(ReplicatedStorage.Shared.Logic.DealerLogic)
@@ -113,13 +114,41 @@ type Runtime = {
 	-- Cena de compra única (Modo de teste): produto que o cliente procura e
 	-- quanto o tempo da loja anda (0,4 = mais devagar, para capturas).
 	solo: { want: string, pace: number, focus: Vector3? }?,
+	-- Quem entrou, comprou e desistiu (e por quê) desde que a empresa abriu.
+	report: NavLogic.Report?,
+	reportAt: number?,
 }
 local runtimes: { [Player]: Runtime } = {}
 -- Tempo máximo de uma tarefa de funcionário (ida, coleta e entrega).
 
--- Quanto um cliente pode esperar o próprio boneco chegar (prateleira ou
--- balcão) antes de a simulação seguir mesmo assim.
-local HOLD_LIMIT = 20
+-- Rodada 15:40: a espera pelo boneco (prateleira ou balcão) não tem mais
+-- prazo fixo de 20 s. Um vigia acompanha o boneco e só encerra quando ele
+-- chegou, parou de avançar ou passou do teto (NavLogic.holdVerdict).
+local function watchHold(
+	visuals: CustomerVisuals.Context,
+	key: number,
+	pending: () -> boolean,
+	release: () -> ()
+)
+	local started = os.clock()
+	task.spawn(function()
+		while pending() do
+			task.wait(1)
+			if not pending() then
+				return
+			end
+			local verdict = NavLogic.holdVerdict(
+				CustomerVisuals.isWalking(visuals, key),
+				CustomerVisuals.stalledFor(visuals, key),
+				os.clock() - started
+			)
+			if verdict ~= "wait" then
+				release()
+				return
+			end
+		end
+	end)
+end
 -- Distância máxima (studs) do cliente ao balcão para a venda acontecer.
 local COUNTER_REACH = 5
 
@@ -153,6 +182,48 @@ local function noteBlock(kind: string, pid: string?, at: Vector3?, far: number?,
 			)
 		)
 	end)
+end
+
+-- Contagem da rodada 15:40 (entraram, compraram, desistiram e por quê). Fora
+-- da produção vai para o atributo EmpireVisits do ReplicatedStorage, que o
+-- medidor mostra e a barra de comandos do Studio lê.
+local function noteVisit(rt: Runtime, what: string, cause: string?)
+	local now = os.clock()
+	local report = rt.report or NavLogic.newReport(now)
+	rt.report = report
+	if what == "entered" then
+		report.entered += 1
+	elseif what == "bought" then
+		report.bought += 1
+	else
+		NavLogic.noteLeft(report, cause)
+	end
+	if DataService.environment == "production" then
+		return
+	end
+	if rt.reportAt and now - rt.reportAt < 1 then
+		return
+	end
+	rt.reportAt = now
+	pcall(function()
+		ReplicatedStorage:SetAttribute("EmpireVisits", NavLogic.format(report, now))
+	end)
+end
+
+function ShopService.visitReport(player: Player): NavLogic.Report?
+	local rt = runtimes[player]
+	return rt and rt.report
+end
+
+function ShopService.resetVisits(player: Player)
+	local rt = runtimes[player]
+	if rt then
+		rt.report = NavLogic.newReport(os.clock())
+		rt.reportAt = nil
+		pcall(function()
+			ReplicatedStorage:SetAttribute("EmpireVisits", nil)
+		end)
+	end
 end
 
 local function findVisitor(rt: Runtime, id: number): any
@@ -2353,12 +2424,18 @@ local function computePoints(player: Player, profile: any, focus: Vector3?): Cus
 		return cf, if item then item.d * Estate.CELL else Estate.CELL
 	end
 	local shelves: { [string]: Vector3 } = {}
+	local faces: { [string]: Vector3 } = {}
 	local sum, count = Vector3.zero, 0
 	for _, d in ShopLogic.displays(layout, Store) do
 		local cf, depth = cframe(d.pid)
 		if cf then
 			local p = (cf * CFrame.new(0, 0, depth / 2 + 2)).Position
 			shelves[d.pid] = p
+			local look = cf:VectorToWorldSpace(Vector3.new(0, 0, 1))
+			local flat = Vector3.new(look.X, 0, look.Z)
+			if flat.Magnitude > 0.1 then
+				faces[d.pid] = flat.Unit
+			end
 			sum += p
 			count += 1
 		end
@@ -2440,6 +2517,7 @@ local function computePoints(player: Player, profile: any, focus: Vector3?): Cus
 			cashiers = cashiers,
 			lanePids = lanePids,
 			laneDirs = laneDirs,
+			faces = faces,
 		}
 	end
 	local a = (cf * CFrame.new(0, 0, -depth / 2 + 3)).Position
@@ -2450,7 +2528,11 @@ local function computePoints(player: Player, profile: any, focus: Vector3?): Cus
 	end
 	local out = outside - inside
 	street = outside + (if out.Magnitude > 0 then out.Unit else Vector3.zero) * 10
+	local right = cf:VectorToWorldSpace(Vector3.new(1, 0, 0))
+	local doorSide = Vector3.new(right.X, 0, right.Z)
 	return {
+		faces = faces,
+		doorSide = if doorSide.Magnitude > 0.1 then doorSide.Unit else nil,
 		street = street,
 		outside = outside,
 		inside = inside,
@@ -3495,6 +3577,7 @@ local function simulate(player: Player, dt: number)
 	for _, e in events do
 		if e.kind == "arrive" then
 			shop.stats.customers += 1
+			noteVisit(rt, "entered")
 			if rt.solo then
 				-- Cena de compra única: procura o produto da cena e compra.
 				local visitor = findVisitor(rt, e.id)
@@ -3560,8 +3643,9 @@ local function simulate(player: Player, dt: number)
 							nil,
 							false
 						)
-						local ev = ShopLogic.giveUp(rt.sim, shopperId, Store)
+						local ev = ShopLogic.giveUp(rt.sim, shopperId, Store, "blockedShelf")
 						if ev then
+							noteVisit(rt, "left", ev.cause)
 							shop.stats.lost += 1
 							ShopLogic.addRating(shop, 1, Store)
 							CustomerVisuals.bag(rt.visuals, shopperId, false)
@@ -3589,7 +3673,9 @@ local function simulate(player: Player, dt: number)
 				end
 			end
 			if CustomerVisuals.shop(rt.visuals, e.id, e.shelves or {}, release, onPick) then
-				task.delay(HOLD_LIMIT, release)
+				watchHold(rt.visuals, shopperId, function()
+					return visitor ~= nil and visitor.holdTag == tag
+				end, release)
 			else
 				release()
 			end
@@ -3622,7 +3708,8 @@ local function simulate(player: Player, dt: number)
 					return
 				end
 				local far = CustomerVisuals.distanceToLane(rt.visuals, customerId, lane)
-				local blocked = CustomerVisuals.reached(rt.visuals, customerId) == false
+				local reached = CustomerVisuals.reached(rt.visuals, customerId)
+				local blocked = reached == false
 				if (far and far > COUNTER_REACH) or blocked then
 					local pts = rt.visuals.points
 					noteBlock(
@@ -3634,8 +3721,17 @@ local function simulate(player: Player, dt: number)
 						far,
 						not blocked
 					)
-					local ev = ShopLogic.giveUp(rt.sim, customerId, Store)
+					local ev = ShopLogic.giveUp(
+						rt.sim,
+						customerId,
+						Store,
+						NavLogic.checkoutCause(
+							reached,
+							CustomerVisuals.isWalking(rt.visuals, customerId)
+						)
+					)
 					if ev then
+						noteVisit(rt, "left", ev.cause)
 						shop.stats.lost += 1
 						ShopLogic.addRating(shop, 1, Store)
 						CustomerVisuals.bag(rt.visuals, customerId, false)
@@ -3660,7 +3756,9 @@ local function simulate(player: Player, dt: number)
 				visitor.hold, visitor.holdTag = true, tag
 			end
 			if CustomerVisuals.pay(rt.visuals, e.id, lane, release) then
-				task.delay(HOLD_LIMIT, release)
+				watchHold(rt.visuals, customerId, function()
+					return visitor ~= nil and visitor.holdTag == tag
+				end, release)
 			else
 				release()
 			end
@@ -3704,6 +3802,7 @@ local function simulate(player: Player, dt: number)
 				end
 				if sold then
 					shop.stats.sales += 1
+					noteVisit(rt, "bought")
 					local points = rt.visuals.points
 					local extra = nil
 					for businessId in bySegment do
@@ -3747,6 +3846,7 @@ local function simulate(player: Player, dt: number)
 			changed = true
 		elseif e.kind == "abandon" then
 			shop.stats.lost += 1
+			noteVisit(rt, "left", e.cause)
 			ShopLogic.addRating(shop, e.stars or 1, Store)
 			if e.cause then
 				CustomerVisuals.say(rt.visuals, e.id, `exit.{e.cause}`, e.product)
@@ -3866,6 +3966,14 @@ end
 
 function ShopService._simulate(player: Player, dt: number)
 	simulate(player, dt)
+end
+
+-- Para o teste de fumaça: faxina de uma peça, como o dono faria.
+function ShopService._cleanPlace(player: Player, pid: string)
+	local rt, profile = runtimeOf(player), DataService.getProfile(player)
+	if rt and profile then
+		cleanSpot(rt, profile.shop, pid)
+	end
 end
 
 -- Ferramenta de teste (DevToolsService): todos os pedidos chegam agora.

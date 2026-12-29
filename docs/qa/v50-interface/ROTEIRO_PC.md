@@ -11,11 +11,12 @@ Foto de cada tela em PC e no emulador de celular (deitado).
 4. "+" do dinheiro: a loja diz que as compras não estão abertas (0lj, 1).
 5. 🔧, Gráficos: do Econômico ao Ultra com o medidor de fps; cada volume no Som (0gx).
 6. 🔧, Geral, Painel administrativo: criar um código de 1 resgate, usar, ver Registro e Números (0ad, 3 e 8).
+7. Menu lateral, L, P e J: ícones próprios, abertura animada, abas e gráfico (0if).
 
 **B. No Modo de teste**
-7. Loja: comprar $50.000 simulado e a Expansão I (0lj, 2 a 7). Se a janela oficial de compra do Roblox abrir, pare: ela não pode aparecer.
-8. 🎁, Diário: datas simuladas, 7º dia, "Próximo evento" e "Cumprir missões" (0rw e 0ev, 5).
-9. Construir: colocar um presente grátis, vender e ver voltar ao inventário (0rw).
+8. Loja: comprar $50.000 simulado e a Expansão I (0lj, 2 a 7). Se a janela oficial de compra do Roblox abrir, pare: ela não pode aparecer.
+9. 🎁, Diário: datas simuladas, 7º dia, "Próximo evento" e "Cumprir missões" (0rw e 0ev, 5).
+10. Construir: colocar um presente grátis, vender e ver voltar ao inventário (0rw).
 
 **C. Conferir ao sair**
-10. Saldo, diamantes e território iguais aos de antes do Modo de teste.
+11. Saldo, diamantes e território iguais aos de antes do Modo de teste.

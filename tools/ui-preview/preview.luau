@@ -51,7 +51,7 @@ end
 local EVENTS = {}
 for name in
 	string.gmatch(
-		"Activated MouseButton1Click MouseButton1Down MouseButton1Up MouseEnter MouseLeave InputBegan InputChanged InputEnded Changed ChildAdded ChildRemoved DescendantAdded DescendantRemoving AncestryChanged Destroying FocusLost Focused RenderStepped Heartbeat Stepped PreRender PostSimulation OnClientEvent CharacterAdded CharacterRemoving PlayerAdded PlayerRemoving Died Triggered PromptTriggered PromptShown PromptHidden WindowFocused WindowFocusReleased LastInputTypeChanged TouchTap TouchPan TouchPinch TouchLongPress TouchStarted TouchMoved TouchEnded TouchTapInWorld JumpRequest Completed Ended Event",
+		"AttributeChanged Activated MouseButton1Click MouseButton1Down MouseButton1Up MouseEnter MouseLeave InputBegan InputChanged InputEnded Changed ChildAdded ChildRemoved DescendantAdded DescendantRemoving AncestryChanged Destroying FocusLost Focused RenderStepped Heartbeat Stepped PreRender PostSimulation OnClientEvent CharacterAdded CharacterRemoving PlayerAdded PlayerRemoving Died Triggered PromptTriggered PromptShown PromptHidden WindowFocused WindowFocusReleased LastInputTypeChanged TouchTap TouchPan TouchPinch TouchLongPress TouchStarted TouchMoved TouchEnded TouchTapInWorld JumpRequest Completed Ended Event",
 		"%S+"
 	)
 do
@@ -106,6 +106,9 @@ meta.__index = function(self, key)
 		if kid._p.Name == key then
 			return kid
 		end
+	end
+	if key == "AbsoluteSize" and self.ClassName == "ScreenGui" then
+		return Vector2.new(W, H)
 	end
 	return DEFAULTS[key]
 end
@@ -211,6 +214,9 @@ function methods:GetTagged()
 end
 function methods:GetPlayers()
 	return {}
+end
+function methods:GetServerTimeNow()
+	return os.time()
 end
 function methods:IsStudio()
 	return true
@@ -573,6 +579,16 @@ scene({
 		return game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild(remoteName)
 	end,
 	wait = task.wait,
+	-- Toca num botão pelo nome, como o jogador faria.
+	press = function(name)
+		for _, d in playerGui:GetDescendants() do
+			if d.Name == name and d.ClassName == "TextButton" then
+				d.Activated:Fire()
+				return
+			end
+		end
+		error(`botão não encontrado: {name}`)
+	end,
 })
 render()
 process.exit(0)
