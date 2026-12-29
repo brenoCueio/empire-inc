@@ -58,7 +58,7 @@ Sounds.LIST = table.freeze({
 	click = sfx(15675059323, CLICK, 0.12, 1, 0.06), -- Roblox, 28/12/2026
 	open = sfx(97861038165143, SWOOSH, 0.35, 1, 0.15), -- AmbientSorcery, 28/12/2026
 	error = sfx(92746228622205, PING, 0.45, 1, 0.4), -- sfxmint, CC0, 28/12/2026
-	notify = sfx(0, PING, 0.15, 1.1, 0.4),
+	notify = sfx(9113866991, PING, 0.2, 1, 0.4), -- Pro Sound Effects, 29/12/2026 (não ouvido; roteiro 0bl)
 	levelUp = sfx(112485797063762, PING, 0.8, 1, 1), -- SodaBreadle, 28/12/2026
 	place = sfx(136839407049381, SWITCH, 0.35, 1, 0.08), -- Tycoon Creator Community, 28/12/2026
 	sell = sfx(9113728049, SWITCH, 0.35, 1.15, 0.08), -- Pro Sound Effects, 28/12/2026
@@ -69,13 +69,13 @@ Sounds.LIST = table.freeze({
 	-- Segmentos.
 	fry = sfx(6377822658, nil, 0.25, nil, 3), -- SPF_SP, 28/12/2026
 	blend = sfx(365965609, nil, 0.25, nil, 3), -- Roblox, 28/12/2026
-	espresso = sfx(0, nil, 0.25, nil, 3),
+	espresso = sfx(9119625937, nil, 0.2, nil, 6), -- Pro Sound Effects, 29/12/2026 (10 s, cortado em 6 s; não ouvido)
 	popcorn = sfx(100428402717954, nil, 0.15, nil, 3), -- mar_Winters, 28/12/2026
 	gym = sfx(9119562986, nil, 0.25, nil, 3), -- Pro Sound Effects, 28/12/2026
 	bell = sfx(138704534210583, PING, 0.25, 1, 2), -- AleksiakPolice, 28/12/2026
 	wrench = sfx(9118047756, nil, 0.25, nil, 3), -- Pro Sound Effects, 28/12/2026
 	-- Ambientes em laço (sem fallback: ficam em silêncio até ter id).
-	ambStore = amb(0, 0.12),
+	ambStore = amb(9112820612, 0.1), -- Pro Sound Effects, 29/12/2026 (laço 36 s; não ouvido)
 	ambCity = amb(131711504982362, 0.1), -- oscar556612, 28/12/2026
 	ambNight = amb(126624963956068, 0.05), -- zatupokpupok221, 28/12/2026
 } :: { [string]: Sound })
