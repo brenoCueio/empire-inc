@@ -374,7 +374,7 @@ local function roads(net: Net, layout: { [string]: any }, catalog: any): Roads
 end
 
 local function level(p: any): Point
-	return { x = p.x, z = p.z, f = p.f, y = if p.f > 0 then p.f * Infra.FLOOR_HEIGHT else nil }
+	return { x = p.x, z = p.z, f = p.f, y = if p.f ~= 0 then p.f * Infra.FLOOR_HEIGHT else nil }
 end
 
 local function flipped(points: { Point }): { Point }
