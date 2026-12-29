@@ -5,7 +5,8 @@
 
 	Quem pode usar:
 	- No Studio: qualquer jogador do teste local.
-	- No ambiente de teste: só UserIds em Shared.Config.Admins.
+	- No ambiente de teste (PlaceId da TESTE): só UserIds em Shared.Config.Admins.
+	- Fora do Studio em lugar desconhecido ("dev"), ninguém.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -49,10 +50,12 @@ local COMMANDS = {
 }
 
 local function isAllowed(player: Player): boolean
-	if not Environment.devToolsAllowed(DataService.environment) then
-		return false
-	end
-	return RunService:IsStudio() or Admins[player.UserId] == true
+	return Environment.devToolsAllowedFor(
+		DataService.environment,
+		RunService:IsStudio(),
+		player.UserId,
+		Admins
+	)
 end
 
 -- Modo de teste: perfil novo só em memória (nunca salvo), com o

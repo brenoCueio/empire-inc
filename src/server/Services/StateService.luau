@@ -5,8 +5,10 @@
 ]]
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Admins = require(ReplicatedStorage.Shared.Config.Admins)
 local Environment = require(ReplicatedStorage.Shared.Config.Environment)
 local GameConfig = require(ReplicatedStorage.Shared.Config.Game)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -53,7 +55,12 @@ local function build(player: Player): Types.ClientState?
 		swatches = profile.settings.sw or {},
 		personalCash = profile.personal.cash,
 		diamonds = profile.personal.diamonds,
-		devTools = Environment.devToolsAllowed(DataService.environment),
+		devTools = Environment.devToolsAllowedFor(
+			DataService.environment,
+			RunService:IsStudio(),
+			player.UserId,
+			Admins
+		),
 		sandbox = DataService.inSandbox(player),
 		businesses = businesses,
 		tutorialStep = profile.tutorial.step,

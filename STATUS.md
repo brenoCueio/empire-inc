@@ -25,7 +25,7 @@ Atualizado em 2026-12-29.
 - Visita a outra empresa (clientes, prompts e portas só do dono), concorrência na escolha dos NPCs entre duas lojas próximas, uso do elevador por visitante, códigos e saldo separados, nenhuma ação no terreno alheio (a fumaça cobre com 2 servidores simulados; falta ver no app).
 
 **Depende do Breno:**
-- Lista de administradores (Config/Admins está vazia), autorização para produção e para monetização real.
+- Autorização para produção e para monetização real. (Administrador: a conta do Breno foi incluída em 2026-12-29, com autorização dele, e vale só na TESTE privada.)
 
 ## Ponto de retomada (2026-12-28, decisão do Breno)
 
@@ -190,7 +190,6 @@ demonstração pelo 🧪. Tudo salva e volta em outro servidor.
 - Pôr **Server Size = 10** nas configurações do lugar.
 - Criar os Game Passes (Expansão Premium I e II, Arranha-céu) só quando for liberar monetização; até lá ficam "Em breve" e o botão de teste simula.
 - Criar `Empire Inc. [TESTE]`, preencher `deploy/places.json` e `Environment.PLACE_IDS`, criar a chave só para TESTE.
-- Colocar o UserId do dono em `src/shared/Config/Admins.luau`.
 
 ## Limites conhecidos
 
