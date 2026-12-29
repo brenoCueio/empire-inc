@@ -221,7 +221,7 @@ return function(t)
 
 		t.it("recusa caçamba cheia, falta de doca, de espaço e de saldo", function()
 			local shop = shopWithCargo()
-			shop.cargo.soda_can = 10
+			shop.cargo.soda_can = 12
 			t.eq(
 				select(
 					2,
@@ -277,7 +277,7 @@ return function(t)
 						shopWithCargo(),
 						storage,
 						"soda_can",
-						13,
+						61,
 						1,
 						1e6,
 						12,
@@ -313,6 +313,35 @@ return function(t)
 				"no_space"
 			)
 			t.truthy(StockLogic.validateOrder(shop, storage, "rice_bag", 2, 1, 1e6, Products))
+		end)
+
+		t.it("pedido maior que a caçamba: viagens parciais sem cobrar de novo", function()
+			local shop = shopWithCargo()
+			shop.cargo.pasta = 4
+			t.truthy(StockLogic.validateLoad(shop, storage, "soda_can", 20, 1, 1e6, 12, Products))
+			t.eq(StockLogic.loadCargo(shop, "soda_can", 20, 12, "cargo_1"), 8)
+			t.eq(StockLogic.cargoBoxes(shop.cargo), 12)
+			t.eq(StockLogic.pickupLeft(shop), 12)
+			t.eq(StockLogic.pickupState(shop), "partial")
+			-- O restante reserva espaço no depósito (24 caixas: 12 + 12).
+			t.eq(StockLogic.reserved(shop), 24)
+			-- Outro pedido grande espera o primeiro terminar.
+			shop.cargo = {}
+			t.eq(
+				select(2, StockLogic.validateLoad(shop, storage, "pasta", 13, 1, 1e6, 12, Products)),
+				"pickup_pending"
+			)
+			t.eq(StockLogic.collectPickup(shop, 12), 12)
+			t.eq(shop.pickup, nil)
+			t.eq(StockLogic.collectPickup(shop, 12), 0)
+			t.eq(StockLogic.cargoBoxes(shop.cargo), 12)
+			t.eq(
+				select(
+					2,
+					StockLogic.validateLoad(shop, storage, "soda_can", 61, 1, 1e6, 12, Products)
+				),
+				"invalid_boxes"
+			)
 		end)
 
 		t.it("descarga vai para a área de recebimento da doca, uma vez", function()

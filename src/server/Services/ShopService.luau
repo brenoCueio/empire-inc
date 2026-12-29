@@ -3520,6 +3520,14 @@ function ShopService.init()
 			capacity = capacity,
 			hasDock = dock,
 			pending = pending,
+			pickup = if shop.pickup
+				then {
+					p = shop.pickup.p,
+					n = shop.pickup.n,
+					got = shop.pickup.got,
+					state = StockLogic.pickupState(shop),
+				}
+				else nil,
 			level = ShopLogic.levelOf(profile),
 			contracts = table.clone(shop.contracts or {}),
 			drivers = table.clone(shop.drivers or {}),

@@ -263,6 +263,7 @@ export type LoadError =
 	| "no_storage"
 	| "no_space"
 	| "truck_full"
+	| "pickup_pending"
 	| "no_funds"
 
 function StockLogic.cargoBoxes(cargo: { [string]: number }): number
@@ -298,14 +299,18 @@ function StockLogic.validateLoad(
 		type(boxes) ~= "number"
 		or boxes ~= boxes
 		or boxes < 1
-		or boxes > vehicleCapacity
+		or boxes > StockLogic.PICKUP_ORDER_MAX
 		or math.floor(boxes) ~= boxes
 	then
 		return false, "invalid_boxes", nil
 	end
 	local inTruck = StockLogic.cargoBoxes(shop.cargo)
-	if inTruck + boxes > vehicleCapacity then
+	if inTruck >= vehicleCapacity then
 		return false, "truck_full", nil
+	end
+	-- Pedido maior que a caçamba vira retirada em viagens; só um por vez.
+	if inTruck + boxes > vehicleCapacity and shop.pickup ~= nil then
+		return false, "pickup_pending", nil
 	end
 	local capacity, dock = StockLogic.capacity(layout, config)
 	if not dock then
@@ -325,9 +330,66 @@ function StockLogic.validateLoad(
 	return true, nil, cost
 end
 
--- Chamar só DEPOIS de o pagamento ser aceito.
-function StockLogic.loadCargo(shop: any, productId: string, boxes: number)
-	shop.cargo[productId] = (shop.cargo[productId] or 0) + boxes
+-- Pedido de retirada (12.2): até 60 caixas pagas de uma vez; o que não
+-- cabe na caçamba fica guardado no pedido (shop.pickup) e é retirado nas
+-- próximas viagens sem cobrar de novo.
+StockLogic.PICKUP_ORDER_MAX = 60
+
+-- Chamar só DEPOIS de o pagamento ser aceito. Carrega o que cabe e guarda o
+-- resto no pedido. Devolve quantas caixas foram para a caçamba agora.
+function StockLogic.loadCargo(
+	shop: any,
+	productId: string,
+	boxes: number,
+	vehicleCapacity: number?,
+	orderId: string?
+): number
+	local free = if vehicleCapacity
+		then math.max(0, vehicleCapacity - StockLogic.cargoBoxes(shop.cargo))
+		else boxes
+	local now = math.min(boxes, free)
+	if now > 0 then
+		shop.cargo[productId] = (shop.cargo[productId] or 0) + now
+	end
+	if boxes > now then
+		shop.pickup = { id = orderId or "", p = productId, n = boxes, got = now }
+	end
+	return now
+end
+
+-- Caixas pagas que ainda esperam no centro de distribuição.
+function StockLogic.pickupLeft(shop: any): number
+	local o = shop.pickup
+	return if o then math.max(0, o.n - o.got) else 0
+end
+
+-- Retira o restante do pedido (o que couber). Não cobra. Devolve o número de
+-- caixas carregadas agora; o pedido some quando tudo foi retirado.
+function StockLogic.collectPickup(shop: any, vehicleCapacity: number): number
+	local o = shop.pickup
+	if not o then
+		return 0
+	end
+	local free = math.max(0, vehicleCapacity - StockLogic.cargoBoxes(shop.cargo))
+	local now = math.min(o.n - o.got, free)
+	if now > 0 then
+		shop.cargo[o.p] = (shop.cargo[o.p] or 0) + now
+		o.got += now
+	end
+	if o.got >= o.n then
+		shop.pickup = nil
+	end
+	return now
+end
+
+-- Estado visível do pedido de retirada: pago (nada retirado), em viagens
+-- (parte retirada) ou nil (sem pedido; o resto segue como carga/doca/depósito).
+function StockLogic.pickupState(shop: any): ("paid" | "partial")?
+	local o = shop.pickup
+	if not o then
+		return nil
+	end
+	return if o.got == 0 then "paid" else "partial"
 end
 
 -- Descarrega a caçamba na área de recebimento da doca. Devolve { {p, b} }.
@@ -391,6 +453,7 @@ function StockLogic.reserved(shop: any): number
 	return StockLogic.stored(shop)
 		+ StockLogic.dockBoxes(shop)
 		+ StockLogic.cargoBoxes(shop.cargo or {})
+		+ StockLogic.pickupLeft(shop)
 		+ (if shop.hand then 1 else 0)
 end
 

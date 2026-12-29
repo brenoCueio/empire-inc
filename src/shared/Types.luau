@@ -24,6 +24,7 @@ export type ClientState = {
 	environment: string,
 	locale: string,
 	favorites: { [string]: boolean }?, -- itens favoritos do catálogo do Construir
+	swatches: { { c: number, m: number? } }?, -- cores salvas do pincel
 	personalCash: number,
 	diamonds: number,
 	devTools: boolean,
@@ -45,6 +46,7 @@ export type ClientState = {
 		capacity: number,
 		hasDock: boolean,
 		pending: { { lot: string, p: string, b: number, eta: number } },
+		pickup: { p: string, n: number, got: number, state: string? }?,
 		level: number,
 	}?,
 	-- Picape (V0.3b): chamada, carga na caçamba e se está no pátio/na doca.

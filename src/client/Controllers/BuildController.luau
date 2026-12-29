@@ -127,6 +127,10 @@ local finishLocale: string? = nil
 local buildFinishPanel: () -> ()
 -- Pintar a peça inteira ou só os detalhes (pés, molduras, bases).
 local paintChannel: "main" | "accent" = "main"
+-- Conta-gotas (fila 14): o próximo toque no pincel lê cor/material do item.
+local pickNext = false
+local renderSwatches: () -> () = function() end
+local lastSwatches = ""
 local defaultButton: TextButton
 local toolButtons: { [string]: TextButton } = {}
 local tabButtons: { [string]: TextButton } = {}
@@ -919,6 +923,23 @@ local selection: { [string]: Highlight } = {}
 local boxStart: Vector2? = nil
 local boxFrame: Frame? = nil
 local nudgePad: Frame? = nil
+-- Seleção por toque (fila 12): com o botão ligado, tocar/clicar num item
+-- marca ou desmarca em vez de pegar. Serve no celular, onde não há Shift.
+local multiSelect = false
+local multiButton: TextButton? = nil
+local function refreshMulti()
+	local b = multiButton
+	if b then
+		b.Visible = tool == "move"
+		b.BackgroundColor3 = if multiSelect
+			then Color3.fromRGB(70, 140, 230)
+			else Theme.colors.panelLight
+		b.Text = Strings.get(
+			if multiSelect then "build.multiOn" else "build.multiOff",
+			ClientState.locale()
+		)
+	end
+end
 
 local function highlightPid(pid: string)
 	local items = Territory.items()
@@ -1086,6 +1107,15 @@ local function actOnHovered()
 			end,
 		})
 		Net.fire("RemoveItem", pid)
+	elseif tool == "paint" and pickNext then
+		pickNext = false
+		local c = model:GetAttribute(if paintChannel == "accent" then "A" else "C")
+		local m = model:GetAttribute("M")
+		styleColor = if type(c) == "number" then c else styleColor
+		if paintChannel == "main" then
+			styleMaterial = if type(m) == "number" then m else styleMaterial
+		end
+		BuildController.refresh()
 	elseif tool == "paint" and paintChannel == "accent" then
 		local a0, a1 = entry and entry.a, styleColor
 		remember({
@@ -1510,6 +1540,7 @@ local function refreshTools()
 end
 
 function BuildController.refresh()
+	renderSwatches()
 	if not gui then
 		return
 	end
@@ -1555,8 +1586,10 @@ end
 function setTool(newTool: Tool)
 	if newTool ~= "move" then
 		clearSelection()
+		multiSelect = false
 	end
 	tool = newTool
+	refreshMulti()
 	carrying = nil
 	setHovered(nil)
 	applyFloorFade()
@@ -1997,6 +2030,74 @@ function buildFinishPanel()
 			onPick()
 		end)
 	end
+	-- Conta-gotas + salvar a cor atual + "Minhas cores" (settings.sw).
+	order += 1
+	local tools = frame(scroll, "SwatchTools", Theme.colors.background, 1)
+	tools.LayoutOrder = order
+	tools.Size = UDim2.new(1, 0, 0, 28)
+	local pick = Theme.button(tools, "Pick", Theme.colors.panelLight)
+	pick.Size = UDim2.new(0.5, -2, 1, 0)
+	pick.TextSize = 11
+	pick.Text = t("build.eyedropper")
+	pick.Activated:Connect(function()
+		pickNext = true
+		if tool ~= "paint" then
+			setTool("paint")
+		end
+		pick.BackgroundColor3 = GOLD
+		task.delay(0.4, function()
+			pick.BackgroundColor3 = Theme.colors.panelLight
+		end)
+	end)
+	local save = Theme.button(tools, "Save", Theme.colors.panelLight)
+	save.Position = UDim2.new(0.5, 2, 0, 0)
+	save.Size = UDim2.new(0.5, -2, 1, 0)
+	save.TextSize = 11
+	save.Text = t("build.saveSwatch")
+	save.Activated:Connect(function()
+		if styleColor ~= nil then
+			Net.fire("SaveSwatch", styleColor, styleMaterial)
+		end
+	end)
+	local mine, mineGrid = section("build.mySwatches")
+	mineGrid.CellSize = UDim2.fromOffset(34, 26)
+	renderSwatches = function()
+		local state = ClientState.get()
+		local sw = state and state.swatches or {}
+		local sig = ""
+		for _, v in sw do
+			sig ..= v.c .. ":" .. (v.m or 0) .. ","
+		end
+		if sig == lastSwatches then
+			return
+		end
+		lastSwatches = sig
+		for _, ch in mine:GetChildren() do
+			if ch:IsA("GuiButton") then
+				ch:Destroy()
+			end
+		end
+		for i, v in sw do
+			local rgb = Build.PALETTE[v.c]
+			if rgb then
+				local b = Instance.new("TextButton")
+				b.LayoutOrder = i
+				b.Text = ""
+				b.BackgroundColor3 = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+				Theme.corner(b, 4)
+				Theme.stroke(b, GOLD, 1)
+				b.Parent = mine
+				-- Toque aplica; botão direito/segurar remove.
+				b.Activated:Connect(function()
+					apply(v.c, v.m)
+				end)
+				b.MouseButton2Click:Connect(function()
+					Net.fire("RemoveSwatch", i)
+				end)
+			end
+		end
+	end
+	renderSwatches()
 	local ready, readyGrid = section("build.finishesReady")
 	readyGrid.CellSize = UDim2.new(0.5, -2, 0, 28)
 	for i, f in Build.FINISHES do
@@ -2118,6 +2219,19 @@ local function buildGui(parent: Instance)
 	copyButton.Text = Strings.get("build.copyGroup", ClientState.locale())
 	copyButton.Activated:Connect(copySelection)
 	nudgePad = pad
+	local mb = Theme.button(gui, "MultiSelect", Theme.colors.panelLight)
+	mb.AnchorPoint = Vector2.new(1, 1)
+	mb.Position = UDim2.new(1, -96, 1, -(PANEL_H + 160))
+	mb.Size = UDim2.fromOffset(132, 40)
+	mb.TextSize = 13
+	mb.TextWrapped = true
+	mb.Visible = false
+	mb.Activated:Connect(function()
+		multiSelect = not multiSelect
+		refreshMulti()
+	end)
+	multiButton = mb
+	refreshMulti()
 
 	-- Botão grande de confirmar (celular)
 	placeButton = Theme.button(gui, "PlaceNow", Theme.colors.action)
@@ -2241,7 +2355,8 @@ local function enter()
 				elseif
 					tool == "move"
 					and (
-						UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
+						multiSelect
+						or UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
 						or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
 					)
 				then
@@ -2267,7 +2382,14 @@ local function enter()
 				pointer = Vector2.new(input.Position.X, input.Position.Y)
 				if tool ~= "place" and not carrying then
 					setHovered(itemUnder(pointer))
-					actOnHovered()
+					local pid = hovered and hovered:GetAttribute("Pid")
+					if tool == "move" and multiSelect then
+						if type(pid) == "string" then
+							toggleSelect(pid)
+						end
+					else
+						actOnHovered()
+					end
 				end
 			elseif
 				input.KeyCode == Enum.KeyCode.Z
