@@ -6,13 +6,14 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2026-12-29
-- Lotes L07 a L10: 3.624 produtos no total.
+- Lotes L07 a L11: 4.323 produtos no total.
 - Leva D3 de decorações (177); placa do outdoor e letreiros brilham à noite; prateleira em postes.
 - Cena piloto "loja de esquina ao entardecer" no Modo de teste.
 - Porta de doca com lâmina animada e luz de sinal.
 - Modo de teste: 7 atalhos de cena (semáforo, shopping, doca, cinema em sessão, picape carregando, geladeiras, esquina ao entardecer); shopping pequeno montado no sandbox.
 - Construir: "Selecionar vários" na barra de cima; "Salvar cor" confirma com aviso; conta-gotas usa a cor do catálogo quando o item não tem cor própria.
 - Picape chamada aparece na rua em frente à doca.
+- Depósito endereçado: etiqueta por rack (corredor/rack, produtos, zonas, caixa aberta); depósito cheio manda a caixa para a área de recebimento da doca.
 - Leva D4 de decorações (185): estação de bicicletas, totem de LED, conjunto bistrô, barraca de feira, bebedouro para pets, árvore com grade, parquímetro, bandeirinhas. Outdoor com painel iluminado já no modelo; floreira em degraus com flores em tufos.
 - Construir: seleção de vários itens por toque.
 - Pincel: conta-gotas e cores salvas.

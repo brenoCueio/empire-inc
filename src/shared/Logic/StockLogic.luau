@@ -209,6 +209,96 @@ function StockLogic.allocate(
 	return out
 end
 
+-- Endereçamento do depósito (12.4): cada item de armazenamento ganha um
+-- endereço (Corredor/Rack, 4 racks por corredor, na ordem dos itens) e as
+-- caixas guardadas são distribuídas por zona de temperatura (seco, resfriado,
+-- congelado) e produto, em ordem estável. A caixa aberta (sobra) fica no rack
+-- do mesmo produto. Não muda o saldo salvo: é a posição física de cada caixa.
+export type Slot = { p: string, n: number, open: number? }
+export type RackPlan = { corridor: number, rack: number, boxes: number, slots: { Slot } }
+
+local ZONE_ORDER: { [string]: number } = { dry = 1, cold = 2, frozen = 3 }
+
+function StockLogic.zoneOf(product: any): string
+	if product and product.display == "freezer" then
+		return "frozen"
+	elseif product and product.display == "fridge" then
+		return "cold"
+	end
+	return "dry"
+end
+
+function StockLogic.addresses(
+	storages: { { pid: string, capacity: number } },
+	shop: any,
+	products: any
+): { [string]: RackPlan }
+	local out: { [string]: RackPlan } = {}
+	local racks: { { plan: RackPlan, capacity: number } } = {}
+	for k, s in storages do
+		local plan: RackPlan = {
+			corridor = math.floor((k - 1) / 4) + 1,
+			rack = (k - 1) % 4 + 1,
+			boxes = 0,
+			slots = {},
+		}
+		out[s.pid] = plan
+		table.insert(racks, { plan = plan, capacity = s.capacity })
+	end
+	local ids: { string } = {}
+	for id, n in shop.stock or {} do
+		if n > 0 then
+			table.insert(ids, id)
+		end
+	end
+	for id, u in shop.partial or {} do
+		if u > 0 and not (shop.stock and (shop.stock[id] or 0) > 0) then
+			table.insert(ids, id)
+		end
+	end
+	table.sort(ids, function(a: string, b: string): boolean
+		local za = ZONE_ORDER[StockLogic.zoneOf(products.get(a))]
+		local zb = ZONE_ORDER[StockLogic.zoneOf(products.get(b))]
+		if za ~= zb then
+			return za < zb
+		end
+		return a < b
+	end)
+	local r = 1
+	for _, id in ids do
+		local left = (shop.stock or {})[id] or 0
+		local open = (shop.partial or {})[id]
+		local placedOpen = false
+		while (left > 0 or (open and not placedOpen)) and racks[r] do
+			local rack = racks[r]
+			local free = rack.capacity - rack.plan.boxes
+			if free <= 0 then
+				r += 1
+				continue
+			end
+			local n = math.min(free, left)
+			local slot: Slot = { p = id, n = n }
+			left -= n
+			rack.plan.boxes += n
+			-- A caixa aberta vai junto da última fechada (ou sozinha, se couber).
+			if open and not placedOpen and left == 0 and (n > 0 or free > 0) then
+				slot.open = open
+				placedOpen = true
+				if n == 0 then
+					rack.plan.boxes += 1
+				end
+			end
+			table.insert(rack.plan.slots, slot)
+		end
+	end
+	return out
+end
+
+-- Texto do endereço, por exemplo "A-03-02" (depósito, corredor, rack).
+function StockLogic.addressCode(plan: RackPlan): string
+	return string.format("A-%02d-%02d", plan.corridor, plan.rack)
+end
+
 -- Confere o formato salvo (usado pelo ProfileSchema.validate via cópia própria).
 function StockLogic.isValid(shop: any): boolean
 	if type(shop) ~= "table" or type(shop.stock) ~= "table" or type(shop.deliveries) ~= "table" then

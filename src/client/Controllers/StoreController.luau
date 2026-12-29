@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PromptText = require(ReplicatedStorage.Shared.Logic.PromptText)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
+local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local Store = require(ReplicatedStorage.Shared.Config.Store)
 local UniformLogic = require(ReplicatedStorage.Shared.Logic.UniformLogic)
 local ShopLogic = require(ReplicatedStorage.Shared.Logic.ShopLogic)
@@ -312,6 +313,75 @@ local function watchParts(model: Instance)
 	end)
 end
 
+-- Etiqueta do rack (12.4): endereço e o que está guardado, legível de perto.
+-- Atributos do servidor: Address ("A-01-02") e Contents ("p:caixas:aberta;...").
+local ZONE_KEY = { dry = "store.zone.dry", cold = "store.zone.cold", frozen = "store.zone.frozen" }
+
+local function rackTag(model: Model, anchor: BasePart)
+	local tag = Instance.new("BillboardGui")
+	tag.Name = "RackTag"
+	tag.Size = UDim2.fromOffset(220, 96)
+	tag.StudsOffsetWorldSpace = Vector3.new(0, model:GetExtentsSize().Y + 1.6, 0)
+	tag.MaxDistance = 18
+	tag.Adornee = anchor
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundColor3 = Theme.colors.background
+	label.BackgroundTransparency = 0.2
+	label.Font = Theme.fonts.body
+	label.TextSize = 14
+	label.TextWrapped = true
+	label.TextYAlignment = Enum.TextYAlignment.Top
+	label.TextColor3 = Theme.colors.text
+	label.Parent = tag
+	Theme.corner(label, 8)
+	Theme.padding(label, 6)
+	tag.Parent = model
+	local function refresh()
+		local address = model:GetAttribute("Address")
+		local contents = model:GetAttribute("Contents")
+		if type(address) ~= "string" then
+			label.Text = ""
+			tag.Enabled = false
+			return
+		end
+		tag.Enabled = true
+		local c, r = string.match(address, "^A%-(%d+)%-(%d+)$")
+		local lines = { t("store.rackAddress", { corridor = c or "?", rack = r or "?" }) }
+		if type(contents) == "string" and contents ~= "" then
+			for entry in string.gmatch(contents, "[^;]+") do
+				local id, n, open = string.match(entry, "^([^:]+):(%d+):(%d+)$")
+				if id then
+					local product = Products.get(id)
+					local zone = ZONE_KEY[StockLogic.zoneOf(product)]
+					local text = t("store.rackLine", { product = productLabel(id), boxes = n })
+					local openUnits = tonumber(open)
+					if openUnits and openUnits > 0 then
+						text ..= " " .. t("store.rackOpen", { units = open })
+					end
+					if zone ~= ZONE_KEY.dry then
+						text ..= ` ({t(zone)})`
+					end
+					table.insert(lines, text)
+				end
+			end
+		else
+			table.insert(lines, t("store.rackEmpty"))
+		end
+		label.Text = table.concat(lines, "\n")
+		tag.Size = UDim2.fromOffset(220, 26 + 18 * #lines)
+	end
+	refresh()
+	local c1 = model:GetAttributeChangedSignal("Address"):Connect(refresh)
+	local c2 = model:GetAttributeChangedSignal("Contents"):Connect(refresh)
+	tagRefreshers[tag] = refresh
+	tag.Destroying:Connect(function()
+		c1:Disconnect()
+		c2:Disconnect()
+		tagRefreshers[tag] = nil
+	end)
+end
+
 function decorate(model: Instance)
 	local itemId = model:GetAttribute("ItemId") :: any
 	if
@@ -323,6 +393,9 @@ function decorate(model: Instance)
 	if model:IsA("Model") and Products.STORAGE[itemId] then
 		local pid = model:GetAttribute("Pid")
 		local anchor = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
+		if anchor and not model:FindFirstChild("RackTag") then
+			rackTag(model, anchor)
+		end
 		if type(pid) == "string" and anchor and not anchor:FindFirstChild("Storage") then
 			local prompt = Instance.new("ProximityPrompt")
 			prompt.Name = "Storage"
