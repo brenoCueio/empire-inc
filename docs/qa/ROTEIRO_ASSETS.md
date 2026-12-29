@@ -96,9 +96,9 @@ por ordem de impacto:
 
 | # | Procurar | Duração | Chave | Situação hoje |
 | --- | --- | --- | --- | --- |
-| F1 | "supermarket ambience" / "store interior ambience" (sem música, sem fala legível) | laço 30 a 90 s | `ambStore` | **mudo** dentro da empresa |
-| F2 | "notification chime" / "soft ui pop" | até 0,5 s | `notify` | bipe embutido do Roblox em todo aviso |
-| F3 | "espresso machine" / "coffee machine steam" | 1 a 3 s | `espresso` | **mudo** nas vendas da cafeteria |
+| ~~F1~~ ligado 9112820612 (0bl) | "supermarket ambience" / "store interior ambience" (sem música, sem fala legível) | laço 30 a 90 s | `ambStore` | **mudo** dentro da empresa |
+| ~~F2~~ ligado 9113866991 (0bl) | "notification chime" / "soft ui pop" | até 0,5 s | `notify` | bipe embutido do Roblox em todo aviso |
+| ~~F3~~ ligado 9119625937 (0bl) | "espresso machine" / "coffee machine steam" | 1 a 3 s | `espresso` | **mudo** nas vendas da cafeteria |
 | F4 | "fountain water loop" / "water stream" | laço | `water` (chave nova) | chafariz, vulcão e roda d'água sem som |
 | F5 | "wooden creak loop" / "ferris wheel" | laço | `creak` (chave nova) | roda-gigante, balanços e moinho animados sem som |
 | F6 | "ice cream scoop" | até 1 s | `scoop` (chave nova) | sorveteria usa o liquidificador |
