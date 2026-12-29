@@ -208,6 +208,27 @@ return function(t)
 			t.eq(ShopLogic.assigned(shop, "s1"), nil)
 		end)
 
+		t.it("lotação de teste: crowdCap só muda o teto quando definido", function()
+			local function peak(cap: number?): number
+				local shop = newShop()
+				shop.open = true
+				shop.shelves.s1 = { p = "pasta", u = 999 }
+				local sim = ShopLogic.newSim()
+				sim.crowdCap = cap
+				sim.crowdBoost = if cap then cap / Store.MAX_CUSTOMERS * 3 else nil
+				local rng = rngFrom(5)
+				local most = 0
+				for _ = 1, 400 do
+					ShopLogic.step(sim, shop, store(), 0.5, rng, Products, Store)
+					most = math.max(most, #sim.customers)
+				end
+				return most
+			end
+			t.truthy(peak(nil) <= Store.MAX_CUSTOMERS, "normal passou do teto")
+			local crowd = peak(30)
+			t.truthy(crowd > Store.MAX_CUSTOMERS and crowd <= 30, `lotação 30 chegou a {crowd}`)
+		end)
+
 		t.it("varejo + cafeteria: venda dividida por produto, café demora mais", function()
 			local shop = newShop()
 			shop.open = true

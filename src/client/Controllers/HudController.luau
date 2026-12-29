@@ -47,6 +47,9 @@ local devPerf: TextButton
 local devSandbox: TextButton
 local devDusk: TextButton
 local devScenes: { TextButton } = {}
+local devCrowd: TextButton
+local crowdSizes = { 12, 20, 30, 40 }
+local crowdIndex = 1
 local devToggle: TextButton
 local devOpen = false
 local renderMode: (mode: Mode.Name) -> ()
@@ -393,6 +396,21 @@ local function buildCard()
 	devDusk.Visible = false
 	devDusk.Activated:Connect(function()
 		Net.fire("DevCommand", "dusk")
+	end)
+
+	-- Lotação de teste (12 -> 20 -> 30 -> 40): abre também o medidor de fps.
+	devCrowd = Theme.button(dev, "DevCrowd", Theme.colors.panelLight)
+	devCrowd.LayoutOrder = 9
+	devCrowd.Size = UDim2.new(1, 0, 0, 28)
+	devCrowd.TextSize = 12
+	devCrowd.Visible = false
+	devCrowd.Activated:Connect(function()
+		crowdIndex = crowdIndex % #crowdSizes + 1
+		Net.fire("DevCommand", "crowd", crowdSizes[crowdIndex])
+		devCrowd.Text = t("dev.crowd", { n = crowdSizes[crowdIndex] })
+		if not PerfController.isVisible() then
+			PerfController.toggle()
+		end
 	end)
 
 	-- Cenas do Modo de teste: leva o jogador a cada cena já no estado certo.
@@ -869,6 +887,7 @@ local function render(state: Types.ClientState)
 	for n, b in devScenes do
 		b.Text = t(`dev.scene.{n}`)
 	end
+	devCrowd.Text = t("dev.crowd", { n = crowdSizes[crowdIndex] })
 
 	settingsTitle.Text = t("settings.title")
 	settingsLangTitle.Text = t("settings.language")
@@ -1002,6 +1021,7 @@ function renderMode(mode: Mode.Name)
 	for _, b in devScenes do
 		b.Visible = devCash.Visible and state ~= nil and state.sandbox == true
 	end
+	devCrowd.Visible = devCash.Visible and state ~= nil and state.sandbox == true
 	for name, b in buttons do
 		local on = (name == "finance" and financePanel.Visible)
 		b.BackgroundColor3 = if on then Theme.colors.gold else Theme.colors.panelLight
