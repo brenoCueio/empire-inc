@@ -30,6 +30,12 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   Observação: as garrafas e pacotes que vêm dentro desses modelos são cenário fixo; o estoque real continua na placa acima do expositor.
 0al. Geladeira de bebidas / gôndola de loja (modelos da Creator Store): vazias, não mostram garrafas nem pacotes; ao repor, os produtos aparecem de baixo para cima na proporção do estoque; vendendo, somem de cima para baixo até sumir tudo no zero. Conferir que vidro, prateleiras e etiquetas de preço nunca somem.
 0am. Carga no centro: cada caixa nova "cai" na caçamba com um quique e som de caixa; ao descarregar na doca toca o som de pegar. Com asset de van/caminhão (carroceria fechada) só o som aparece.
+0be. Leva D16 (8 decorações novas, 281 no total) + sino do teste de força, pelo script de quadros:
+    { "BL", false, { "clock_tower_mini", "fishing_pier", "giant_pencil", "flamingo_pair" } },
+    { "BM", false, { "lifeguard_tower", "sand_castle", "giant_guitar", "camping_trailer" } },
+    { "BN", false, { "strength_tester", "camping_trailer", "fishing_pier", "lifeguard_tower" } },
+    { "BO", true, { "strength_tester", "clock_tower_mini", "fishing_pier", "camping_trailer" } },
+  Ajuste: sino do teste de força dourado claro, maior, e acende à noite (NightGlow). Novas: torre do relógio (mostradores na frente e atrás acendem à noite), píer de pesca (vara, linha, balde, poste aceso na ponta), lápis gigante sextavado, par de flamingos de perfil, torre de salva-vidas (escada na frente, boia na lateral esquerda), castelo de areia, violão gigante no suporte e trailer de camping (toldo, luz na porta, duas cadeiras). Conferir: sino aceso em BO, nada flutua, frente do lado da seta.
 0bd. Leva D15 (8 decorações novas, 273 no total) + X/O do jogo da velha, pelo script de quadros:
     { "BH", false, { "tic_tac_toe", "lemonade_stand", "water_wheel", "strength_tester" } },
     { "BI", false, { "entrance_arch", "tree_house", "mushroom_cluster", "pinwheel_garden" } },

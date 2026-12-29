@@ -9400,9 +9400,23 @@ function ItemModel.build(
 			bulb:SetAttribute("NightGlow", true)
 		end
 		part("BellArm", 0.25, 0.6, 0.25, 0, 10.6, -0.7, { 60, 60, 65 }, "Metal")
-		local bell = part("Bell", 1.1, 1.1, 1.1, 0, 11.3, -0.6, { 230, 190, 70 }, "Metal", {
-			Shape = rbx.Enum.PartType.Ball,
-		})
+		-- QA 0bd: o sino de metal ficava marrom-escuro e apagado à noite;
+		-- agora é dourado claro, maior, e brilha (NightGlow) com a luz.
+		local bell = part(
+			"Bell",
+			1.3,
+			1.3,
+			1.3,
+			0,
+			11.35,
+			-0.6,
+			{ 255, 215, 80 },
+			"SmoothPlastic",
+			{
+				Shape = rbx.Enum.PartType.Ball,
+			}
+		)
+		bell:SetAttribute("NightGlow", true)
 		local light = rbx.Instance.new("PointLight")
 		light.Range = 12
 		light.Brightness = 1.5
@@ -9687,6 +9701,442 @@ function ItemModel.build(
 					Shape = rbx.Enum.PartType.Ball,
 				}
 			)
+		end
+	elseif shape == "clockTowerMini" then
+		-- Torre do relógio: fuste de tijolo com frisos, cabeça branca com
+		-- mostradores na frente e atrás (acendem à noite) e telhado escalonado.
+		part("Plinth", W - 0.6, 0.6, D - 0.6, 0, 0.3, 0, { 150, 150, 150 }, "Concrete")
+		part("Shaft", 2.4, 9, 2.4, 0, 5.1, 0, c, "Brick")
+		for _, y in { 3, 6.3 } do
+			part("Band", 2.7, 0.3, 2.7, 0, y, 0, { 245, 240, 230 }, "Concrete")
+		end
+		for _, y in { 4.6, 7.8 } do
+			part("Slit", 0.5, 1.2, 0.1, 0, y, 1.22, { 40, 40, 50 }, "Glass")
+		end
+		part("Head", 2.8, 2.6, 2.8, 0, 10.9, 0, { 245, 240, 230 }, "Concrete")
+		for _, sz in { -1, 1 } do
+			local face = part(
+				"ClockFace",
+				0.1,
+				2.2,
+				2.2,
+				0,
+				0,
+				0,
+				{ 255, 250, 225 },
+				"SmoothPlastic",
+				{
+					Shape = rbx.Enum.PartType.Cylinder,
+				}
+			)
+			face.CFrame = base
+				* rbx.CFrame.new(0, 10.9, sz * 1.42)
+				* rbx.CFrame.Angles(0, math.pi / 2, 0)
+			face:SetAttribute("NightGlow", true)
+			part("HourHand", 0.16, 0.7, 0.06, 0, 0, 0, { 30, 30, 35 }, "Metal").CFrame = base
+				* rbx.CFrame.new(0, 10.9, sz * 1.5)
+				* rbx.CFrame.Angles(0, 0, -0.9)
+				* rbx.CFrame.new(0, 0.3, 0)
+			part("MinuteHand", 0.12, 0.95, 0.06, 0, 0, 0, { 30, 30, 35 }, "Metal").CFrame = base
+				* rbx.CFrame.new(0, 10.9, sz * 1.5)
+				* rbx.CFrame.Angles(0, 0, 0.2)
+				* rbx.CFrame.new(0, 0.42, 0)
+		end
+		local light = rbx.Instance.new("PointLight")
+		light.Range = 14
+		light.Brightness = 1.5
+		light.Color = rbx.Color3.fromRGB(255, 240, 200)
+		light.Enabled = false
+		light:SetAttribute("Night", true)
+		light.Parent = part(
+			"LightCore",
+			0.2,
+			0.2,
+			0.2,
+			0,
+			10.9,
+			1.8,
+			{ 255, 250, 225 },
+			"SmoothPlastic",
+			{
+				Transparency = 1,
+			}
+		)
+		for k, sz in { 3.1, 2.3, 1.5 } do
+			part(`Roof{k}`, sz, 0.4, sz, 0, 12.4 + (k - 1) * 0.4, 0, { 60, 80, 110 }, "Slate")
+		end
+		part("Spire", 0.25, 0.6, 0.25, 0, 13.7, 0, { 200, 170, 70 }, "Metal")
+	elseif shape == "fishingPier" then
+		-- Píer de pesca: margem de areia, água, deque sobre estacas, guarda-
+		-- corpo de um lado, vara com linha, balde e poste de luz na ponta.
+		part("Shore", 3, 0.4, D - 0.4, -(W / 2 - 1.7), 0.2, 0, { 225, 200, 140 }, "Sand")
+		part(
+			"Water",
+			W - 3.4,
+			0.2,
+			D - 0.4,
+			1.5,
+			0.1,
+			0,
+			{ 60, 130, 190 },
+			"Glass",
+			{ Transparency = 0.25 }
+		)
+		local deckLen = W - 2.4
+		part("Deck", deckLen, 0.3, 2.2, -0.6 + 0.6, 1.4, 0, { 160, 120, 80 }, "WoodPlanks")
+		for _, x in { -4.2, -1, 2.2, 4.4 } do
+			for _, sz in { -1, 1 } do
+				part("Pile", 0.35, 1.4, 0.35, x, 0.6, sz * 0.95, { 110, 80, 55 }, "Wood")
+			end
+		end
+		for _, x in { -2, 1.4, 4.6 } do
+			part("RailPost", 0.2, 1.3, 0.2, x, 2.2, -1, { 110, 80, 55 }, "Wood")
+		end
+		part("Rail", 6.8, 0.2, 0.2, 1.3, 2.85, -1, { 110, 80, 55 }, "Wood")
+		part("Rod", 0.1, 0.1, 2, 0, 0, 0, { 60, 60, 65 }, "Metal").CFrame = base
+			* rbx.CFrame.new(3.6, 2.3, 1)
+			* rbx.CFrame.Angles(-0.6, 0, 0)
+		part("Line", 0.04, 2.66, 0.04, 3.6, 1.53, 1.82, { 230, 230, 230 }, "SmoothPlastic")
+		part("Bucket", 0.6, 0.6, 0.6, 0, 0, 0, { 70, 130, 200 }, "SmoothPlastic", {
+			Shape = rbx.Enum.PartType.Cylinder,
+		}).CFrame = base
+			* rbx.CFrame.new(3.4, 1.85, 0.5)
+			* rbx.CFrame.Angles(0, 0, math.pi / 2)
+		part("LampPost", 0.25, 3.4, 0.25, 4.4, 3.25, -0.8, { 40, 40, 45 }, "Metal")
+		local lamp = part("Lamp", 0.6, 0.7, 0.6, 4.4, 5.1, -0.8, { 255, 230, 160 }, "Neon")
+		lamp:SetAttribute("NightGlow", true)
+		local light = rbx.Instance.new("PointLight")
+		light.Range = 14
+		light.Brightness = 1.6
+		light.Color = rbx.Color3.fromRGB(255, 225, 160)
+		light.Enabled = false
+		light:SetAttribute("Night", true)
+		light.Parent = lamp
+	elseif shape == "giantPencil" then
+		-- Lápis gigante em pé sobre a borracha: corpo sextavado (três caixas
+		-- giradas), ponteira de metal, ponta de madeira em degraus e grafite.
+		part("Base", 0.3, 3, 3, 0, 0, 0, { 150, 150, 150 }, "Concrete", {
+			Shape = rbx.Enum.PartType.Cylinder,
+		}).CFrame = base
+			* rbx.CFrame.new(0, 0.15, 0)
+			* rbx.CFrame.Angles(0, 0, math.pi / 2)
+		local function vcyl(
+			name: string,
+			hh: number,
+			dia: number,
+			y: number,
+			col: { number },
+			mat: string
+		)
+			part(name, hh, dia, dia, 0, 0, 0, col, mat, { Shape = rbx.Enum.PartType.Cylinder }).CFrame = base
+				* rbx.CFrame.new(0, y, 0)
+				* rbx.CFrame.Angles(0, 0, math.pi / 2)
+		end
+		vcyl("Eraser", 0.8, 1.5, 0.7, { 240, 140, 160 }, "SmoothPlastic")
+		vcyl("Ferrule", 0.6, 1.6, 1.4, { 200, 200, 205 }, "Metal")
+		local bodyH = 5.5
+		for k = 0, 2 do
+			part(`Body{k}`, 0.8, bodyH, 1.39, 0, 0, 0, c, "SmoothPlastic").CFrame = base
+				* rbx.CFrame.new(0, 1.7 + bodyH / 2, 0)
+				* rbx.CFrame.Angles(0, k * math.pi / 3, 0)
+		end
+		local tipY = 1.7 + bodyH
+		vcyl("Wood1", 0.6, 1.35, tipY + 0.3, { 230, 195, 140 }, "Wood")
+		vcyl("Wood2", 0.6, 0.95, tipY + 0.9, { 230, 195, 140 }, "Wood")
+		vcyl("Wood3", 0.5, 0.55, tipY + 1.45, { 230, 195, 140 }, "Wood")
+		part("Graphite", 0.4, 0.4, 0.4, 0, tipY + 1.8, 0, { 50, 50, 55 }, "SmoothPlastic", {
+			Shape = rbx.Enum.PartType.Ball,
+		})
+	elseif shape == "flamingoPair" then
+		-- Par de flamingos de jardim de perfil: corpo, cauda, pescoço em S,
+		-- cabeça, bico escuro e pernas finas (um deles numa perna só).
+		part("Tuft", W - 1, 0.2, D - 1.4, 0, 0.1, 0, { 90, 150, 70 }, "Grass")
+		local pink = { 245, 130, 160 }
+		local function bar(name: string, a: any, b: any, th: number, col: { number })
+			local p =
+				part(name, th, th, (b - a).Magnitude + th * 0.5, 0, 0, 0, col, "SmoothPlastic")
+			p.CFrame = base * rbx.CFrame.lookAt((a + b) / 2, b)
+		end
+		local V = rbx.Vector3.new
+		for k, f in { { -0.8, -0.3, 1 }, { 0.8, 0.4, -1 } } do
+			local bx, bz, dir = f[1], f[2], f[3]
+			local by = 2.5
+			part(
+				`Body{k}`,
+				1.1,
+				1.1,
+				1.1,
+				bx,
+				by,
+				bz,
+				pink,
+				"SmoothPlastic",
+				{ Shape = rbx.Enum.PartType.Ball }
+			)
+			part(
+				`Tail{k}`,
+				0.6,
+				0.3,
+				0.5,
+				bx - dir * 0.65,
+				by + 0.15,
+				bz,
+				shade(pink, 0.85),
+				"SmoothPlastic"
+			)
+			local p1 = V(bx + dir * 0.4, by + 0.35, bz)
+			local p2 = V(bx + dir * 0.25, by + 1.1, bz)
+			local p3 = V(bx + dir * 0.5, by + 1.7, bz)
+			bar(`Neck{k}a`, p1, p2, 0.22, pink)
+			bar(`Neck{k}b`, p2, p3, 0.22, pink)
+			part(
+				`Head{k}`,
+				0.45,
+				0.45,
+				0.45,
+				p3.X + dir * 0.1,
+				p3.Y + 0.15,
+				bz,
+				pink,
+				"SmoothPlastic",
+				{
+					Shape = rbx.Enum.PartType.Ball,
+				}
+			)
+			bar(
+				`Beak{k}`,
+				V(p3.X + dir * 0.3, p3.Y + 0.15, bz),
+				V(p3.X + dir * 0.6, p3.Y - 0.05, bz),
+				0.14,
+				{ 40, 40, 40 }
+			)
+			bar(`Leg{k}a`, V(bx, 0.2, bz + 0.1), V(bx, by - 0.4, bz + 0.1), 0.08, { 230, 110, 130 })
+			if k == 1 then
+				bar(
+					`Leg{k}b`,
+					V(bx, 0.2, bz - 0.15),
+					V(bx, by - 0.4, bz - 0.15),
+					0.08,
+					{ 230, 110, 130 }
+				)
+			else
+				bar(
+					`Leg{k}b`,
+					V(bx, by - 0.4, bz - 0.15),
+					V(bx - dir * 0.3, by - 1, bz - 0.15),
+					0.08,
+					{ 230, 110, 130 }
+				)
+			end
+		end
+	elseif shape == "lifeguardTower" then
+		-- Torre de salva-vidas: quatro pernas com travas em X, plataforma,
+		-- cabine com janela, telhado, bandeira, escada na frente e boia.
+		local white = { 248, 248, 244 }
+		for _, sx in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				part("Leg", 0.35, 4.5, 0.35, sx * 2.2, 2.25, sz * 2.2, white, "WoodPlanks")
+			end
+		end
+		for _, rot in { 0.95, -0.95 } do
+			part("Brace", 0.2, 5.6, 0.2, 0, 0, 0, white, "WoodPlanks").CFrame = base
+				* rbx.CFrame.new(0, 2.3, -2.2)
+				* rbx.CFrame.Angles(0, 0, rot)
+		end
+		part("Platform", 5.6, 0.3, 5.6, 0, 4.65, 0, { 170, 130, 90 }, "WoodPlanks")
+		part("Cabin", 4, 2.6, 3.4, 0, 6.1, -0.6, c, "WoodPlanks")
+		part("Window", 3.4, 0.9, 0.1, 0, 6.6, 1.12, { 60, 90, 120 }, "Glass")
+		part("Roof", 5, 0.3, 4.4, 0, 7.55, -0.5, white, "WoodPlanks")
+		part("FlagPole", 0.12, 2.2, 0.12, 2.1, 8.8, -2.1, { 200, 200, 205 }, "Metal")
+		part("Flag", 1.1, 0.7, 0.05, 2.7, 9.5, -2.1, { 230, 60, 50 }, "Fabric")
+		part("FlagStripe", 1.1, 0.2, 0.06, 2.7, 9.5, -2.1, { 250, 220, 60 }, "Fabric")
+		for _, sx in { -1, 1 } do
+			part("LadderRail", 0.2, 4.8, 0.2, sx * 0.6, 2.4, 3.1, white, "WoodPlanks")
+			part("SideRail", 0.15, 0.15, 5.4, sx * 2.7, 5.7, 0, white, "WoodPlanks")
+		end
+		for k = 1, 5 do
+			part(`Rung{k}`, 1.2, 0.15, 0.15, 0, k * 0.8, 3.1, white, "WoodPlanks")
+		end
+		part("Buoy", 0.25, 1.4, 1.4, 0, 0, 0, { 240, 110, 40 }, "SmoothPlastic", {
+			Shape = rbx.Enum.PartType.Cylinder,
+		}).CFrame = base
+			* rbx.CFrame.new(-2.06, 6, -0.6)
+			* rbx.CFrame.Angles(0, 0, 0)
+		part("BuoyHole", 0.27, 0.7, 0.7, 0, 0, 0, c, "SmoothPlastic", {
+			Shape = rbx.Enum.PartType.Cylinder,
+		}).CFrame = base
+			* rbx.CFrame.new(-2.08, 6, -0.6)
+	elseif shape == "sandCastle" then
+		-- Castelo de areia: monte, torre central, quatro torres redondas com
+		-- coroa, muralhas, portão, bandeirinhas, balde, pá e conchas.
+		local sand = { 225, 200, 140 }
+		part("Mound", W - 1, 0.4, D - 1, 0, 0.2, 0, shade(sand, 0.95), "Sand")
+		part("Keep", 2.6, 2.4, 2.6, 0, 1.6, -0.3, sand, "Sand")
+		local hx = 2.1
+		for _, sx in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				part("Tower", 2.6, 1.3, 1.3, 0, 0, 0, sand, "Sand", {
+					Shape = rbx.Enum.PartType.Cylinder,
+				}).CFrame = base
+					* rbx.CFrame.new(sx * hx, 1.7, sz * hx)
+					* rbx.CFrame.Angles(0, 0, math.pi / 2)
+				part("Crown", 0.35, 1.6, 1.6, 0, 0, 0, shade(sand, 1.06), "Sand", {
+					Shape = rbx.Enum.PartType.Cylinder,
+				}).CFrame = base
+					* rbx.CFrame.new(sx * hx, 3.15, sz * hx)
+					* rbx.CFrame.Angles(0, 0, math.pi / 2)
+			end
+			part("WallSide", 0.6, 1.4, 2 * hx, sx * hx, 1.1, 0, sand, "Sand")
+			part("FlagPole", 0.08, 1, 0.08, sx * hx, 3.8, hx, { 230, 230, 230 }, "Wood")
+			part(
+				"Flag",
+				0.6,
+				0.4,
+				0.05,
+				sx * hx + 0.3,
+				4.1,
+				hx,
+				if sx < 0 then { 230, 60, 60 } else { 60, 120, 220 },
+				"Fabric"
+			)
+		end
+		part("WallBack", 2 * hx, 1.4, 0.6, 0, 1.1, -hx, sand, "Sand")
+		part("WallFrontL", hx - 0.6, 1.4, 0.6, -(hx / 2 + 0.3), 1.1, hx, sand, "Sand")
+		part("WallFrontR", hx - 0.6, 1.4, 0.6, hx / 2 + 0.3, 1.1, hx, sand, "Sand")
+		part("Gate", 1.2, 1, 0.3, 0, 0.9, hx + 0.1, { 120, 95, 60 }, "Wood")
+		part("Bucket", 0.9, 0.9, 0.9, 0, 0, 0, c, "SmoothPlastic", {
+			Shape = rbx.Enum.PartType.Cylinder,
+		}).CFrame = base
+			* rbx.CFrame.new(-2.6, 0.85, 3.1)
+			* rbx.CFrame.Angles(0, 0, math.pi / 2)
+		part("ShovelHandle", 0.12, 0.12, 1.3, 2.3, 0.5, 3.1, { 250, 210, 60 }, "SmoothPlastic")
+		part("ShovelBlade", 0.6, 0.08, 0.6, 2.3, 0.45, 2.3, { 250, 210, 60 }, "SmoothPlastic")
+		for k, sx in { -0.9, 1.1 } do
+			part(`Shell{k}`, 0.4, 0.4, 0.4, sx, 0.5, 3.2, { 250, 220, 220 }, "SmoothPlastic", {
+				Shape = rbx.Enum.PartType.Ball,
+			})
+		end
+	elseif shape == "giantGuitar" then
+		-- Violão gigante em pé no suporte: corpo de dois discos, boca, cavalete,
+		-- braço com trastes, cordas, mão com tarraxas, base e escora atrás.
+		part("Base", W - 3, 0.3, D - 1, 0, 0.15, 0, { 60, 60, 65 }, "Metal")
+		for _, sx in { -1, 1 } do
+			part("Cradle", 0.3, 0.9, 1.2, sx * 1.1, 0.75, 0, { 60, 60, 65 }, "Metal")
+		end
+		part("Brace", 0.3, 4.4, 0.3, 0, 0, 0, { 60, 60, 65 }, "Metal").CFrame = base
+			* rbx.CFrame.new(0, 2.6, -1)
+			* rbx.CFrame.Angles(-0.25, 0, 0)
+		local function disc(
+			name: string,
+			dia: number,
+			th: number,
+			y: number,
+			z: number,
+			col: { number }
+		)
+			part(name, th, dia, dia, 0, 0, 0, col, "SmoothPlastic", {
+				Shape = rbx.Enum.PartType.Cylinder,
+			}).CFrame = base
+				* rbx.CFrame.new(0, y, z)
+				* rbx.CFrame.Angles(0, math.pi / 2, 0)
+		end
+		disc("BodyLow", 3.2, 0.8, 2.8, 0, c)
+		disc("BodyHigh", 2.6, 0.8, 4.6, 0, c)
+		disc("SoundHole", 0.9, 0.1, 4.2, 0.42, { 30, 25, 20 })
+		part("Bridge", 1.1, 0.2, 0.12, 0, 2.6, 0.44, { 60, 40, 30 }, "Wood")
+		part("Neck", 0.6, 3.8, 0.3, 0, 7.6, 0, { 110, 75, 50 }, "Wood")
+		for k = 1, 3 do
+			part(`Fret{k}`, 0.62, 0.06, 0.06, 0, 6.2 + k * 0.9, 0.17, { 200, 200, 205 }, "Metal")
+		end
+		part("Headstock", 0.9, 1.2, 0.3, 0, 10.1, 0, { 60, 40, 30 }, "Wood")
+		for k = 0, 3 do
+			local sx = if k % 2 == 0 then -1 else 1
+			part(
+				`Peg{k}`,
+				0.3,
+				0.2,
+				0.2,
+				sx * 0.6,
+				9.75 + math.floor(k / 2) * 0.6,
+				0,
+				{ 200, 200, 205 },
+				"Metal"
+			)
+		end
+		for k = 0, 3 do
+			local x = -0.21 + k * 0.14
+			part(`String{k}`, 0.04, 7.3, 0.04, x, 2.6 + 7.3 / 2, 0.46, { 230, 230, 220 }, "Metal")
+		end
+	elseif shape == "campingTrailer" then
+		-- Trailer de camping retrô: corpo branco com pontas arredondadas e faixa
+		-- colorida, janelas, porta, rodas, toldo com postes, luz na porta e
+		-- duas cadeiras de praia na frente.
+		local white = { 248, 248, 244 }
+		local bz = -1.2
+		part("Body", 8, 3.4, 3.6, 0, 2.6, bz, white, "SmoothPlastic")
+		for _, sx in { -1, 1 } do
+			part("Cap", 3.6, 3.4, 3.4, 0, 0, 0, white, "SmoothPlastic", {
+				Shape = rbx.Enum.PartType.Cylinder,
+			}).CFrame = base
+				* rbx.CFrame.new(sx * 4, 2.6, bz)
+				* rbx.CFrame.Angles(0, math.pi / 2, 0)
+		end
+		part("Stripe", 8.05, 0.5, 3.65, 0, 2.2, bz, c, "SmoothPlastic")
+		for _, x in { -3, -1.2 } do
+			part("Window", 1.3, 0.9, 0.1, x, 3.3, bz + 1.82, { 60, 90, 120 }, "Glass")
+		end
+		part("Door", 1.1, 2.4, 0.1, 1.5, 2.15, bz + 1.82, shade(c, 0.85), "SmoothPlastic")
+		for _, sz in { -1, 1 } do
+			part("Wheel", 0.5, 1.4, 1.4, 0, 0, 0, { 30, 30, 32 }, "Rubber", {
+				Shape = rbx.Enum.PartType.Cylinder,
+			}).CFrame = base
+				* rbx.CFrame.new(0, 0.7, bz + sz * 1.85)
+				* rbx.CFrame.Angles(0, math.pi / 2, 0)
+		end
+		part("Awning", 3.6, 0.12, 2.2, 0, 0, 0, c, "Fabric").CFrame = base
+			* rbx.CFrame.new(1.5, 3.95, bz + 2.9)
+			* rbx.CFrame.Angles(0.2, 0, 0)
+		for _, x in { -0.2, 3.2 } do
+			part("AwningPole", 0.12, 3.6, 0.12, x, 1.8, bz + 3.9, { 200, 200, 205 }, "Metal")
+		end
+		local lamp =
+			part("DoorLamp", 0.6, 0.6, 0.3, 2.45, 3.7, bz + 1.95, { 255, 225, 150 }, "Neon")
+		lamp:SetAttribute("NightGlow", true)
+		local light = rbx.Instance.new("PointLight")
+		light.Range = 12
+		light.Brightness = 1.5
+		light.Color = rbx.Color3.fromRGB(255, 220, 150)
+		light.Enabled = false
+		light:SetAttribute("Night", true)
+		light.Parent = lamp
+		for k, x in { -3.4, -1.6 } do
+			part(
+				`ChairSeat{k}`,
+				1.1,
+				0.15,
+				1,
+				x,
+				0.9,
+				2.6,
+				if k == 1 then { 60, 160, 200 } else { 250, 200, 60 },
+				"Fabric"
+			)
+			part(
+				`ChairBack{k}`,
+				1.1,
+				1.1,
+				0.12,
+				0,
+				0,
+				0,
+				if k == 1 then { 60, 160, 200 } else { 250, 200, 60 },
+				"Fabric"
+			).CFrame = base
+				* rbx.CFrame.new(x, 1.45, 2.05)
+				* rbx.CFrame.Angles(-0.3, 0, 0)
+			for _, lx in { -0.45, 0.45 } do
+				part(`ChairLeg{k}`, 0.1, 0.85, 0.1, x + lx, 0.42, 2.6, { 200, 200, 205 }, "Metal")
+			end
 		end
 	elseif shape == "restroom" then
 		-- Banheiros acessíveis do shopping: duas portas na frente (+Z) com placas.
