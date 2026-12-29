@@ -30,6 +30,12 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   Observação: as garrafas e pacotes que vêm dentro desses modelos são cenário fixo; o estoque real continua na placa acima do expositor.
 0al. Geladeira de bebidas / gôndola de loja (modelos da Creator Store): vazias, não mostram garrafas nem pacotes; ao repor, os produtos aparecem de baixo para cima na proporção do estoque; vendendo, somem de cima para baixo até sumir tudo no zero. Conferir que vidro, prateleiras e etiquetas de preço nunca somem.
 0am. Carga no centro: cada caixa nova "cai" na caçamba com um quique e som de caixa; ao descarregar na doca toca o som de pegar. Com asset de van/caminhão (carroceria fechada) só o som aparece.
+0bg. Leva D18 (8 decorações novas, 297 no total) + ajustes do QA 0bf, pelo script de quadros:
+    { "BS", false, { "volcano_fountain", "rowboat_planter", "lollipop_trees", "windsock_pole" } },
+    { "BT", false, { "giant_chair", "rocking_horse", "lantern_tree", "cannon_display" } },
+    { "BU", false, { "mini_locomotive", "hay_wagon", "rowboat_planter", "giant_chair" } },
+    { "BV", true, { "volcano_fountain", "windsock_pole", "lantern_tree", "mini_locomotive" } },
+  Ajustes: lava do vulcão refeita em degraus (faixa colada na lateral de cada anel e poça no patamar), três rios, nada inclinado; barco floreira maior (comprimento todo, costados abertos com faixa branca, proa em ponta com roda de proa alta, flores altas, hera nos lados). Novas: pirulitos gigantes, biruta (farol vermelho aceso à noite), cadeira gigante, cavalinho de balanço (de perfil, cabeça para a direita), árvore das lanternas (6 lanternas acesas à noite), canhão de exposição, locomotiva decorativa (farol na frente, à direita) e carroça de feno. Conferir: lava colada à encosta em BS e BV, barco reconhecível de longe, nada flutua.
 0bf. Leva D17 (8 decorações novas, 289 no total), pelo script de quadros (3 quadros, sem repetição):
     { "BP", false, { "bee_hives", "giant_bowling", "tire_swing", "rowboat_planter" } },
     { "BQ", false, { "volcano_fountain", "obelisk", "gas_pump", "igloo" } },
