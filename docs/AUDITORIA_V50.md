@@ -103,7 +103,8 @@ complexidade: 🟢 = 100%, 🟡 = 75%, 🔵 = 40%, 🔴 = 50%, ⚪ = 0%. Itens g
 - 🟢 Trânsito com mão certa; estacionamento e manobra (tela f3213f5).
 - 🟡 Compra de vagas na curva (perfil v11), +10% após a 40ª (aprovado provisoriamente).
 - 🟡 Rampas (oito), segundo piso do shopping (40 vagas), saída pela rampa de descida, Diagnóstico de acesso. Estado detalhado: docs/qa/AUDITORIA_VAGAS.md (frente de ruas).
-- ⚪ Caminhões nas rampas, subsolo.
+- 🟡 Expansões territoriais: confirmação ao comprar andar, prévia 3D, medidas e saldo depois da compra (PR 15; detalhe em docs/EXPANSION_AUDIT.md).
+- 🔵 Subsolo (desligado, Estate.BASEMENT_FLOORS = 0; perfil v12 reservado). ⚪ Caminhões nas rampas.
 
 ### 15. Identidade visual
 - 🟢 Marca, letreiro, totem, outdoor, entardecer.
