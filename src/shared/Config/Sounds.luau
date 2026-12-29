@@ -20,6 +20,7 @@ export type Sound = {
 	loop: boolean?,
 	group: "Sfx" | "Ambient",
 	gap: number?, -- intervalo mínimo entre dois toques, em segundos
+	offset: number?, -- começa a tocar deste ponto (corta silêncio inicial)
 }
 
 local Sounds = {}
@@ -74,6 +75,16 @@ Sounds.LIST = table.freeze({
 	gym = sfx(9119562986, nil, 0.25, nil, 3), -- Pro Sound Effects, 28/12/2026
 	bell = sfx(138704534210583, PING, 0.25, 1, 2), -- AleksiakPolice, 28/12/2026
 	wrench = sfx(9118047756, nil, 0.25, nil, 3), -- Pro Sound Effects, 28/12/2026
+	scoop = { -- Pro Sound Effects, 29/12/2026 (não ouvido; começo cortado)
+		id = 9125610697,
+		volume = 0.3,
+		group = "Sfx",
+		gap = 3,
+		offset = 0.6,
+	},
+	-- Laços presos a decorações (3D, só perto da câmera).
+	water = { id = 9120557306, volume = 0.25, loop = true, group = "Ambient" }, -- Pro Sound Effects, 29/12/2026 (36 s; não ouvido)
+	creak = { id = 9118714001, volume = 0.15, loop = true, group = "Ambient" }, -- Pro Sound Effects, 29/12/2026 (13 s; não ouvido)
 	-- Ambientes em laço (sem fallback: ficam em silêncio até ter id).
 	ambStore = amb(9112820612, 0.1), -- Pro Sound Effects, 29/12/2026 (laço 36 s; não ouvido)
 	ambCity = amb(131711504982362, 0.1), -- oscar556612, 28/12/2026

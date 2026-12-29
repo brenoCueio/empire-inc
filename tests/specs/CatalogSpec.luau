@@ -266,6 +266,15 @@ return function(t)
 				end
 			end
 		end)
+		t.it("som em laço só em item que existe e com chave de som em laço", function()
+			local Sounds = require("../../src/shared/Config/Sounds")
+			for id, key in ItemModel.LOOP_SOUND do
+				t.truthy(Catalog.get(id), `{id} não existe`)
+				local spec = Sounds.get(key)
+				t.truthy(spec and spec.loop, `{key} não é laço`)
+			end
+		end)
+
 		t.it("decorações animadas: pivô e eixo coerentes, nunca a raiz", function()
 			-- O DecorAnimController gira cada peça marcada em volta do pivô
 			-- gravado nela; peças do mesmo grupo têm de concordar no pivô.

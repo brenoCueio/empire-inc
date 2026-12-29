@@ -15,7 +15,14 @@ local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local SoundController = require(script.Parent.SoundController)
+
 local DecorAnimController = {}
+
+-- Sons em laço das decorações (água, rangido): só os perto da câmera tocam.
+local LOOP_TAG = "EmpireLoopSound"
+local LOOP_RADIUS = 60
+local loopParts: { [BasePart]: Sound | false } = {}
 
 local TAG = "EmpireSpin"
 local VIEW_RADIUS = 160
@@ -96,6 +103,38 @@ local function apply(anim: Anim, t: number)
 	anim.last = part.CFrame
 end
 
+local function updateLoops(eye: Vector3)
+	for part, sound in loopParts do
+		if not part.Parent then
+			if sound then
+				sound:Destroy()
+			end
+			loopParts[part] = nil
+		else
+			local near = (part.Position - eye).Magnitude <= LOOP_RADIUS
+			if near and not sound then
+				local key = part:GetAttribute("LoopSound")
+				local made = if type(key) == "string"
+					then SoundController.attach(key, part, true)
+					else nil
+				if made then
+					made:Play()
+					loopParts[part] = made
+				end
+			elseif not near and sound then
+				sound:Destroy()
+				loopParts[part] = false
+			end
+		end
+	end
+end
+
+local function addLoop(inst: Instance)
+	if inst:IsA("BasePart") and loopParts[inst] == nil and inst:FindFirstAncestor("Items") then
+		loopParts[inst] = false
+	end
+end
+
 function DecorAnimController.start()
 	for _, inst in CollectionService:GetTagged(TAG) do
 		add(inst)
@@ -104,6 +143,19 @@ function DecorAnimController.start()
 	CollectionService:GetInstanceRemovedSignal(TAG):Connect(function(inst)
 		if inst:IsA("BasePart") then
 			anims[inst] = nil
+		end
+	end)
+	for _, inst in CollectionService:GetTagged(LOOP_TAG) do
+		addLoop(inst)
+	end
+	CollectionService:GetInstanceAddedSignal(LOOP_TAG):Connect(addLoop)
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			local camera = Workspace.CurrentCamera
+			if camera then
+				pcall(updateLoops, camera.CFrame.Position)
+			end
 		end
 	end)
 	local acc = 0
