@@ -9,6 +9,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Lotes L07 a L12: 5.025 produtos no total (meta de 5.000 da V50).
 - Nomes dos produtos em inglês: rótulos de tamanho e sabor traduzidos (Config/SizeLabels; teste barra rótulo em português sem tradução).
 - Perfil: cores salvas e pedido de retirada validados antes de salvar.
+- Decorações D7 (209 no total): amarelinha, relógio floral, domo de escalada, xadrez gigante, árvore solar, letreiro EMPIRE, rampa de skate, caçamba de lixo.
 - Decorações D6 (201 no total): fonte de jatos, banco-balanço, carrossel infantil, telão de LED, sofá de paletes, pingue-pongue, cesta de basquete, cama elástica. QA 0at: guarda-sol do carrinho de café preso e listrado; luzes noturnas mais fortes na moldura para fotos e no food truck.
 - Decorações D5 (193 no total): food truck, toldo tensionado, moldura para fotos com a marca, academia ao ar livre, poste com estandartes, carrinho de café, gangorra, estação de conserto de bike. QA 0ap: bandeirinhas maiores e em curva; conjunto bistrô em escala com ombrelone.
 - Equipe: mecânico (fica no box da oficina, serviço 1,5× mais rápido; gerente avisa fila sem mecânico).

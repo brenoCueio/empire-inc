@@ -30,6 +30,11 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   Observação: as garrafas e pacotes que vêm dentro desses modelos são cenário fixo; o estoque real continua na placa acima do expositor.
 0al. Geladeira de bebidas / gôndola de loja (modelos da Creator Store): vazias, não mostram garrafas nem pacotes; ao repor, os produtos aparecem de baixo para cima na proporção do estoque; vendendo, somem de cima para baixo até sumir tudo no zero. Conferir que vidro, prateleiras e etiquetas de preço nunca somem.
 0am. Carga no centro: cada caixa nova "cai" na caçamba com um quique e som de caixa; ao descarregar na doca toca o som de pegar. Com asset de van/caminhão (carroceria fechada) só o som aparece.
+0av. Leva D7 (8 decorações novas, 209 no total), pelo script de quadros:
+    { "AD", false, { "hopscotch", "flower_clock", "climbing_dome", "giant_chess" } },
+    { "AE", false, { "solar_tree", "letter_sign", "skate_ramp", "dumpster" } },
+    { "AF", true, { "solar_tree", "letter_sign", "giant_chess", "hopscotch" } },
+  Novas: amarelinha (números de 1 a 10 legíveis no chão), relógio floral (10h10), domo de escalada, xadrez gigante (tabuleiro 8×8 pintado, peças grandes), árvore solar (três painéis, LED azulado à noite, pedestal de carregar com tela verde), letreiro EMPIRE (letras legíveis de frente, faixa de LED na base), rampa de skate (curva subindo para o fundo, plataforma com guarda-corpo) e caçamba de lixo (uma tampa aberta). Conferir: nada flutua, frente do lado da seta, letras e números não espelhados (os números da amarelinha devem ficar de pé para quem olha da frente do item; se ficarem de cabeça para baixo, anote), AF à noite.
 0au. Leva D6 (8 decorações novas, 201 no total) + correções do QA 0at, pelo script de quadros:
     { "Z", false, { "coffee_cart", "water_jets", "swing_bench", "mini_carousel" } },
     { "AA", false, { "video_wall", "pallet_sofa", "ping_pong", "basketball_hoop" } },
