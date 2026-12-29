@@ -8,7 +8,7 @@
 	  EconomyService/Ledger, nunca mexendo no saldo direto.
 	- Game Passes são sempre conferidos no servidor.
 
-	A Etapa 0 não vende nada ainda: a tabela de produtos começa vazia.
+	Nada é vendido ainda: os produtos têm id 0 e Premium.REAL_PURCHASES é false.
 	Política: ver GDD.md, seção Monetização comercial.
 ]]
 
@@ -24,13 +24,53 @@ local StateService = require(script.Parent.StateService)
 
 local MonetizationService = {}
 
--- [productId] = function(profile, purchaseId): boolean
--- Exemplo (pacote de diamantes, entra numa etapa futura):
--- [123456] = function(profile, purchaseId)
---     return Ledger.apply( -- require(script.Parent.Parent.Core.Ledger)
---         profile, { id = `purchase_{purchaseId}`, to = "personal", ... }, os.time())
--- end
-local PRODUCTS: { [number]: (profile: any, purchaseId: string) -> boolean } = {}
+-- Entrega de cada produto: (perfil, id da compra, Robux gastos) -> entregou?
+export type Deliver = (profile: any, purchaseId: string, spent: number?) -> boolean
+local PRODUCTS: { [number]: { deliver: Deliver, done: (Player) -> () } } = {}
+
+-- Cadastra a entrega de um Developer Product. `done` avisa depois da
+-- confirmação oficial do recibo.
+function MonetizationService.registerProduct(
+	productId: number,
+	deliver: Deliver,
+	done: (Player) -> ()
+)
+	assert(productId ~= 0 and not PRODUCTS[productId], `produto repetido: {productId}`)
+	PRODUCTS[productId] = { deliver = deliver, done = done }
+end
+
+-- Compra simulada: recibo de mentira pelo mesmo ReceiptProcessor, com livro
+-- em memória. Só no Modo de teste, cujo perfil nunca é salvo.
+local simulated: { [string]: any } = {}
+local simulatedStore = {
+	get = function(_self: any, key: string): (boolean, any)
+		return true, simulated[key]
+	end,
+	update = function(_self: any, key: string, transform: (any) -> any): (boolean, any)
+		simulated[key] = transform(simulated[key])
+		return true, simulated[key]
+	end,
+}
+
+function MonetizationService.simulate(player: Player, purchaseId: string, deliver: Deliver): boolean
+	if DataService.environment == "prod" or not DataService.inSandbox(player) then
+		return false
+	end
+	return ReceiptProcessor.process(
+		{ PurchaseId = purchaseId, PlayerId = player.UserId, ProductId = 0 },
+		{
+			ledgerStore = simulatedStore :: any,
+			getProfile = DataService.getProfileByUserId,
+			saveProfile = function()
+				return true
+			end,
+			grant = function(profile: any, _productId: number, id: string): boolean
+				return deliver(profile, id)
+			end,
+			now = os.time,
+		}
+	) == "granted"
+end
 
 local passCache: { [Player]: { [number]: boolean } } = {}
 local passPurchasedCallbacks: { (Player, number) -> () } = {}
@@ -40,15 +80,6 @@ function MonetizationService.onPassPurchased(callback: (Player, number) -> ())
 	table.insert(passPurchasedCallbacks, callback)
 end
 local purchaseLedger: any
-
-local function grant(profile: any, productId: number, purchaseId: string): boolean
-	local handler = PRODUCTS[productId]
-	if not handler then
-		warn(`[Monetization] produto sem entrega cadastrada: {productId}`)
-		return false
-	end
-	return handler(profile, purchaseId)
-end
 
 function MonetizationService.init()
 	purchaseLedger =
@@ -70,13 +101,24 @@ function MonetizationService.start()
 			ledgerStore = purchaseLedger,
 			getProfile = DataService.getProfileByUserId,
 			saveProfile = DataService.saveNow,
-			grant = grant,
+			grant = function(profile: any, productId: number, purchaseId: string): boolean
+				local product = PRODUCTS[productId]
+				if not product then
+					warn(`[Monetization] produto sem entrega cadastrada: {productId}`)
+					return false
+				end
+				return product.deliver(profile, purchaseId, receipt.CurrencySpent)
+			end,
 			now = os.time,
 		})
 		if ok and decision == "granted" then
 			local player = Players:GetPlayerByUserId(receipt.PlayerId)
 			if player then
 				StateService.markDirty(player)
+				local product = PRODUCTS[receipt.ProductId]
+				if product then
+					task.spawn(product.done, player)
+				end
 			end
 			return Enum.ProductPurchaseDecision.PurchaseGranted
 		end

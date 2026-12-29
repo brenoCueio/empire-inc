@@ -21,6 +21,7 @@ local Workspace = game:GetService("Workspace")
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Passes = require(ReplicatedStorage.Shared.Config.Passes)
+local Premium = require(ReplicatedStorage.Shared.Config.Premium)
 local EstateLogic = require(ReplicatedStorage.Shared.Logic.EstateLogic)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
@@ -224,7 +225,7 @@ local function buildGui(parent: Instance)
 		buy.Size = UDim2.new(1, 0, 0, 38)
 		buy.Activated:Connect(function()
 			local pass = Passes[key]
-			if pass and pass.id ~= 0 and not ownsPass(key) then
+			if Premium.REAL_PURCHASES and pass and pass.id ~= 0 and not ownsPass(key) then
 				MarketplaceService:PromptGamePassPurchase(player, pass.id)
 			end
 		end)

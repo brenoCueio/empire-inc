@@ -6,6 +6,9 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2026-12-29
+- Loja premium em simulação: 11 abas, botão "+" ao lado do dinheiro e dos diamantes, arte 3D dos pacotes, detalhes com área e prévia das expansões, compra em dois toques e comemoração com o dinheiro indo para o saldo. No Modo de teste a compra é simulada e passa pelo mesmo processador de recibos das compras de verdade. Fora dele nada é vendido: Premium.REAL_PURCHASES é false e nenhum produto existe. Quando falta dinheiro, um aviso diz quanto falta e abre a loja se tocado, no máximo a cada 2 minutos. Roteiro 0lj.
+- Pacotes fixos de dinheiro com estudo de impacto em docs/CASH_PACKS.md, esperando a aprovação do Breno. Os de $500.000 e $1.000.000 ficam a partir da 10ª vaga até a decisão.
+- Textos das expansões premium corrigidos: laterais (8 parcelas) e fundo (5 parcelas).
 - Ajustes refeitos (🔧 ou F1) em três abas. Gráficos: Automático, Econômico, Baixo, Médio, Alto e Ultra, com oito opções trocáveis (distância, produtos, clientes, efeitos, partículas, sombras, decorações, luzes). Som: volume geral e por canal. A escolha fica salva e só muda o que o aparelho mostra; o servidor não a usa em nenhuma conta. Automático mede os quadros por segundo e troca um nível por vez. O medidor 📈 mostra o nível em uso (gfx=). Roteiro 0gx.
 - Recompensas P2 (painel do presente): botão 🎁 no menu com ponto discreto, abas Diário, Sequência, Eventos e Códigos, calendário do mês com itens em 3D, próximos prêmios e contagem até a virada do dia. Resgate com a caixa abrindo, brilho, item girando e notas voando até o saldo, que agora corre até o valor novo. Construir mostra "Grátis" nos itens ganhos e tem a lista 🎁. O painel nunca abre sozinho. Roteiro 0rw.
 - Menu lateral em duas colunas quando a tela é baixa (celular deitado): antes ele cobria o saldo.
