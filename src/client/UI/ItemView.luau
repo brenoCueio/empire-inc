@@ -8,6 +8,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Build = require(ReplicatedStorage.Shared.Config.Build)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local AssetLibrary = require(ReplicatedStorage.Shared.Build.AssetLibrary)
 local ItemModel = require(ReplicatedStorage.Shared.Build.ItemModel)
@@ -100,9 +101,12 @@ function ItemView.new(
 	item: any,
 	size: UDim2,
 	position: UDim2,
-	spin: boolean?
+	spin: boolean?,
+	style: { c: number?, m: number? }? -- cor e material (índices de Config/Build)
 ): ViewportFrame
 	local model = ItemModel.build(RBX, item, Estate.CELL, CFrame.new(), {
+		color = if style and style.c then Build.PALETTE[style.c] else nil,
+		material = if style and style.m then Build.MATERIALS[style.m] else nil,
 		floors = 2,
 		floorHeight = Estate.FLOOR_HEIGHT,
 		assets = ItemView.assetModel,

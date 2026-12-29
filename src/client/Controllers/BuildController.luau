@@ -29,7 +29,6 @@ local Workspace = game:GetService("Workspace")
 
 local Build = require(ReplicatedStorage.Shared.Config.Build)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
-local CatalogSearch = require(ReplicatedStorage.Shared.Logic.CatalogSearch)
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
@@ -47,6 +46,7 @@ local Territory = require(script.Parent.Parent.Territory)
 local ParkingGuide = require(script.Parent.Parent.UI.ParkingGuide)
 local BuildCamera = require(script.Parent.Parent.UI.BuildCamera)
 local ItemView = require(script.Parent.Parent.UI.ItemView)
+local CatalogPanel = require(script.Parent.Parent.UI.CatalogPanel)
 local Icon = require(script.Parent.Parent.UI.Icon)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
@@ -88,16 +88,6 @@ local TOOL_INFO: { { id: Tool | "rotate", icon: string, key: string, label: stri
 	{ id = "paint", icon = "paint", key = "C", label = "build.paint" },
 	{ id = "sell", icon = "sell", key = "X", label = "build.sell" },
 }
-local CATEGORY_ICON: { [string]: string } = {
-	floors = "🟫",
-	walls = "🧱",
-	circulation = "🚪",
-	store = "🛒",
-	logistics = "🚚",
-	infra = "🚧",
-	furniture = "🪑",
-	decor = "🌿",
-}
 local DRAG_SHAPES = {
 	floor = true,
 	paving = true,
@@ -109,11 +99,10 @@ local DRAG_SHAPES = {
 }
 
 -- Tamanhos do painel (px antes do UIScale).
-local PANEL_H = 204
-local TABS_W = 150 -- no toque vira TABS_W_TOUCH: categorias em duas colunas
-local TABS_W_TOUCH = 240
+local PANEL_H = 222
+local PANEL_H_TOUCH = 232
+local TABS_W = 190
 local DETAIL_W = 268
-local CARD_W, CARD_H = 112, 140
 
 -- ------------------------------------------------------------------ estado
 
@@ -121,8 +110,9 @@ local gui: ScreenGui
 local uiScale: UIScale
 local toolRail: Frame
 local panel: Frame
-local tabsFrame: Frame
-local itemsHolder: Frame
+local catalog: any -- UI/CatalogPanel
+local rescale: () -> ()
+local folded = false -- catálogo recolhido
 local detail: Frame
 local detailThumb: Frame
 local detailName: TextLabel
@@ -150,12 +140,8 @@ local renderSwatches: () -> () = function() end
 local lastSwatches = ""
 local defaultButton: TextButton
 local toolButtons: { [string]: TextButton } = {}
-local tabButtons: { [string]: TextButton } = {}
 local swatches: { [number]: TextButton } = {}
-local categoryLists: { [string]: ScrollingFrame } = {}
-local cards: { [string]: TextButton } = {}
 
-local category: Catalog.Category = "floors"
 local selected: string? = nil
 local detailItem: string? = nil
 local rotation = 0
@@ -771,6 +757,7 @@ local function rememberPlace(
 	c: number?,
 	m: number?
 )
+	catalog.used(itemId)
 	remember({
 		undo = function()
 			local pid = pidAt(itemId, x, z, f)
@@ -1279,10 +1266,7 @@ local function actOnHovered()
 		rotation = if type(r) == "number" then r else 0
 		selected = itemId
 		detailItem = itemId
-		local item = Catalog.get(itemId)
-		if item then
-			category = item.category
-		end
+		catalog.reveal(itemId)
 		setTool("place")
 	end
 end
@@ -1370,12 +1354,22 @@ local function priceText(item: any): (string, number)
 	return money(price), price
 end
 
+local detailShown = ""
 local function refreshDetail()
 	local id = detailItem or selected
 	local item = id and Catalog.get(id)
-	for _, child in detailThumb:GetChildren() do
-		if child:IsA("ViewportFrame") then
-			child:Destroy()
+	-- A miniatura só é refeita quando a peça ou o acabamento muda.
+	local wanted = if item then `{item.id}/{styleColor}/{styleMaterial}` else ""
+	if wanted ~= detailShown then
+		detailShown = wanted
+		for _, child in detailThumb:GetChildren() do
+			if child:IsA("ViewportFrame") then
+				child:Destroy()
+			end
+		end
+		if item then
+			local style = { c = styleColor, m = styleMaterial }
+			thumbnail(detailThumb, item, UDim2.fromScale(1, 1), UDim2.new(), false, style)
 		end
 	end
 	if not item then
@@ -1385,7 +1379,6 @@ local function refreshDetail()
 		detailPrice.Text = ""
 		return
 	end
-	thumbnail(detailThumb, item, UDim2.fromScale(1, 1), UDim2.new())
 	detailName.Text = t("item." .. item.id)
 	detailDesc.Text = t("desc." .. item.id)
 	detailSize.Text = t("build.size", { w = item.w, d = item.d })
@@ -1399,256 +1392,14 @@ local function refreshDetail()
 		else Theme.colors.negative
 end
 
-local function cardList(cat: string): ScrollingFrame
-	local scroll = Instance.new("ScrollingFrame")
-	scroll.Name = cat
-	scroll.Size = UDim2.fromScale(1, 1)
-	scroll.BackgroundTransparency = 1
-	scroll.BorderSizePixel = 0
-	scroll.ScrollBarThickness = 6
-	scroll.ScrollBarImageColor3 = GOLD
-	scroll.ScrollingDirection = Enum.ScrollingDirection.X
-	scroll.AutomaticCanvasSize = Enum.AutomaticSize.X
-	scroll.CanvasSize = UDim2.new()
-	scroll.Visible = false
-	scroll.Parent = itemsHolder
-	local l = list(scroll, true, 8)
-	l.VerticalAlignment = Enum.VerticalAlignment.Center
-	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft = UDim.new(0, 2)
-	pad.PaddingRight = UDim.new(0, 8)
-	pad.Parent = scroll
-	return scroll
-end
-
-local function makeCard(scroll: Instance, item: Catalog.Item, index: number, key: string)
-	local card = Theme.button(scroll, key, Theme.colors.panel)
-	card.LayoutOrder = index
-	card.Size = UDim2.fromOffset(CARD_W, CARD_H)
-	card.Text = ""
-	card.AutoButtonColor = true
-	thumbnail(card, item, UDim2.new(1, -10, 0, 82), UDim2.fromOffset(5, 5))
-	local name = Theme.label(card, "Name", 12, Theme.fonts.bold)
-	name.Position = UDim2.fromOffset(6, 90)
-	name.Size = UDim2.new(1, -12, 0, 28)
-	name.TextXAlignment = Enum.TextXAlignment.Center
-	name.TextYAlignment = Enum.TextYAlignment.Center
-	local price = Theme.label(card, "Price", 13, Theme.fonts.title, Theme.colors.positive)
-	price.Position = UDim2.fromOffset(6, 118)
-	price.Size = UDim2.new(1, -12, 0, 16)
-	price.TextXAlignment = Enum.TextXAlignment.Center
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = GOLD
-	stroke.Thickness = 2.5
-	stroke.Transparency = 1
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Parent = card
-	card.MouseEnter:Connect(function()
-		detailItem = item.id
-		refreshDetail()
-	end)
-	card.MouseLeave:Connect(function()
-		if detailItem == item.id then
-			detailItem = nil
-			refreshDetail()
-		end
-	end)
-	card.Activated:Connect(function()
-		selected = item.id
-		detailItem = nil
-		if tool ~= "place" or carrying then
-			carrying = nil
-			tool = "place"
-			applyFloorFade()
-		end
-		makeGhost()
-		BuildController.refresh()
-	end)
-	-- Estrela: favoritar (salvo no perfil).
-	local star = Instance.new("TextButton")
-	star.Name = "Star"
-	star.AnchorPoint = Vector2.new(1, 0)
-	star.Position = UDim2.new(1, -4, 0, 4)
-	star.Size = UDim2.fromOffset(24, 24)
-	star.BackgroundTransparency = 1
-	star.TextSize = 18
-	star.Font = Theme.fonts.bold
-	star.TextColor3 = GOLD
-	star.Text = "☆"
-	star.ZIndex = card.ZIndex + 2
-	star.Parent = card
-	star.Activated:Connect(function()
-		Net.fire("ToggleFavorite", item.id)
-	end)
-	cards[key] = card
-end
-
-local function buildCards(cat: string)
-	if categoryLists[cat] then
-		return
-	end
-	local scroll = cardList(cat)
-	for index, item in Catalog.byCategory(cat :: Catalog.Category) do
-		makeCard(scroll, item, index, item.id)
-	end
-	categoryLists[cat] = scroll
-end
-
--- Busca no catálogo inteiro, pelo nome em português e em inglês e pelo id.
-local searchText = ""
-local function buildSearch()
-	local old = categoryLists._search
-	if old then
-		for key, card in cards do
-			if string.sub(key, 1, 7) == "search:" then
-				card:Destroy()
-				cards[key] = nil
-			end
-		end
-		old:Destroy()
-		categoryLists._search = nil
-	end
-	if string.match(searchText, "^%s*$") then
-		return
-	end
-	local scroll = cardList("_search")
-	local n = 0
-	for _, item in Catalog.all() do
-		local hay = `{item.id} {Strings.get("item." .. item.id, "pt-br")} {Strings.get(
-			"item." .. item.id,
-			"en"
-		)}`
-		if CatalogSearch.matches(searchText, hay) then
-			n += 1
-			makeCard(scroll, item, n, "search:" .. item.id)
+-- O acabamento pronto que combina com a cor e o material de agora.
+local function currentFinish(): any?
+	for _, f in Build.FINISHES do
+		if f.c == styleColor and f.m == styleMaterial then
+			return f
 		end
 	end
-	categoryLists._search = scroll
-end
-
-local showFavorites = false
-local favSignature = ""
-local function buildFavorites()
-	local state = ClientState.get()
-	local favs = state and state.favorites or {}
-	local ids = {}
-	for id in favs do
-		table.insert(ids, id)
-	end
-	table.sort(ids)
-	local signature = table.concat(ids, ",")
-	if signature == favSignature and categoryLists._fav then
-		return
-	end
-	favSignature = signature
-	local old = categoryLists._fav
-	if old then
-		for key, card in cards do
-			if string.sub(key, 1, 4) == "fav:" then
-				card:Destroy()
-				cards[key] = nil
-			end
-		end
-		old:Destroy()
-	end
-	local scroll = cardList("_fav")
-	for n, id in ids do
-		local item = Catalog.get(id)
-		if item then
-			makeCard(scroll, item, n, "fav:" .. id)
-		end
-	end
-	categoryLists._fav = scroll
-end
-
--- Presentes guardados: a mesma lista de cartões, só com o que foi ganho.
-local showGifts = false
-local giftSignature = ""
-local sideTabs: { fav: TextButton, gift: TextButton }? = nil
-local function buildGifts()
-	local state = ClientState.get()
-	local ids = {}
-	for id in state and state.rewards and state.rewards.inv or {} do
-		table.insert(ids, id)
-	end
-	table.sort(ids)
-	local signature = table.concat(ids, ",")
-	if signature == giftSignature and categoryLists._gift then
-		return
-	end
-	giftSignature = signature
-	local old = categoryLists._gift
-	if old then
-		for key, card in cards do
-			if string.sub(key, 1, 5) == "gift:" then
-				card:Destroy()
-				cards[key] = nil
-			end
-		end
-		old:Destroy()
-	end
-	local scroll = cardList("_gift")
-	for n, id in ids do
-		local item = Catalog.get(id)
-		if item then
-			makeCard(scroll, item, n, "gift:" .. id)
-		end
-	end
-	if #ids == 0 then
-		local empty = Theme.label(scroll, "Empty", 14, Theme.fonts.body, Theme.colors.textMuted)
-		empty.Size = UDim2.fromOffset(420, 60)
-		empty.Text = t("build.noGifts")
-	end
-	categoryLists._gift = scroll
-end
-
-local function refreshCards()
-	buildCards(category)
-	if showGifts then
-		buildGifts()
-	end
-	if showFavorites then
-		buildFavorites()
-	end
-	local showing = if searchText ~= "" and categoryLists._search
-		then "_search"
-		elseif showGifts then "_gift"
-		elseif showFavorites then "_fav"
-		else category
-	local state0 = ClientState.get()
-	local favs = state0 and state0.favorites or {}
-	for cat, scroll in categoryLists do
-		scroll.Visible = (cat == showing)
-	end
-	local state = ClientState.get()
-	local cash = state and state.personalCash or 0
-	for key, card in cards do
-		local id = string.match(key, "^%a+:(.+)$") or key
-		local item = Catalog.get(id)
-		local star = card:FindFirstChild("Star") :: TextButton?
-		if star then
-			star.Text = if favs[id] then "★" else "☆"
-		end
-		local on = selected == id and tool == "place"
-		card.BackgroundColor3 = if on then Theme.colors.panelLight else Theme.colors.panel
-		local stroke = card:FindFirstChildOfClass("UIStroke")
-		if stroke then
-			stroke.Transparency = if on then 0 else 1
-		end
-		local name = card:FindFirstChild("Name") :: TextLabel?
-		if name then
-			name.Text = t("item." .. id)
-		end
-		local price = card:FindFirstChild("Price") :: TextLabel?
-		if price and item then
-			local gifts = giftsOf(id)
-			local label, value = priceText(item)
-			price.Text = if gifts > 0 then t("build.gift", { n = gifts }) else label
-			price.TextColor3 = if gifts > 0 or cash >= value
-				then Theme.colors.positive
-				else Theme.colors.negative
-		end
-	end
+	return nil
 end
 
 local function refreshTools()
@@ -1660,20 +1411,6 @@ local function refreshTools()
 		if caption then
 			caption.Text = t(info.label)
 		end
-	end
-	if sideTabs then
-		sideTabs.fav.BackgroundColor3 = if showFavorites then GOLD else Theme.colors.panelLight
-		sideTabs.fav.TextColor3 = if showFavorites
-			then Theme.colors.background
-			else Theme.colors.text
-		sideTabs.gift.BackgroundColor3 = if showGifts then GOLD else Theme.colors.panelLight
-	end
-	for _, cat in Catalog.CATEGORIES do
-		local b = tabButtons[cat]
-		local on = cat == category and not showFavorites and not showGifts
-		b.BackgroundColor3 = if on then GOLD else Theme.colors.panelLight
-		b.TextColor3 = if on then Theme.colors.background else Theme.colors.text
-		b.Text = `{CATEGORY_ICON[cat] or ""}  {t("build.cat." .. cat)}`
 	end
 	for index, swatch in swatches do
 		local on = index == styleColor
@@ -1691,10 +1428,9 @@ local function refreshTools()
 		else Theme.colors.text
 	local matName = styleMaterial and Build.MATERIALS[styleMaterial]
 	local label = if matName then t("material." .. matName) else t("build.default")
-	for _, f in Build.FINISHES do
-		if f.c == styleColor and f.m == styleMaterial then
-			label = t("finish." .. f.id)
-		end
+	local finish = currentFinish()
+	if finish then
+		label = t("finish." .. finish.id)
 	end
 	materialButton.Text = `🎨 {t("build.finishes")}: {label}`
 end
@@ -1716,11 +1452,6 @@ function BuildController.refresh()
 	countLabel.Text = if e then t("build.items", { count = e.itemCount, max = e.maxItems }) else ""
 	exitButton.Text = t("build.exit")
 	placeButton.Text = t("build.place")
-	local searchRow = tabsFrame and tabsFrame:FindFirstChild("SearchRow")
-	local searchBox = searchRow and searchRow:FindFirstChild("Search") :: TextBox?
-	if searchBox then
-		searchBox.PlaceholderText = t("build.search")
-	end
 	for _, name in { "Undo", "Redo" } do
 		local topBar = gui:FindFirstChild("Top")
 		local b = topBar and topBar:FindFirstChild(name) :: TextButton?
@@ -1738,7 +1469,8 @@ function BuildController.refresh()
 		elseif isTouch then t("build.hintTouch")
 		else t("build.hintPC")
 	refreshTools()
-	refreshCards()
+	catalog.select(if tool == "place" then selected else nil, currentFinish())
+	catalog.refresh()
 	refreshDetail()
 	drawGrid()
 end
@@ -1913,6 +1645,9 @@ local function buildFloorRail()
 end
 
 local function buildPanel()
+	if isTouch then
+		PANEL_H = PANEL_H_TOUCH
+	end
 	panel = frame(gui, "Panel", Theme.colors.background, 0.06)
 	panel.AnchorPoint = Vector2.new(0.5, 1)
 	panel.Position = UDim2.new(0.5, 0, 1, -8)
@@ -1924,96 +1659,59 @@ local function buildPanel()
 	limit.MaxSize = Vector2.new(1180, PANEL_H)
 	limit.Parent = panel
 
-	-- Abas de categoria (coluna da esquerda)
-	if isTouch then
-		TABS_W = TABS_W_TOUCH
-	end
-	local rowH = if isTouch then 40 else 24
-	tabsFrame = frame(panel, "Tabs", Theme.colors.background, 1)
-	tabsFrame.Size = UDim2.new(0, TABS_W, 1, 0)
-	list(tabsFrame, false, 3)
-	local searchRow = frame(tabsFrame, "SearchRow", Theme.colors.background, 1)
-	searchRow.LayoutOrder = 0
-	searchRow.Size = UDim2.new(1, 0, 0, rowH)
-	local search = Instance.new("TextBox")
-	search.Name = "Search"
-	search.Size = UDim2.new(1, -(2 * rowH + 8), 1, 0)
-	search.BackgroundColor3 = Theme.colors.panel
-	search.TextColor3 = Theme.colors.text
-	search.PlaceholderColor3 = Theme.colors.textMuted
-	search.PlaceholderText = "🔍 " .. t("build.search")
-	search.Text = ""
-	search.ClearTextOnFocus = false
-	search.TextSize = 12
-	search.Font = Theme.fonts.body
-	search.TextXAlignment = Enum.TextXAlignment.Left
-	Theme.corner(search, 6)
-	local spad = Instance.new("UIPadding")
-	spad.PaddingLeft = UDim.new(0, 6)
-	spad.Parent = search
-	search.Parent = searchRow
-	search:GetPropertyChangedSignal("Text"):Connect(function()
-		searchText = string.sub(search.Text, 1, 40)
-		buildSearch()
-		BuildController.refresh()
-	end)
-	local cats = frame(tabsFrame, "Categories", Theme.colors.background, 1)
-	cats.LayoutOrder = 1
-	cats.Size = UDim2.new(1, 0, 1, -(rowH + 3))
-	local catGrid = Instance.new("UIGridLayout")
-	-- Oito categorias: uma coluna fina no mouse, duas colunas altas no toque.
-	catGrid.CellSize = if isTouch then UDim2.new(0.5, -2, 0, 33) else UDim2.new(1, 0, 0, 17)
-	catGrid.CellPadding = UDim2.fromOffset(4, 3)
-	catGrid.SortOrder = Enum.SortOrder.LayoutOrder
-	catGrid.Parent = cats
-	for index, cat in Catalog.CATEGORIES do
-		local b = Theme.button(cats, cat, Theme.colors.panelLight)
-		b.LayoutOrder = index
-		b.TextSize = 12
-		b.TextXAlignment = Enum.TextXAlignment.Left
-		local pad = Instance.new("UIPadding")
-		pad.PaddingLeft = UDim.new(0, 8)
-		pad.Parent = b
-		b.Activated:Connect(function()
-			category = cat
-			showFavorites = false
-			showGifts = false
+	catalog = CatalogPanel.new(panel, {
+		touch = isTouch,
+		text = t,
+		price = function(id)
+			local label, value = priceText(Catalog.get(id))
+			local state = ClientState.get()
+			return label, (state and state.personalCash or 0) >= value
+		end,
+		favorites = function()
+			local state = ClientState.get()
+			return state and state.favorites or {}
+		end,
+		gifts = function()
+			local state = ClientState.get()
+			return state and state.rewards and state.rewards.inv or {}
+		end,
+		cash = function()
+			local state = ClientState.get()
+			return state and state.personalCash or 0
+		end,
+		favorite = function(id)
+			Net.fire("ToggleFavorite", id)
+		end,
+		pick = function(id, finish, reset)
+			selected = id
+			detailItem = nil
+			if finish then
+				styleColor, styleMaterial = finish.c, finish.m
+			elseif reset then
+				styleColor, styleMaterial = nil, nil
+			end
+			if tool ~= "place" or carrying then
+				carrying = nil
+				tool = "place"
+				applyFloorFade()
+			end
+			makeGhost()
 			BuildController.refresh()
-		end)
-		tabButtons[cat] = b
-	end
-	-- Favoritos: estrela ao lado da busca (a coluna de abas não tem mais altura).
-	local favTab = Theme.button(searchRow, "Favorites", Theme.colors.panelLight)
-	favTab.AnchorPoint = Vector2.new(1, 0)
-	favTab.Position = UDim2.fromScale(1, 0)
-	favTab.Size = UDim2.fromOffset(rowH, rowH)
-	favTab.TextSize = 14
-	favTab.Text = "★"
-	favTab.Activated:Connect(function()
-		showFavorites = not showFavorites
-		showGifts = false
-		BuildController.refresh()
-	end)
-	local giftTab = Theme.button(searchRow, "Gifts", Theme.colors.panelLight)
-	giftTab.AnchorPoint = Vector2.new(1, 0)
-	giftTab.Position = UDim2.new(1, -(rowH + 3), 0, 0)
-	giftTab.Size = UDim2.fromOffset(rowH, rowH)
-	giftTab.TextSize = 14
-	giftTab.Text = "🎁"
-	giftTab.Activated:Connect(function()
-		showGifts = not showGifts
-		showFavorites = false
-		BuildController.refresh()
-	end)
-	sideTabs = { fav = favTab, gift = giftTab }
-
-	-- Cartões (meio)
-	itemsHolder = frame(panel, "Items", Theme.colors.background, 1)
-	itemsHolder.Position = UDim2.fromOffset(TABS_W + 8, 0)
-	itemsHolder.Size = UDim2.new(1, -(TABS_W + DETAIL_W + 16), 1, -22)
+		end,
+		collapse = function(on)
+			folded = on
+			local h = if on then (if isTouch then 56 else 46) else PANEL_H
+			panel.Size = UDim2.new(1, -16, 0, h)
+			hintLabel.Visible = not on
+			rescale()
+		end,
+		hover = function(id)
+			detailItem = id
+			refreshDetail()
+		end,
+	})
 	hintLabel = Theme.label(panel, "Hint", 12, Theme.fonts.body, Theme.colors.textMuted)
 	hintLabel.Position = UDim2.new(0, TABS_W + 8, 1, -18)
-	hintLabel.Size = UDim2.new(1, -(TABS_W + DETAIL_W + 16), 0, 18)
 	hintLabel.TextWrapped = false
 	hintLabel.TextTruncate = Enum.TextTruncate.AtEnd
 
@@ -2042,7 +1740,7 @@ local function buildPanel()
 	detailSize.Size = UDim2.new(1, -80, 0, 14)
 	detailDesc = Theme.label(detail, "Desc", 12, Theme.fonts.body, Theme.colors.textMuted)
 	detailDesc.Position = UDim2.fromOffset(80, 54)
-	detailDesc.Size = UDim2.new(1, -80, 0, 34)
+	detailDesc.Size = UDim2.new(1, -80, 0, 46)
 	detailDesc.TextYAlignment = Enum.TextYAlignment.Top
 	detailDesc.TextScaled = true
 	local descLimit = Instance.new("UITextSizeConstraint")
@@ -2051,7 +1749,7 @@ local function buildPanel()
 
 	-- Cores (2 fileiras de 8) e material
 	local colors = frame(detail, "Colors", Theme.colors.panel, 1)
-	colors.Position = UDim2.fromOffset(0, 88)
+	colors.Position = UDim2.fromOffset(0, 104)
 	colors.Size = UDim2.new(1, 0, 0, 52)
 	local grid = Instance.new("UIGridLayout")
 	-- No toque, dez cores maiores; as outras ficam em Acabamentos.
@@ -2344,16 +2042,16 @@ function buildFinishPanel()
 end
 
 -- Escala toda a tela para caber em qualquer resolução (celular a monitor).
-local function rescale()
+function rescale()
 	local size = Workspace.CurrentCamera.ViewportSize
 	local k = math.min(size.X / 1280, size.Y / 760)
 	local touch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 	uiScale.Scale = math.clamp(k, if touch then 0.72 else 0.5, 1.15)
 	-- Em telas estreitas o detalhe some e os cartões ganham espaço.
 	local narrow = size.X / uiScale.Scale < 980
-	detail.Visible = not narrow
+	detail.Visible = not narrow and not folded
 	local right = if narrow then 0 else DETAIL_W + 8
-	itemsHolder.Size = UDim2.new(1, -(TABS_W + 8 + right), 1, -22)
+	catalog.layout(TABS_W, right)
 	hintLabel.Size = UDim2.new(1, -(TABS_W + 8 + right), 0, 18)
 	-- Ferramentas: uma coluna se couber entre o topo e o painel; senão, duas
 	-- ou três colunas, para nunca ficarem embaixo do catálogo.
@@ -2718,6 +2416,9 @@ local function exit()
 	boxStart = nil
 	if finishPanel then
 		finishPanel.Visible = false
+	end
+	if catalog then
+		catalog.closeSheets()
 	end
 	for _, c in connections do
 		c:Disconnect()
