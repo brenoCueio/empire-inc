@@ -61,7 +61,7 @@ Decisões da P1 (todas configuráveis em `Config/Rewards.luau`):
   - Simular: avançar dia, semana e mês, ano bissexto, perder sequência, resgate duplo, 7º dia, último dia do mês, reconexão, falha de salvamento, inventário cheio e resgate em dois servidores.
   - Os mesmos casos entram como testes de unidade e de fumaça.
 
-**P2. Painel do presente**, junto com a revisão da interface.
+**P2. Painel do presente. FEITO em código** (RewardsController, UI/Panel, UI/ItemView); falta ver no Roblox (docs/qa/v50-rewards/ROTEIRO.md).
 - Botão de presente no HUD com indicador discreto.
 - Abas: Diário, Sequência, Eventos e Códigos (o painel de códigos atual vira aba).
 - Calendário do mês com cadeados, dias resgatados, perdidos e de hoje, e destaque dos grandes prêmios.
