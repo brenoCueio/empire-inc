@@ -703,7 +703,9 @@ local function updateGhost()
 	if ParkingGuide.handles(item.id) then
 		local linked = ParkingGuide.update(item, x, z, floor, rotation, carrying and carrying.pid)
 		if ok and not linked then
-			replaceText = t("build.parking.disconnected")
+			replaceText = t(
+				if item.special == "ramp" then "build.ramp.open" else "build.parking.disconnected"
+			)
 			replacing = true
 		end
 		local price = ok and spotHint(x, z)
@@ -2677,6 +2679,22 @@ local function exit()
 	end
 	if Mode.get() ~= "expand" then
 		BuildCamera.exit()
+	end
+end
+
+-- Abre o Construir olhando para uma peça, no andar dela (Diagnóstico).
+function BuildController.focusOn(pid: string)
+	local entry = Territory.layout()[pid]
+	local item = entry and Catalog.get(entry.i)
+	if not entry or not item then
+		return
+	end
+	Mode.set("build")
+	setTool("move") -- nada de comprar sem querer no primeiro toque
+	setFloor(entry.f or 0)
+	local cf = Territory.itemCFrame(item, entry.x, entry.z, entry.f or 0, entry.r)
+	if cf then
+		BuildCamera.lookAt(cf.Position, 60)
 	end
 end
 
