@@ -12,7 +12,7 @@ Atualizado em 2026-12-29.
 
 **Depende da tela (Studio/PC, roteiro único):**
 - Retestes 0ad a 0am (frota com carroceria, conta-gotas, retirada em viagens, cena piloto, doca animada, 0ak do QA 0ac, produtos fixos que somem, efeito de carga).
-- Quadros da D3 (roteiro 0an), outdoor iluminado pela própria placa, prateleira em postes.
+- Quadros S/T/U da D4 vistos na tela (roteiro 0ap; pelos dados já conferidos), depósito endereçado (0aq).
 - Roteiro 0ao: correções do QA 0ak (Selecionar vários na barra de cima, Salvar cor com aviso, picape em frente à doca) e 7 botões de cena no Modo de teste.
 - Ainda sem teste (as cenas do 0ao levam direto a cada uma): 0y semáforos, 0z shopping, cinema durante uma sessão, placas em inglês no mundo, 0i 2-3 (oficina esperando peça), visual dos uniformes.
 - Sons A19: áudios auditados escolhidos no PC.
