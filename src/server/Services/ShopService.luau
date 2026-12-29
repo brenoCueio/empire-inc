@@ -138,6 +138,29 @@ local function basketItems(visitor: any): string
 	return table.concat(parts, ";")
 end
 
+-- Hora do servidor para os desenhos (no Lune dos testes não existe).
+local function serverNow(): number
+	local ok, now = pcall(function()
+		return workspace:GetServerTimeNow()
+	end)
+	return if ok then now else os.clock()
+end
+
+-- Desenho do caixa (CheckoutController): o que passa na esteira e quando.
+-- Só atributos visuais no modelo do caixa; o dinheiro segue no Ledger.
+local function checkoutShow(player: Player, rt: any, lane: number, attrs: { [string]: any })
+	local points = rt.visuals.points
+	local pid = points and points.lanePids and points.lanePids[lane]
+	local _, estate = EstateService.territoryOf(player)
+	local items = estate and estate:FindFirstChild("Items")
+	local model = pid and items and items:FindFirstChild(pid)
+	if model then
+		for k, v in attrs do
+			model:SetAttribute(k, v)
+		end
+	end
+end
+
 local function notify(player: Player, key: string, params: { [string]: any }?)
 	NetService.get("Notify"):FireClient(player, key, params)
 end
@@ -2226,9 +2249,11 @@ local function computePoints(player: Player, profile: any): CustomerVisuals.Poin
 		end
 	end
 	table.sort(pids)
+	local lanePids = {}
 	for _, pid in pids do
 		local cf, depth = cframe(pid)
 		if cf then
+			table.insert(lanePids, pid)
 			table.insert(lanes, (cf * CFrame.new(0, 0, depth / 2 + 2)).Position)
 			table.insert(cashiers, (cf * CFrame.new(0, 0, -depth / 2 - 1.5)).Position)
 		end
@@ -2258,6 +2283,7 @@ local function computePoints(player: Player, profile: any): CustomerVisuals.Poin
 			shelves = shelves,
 			lanes = lanes,
 			cashiers = cashiers,
+			lanePids = lanePids,
 		}
 	end
 	local a = (cf * CFrame.new(0, 0, -depth / 2 + 3)).Position
@@ -2275,6 +2301,7 @@ local function computePoints(player: Player, profile: any): CustomerVisuals.Poin
 		shelves = shelves,
 		lanes = lanes,
 		cashiers = cashiers,
+		lanePids = lanePids,
 	}
 end
 
@@ -3409,6 +3436,16 @@ local function simulate(player: Player, dt: number)
 					return
 				end
 				visitor.hold, visitor.holdTag = nil, nil
+				-- Chegou ao caixa: os produtos vão para a esteira e passam no
+				-- leitor durante o tempo de atendimento (visitor.t).
+				checkoutShow(player, rt, lane, {
+					Scan = basketItems(visitor),
+					ScanAt = serverNow(),
+					ScanDur = math.max(1, visitor.t or 3),
+					Paid = 0,
+				})
+				CustomerVisuals.unload(rt.visuals, customerId)
+				CustomerVisuals.gesture(rt.visuals, customerId, "pick")
 			end
 			if visitor then
 				visitor.hold, visitor.holdTag = true, tag
@@ -3470,6 +3507,10 @@ local function simulate(player: Player, dt: number)
 					})
 					-- Funcionário do caixa passa o item (gesto curto).
 					CustomerVisuals.gesture(rt.visuals, `staff_cashier_{e.lane or 1}`, "scan")
+					checkoutShow(player, rt, e.lane or 1, {
+						Paid = amount,
+						PaidAt = serverNow(),
+					})
 					shop.stats.units += e.units or 0
 					local ups = ShopLogic.addXp(
 						shop,

@@ -132,7 +132,13 @@ local function build(disp: Display)
 	if disp.folder then
 		return
 	end
-	disp.levels = disp.levels or GoodsBuild.levels(RBX, disp.model)
+	if not disp.levels then
+		local levels = GoodsBuild.levels(RBX, disp.model)
+		if #levels == 0 then
+			return -- móvel ainda chegando (streaming): tenta no próximo ciclo
+		end
+		disp.levels = levels
+	end
 	disp.slots = disp.slots
 		or GoodsLayout.slots(disp.levels :: any, disp.spec.units, disp.spec.sections or 1)
 	local folder = Instance.new("Folder")
@@ -178,6 +184,20 @@ local function track(model: Instance)
 			end)
 		)
 	end
+	-- Peça do móvel chegou depois (streaming): refaz níveis e mercadoria.
+	table.insert(
+		disp.conns,
+		model.DescendantAdded:Connect(function(d)
+			if d:IsA("BasePart") and not d:FindFirstAncestor("Goods") and d.Parent ~= nil then
+				if disp.levels then
+					disp.levels, disp.slots = nil, nil
+					if disp.folder then
+						unbuild(disp)
+					end
+				end
+			end
+		end)
+	)
 	table.insert(
 		disp.conns,
 		model.AncestryChanged:Connect(function()

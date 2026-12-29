@@ -81,7 +81,45 @@ end
 -- `base` e o giro do `base`. Escala pela altura e limita pela pegada.
 -- spec: height?, maxW?, maxD?, longSideX? (lado comprido no eixo X local).
 function ItemModel.fitAsset(rbx: Rbx, model: any, base: any, spec: { [string]: any })
+	-- Aplica uma transformação ao modelo inteiro. No Lune (testes e quadros)
+	-- não há PivotTo/GetPivot: move peça por peça.
+	local function apply(transform: any)
+		local moved = pcall(function()
+			model:PivotTo(transform * model:GetPivot())
+		end)
+		if not moved then
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.CFrame = transform * d.CFrame
+				end
+			end
+		end
+	end
 	local center, size = ItemModel.worldBounds(rbx, model)
+	-- Modelo salvo torto (QA 0bp: geladeira de leite vinha a 45°): endireita
+	-- pelo giro da maior peça, no múltiplo de 90° mais próximo.
+	local biggest, volume = nil, 0
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 1 then
+			local v = d.Size.X * d.Size.Y * d.Size.Z
+			if v > volume then
+				biggest, volume = d, v
+			end
+		end
+	end
+	if biggest then
+		local rv = biggest.CFrame.RightVector
+		if math.abs(rv.Y) < 0.2 then
+			local yaw = math.atan2(-rv.Z, rv.X)
+			local quarter = math.pi / 2
+			local off = yaw - math.floor(yaw / quarter + 0.5) * quarter
+			if math.abs(off) > math.rad(3) then
+				local pivot = rbx.CFrame.new(center)
+				apply(pivot * rbx.CFrame.Angles(0, -off, 0) * pivot:Inverse())
+				center, size = ItemModel.worldBounds(rbx, model)
+			end
+		end
+	end
 	-- Gira 90° em Y (em volta do centro) se o lado comprido não bate.
 	if
 		spec.longSideX ~= nil
@@ -89,9 +127,7 @@ function ItemModel.fitAsset(rbx: Rbx, model: any, base: any, spec: { [string]: a
 		and math.abs(size.X - size.Z) > 0.5
 	then
 		local pivot = rbx.CFrame.new(center)
-		model:PivotTo(
-			pivot * rbx.CFrame.Angles(0, math.pi / 2, 0) * pivot:Inverse() * model:GetPivot()
-		)
+		apply(pivot * rbx.CFrame.Angles(0, math.pi / 2, 0) * pivot:Inverse())
 		center, size = ItemModel.worldBounds(rbx, model)
 	end
 	local k = 1
@@ -108,12 +144,47 @@ function ItemModel.fitAsset(rbx: Rbx, model: any, base: any, spec: { [string]: a
 		k = spec.maxSide / math.max(size.X, size.Z)
 	end
 	if math.abs(k - 1) > 1e-3 then
-		model:ScaleTo(model:GetScale() * k)
+		local scaled = pcall(function()
+			model:ScaleTo(model:GetScale() * k)
+		end)
+		if not scaled then
+			-- Fora do Roblox (Lune: testes e quadros de QA) não há ScaleTo:
+			-- escala peça por peça em volta do centro (mesmo resultado para
+			-- peças e malhas; sem juntas, pois os assets vêm sem soldas).
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") then
+					local cf = d.CFrame
+					local pos = center + (cf.Position - center) * k
+					d.Size = d.Size * k
+					d.CFrame = rbx.CFrame.new(pos) * (cf - cf.Position)
+				end
+			end
+		end
 		center, size = ItemModel.worldBounds(rbx, model)
+	end
+	-- Porta de vidro (geladeira) sempre para a frente (+Z): se o maior vidro
+	-- ficou atrás, meia-volta (o lado comprido continua o mesmo).
+	local glass, glassArea = nil, 0
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency >= 0.3 and d.Transparency < 0.95 then
+			local s = d.Size
+			local area = math.max(s.X * s.Y, s.Y * s.Z, s.X * s.Z)
+			if area > glassArea then
+				glass, glassArea = d, area
+			end
+		end
+	end
+	if glass and glassArea > size.Y * 0.5 then
+		local rel = glass.CFrame.Position - center
+		if rel.Z < -size.Z * 0.25 and math.abs(rel.Z) > math.abs(rel.X) then
+			local pivot = rbx.CFrame.new(center)
+			apply(pivot * rbx.CFrame.Angles(0, math.pi, 0) * pivot:Inverse())
+			center, size = ItemModel.worldBounds(rbx, model)
+		end
 	end
 	-- Ponto de apoio: meio da base da caixa, sem giro (de pé como no mundo).
 	local foot = rbx.CFrame.new(center.X, center.Y - size.Y / 2, center.Z)
-	model:PivotTo(base * foot:Inverse() * model:GetPivot())
+	apply(base * foot:Inverse())
 end
 
 -- Itens com som em laço (chaves de Config/Sounds).
@@ -1025,6 +1096,138 @@ function ItemModel.build(
 		part("Body", W - 0.2, h - 0.3, D * 0.8, 0, (h - 0.3) / 2, 0, c)
 		part("Top", W, 0.3, D, 0, h - 0.15, 0, { 214, 168, 52 }, "SmoothPlastic")
 		part("Register", 1.4, 1, 1, W / 4, h + 0.5, 0, { 30, 30, 36 }, "SmoothPlastic")
+	elseif shape == "checkoutLane" then
+		-- Caixa de supermercado (realismo R1): o cliente fica na frente (+Z),
+		-- o operador atrás (-Z). Esteira à direita (+X) leva os produtos até o
+		-- leitor no meio; à esquerda, o ensacador com a sacola. Monitor virado
+		-- para o cliente mostra o total (CheckoutController preenche).
+		local top = 3.1
+		local steel = { 175, 180, 188 }
+		local rubber = { 34, 34, 38 }
+		-- Ensacador à esquerda (x < e1): poço mais baixo, sem tampo.
+		local e0, e1 = -W / 2 + 0.3, -1.7
+		local ec = (e0 + e1) / 2
+		local low = top - 0.5
+		local rightW = W / 2 - 0.1 - e1
+		part("Body", rightW, top - 0.2, D - 0.6, e1 + rightW / 2, (top - 0.2) / 2, -0.1, c)
+		part("BodyLow", e1 - e0 + 0.2, low, D - 0.6, ec - 0.1, low / 2, -0.1, c)
+		part("Kick", W - 0.4, 0.3, D - 0.7, 0, 0.15, -0.05, dark)
+		part(
+			"Stripe",
+			W - 0.2,
+			0.25,
+			0.06,
+			0,
+			low - 0.5,
+			D / 2 - 0.33,
+			{ 214, 168, 52 },
+			"SmoothPlastic"
+		)
+		part("Top", W / 2 - e1, 0.2, D - 0.4, (W / 2 + e1) / 2, top - 0.1, -0.1, steel, "Metal")
+		-- Esteira: borracha preta entre dois trilhos, faixas que andam para o leitor.
+		local b0, b1 = 0.9, W / 2 - 0.35
+		local bl, bc = b1 - b0, (b0 + b1) / 2
+		part("Belt", bl, 0.1, 1.7, bc, top + 0.05, 0.25, rubber, "Rubber")
+		for _, z in { -0.7, 1.2 } do
+			part("BeltRail", bl, 0.22, 0.12, bc, top + 0.1, z, steel, "Metal")
+		end
+		part("Roller", 1.7, 0.25, 0.25, b0 + 0.1, top + 0.02, 0.25, steel, "Metal", {
+			Shape = rbx.Enum.PartType.Cylinder,
+			CFrame = base
+				* rbx.CFrame.new(b0 + 0.1, top + 0.02, 0.25)
+				* rbx.CFrame.Angles(0, math.pi / 2, 0),
+		})
+		local gap = bl / 5
+		for k = 1, 5 do
+			local x = b1 - (k - 0.5) * gap
+			local stripe =
+				part("BeltStripe", 0.12, 0.02, 1.6, x, top + 0.11, 0.25, { 62, 62, 68 }, "Rubber")
+			animatePart(stripe, V3(x, top + 0.11, 0.25), V3(-1, 0, 0), "slide", 0.6, gap)
+		end
+		part(
+			"Divider",
+			1.4,
+			0.25,
+			0.2,
+			b1 - 0.9,
+			top + 0.22,
+			0.95,
+			{ 230, 200, 40 },
+			"SmoothPlastic"
+		)
+		-- Leitor: vidro no tampo com a linha vermelha e a torre do scanner.
+		part("ScanGlass", 1.0, 0.04, 1.0, 0.15, top + 0.02, 0.2, { 40, 50, 60 }, "Glass", {
+			Transparency = 0.2,
+		})
+		part("ScanLine", 0.9, 0.05, 0.06, 0.15, top + 0.04, 0.2, { 255, 40, 40 }, "Neon")
+		part("ScanTower", 1.0, 0.8, 0.25, 0.15, top + 0.4, -0.45, { 40, 42, 48 }, "SmoothPlastic")
+		part("ScanWindow", 0.8, 0.5, 0.04, 0.15, top + 0.45, -0.31, { 255, 60, 50 }, "Neon", {
+			Transparency = 0.35,
+		})
+		-- Maquininha de cartão na frente, ao alcance do cliente.
+		part("CardStand", 0.15, 0.5, 0.15, 1.0, top + 0.25, 1.35, dark, "Metal")
+		part(
+			"CardTerminal",
+			0.45,
+			0.12,
+			0.7,
+			1.0,
+			top + 0.55,
+			1.35,
+			{ 30, 30, 34 },
+			"SmoothPlastic"
+		)
+		part("CardScreen", 0.32, 0.02, 0.3, 1.0, top + 0.62, 1.2, { 120, 200, 255 }, "Neon")
+		-- Monitor do total num poste, tela para o cliente.
+		part("MonitorPole", 0.15, 1.3, 0.15, -0.9, top + 0.65, -0.6, dark, "Metal")
+		local screen =
+			part("Monitor", 1.4, 0.9, 0.15, -0.9, top + 1.6, -0.5, { 22, 22, 26 }, "SmoothPlastic")
+		local display = part(
+			"Display",
+			1.25,
+			0.75,
+			0.02,
+			-0.9,
+			top + 1.6,
+			-0.415,
+			{ 10, 40, 30 },
+			"SmoothPlastic"
+		)
+		local UDim2, Vector2 = rbx.UDim2, rbx.Vector2
+		if UDim2 and Vector2 then
+			local gui = rbx.Instance.new("SurfaceGui")
+			gui.Name = "Total"
+			gui.Face = rbx.Enum.NormalId.Back
+			gui.CanvasSize = Vector2.new(250, 150)
+			gui.LightInfluence = 0
+			local label = rbx.Instance.new("TextLabel")
+			label.Name = "Text"
+			label.BackgroundTransparency = 1
+			label.Size = UDim2.fromScale(0.92, 0.8)
+			label.Position = UDim2.fromScale(0.04, 0.1)
+			label.TextScaled = true
+			label.TextColor3 = rbx.Color3.fromRGB(120, 255, 170)
+			if rbx.Font then
+				label.FontFace = rbx.Font.fromEnum(rbx.Enum.Font.Code)
+			end
+			label.Text = "$0,00"
+			label.Parent = gui
+			gui.Parent = display
+		end
+		screen:SetAttribute("Checkout", true)
+		-- Ensacador: poço mais baixo com o suporte de sacola.
+		part("BagWell", e1 - e0 + 0.3, 0.12, D - 0.4, ec - 0.05, low + 0.06, -0.1, steel, "Metal")
+		for _, x in { e0 + 0.15, e1 - 0.15 } do
+			part("BagPost", 0.1, 1.6, 0.1, x, low + 0.8, -0.9, steel, "Metal")
+		end
+		part("BagBar", e1 - e0 - 0.2, 0.08, 0.08, ec, low + 1.55, -0.9, steel, "Metal")
+		local bag = part("Bag", 1.1, 1.0, 0.7, ec, low + 0.62, -0.2, { 196, 160, 112 }, "Cardboard")
+		bag:SetAttribute("BagSpot", true)
+		-- Luz do caixa (número aceso no alto).
+		part("LanePole", 0.15, 2.4, 0.15, W / 2 - 0.3, top + 1.2, -0.7, dark, "Metal")
+		local lamp =
+			part("LaneLight", 0.6, 0.6, 0.6, W / 2 - 0.3, top + 2.6, -0.7, { 80, 220, 120 }, "Neon")
+		lamp:SetAttribute("NightGlow", true)
 	elseif shape == "shelf" then
 		part("Back", W, h, 0.3, 0, h / 2, back - 0.25, dark)
 		part("SideL", 0.3, h, D - 0.4, -W / 2 + 0.15, h / 2, 0, dark)

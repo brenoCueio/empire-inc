@@ -3,6 +3,9 @@
 -- Rodar da raiz do repo:
 --   mkdir -p tools_tmp; cp docs/qa/v50-goods/goods.luau.txt tools_tmp/goods.luau && lune run tools_tmp/goods.luau; rm -rf tools_tmp
 -- Gera build/quadro_GA.rbxl (cheio), GB (metade), GC (1 unidade), GD (vazio) e GE (cheio, de perto).
+-- GF/GG/GH: expositores com modelo importado da Creator Store (assets/), com os
+-- produtos do modelo escondidos e os nossos nas prateleiras: GF cheio, GG pela
+-- metade e girado 90°, GH vazio (o modelo não pode mostrar garrafa nenhuma).
 local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
 local Catalog = require("../src/shared/Config/Catalog")
@@ -12,6 +15,7 @@ local Products = require("../src/shared/Config/Products")
 local ItemModel = require("../src/shared/Build/ItemModel")
 local GoodsBuild = require("../src/shared/Build/GoodsBuild")
 local GoodsLayout = require("../src/shared/Logic/GoodsLayout")
+local Assets = require("../src/shared/Config/Assets")
 
 local RBX = {
 	Instance = roblox.Instance,
@@ -99,6 +103,85 @@ local function make(state: string, close: boolean)
 	ws.CurrentCamera = cam
 	return game
 end
+
+-- Modelos importados (QA 0bp: latas no chão em volta da geladeira importada).
+local IMPORTED = {
+	{ "fridge_drinks", "cola" },
+	{ "fridge_dairy", "chocolate_milk" },
+	{ "fridge", "greek_yogurt" },
+	{ "shelf_store", "corn_flakes" },
+	{ "shelf_grocery", "brown_rice" },
+	{ "shelf", "jam_strawberry" },
+}
+
+local function loadAsset(key: string): any
+	local entry = Assets.byKey(key)
+	local path = entry and `assets/{entry.category}/{entry.name}.rbxm`
+	if not path or not fs.isFile(path) then
+		return nil
+	end
+	return roblox.deserializeModel(fs.readFile(path))[1]
+end
+
+local function makeImported(state: string, turn: number)
+	local game = roblox.Instance.new("DataModel")
+	local ws = game:GetService("Workspace")
+	game:GetService("Lighting").ClockTime = 14
+	local ground = roblox.Instance.new("Part")
+	ground.Anchored = true
+	ground.Size = roblox.Vector3.new(200, 1, 200)
+	ground.CFrame = roblox.CFrame.new(0, -0.5, 0)
+	ground.Color = roblox.Color3.fromRGB(200, 200, 205)
+	ground.Parent = ws
+	for n, case in IMPORTED do
+		local item = Catalog.get(case[1])
+		local spec = Store.DISPLAYS[case[1]]
+		local col, row = (n - 1) % 3, (n - 1) // 3
+		local base = roblox.CFrame.new(col * 18 - 18, 0, -row * 16) * roblox.CFrame.Angles(0, turn, 0)
+		local model = ItemModel.build(RBX, item, Estate.CELL, base, { assets = loadAsset })
+		model.Name = `{case[1]}_{case[2]}`
+		model.Parent = ws
+		local asset = model:FindFirstChild("Asset")
+		if asset then
+			-- Como o StoreController: produtos do próprio modelo somem.
+			local _, size = ItemModel.worldBounds(RBX, asset)
+			for _, d in GoodsBuild.assetGoods(asset, size) do
+				d.Transparency = 1
+			end
+		else
+			print(`sem modelo importado: {case[1]}`)
+		end
+		local sections = spec.sections or 1
+		local levels = GoodsBuild.levels(RBX, model)
+		local slots = GoodsLayout.slots(levels, spec.units, sections)
+		local folder = roblox.Instance.new("Folder")
+		folder.Name = "Goods"
+		folder.Parent = model
+		local product = byFamily(case[2])
+		local cap = math.ceil(spec.units / sections)
+		local units = if state == "full" then cap elseif state == "half" then math.ceil(cap / 2) else 0
+		local mine = {}
+		for _, slot in slots do
+			if slot.section == 1 then
+				table.insert(mine, slot)
+			end
+		end
+		for i = 1, GoodsLayout.visible(units, cap, #mine) do
+			GoodsBuild.unit(RBX, product, mine[i], model.PrimaryPart.CFrame).Parent = folder
+		end
+	end
+	local cam = roblox.Instance.new("Camera")
+	cam.Name = "Camera"
+	cam.FieldOfView = 55
+	cam.CFrame = roblox.CFrame.lookAt(roblox.Vector3.new(0, 18, 30), roblox.Vector3.new(0, 3, -8))
+	cam.Parent = ws
+	ws.CurrentCamera = cam
+	return game
+end
+
+fs.writeFile("build/quadro_GF.rbxl", roblox.serializePlace(makeImported("full", 0)))
+fs.writeFile("build/quadro_GG.rbxl", roblox.serializePlace(makeImported("half", math.pi / 2)))
+fs.writeFile("build/quadro_GH.rbxl", roblox.serializePlace(makeImported("empty", 0)))
 
 for _, f in { { "GA", "full", false }, { "GB", "half", false }, { "GC", "one", false }, { "GD", "empty", false }, { "GE", "full", true } } do
 	fs.writeFile(`build/quadro_{f[1]}.rbxl`, roblox.serializePlace(make(f[2], f[3])))

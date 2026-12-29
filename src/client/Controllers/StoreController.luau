@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PromptText = require(ReplicatedStorage.Shared.Logic.PromptText)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
+local GoodsBuild = require(ReplicatedStorage.Shared.Build.GoodsBuild)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local Store = require(ReplicatedStorage.Shared.Config.Store)
 local UniformLogic = require(ReplicatedStorage.Shared.Logic.UniformLogic)
@@ -306,21 +307,9 @@ local function goodsOf(model: Model): { BasePart }
 	local asset = model:FindFirstChild("Asset")
 	if asset then
 		local _, size = (asset :: Model):GetBoundingBox()
-		local whole = size.X * size.Y * size.Z
-		for _, d in asset:GetDescendants() do
-			if d:IsA("BasePart") and d.Transparency < 1 then
-				local v = d.Size.X * d.Size.Y * d.Size.Z
-				local biggest = math.max(d.Size.X, d.Size.Y, d.Size.Z)
-				if
-					v < whole * 0.004
-					and biggest < size.Y * 0.25
-					and not d:FindFirstChildWhichIsA("SurfaceGui")
-					and not d:FindFirstChildWhichIsA("Decal")
-				then
-					d:SetAttribute("GoodsAlpha", d.Transparency)
-					table.insert(list, d)
-				end
-			end
+		for _, d in GoodsBuild.assetGoods(asset, size) do
+			d:SetAttribute("GoodsAlpha", d.Transparency)
+			table.insert(list, d)
 		end
 		-- De cima para baixo: o que sobra fica nas prateleiras de baixo.
 		table.sort(list, function(a: BasePart, b: BasePart): boolean
@@ -363,6 +352,8 @@ local function watchParts(model: Instance)
 	watchedModels[model] = true
 	model.DescendantAdded:Connect(function(d)
 		if d:IsA("BasePart") then
+			-- Lista de mercadoria do modelo importado: refeita com a peça nova.
+			goodsCache[model :: any] = nil
 			task.defer(decorate, model)
 		end
 	end)

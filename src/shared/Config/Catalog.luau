@@ -678,10 +678,9 @@ local ITEMS: { Item } = {
 	},
 	{
 		id = "checkout",
-		asset = "furniture.counter",
 		category = "store",
 		layer = "object",
-		shape = "counter",
+		shape = "checkoutLane",
 		w = 3,
 		d = 1,
 		h = 4.2,
