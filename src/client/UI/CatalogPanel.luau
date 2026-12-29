@@ -22,6 +22,7 @@ local CatalogIndex = require(ReplicatedStorage.Shared.Logic.CatalogIndex)
 local SearchWords = require(ReplicatedStorage.Shared.Config.SearchWords)
 local CatalogFind = require(ReplicatedStorage.Shared.Logic.CatalogFind)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
+local FolderLogic = require(ReplicatedStorage.Shared.Logic.FolderLogic)
 local Icon = require(script.Parent.Icon)
 local ItemView = require(script.Parent.ItemView)
 local Theme = require(script.Parent.Theme)
@@ -50,6 +51,10 @@ export type Options = {
 	price: (id: string) -> (string, boolean), -- texto e se dá para pagar
 	favorites: () -> { [string]: any },
 	gifts: () -> { [string]: number },
+	folders: () -> { FolderLogic.Folder },
+	saveFolder: (name: string, old: string?) -> (),
+	removeFolder: (name: string) -> (),
+	details: (subject: any) -> (), -- abre a ficha (ItemSheet.Subject)
 	cash: () -> number,
 	favorite: (id: string) -> (),
 	-- Escolheu uma versão. `finish`: desenho pronto; `reset`: o cartão tem
@@ -124,6 +129,10 @@ function CatalogPanel.new(parent: Instance, o: Options)
 	local filter: any = { traits = {}, segments = {} }
 	local filterOpen = false
 	local recent: { string } = {}
+	local folder: string? = nil -- pasta de favoritos aberta
+	local newFolder: string? = nil -- abre sozinha quando o servidor salvar
+	local removing = false -- "Apagar mesmo?" na tela
+	local askName: (old: string?) -> () = function() end
 	local scrollAt: { [string]: number } = {}
 	local lists: { { string } } = {} -- cartões da lista aberta
 	local shown: { [string]: number } = {} -- primeira peça -> versão mostrada
@@ -445,8 +454,8 @@ function CatalogPanel.new(parent: Instance, o: Options)
 		local star = Instance.new("TextButton")
 		star.Name = "Star"
 		star.AnchorPoint = Vector2.new(1, 0)
-		star.Position = UDim2.new(1, -4, 0, 4)
-		star.Size = if o.touch then UDim2.fromOffset(34, 30) else UDim2.fromOffset(26, 26)
+		star.Position = UDim2.new(1, if o.touch then 0 else -4, 0, if o.touch then 0 else 4)
+		star.Size = if o.touch then UDim2.fromOffset(40, 34) else UDim2.fromOffset(26, 26)
 		star.BackgroundTransparency = 1
 		star.TextSize = 18
 		star.Font = Theme.fonts.bold
@@ -454,9 +463,29 @@ function CatalogPanel.new(parent: Instance, o: Options)
 		star.ZIndex = 4
 		star.Parent = button
 		local count = Theme.label(button, "Count", 11, Theme.fonts.bold)
-		count.Position = UDim2.fromOffset(9, 7)
+		count.AnchorPoint = Vector2.new(0.5, 0)
+		count.Position = UDim2.new(0.5, 0, 0, 7)
 		count.Size = UDim2.fromOffset(40, 16)
+		count.TextXAlignment = Enum.TextXAlignment.Center
 		count.ZIndex = 4
+		-- "i": abre a ficha da peça.
+		local more = Instance.new("TextButton")
+		more.Name = "Info"
+		more.Text = ""
+		more.BackgroundTransparency = 1
+		more.Size = star.Size
+		more.Position = if o.touch then UDim2.new() else UDim2.fromOffset(4, 4)
+		more.ZIndex = 4
+		more.Parent = button
+		local dot = Theme.label(more, "Dot", 13, Theme.fonts.title)
+		dot.AnchorPoint = Vector2.new(0.5, 0.5)
+		dot.Position = UDim2.fromScale(0.5, 0.5)
+		dot.Size = UDim2.fromOffset(20, 20)
+		dot.BackgroundTransparency = 0.25
+		dot.BackgroundColor3 = Theme.colors.background
+		dot.TextXAlignment = Enum.TextXAlignment.Center
+		dot.Text = "i"
+		Theme.corner(dot, 10)
 		local card: Card = {
 			button = button,
 			index = 0,
@@ -478,6 +507,19 @@ function CatalogPanel.new(parent: Instance, o: Options)
 		end)
 		card.parts.next.Activated:Connect(function()
 			turn(card, 1)
+		end)
+		more.Activated:Connect(function()
+			local version = currentOf(card)
+			if version then
+				local tags = index.tags[version.id]
+				o.details({
+					item = Catalog.get(version.id),
+					finish = version.finish,
+					at = tags.at,
+					seg = tags.seg,
+					models = #versionsOf(lists[card.index]),
+				})
+			end
 		end)
 		star.Activated:Connect(function()
 			local version = currentOf(card)
@@ -560,6 +602,10 @@ function CatalogPanel.new(parent: Instance, o: Options)
 	end)
 
 	local function open(newMode: string, newPath: string?)
+		if newMode ~= mode then
+			folder = nil
+		end
+		removing = false
 		setFolded(false) -- escolher uma categoria traz os cartões de volta
 		scrollAt[listKey] = scroll.CanvasPosition.X
 		mode = newMode
@@ -584,6 +630,47 @@ function CatalogPanel.new(parent: Instance, o: Options)
 		end
 		b.Activated:Connect(act)
 		return b.Size.X.Offset + 5
+	end
+
+	-- Todos, ações (nova pasta; com uma aberta, renomear e apagar) e as pastas.
+	-- As ações vêm antes para não saírem da tela com muitas pastas.
+	local function folderChips(): number
+		local all = o.folders()
+		local width = chip(1, t("cat.folder.all"), folder == nil, false, function()
+			folder = nil
+			open("favorites")
+		end)
+		for n, f in all do
+			local count = 0
+			for _ in f.i do
+				count += 1
+			end
+			width += chip(3 + n, `{f.n} ({count})`, folder == f.n, false, function()
+				folder = if folder == f.n then nil else f.n
+				open("favorites")
+			end)
+		end
+		if folder then
+			width += chip(2, t("cat.folder.rename"), false, true, function()
+				askName(folder)
+			end)
+			local label = if removing then "cat.folder.confirm" else "cat.folder.remove"
+			width += chip(3, t(label), false, true, function()
+				if removing and folder then
+					o.removeFolder(folder)
+					folder = nil
+					removing = false
+				else
+					removing = true
+				end
+				self.refresh()
+			end)
+		elseif #all < FolderLogic.MAX then
+			width += chip(2, t("cat.folder.new"), false, true, function()
+				askName(nil)
+			end)
+		end
+		return width
 	end
 
 	local sideButtons: { [string]: TextButton } = {}
@@ -701,6 +788,8 @@ function CatalogPanel.new(parent: Instance, o: Options)
 					self.refresh()
 				end)
 			end
+		elseif mode == "favorites" then
+			width = folderChips()
 		else
 			local label = "cat." .. mode
 			width = chip(1, `{t(label)} ({#lists})`, true, false, function() end)
@@ -751,7 +840,22 @@ function CatalogPanel.new(parent: Instance, o: Options)
 		elseif mode == "all" then
 			return index.order
 		elseif mode == "favorites" or mode == "gifts" then
-			local set: { [string]: any } = if mode == "favorites" then o.favorites() else o.gifts()
+			local set: { [string]: any } = {}
+			if mode == "gifts" then
+				set = o.gifts()
+			else
+				-- "Todos" junta os favoritos soltos e os das pastas.
+				if not folder then
+					set = table.clone(o.favorites())
+				end
+				for _, f in o.folders() do
+					if not folder or f.n == folder then
+						for id in f.i do
+							set[id] = true
+						end
+					end
+				end
+			end
 			local ids = {}
 			for _, id in index.order do
 				if set[id] then
@@ -774,9 +878,24 @@ function CatalogPanel.new(parent: Instance, o: Options)
 	local lastLocale = ""
 	function self.refresh()
 		local locale = t("cat.structure")
+		local folderKey = ""
+		if mode == "favorites" then
+			local names = {}
+			for _, f in o.folders() do
+				table.insert(names, f.n)
+			end
+			if newFolder and table.find(names, newFolder) then
+				folder, newFolder = newFolder, nil
+			end
+			-- Apagada ou renomeada: volta para "Todos".
+			if folder and not table.find(names, folder) then
+				folder = nil
+			end
+			folderKey = `{table.concat(names, "/")}|{removing}`
+		end
 		local key = if query ~= ""
 			then "search:" .. query
-			else `{mode}:{if mode == "browse" then path else ""}`
+			else `{mode}:{if mode == "browse" then path else folder or ""}`
 		-- Categoria aberta sem filtro não muda sozinha: não refaz a conta.
 		local still = mode == "browse"
 			and query == ""
@@ -800,7 +919,9 @@ function CatalogPanel.new(parent: Instance, o: Options)
 			end
 		end
 		local chipKey =
-			`{signature}|{group[mainOf(path)]}|{locale}|{foundGroup}|{CatalogFind.active(filter)}`
+			`{signature}|{folderKey}|{group[mainOf(path)]}|{locale}|{foundGroup}|{CatalogFind.active(
+				filter
+			)}`
 		if chipKey ~= chipSignature then
 			chipSignature = chipKey
 			buildChips()
@@ -832,6 +953,7 @@ function CatalogPanel.new(parent: Instance, o: Options)
 				then "cat.empty.filter"
 				elseif query ~= "" then "cat.empty.search"
 				elseif mode == "gifts" then "build.noGifts"
+				elseif mode == "favorites" and folder then "cat.empty.folder"
 				elseif mode == "favorites" then "cat.empty.favorites"
 				else "cat.empty.recent"
 		)
@@ -985,10 +1107,66 @@ function CatalogPanel.new(parent: Instance, o: Options)
 		end
 	end)
 
+	-- ---------------------------------------------------------- nome da pasta
+	local naming = Instance.new("Frame")
+	naming.Name = "FolderSheet"
+	naming.BackgroundColor3 = Theme.colors.background
+	naming.AnchorPoint = Vector2.new(0, 1)
+	-- No toque fica bem acima, para o teclado da tela não cobrir.
+	naming.Position = UDim2.fromOffset(190, if o.touch then -150 else -16)
+	naming.Size = UDim2.fromOffset(470, 64)
+	naming.Visible = false
+	naming.ZIndex = 7
+	Theme.corner(naming, 14)
+	Theme.stroke(naming)
+	Theme.padding(naming, 10)
+	naming.Parent = parent
+	local nameBox = Instance.new("TextBox")
+	nameBox.Name = "FolderName"
+	nameBox.BackgroundColor3 = Theme.colors.panel
+	nameBox.TextColor3 = Theme.colors.text
+	nameBox.PlaceholderColor3 = Theme.colors.textMuted
+	nameBox.Font = Theme.fonts.body
+	nameBox.TextSize = 14
+	nameBox.ClearTextOnFocus = false
+	nameBox.Text = ""
+	nameBox.Size = UDim2.new(1, -196, 1, 0)
+	Theme.corner(nameBox, 8)
+	nameBox.Parent = naming
+	local saveName = Theme.button(naming, "SaveFolder", Theme.colors.action)
+	saveName.Position = UDim2.new(1, -188, 0, 0)
+	saveName.Size = UDim2.new(0, 90, 1, 0)
+	saveName.TextSize = 13
+	local cancelName = Theme.button(naming, "CancelFolder", Theme.colors.panelLight)
+	cancelName.Position = UDim2.new(1, -92, 0, 0)
+	cancelName.Size = UDim2.new(0, 92, 1, 0)
+	cancelName.TextSize = 13
+	local renaming: string? = nil
+	function askName(old: string?)
+		renaming = old
+		nameBox.Text = old or ""
+		nameBox.PlaceholderText = t("cat.folder.name")
+		saveName.Text = t("cat.folder.save")
+		cancelName.Text = t("cat.folder.cancel")
+		naming.Visible = true
+		nameBox:CaptureFocus()
+	end
+	saveName.Activated:Connect(function()
+		naming.Visible = false
+		if nameBox.Text ~= "" and nameBox.Text ~= renaming then
+			newFolder = FolderLogic.clean(nameBox.Text)
+			o.saveFolder(nameBox.Text, renaming)
+		end
+	end)
+	cancelName.Activated:Connect(function()
+		naming.Visible = false
+	end)
+
 	-- Fecha o que abre por cima (sair do Construir).
 	function self.closeSheets()
 		filterOpen = false
 		sheet.Visible = false
+		naming.Visible = false
 	end
 
 	-- Peça escolhida no jogo (nil = nenhuma), com o desenho pronto dela.

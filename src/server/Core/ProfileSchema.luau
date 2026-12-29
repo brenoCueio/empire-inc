@@ -62,6 +62,9 @@ local Vehicles = if script ~= nil
 local ContractLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.ContractLogic)
 	else (require :: any)("../../shared/Logic/ContractLogic")
+local FolderLogic = if script ~= nil
+	then require(game:GetService("ReplicatedStorage").Shared.Logic.FolderLogic)
+	else (require :: any)("../../shared/Logic/FolderLogic")
 local GraphicsLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.GraphicsLogic)
 	else (require :: any)("../../shared/Logic/GraphicsLogic")
@@ -137,6 +140,7 @@ export type Profile = {
 	settings: {
 		locale: string?,
 		favs: { [string]: boolean }?,
+		folders: { { n: string, i: { [string]: boolean } } }?, -- FolderLogic
 		sw: { { c: number, m: number? } }?,
 	},
 	gems: any?, -- GemLogic: histórico de diamantes
@@ -497,6 +501,10 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	local gfx = type(p.settings) == "table" and p.settings.gfx
 	if gfx and not GraphicsLogic.isValid(gfx) then
 		return false, "settings.gfx"
+	end
+	local folders = type(p.settings) == "table" and p.settings.folders
+	if folders and not FolderLogic.isValid(folders) then
+		return false, "settings.folders"
 	end
 	-- Cores salvas do pincel (fila 14): até 8, índices inteiros da paleta.
 	local sw = type(p.settings) == "table" and p.settings.sw

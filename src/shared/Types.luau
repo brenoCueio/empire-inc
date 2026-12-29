@@ -25,6 +25,7 @@ export type EstateState = {
 export type ClientState = {
 	environment: string,
 	locale: string,
+	folders: { { n: string, i: { [string]: boolean } } }?, -- pastas de favoritos
 	favorites: { [string]: boolean }?, -- itens favoritos do catálogo do Construir
 	swatches: { { c: number, m: number? } }?, -- cores salvas do pincel
 	graphics: { p: string, o: { [string]: number }, v: { [string]: number } }?, -- Ajustes
