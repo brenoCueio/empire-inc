@@ -86,6 +86,7 @@ export type Points = {
 type Npc = {
 	model: Model,
 	humanoid: Humanoid,
+	pickPause: number?,
 	token: number,
 	walking: boolean,
 	lastWalk: number,
@@ -99,6 +100,10 @@ export type Context = {
 	points: Points?,
 	cars: { [number]: any },
 	busy: { [string]: boolean },
+	-- Cena de compra única (Modo de teste): cliente mais lento e pausas
+	-- maiores em cada prateleira, para cada momento sair numa captura.
+	walkSpeed: number?,
+	pickPause: number?,
 }
 
 local PathfindingService: PathfindingService? = nil
@@ -421,7 +426,7 @@ local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?, onEach:
 				-- Chegou ao alvo anterior (ex.: prateleira): só visual, nunca
 				-- derruba a caminhada.
 				pcall(onEach :: (number) -> (), step - 1)
-				task.wait(0.8)
+				task.wait(npc.pickPause or 0.8)
 				if npc.token ~= token or not npc.model.Parent then
 					return
 				end
@@ -626,7 +631,7 @@ function CustomerVisuals.spawn(ctx: Context, id: number)
 		local humanoid = npcModel:FindFirstChildOfClass("Humanoid") :: Humanoid
 		steady(humanoid)
 		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-		humanoid.WalkSpeed = rng:NextNumber(9, 12)
+		humanoid.WalkSpeed = ctx.walkSpeed or rng:NextNumber(9, 12)
 		local start = points.street + Vector3.new(rng:NextNumber(-3, 3), 0, rng:NextNumber(-3, 3))
 		if trip then
 			start = trip.pose.Position - trip.pose.LookVector * 6 + trip.pose.RightVector * 4
@@ -645,6 +650,7 @@ function CustomerVisuals.spawn(ctx: Context, id: number)
 		local npc = {
 			model = npcModel,
 			humanoid = humanoid,
+			pickPause = ctx.pickPause,
 			token = 0,
 			walking = false,
 			lastWalk = -math.huge,

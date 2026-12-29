@@ -506,7 +506,14 @@ function decorate(model: Instance)
 			label.Text = `{first} | {productLabel(product2)} · {units2}`
 			label.TextColor3 = Theme.colors.text
 		elseif type(productId) == "string" and productId ~= "" then
-			label.Text = `{productLabel(productId)} · {units}`
+			-- Unidades nas cestas dos clientes já saíram da prateleira.
+			local held: number = (model:GetAttribute("Held") :: number?) or 0
+			label.Text = if held > 0
+				then `{productLabel(productId)} · {units - held} ({t(
+					"store.inBaskets",
+					{ n = held }
+				)})`
+				else `{productLabel(productId)} · {units}`
 			label.TextColor3 = if units > 0 then Theme.colors.text else Theme.colors.negative
 		else
 			label.Text = if isStation then t("store.stationEmpty") else t("store.emptyShelf")
@@ -532,6 +539,7 @@ function decorate(model: Instance)
 	local c3 = model:GetAttributeChangedSignal("Product2"):Connect(refresh)
 	local c4 = model:GetAttributeChangedSignal("Units2"):Connect(refresh)
 	local c5 = model:GetAttributeChangedSignal("OwnGoods"):Connect(refreshGoods)
+	local c6 = model:GetAttributeChangedSignal("Held"):Connect(refresh)
 	-- Troca de idioma refaz a placa (QA: ficava no idioma de quando nasceu).
 	tagRefreshers[tag] = refresh
 	tag.Destroying:Connect(function()
@@ -540,6 +548,7 @@ function decorate(model: Instance)
 		c3:Disconnect()
 		c4:Disconnect()
 		c5:Disconnect()
+		c6:Disconnect()
 		tagRefreshers[tag] = nil
 	end)
 

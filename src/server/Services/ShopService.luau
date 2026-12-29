@@ -107,6 +107,9 @@ type Runtime = {
 	sim: ShopLogic.Sim,
 	visuals: CustomerVisuals.Context,
 	rng: () -> number,
+	-- Cena de compra única (Modo de teste): produto que o cliente procura e
+	-- quanto o tempo da loja anda (0,4 = mais devagar, para capturas).
+	solo: { want: string, pace: number }?,
 }
 local runtimes: { [Player]: Runtime } = {}
 -- Tempo máximo de uma tarefa de funcionário (ida, coleta e entrega).
@@ -3316,7 +3319,7 @@ local function simulate(player: Player, dt: number)
 		rt.sim,
 		shop,
 		ShopService.servableLayout(profile),
-		dt,
+		dt * (if rt.solo then rt.solo.pace else 1),
 		rt.rng,
 		Products,
 		Store,
@@ -3327,6 +3330,13 @@ local function simulate(player: Player, dt: number)
 	for _, e in events do
 		if e.kind == "arrive" then
 			shop.stats.customers += 1
+			if rt.solo then
+				-- Cena de compra única: procura o produto da cena e compra.
+				local visitor = findVisitor(rt, e.id)
+				if visitor then
+					visitor.wants, visitor.kind, visitor.patience = { rt.solo.want }, "regular", 3
+				end
+			end
 			local territory = territoryEntry(player)
 			local spot =
 				Parking.find(layout, Catalog, BuildLogic, Estate.gridCells(), rt.visuals.busy)
@@ -3441,7 +3451,7 @@ local function simulate(player: Player, dt: number)
 				checkoutShow(player, rt, lane, {
 					Scan = basketItems(visitor),
 					ScanAt = serverNow(),
-					ScanDur = math.max(1, visitor.t or 3),
+					ScanDur = math.max(1, (visitor.t or 3) / (if rt.solo then rt.solo.pace else 1)),
 					Paid = 0,
 				})
 				CustomerVisuals.unload(rt.visuals, customerId)
@@ -3635,6 +3645,12 @@ function ShopService._receiving(player: Player): { Vector3 }
 end
 
 -- Testes de integração: avança a simulação da loja sem esperar o relógio.
+-- Para o teste de fumaça: a simulação de clientes do jogador.
+function ShopService._sim(player: Player): any
+	local rt = runtimeOf(player)
+	return if rt then rt.sim else { customers = {} }
+end
+
 function ShopService._simulate(player: Player, dt: number)
 	simulate(player, dt)
 end
@@ -3648,12 +3664,35 @@ function ShopService.devCrowd(player: Player, n: number)
 	if not rt then
 		return
 	end
+	rt.solo = nil
+	rt.visuals.walkSpeed, rt.visuals.pickPause = nil, nil
 	if n == Store.MAX_CUSTOMERS then
 		rt.sim.crowdCap, rt.sim.crowdBoost = nil, nil
 	else
 		rt.sim.crowdCap = n
 		rt.sim.crowdBoost = n / Store.MAX_CUSTOMERS * 3
 	end
+end
+
+-- Modo de teste: cena de compra única. Os outros clientes vão embora, um
+-- só entra procurando `productId`, anda devagar e pausa em cada etapa
+-- (pega, cesta, fila, esteira, sacola). Só visual e só no perfil de teste.
+function ShopService.devSolo(player: Player, productId: string)
+	local rt = runtimeOf(player)
+	if not rt then
+		return
+	end
+	for _, c in rt.sim.customers do
+		local ev = ShopLogic.giveUp(rt.sim, c.id, Store)
+		if not ev then
+			c.wants = {}
+		end
+		CustomerVisuals.bag(rt.visuals, c.id, false)
+		CustomerVisuals.leave(rt.visuals, c.id)
+	end
+	rt.solo = { want = productId, pace = 0.45 }
+	rt.sim.crowdCap, rt.sim.crowdBoost = 1, 20
+	rt.visuals.walkSpeed, rt.visuals.pickPause = 6, 2.5
 end
 
 function ShopService.devRush(player: Player)

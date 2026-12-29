@@ -414,7 +414,7 @@ local function buildCard()
 	end)
 
 	-- Cenas do Modo de teste: leva o jogador a cada cena já no estado certo.
-	for n = 1, 7 do
+	for n = 1, 8 do
 		local b = Theme.button(dev, `DevScene{n}`, Theme.colors.panelLight)
 		b.LayoutOrder = 10 + n
 		b.Size = UDim2.new(1, 0, 0, 28)

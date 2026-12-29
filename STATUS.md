@@ -34,6 +34,12 @@ Atualizado em 2026-12-29.
    - teto por servidor para vários jogadores;
    - presença separada de demanda na economia.
    O botão de lotação do sandbox já vai até 200 (c6fefba). O jogo normal fica em 12 até a medição.
+9. Progressão por estacionamento e otimização em grande escala (Breno, 2026-12-29 09:33 BRT; texto em docs/prompts/DIRETRIZES_2026-12-29.md §4, resumo no GDD). Ordem combinada:
+   1. Correções da seção 18 (geladeiras feitas em a19ad1b; caixa com esteira feito) e o resto da R1.
+   2. C2 da multidão e a causa dos 168 bonecos no teste de 200. Até as vagas entrarem, a TESTE pode ir a 60 clientes.
+   3. Simulador de progressão (perfis gratuito/VIP/multiplicadores, sessões de 15 min a 4 h, 7 a 365 dias). Curva das vagas a partir da 4ª só depois dele, levada ao Breno antes de fixar.
+   4. Vagas: desbloqueio permanente separado da vaga física, capacidade só com vaga acessível, migração sem cobrança retroativa. Depois ruas internas e placas, veículos, indicadores e menu gráfico.
+   5. Robux: só estrutura desligada. Nada de produto criado, cobrança ativa ou produção.
    A política dos diamantes já vale: nenhuma fonte comum. Conferido que o código não concede nenhum; o GDD foi corrigido.
 
 **Só código (segue sem ninguém):**
