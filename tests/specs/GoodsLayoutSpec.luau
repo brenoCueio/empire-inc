@@ -2,7 +2,13 @@
 	Mercadoria física (diretriz de realismo, R1): uma posição por unidade,
 	50 -> 49 some exatamente uma, forma coerente por família.
 ]]
+local roblox = require("@lune/roblox")
+local fs = require("@lune/fs")
 local GoodsLayout = require("../../src/shared/Logic/GoodsLayout")
+local GoodsBuild = require("../../src/shared/Build/GoodsBuild")
+local ItemModel = require("../../src/shared/Build/ItemModel")
+local Catalog = require("../../src/shared/Config/Catalog")
+local Assets = require("../../src/shared/Config/Assets")
 local Products = require("../../src/shared/Config/Products")
 local Store = require("../../src/shared/Config/Store")
 
@@ -91,6 +97,107 @@ return function(t)
 				end
 			end
 			t.truthy(seen > 50, "poucos produtos conferidos")
+		end)
+
+		-- QA 0bp: geladeira importada da Creator Store menor que a pegada
+		-- deixava as latas no chão em volta dela. Toda unidade tem de cair
+		-- dentro da caixa do móvel, com o item em qualquer giro.
+		t.it("mercadoria fica dentro do modelo importado, também girado", function()
+			local rbx = {
+				Instance = roblox.Instance,
+				Vector3 = roblox.Vector3,
+				CFrame = roblox.CFrame,
+				Color3 = roblox.Color3,
+				Enum = roblox.Enum,
+				UDim2 = roblox.UDim2,
+			}
+			local function load(key: string): any
+				local entry = Assets.byKey(key)
+				if not entry then
+					return nil
+				end
+				local path = `assets/{entry.category}/{entry.name}.rbxm`
+				if not fs.isFile(path) then
+					return nil
+				end
+				local list = roblox.deserializeModel(fs.readFile(path))
+				return list[1]
+			end
+			local checked = 0
+			for itemId, spec in Store.DISPLAYS do
+				local item = Catalog.get(itemId)
+				local kind = (spec :: any).kind
+				if
+					item
+					and item.asset
+					and (kind == "shelf" or kind == "fridge" or kind == "bakery")
+				then
+					for r = 0, 1 do
+						local base = roblox.CFrame.new(30, 0, -20)
+							* roblox.CFrame.Angles(0, r * math.pi / 2, 0)
+						local model = ItemModel.build(
+							rbx,
+							item,
+							4,
+							base,
+							{ floors = 1, floorHeight = 12, assets = load }
+						)
+						local asset = model:FindFirstChild("Asset")
+						if asset then
+							checked += 1
+							local root = model.PrimaryPart
+							local center, size = ItemModel.worldBounds(rbx, asset)
+							local rel = root.CFrame:ToObjectSpace(roblox.CFrame.new(center))
+							local levels = GoodsBuild.levels(rbx, model)
+							t.truthy(#levels > 0, `{itemId}: sem níveis`)
+							local slots = GoodsLayout.slots(
+								levels,
+								(spec :: any).units,
+								(spec :: any).sections or 1
+							)
+							for _, slot in slots do
+								local dx = math.abs(slot.x - rel.Position.X)
+								local dz = math.abs(slot.z - rel.Position.Z)
+								local half = math.max(size.X, size.Z) / 2 + 0.01
+								t.truthy(
+									dx <= half
+										and dz <= half
+										and slot.y >= rel.Position.Y - size.Y / 2 + 0.2,
+									`{itemId} r={r}: unidade fora do móvel ({slot.x}, {slot.y}, {slot.z})`
+								)
+							end
+						end
+					end
+				end
+			end
+			t.truthy(checked >= 4, `poucos modelos importados conferidos ({checked})`)
+		end)
+
+		t.it("produtos do modelo importado são reconhecidos para sumir", function()
+			local cases =
+				{ { "SodaFridge", "Bloxy cola", 20 }, { "FridgeMilk", "Milk Carton", 20 } }
+			for _, c in cases do
+				local model =
+					roblox.deserializeModel(fs.readFile(`assets/Furniture/{c[1]}.rbxm`))[1]
+				local rbx = { CFrame = roblox.CFrame, Vector3 = roblox.Vector3 }
+				local _, size = ItemModel.worldBounds(rbx :: any, model)
+				local found = GoodsBuild.assetGoods(model, size)
+				local named = 0
+				for _, d in found do
+					t.truthy(
+						not string.find(string.lower(d.Name), "hinge"),
+						`{c[1]}: dobradiça escondida`
+					)
+					t.truthy(
+						not string.find(string.lower(d.Name), "label"),
+						`{c[1]}: etiqueta escondida`
+					)
+					if d.Name == c[2] then
+						named += 1
+					end
+				end
+				t.eq(named, c[3], `{c[1]}: produtos do modelo`)
+			end
 		end)
 	end)
 end

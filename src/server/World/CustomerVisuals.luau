@@ -79,6 +79,8 @@ export type Points = {
 	shelves: { [string]: Vector3 },
 	lanes: { Vector3 },
 	cashiers: { Vector3 },
+	-- Item de cada caixa (mesma ordem de lanes), para o desenho do caixa.
+	lanePids: { string }?,
 }
 
 type Npc = {
@@ -919,13 +921,27 @@ function CustomerVisuals.basket(ctx: Context, key: any, items: string?)
 	end
 end
 
+-- No caixa: tira os produtos da cesta e põe na esteira (a cesta fica vazia
+-- na mão; o conteúdo vai para a sacola quando pagar).
+function CustomerVisuals.unload(ctx: Context, key: any)
+	local npc = ctx.npcs[key]
+	if npc and npc.model.Parent then
+		local items = npc.model:GetAttribute("Basket")
+		if type(items) == "string" and items ~= "" then
+			npc.model:SetAttribute("OnBelt", items)
+			npc.model:SetAttribute("Basket", "")
+		end
+	end
+end
+
 -- Pagou: a cesta fica no caixa e o cliente sai com a sacola (o que estava
 -- na cesta). Desistiu: larga a cesta e sai de mãos vazias.
 function CustomerVisuals.bag(ctx: Context, key: any, paid: boolean)
 	local npc = ctx.npcs[key]
 	if npc and npc.model.Parent then
-		local items = npc.model:GetAttribute("Basket")
+		local items = npc.model:GetAttribute("OnBelt") or npc.model:GetAttribute("Basket")
 		npc.model:SetAttribute("Basket", nil)
+		npc.model:SetAttribute("OnBelt", nil)
 		if paid then
 			npc.model:SetAttribute("Bag", if type(items) == "string" then items else "")
 		end
