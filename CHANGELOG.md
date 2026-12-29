@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2026-12-29
+- Peças do shopping: escada rolante (special stairs, degraus andam no cliente no modo "slide"), 12 placas de loja com nome do segmento no idioma de quem olha (TextKey), luminária de embutir e linear numa camada nova de teto ("ceiling", não ocupa o chão). Robô com olhos e botões maiores e facho no chão (QA 0bm). Roteiro 0bo.
 - Modo de teste: botão "Clientes ao mesmo tempo" (12, 20, 30, 40; só no perfil de teste, sai sozinho ao deixar o modo) que abre o medidor de fps (roteiro 0bn). NPCs mais baratos: estados que não usam desligados, corpo sem toque nem raio, caminhos repetidos reaproveitados por 20 s. Plano do shopping demonstrativo em docs/DEMO_MALL_PLAN.md (meta de até 1.350 itens, folga de 150 no limite de 1.500).
 - Decorações D19 (305 no total): baú do tesouro, balão de ar quente, estátua de robô, família de pinguins, caminhão de bombeiros, trator antigo, pedalinho de cisne e ampulheta gigante. Proa do barco floreira em ponta com cunhas (QA 0bj). Roteiro 0bm, quadros BW a BZ.
 - Sons da Creator Store ligados (Pro Sound Effects, ainda não ouvidos; roteiro 0bl): ambiente de loja, aviso, café, bola de sorvete (começo cortado com Sounds.offset) e laços 3D presos às decorações (água em chafariz, laguinho, vulcão e roda d'água; rangido em roda-gigante, balanços, cavalinho e moinho), só a até 60 studs da câmera.

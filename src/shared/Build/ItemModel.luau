@@ -11590,14 +11590,15 @@ function ItemModel.build(
 		end
 		part("Hips", 1.8, 0.5, 1, 0, 2.7, 0, darkSteel, "Metal")
 		part("Body", 2.2, 2.2, 1.4, 0, 4, 0, c, "Metal")
-		part("Panel", 1.4, 1, 0.08, 0, 4.1, 0.72, { 40, 45, 55 }, "SmoothPlastic")
+		-- QA 0bm: botões e olhos sumiam à noite; maiores e com facho no chão.
+		part("Panel", 1.9, 0.9, 0.08, 0, 4.3, 0.72, { 40, 45, 55 }, "SmoothPlastic")
 		for k, col in { { 240, 70, 60 }, { 250, 210, 60 }, { 70, 220, 120 } } do
 			local btn = part(
 				`Button{k}`,
-				0.3,
-				0.3,
+				0.55,
+				0.55,
 				0.1,
-				-0.6 + 0.4 * (k - 1) + 0.2,
+				-0.65 + 0.65 * (k - 1),
 				4.25,
 				0.78,
 				col,
@@ -11620,8 +11621,17 @@ function ItemModel.build(
 		part("Neck", 0.5, 0.4, 0.5, 0, 5.3, 0, darkSteel, "Metal")
 		part("Head", 1.6, 1.2, 1.2, 0, 6.05, 0, steel, "Metal")
 		for _, sx in { -1, 1 } do
-			local eye =
-				part("Eye", 0.6, 0.6, 0.1, sx * 0.4, 6.15, 0.62, { 90, 220, 255 }, "SmoothPlastic")
+			local eye = part(
+				"Eye",
+				0.65,
+				0.65,
+				0.12,
+				sx * 0.4,
+				6.15,
+				0.64,
+				{ 90, 220, 255 },
+				"SmoothPlastic"
+			)
 			eye:SetAttribute("NightGlow", true)
 			part("Ear", 0.2, 0.5, 0.5, sx * 0.9, 6.05, 0, darkSteel, "Metal", {
 				Shape = rbx.Enum.PartType.Cylinder,
@@ -11650,6 +11660,14 @@ function ItemModel.build(
 		light.Color = rbx.Color3.fromRGB(110, 210, 255)
 		light:SetAttribute("Night", true)
 		light.Parent = tip
+		local chest = rbx.Instance.new("SpotLight")
+		chest.Face = rbx.Enum.NormalId.Back
+		chest.Range = 10
+		chest.Angle = 100
+		chest.Brightness = 1.4
+		chest.Color = rbx.Color3.fromRGB(120, 210, 255)
+		chest:SetAttribute("Night", true)
+		chest.Parent = model:FindFirstChild("Panel")
 	elseif shape == "penguinFamily" then
 		-- Família de pinguins num bloco de gelo: pai, mãe e filhote, cada um
 		-- com corpo, barriga branca, cabeça, bico, olhos, pés e nadadeiras.
@@ -11981,6 +11999,220 @@ function ItemModel.build(
 			{ Shape = rbx.Enum.PartType.Ball }
 		)
 		part("SandStream", 0.1, 1.6, 0.1, 0, 3, 0, sand, "Sand")
+	elseif shape == "escalator" then
+		-- Escada rolante: sobe para -Z (r = 0) como a escada comum e chega
+		-- no andar de cima. Base em cunha de metal, degraus de chapa xadrez que
+		-- andam no cliente (modo "slide"), patamares com pente amarelo, painéis
+		-- de vidro com corrimão de borracha e rampa invisível para andar.
+		local landing = 2
+		local run = D - 2 * landing
+		local slope = math.sqrt(run * run + h * h)
+		local tilt = math.atan2(h, run)
+		local tread = W - 3.2
+		local body = rbx.Instance.new("WedgePart")
+		body.Name = "Truss"
+		body.Anchored = true
+		body.Size = rbx.Vector3.new(W - 1.4, h, run)
+		body.Color = rbx.Color3.fromRGB(c[1], c[2], c[3])
+		body.Material = rbx.Enum.Material.Metal
+		body.TopSurface = rbx.Enum.SurfaceType.Smooth
+		body.BottomSurface = rbx.Enum.SurfaceType.Smooth
+		-- Lado alto em -Z (topo da subida).
+		body.CFrame = base * rbx.CFrame.new(0, h / 2, 0) * rbx.CFrame.Angles(0, math.pi, 0)
+		body.Parent = model
+		local ramp = part("Ramp", tread, 0.4, slope, 0, 0, 0, c, nil, {
+			Transparency = 1,
+			CanQuery = false,
+		})
+		ramp.CFrame = base * rbx.CFrame.new(0, h / 2 + 0.5, 0) * rbx.CFrame.Angles(tilt, 0, 0)
+		local plate = { 120, 124, 132 }
+		part(
+			"LandingLow",
+			W - 1.4,
+			0.3,
+			landing,
+			0,
+			0.15,
+			D / 2 - landing / 2,
+			plate,
+			"DiamondPlate"
+		)
+		part(
+			"LandingHigh",
+			W - 1.4,
+			0.3,
+			landing,
+			0,
+			h - 0.15,
+			-D / 2 + landing / 2,
+			plate,
+			"DiamondPlate"
+		)
+		part(
+			"CombLow",
+			tread,
+			0.32,
+			0.4,
+			0,
+			0.16,
+			D / 2 - landing - 0.1,
+			{ 250, 200, 40 },
+			"SmoothPlastic"
+		)
+		part(
+			"CombHigh",
+			tread,
+			0.32,
+			0.4,
+			0,
+			h - 0.14,
+			-D / 2 + landing + 0.1,
+			{ 250, 200, 40 },
+			"SmoothPlastic"
+		)
+		-- Degraus: um a cada passo da subida; andam um passo e recomeçam.
+		local steps = 10
+		local rise, depth = h / steps, run / steps
+		local along = V3(0, rise, -depth)
+		local stepLen = along.Magnitude
+		for n = 1, steps do
+			local zc = run / 2 - (n - 0.5) * depth
+			local p = part(
+				`Step{n}`,
+				tread,
+				0.5,
+				depth,
+				0,
+				rise * n - 0.25,
+				zc,
+				{ 70, 72, 78 },
+				"DiamondPlate",
+				{
+					CanCollide = false,
+				}
+			)
+			animatePart(p, V3(0, rise * n - 0.25, zc), along.Unit, "slide", 0.9, stepLen)
+		end
+		for _, sx in { -1, 1 } do
+			local x = sx * (tread / 2 + 0.45)
+			part(`Skirt{sx}`, 0.5, 0.8, slope, 0, 0, 0, { 40, 42, 48 }, "Metal").CFrame = base
+				* rbx.CFrame.new(x, h / 2 + 0.3, 0)
+				* rbx.CFrame.Angles(tilt, 0, 0)
+			part(`Glass{sx}`, 0.15, 2.6, slope + 2, 0, 0, 0, { 200, 225, 235 }, "Glass", {
+				Transparency = 0.55,
+			}).CFrame = base
+				* rbx.CFrame.new(x, h / 2 + 2, 0)
+				* rbx.CFrame.Angles(tilt, 0, 0)
+			part(`Handrail{sx}`, 0.35, 0.3, slope + 2.4, 0, 0, 0, { 25, 25, 28 }, "Rubber").CFrame = base
+				* rbx.CFrame.new(x, h / 2 + 3.4, 0)
+				* rbx.CFrame.Angles(tilt, 0, 0)
+			for _, sz in { -1, 1 } do
+				part(`Newel{sx}`, 0.4, 1.6, 1.6, 0, 0, 0, { 25, 25, 28 }, "Rubber", {
+					Shape = rbx.Enum.PartType.Cylinder,
+				}).CFrame = base
+					* rbx.CFrame.new(
+						x,
+						h / 2 + 3.4 - sz * (slope / 2 + 1.1) * math.sin(tilt),
+						sz * (slope / 2 + 1.1) * math.cos(tilt)
+					)
+			end
+		end
+	elseif shape == "storeSign" then
+		-- Placa de loja: caixa iluminada com o nome do segmento no idioma de
+		-- quem olha (TextKey). Fica no alto, encostada na parede de trás da
+		-- célula, com dois braços de apoio e filete de luz embaixo.
+		local zb = -D / 2 + 0.45
+		local yb = h - 1.4
+		for _, sx in { -1, 1 } do
+			part(
+				"Bracket",
+				0.25,
+				0.25,
+				0.6,
+				sx * (W / 2 - 1.2),
+				yb + 1,
+				-D / 2 + 0.3,
+				{ 40, 40, 45 },
+				"Metal"
+			)
+		end
+		part("Box", W - 0.4, 2.4, 0.6, 0, yb, zb, c, "SmoothPlastic")
+		part("Trim", W - 0.2, 0.15, 0.7, 0, yb + 1.25, zb, { 235, 235, 240 }, "Metal")
+		local face =
+			part("Sign", W - 0.9, 1.9, 0.1, 0, yb, zb + 0.32, shade(c, 0.35), "SmoothPlastic")
+		face:SetAttribute("TextKey", `sign.{item.sign or "market"}`)
+		local strip = part(
+			"Strip",
+			W - 0.8,
+			0.6,
+			0.2,
+			0,
+			yb - 1.4,
+			zb + 0.15,
+			{ 255, 245, 220 },
+			"SmoothPlastic"
+		)
+		strip:SetAttribute("NightGlow", true)
+		local UDim2, Vector2 = rbx.UDim2, rbx.Vector2
+		if UDim2 and Vector2 then
+			local gui = rbx.Instance.new("SurfaceGui")
+			gui.Name = "Front"
+			gui.Face = rbx.Enum.NormalId.Back
+			gui.CanvasSize = Vector2.new(math.floor(100 * (W - 0.9) / 1.9), 100)
+			gui.LightInfluence = 0
+			gui.Brightness = 1.4
+			local label = rbx.Instance.new("TextLabel")
+			label.Name = "Text"
+			label.BackgroundTransparency = 1
+			label.Size = UDim2.fromScale(0.94, 0.8)
+			label.Position = UDim2.fromScale(0.03, 0.1)
+			label.TextScaled = true
+			label.TextColor3 = rbx.Color3.fromRGB(255, 255, 255)
+			if rbx.Font then
+				label.FontFace = rbx.Font.fromEnum(rbx.Enum.Font.GothamBlack)
+			end
+			label.Text = ""
+			label.Parent = gui
+			gui.Parent = face
+		end
+		local glow = rbx.Instance.new("SurfaceLight")
+		glow.Face = rbx.Enum.NormalId.Bottom
+		glow.Range = 10
+		glow.Angle = 120
+		glow.Brightness = 1.2
+		glow.Color = rbx.Color3.fromRGB(255, 240, 215)
+		glow:SetAttribute("Night", true)
+		glow.Parent = strip
+	elseif shape == "ceilingLight" then
+		-- Luminária de embutir (camada "teto": não ocupa o chão). Fica colada
+		-- no teto do andar: aro de metal, difusor que brilha à noite e luz
+		-- para baixo. W x D define quadrada (1x1) ou linear (1x3).
+		local fh = (opts and opts.floorHeight) or 12
+		local y = fh - 0.25
+		part("Rim", W - 0.8, 0.12, D - 0.8, 0, y + 0.08, 0, c, "Metal", { CanCollide = false })
+		local diffuser = part(
+			"Diffuser",
+			W - 1.2,
+			0.12,
+			D - 1.2,
+			0,
+			y,
+			0,
+			{ 250, 250, 245 },
+			"SmoothPlastic",
+			{
+				CanCollide = false,
+			}
+		)
+		diffuser:SetAttribute("NightGlow", true)
+		local light = rbx.Instance.new("SurfaceLight")
+		light.Face = rbx.Enum.NormalId.Bottom
+		light.Range = 16
+		light.Angle = 110
+		light.Brightness = 1.3
+		light.Color = rbx.Color3.fromRGB(255, 244, 225)
+		light:SetAttribute("Night", true)
+		light.Parent = diffuser
 	else
 		part("Block", W - 0.2, h, D - 0.2, 0, h / 2, 0, c)
 	end
