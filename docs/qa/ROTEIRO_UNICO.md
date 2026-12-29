@@ -11,6 +11,19 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
 
 ## 1. Cena da loja de esquina ao entardecer (prioridade máxima)
 
+0rv. Rampas, vagas no 2º piso e Diagnóstico (Studio, Play, Modo de teste com o shopping montado; precisa de tela; uns 10 minutos). Tirar um print por passo.
+  1. Quadros das 8 rampas, pelo script de quadros:
+    { "RA", false, { "ramp_straight", "ramp_up", "ramp_down", "ramp_wide" } },
+    { "RB", false, { "ramp_truck", "ramp_curve_90", "ramp_curve_180", "ramp_helix" } },
+    { "RC", false, { "parking_parapet", "parking_spot" } },
+  Conferir: pista contínua, sem degrau nem buraco nas emendas; guarda-corpo dos dois lados; setas no sentido certo na subida e na descida.
+  2. Shopping, lateral esquerda: segundo piso com 9 vagas sobre a rua lateral, colunas, mureta e guarda-corpo em toda beirada, escada ao lado da rampa. O caminhão ainda passa por baixo até a doca.
+  3. Abrir a loja com 40 clientes e esperar um carro subir. Conferir: sobe pela rampa sem atravessar a laje nem flutuar, entra na vaga de cima, o cliente desce a pé (escada ou rampa) e volta ao mesmo carro, e o carro desce de novo. Se nenhum subir em 5 minutos, tirar as vagas da frente no Construir.
+  4. Mão única: num canto vazio, montar ramp_up e ramp_down lado a lado com asfalto e uma vaga em cima. O carro sobe por uma e desce pela outra, e só anda de ré até sair da vaga. Tirar a ramp_down: a vaga fica com ⚠ "O veículo não consegue sair desta vaga."
+  5. Diagnóstico: fechar um caixa com paredes. Em até 2 s aparece ⚠ em cima dele e o botão de problemas à direita. Abrir o painel, tocar no problema: a câmera vai até o caixa, com o espaço de uso em amarelo e o obstáculo em vermelho. Tirar as paredes: tudo some sozinho.
+  6. Cercar um quarto de hotel e um aparelho da academia: a placa do quarto mostra "Sem acesso" e ninguém novo entra.
+  7. Repetir 5 no emulador de celular deitado: o botão e o painel não cobrem o saldo nem o menu.
+
 0g. (Reteste com a correção dos painéis sem onHide.) Sons: venda no balcão tem bipe + caixa registradora vindo do balcão; porta de vidro faz som ao abrir; clicar botões, abrir painel, construir e vender item fazem som; Configurações tem "Efeitos" e "Ambiente" que desligam o som na hora.
 0k2. Reteste do 0k: (1) sobre os ladrilhos claros lisos (parcela própria sem piso) tentar colocar 1 decoração; se recusar, anotar o TEXTO VERMELHO que aparece acima do painel (é o motivo); passar o mouse para fora do terreno deve mostrar "Fora do seu território". (2) Piano num vão de 1 célula: texto do motivo. (3) "Empire Tycoon Inc. · DEV · rev. N" no topo ao centro, legível, e some no Construir. (4) Bebedouro de coluna parece bebedouro. (5) Fogueira apagada de dia, acesa ao entardecer.
 0u. Gôndola larga com 2 produtos: pegue uma caixa de um produto e use Repor na gôndola larga (vai para a metade esquerda); pegue outro produto e Repor de novo (vai para a outra metade). A placa mostra "Produto A · N | Produto B · N". Clientes param na frente da metade certa. Conferir que a placa maior não corta texto.

@@ -13,10 +13,13 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
+local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Access = require(ReplicatedStorage.Shared.Logic.Access)
+local AccessRoute = require(ReplicatedStorage.Shared.Logic.AccessRoute)
 local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
 local DataService = require(script.Parent.DataService)
+local EstateService = require(script.Parent.EstateService)
 local NetService = require(script.Parent.NetService)
 
 local AccessService = {}
@@ -80,6 +83,54 @@ end
 function AccessService.issues(profile: any): { Access.Issue }
 	local entry = entries[profile]
 	return if entry then entry.state.issues else {}
+end
+
+-- Plano B do PathfindingService: caminho a pé pela planta, em pontos do mundo
+-- na altura do piso. who: "customer" ou "staff" (passa pela porta de doca).
+-- Sem caminho devolve nil e o motivo (ver AccessRoute.find).
+export type Waypoint = { position: Vector3, f: number, stairs: boolean? }
+function AccessService.route(
+	player: Player,
+	from: Vector3,
+	to: Vector3,
+	who: string
+): ({ Waypoint }?, string?)
+	local profile = DataService.getProfile(player)
+	local territory = EstateService.territoryOf(player)
+	if not profile or not territory then
+		return nil, "unloaded"
+	end
+	if not entries[profile] then
+		AccessService.refresh(player)
+	end
+	local entry = entries[profile]
+	if not entry then
+		return nil, "unloaded"
+	end
+	local surface = City.GROUND_Y + 1
+	local function cellOf(p: Vector3): AccessRoute.Cell
+		local x, z = City.worldToLocal(territory, p.X, p.Z)
+		return {
+			x = math.floor(x / Estate.CELL),
+			z = math.floor(z / Estate.CELL),
+			f = math.max(0, math.floor((p.Y - surface + 0.5) / Estate.FLOOR_HEIGHT)),
+		}
+	end
+	local points, why =
+		AccessRoute.find(entry.state, profile.estate.layout, DEPS, cellOf(from), cellOf(to), who)
+	if not points then
+		return nil, why
+	end
+	local out: { Waypoint } = {}
+	for _, p in points do
+		local x, z = City.localToWorld(territory, p.x * Estate.CELL, p.z * Estate.CELL)
+		table.insert(out, {
+			position = Vector3.new(x, surface + p.level * Estate.FLOOR_HEIGHT, z),
+			f = p.f,
+			stairs = p.stairs,
+		})
+	end
+	return out, nil
 end
 
 function AccessService.start()

@@ -2728,6 +2728,15 @@ do
 			ShopService.servableLayout(mall)[shelfPid] ~= nil,
 			"acesso: sem o vidro ela volta a atender sozinha"
 		)
+		-- Rota de reserva: da calçada até a frente de um caixa, em pontos do mundo.
+		local pts = ShopService._points(p2)
+		local route, why = AccessService.route(p2, pts.street, pts.lanes[1], "customer")
+		local last = route and route[#route].position
+		check(
+			last ~= nil
+				and math.abs(last.X - pts.lanes[1].X) + math.abs(last.Z - pts.lanes[1].Z) < 5,
+			`rota de reserva: da rua ao caixa do shopping ({route and #route or why} pontos)`
+		)
 	end
 	-- QA de tela cb7785a: fila cresce pela frente de cada caixa (antes ia na
 	-- direção da porta, atravessando os outros caixas e a parede do átrio).
