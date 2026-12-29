@@ -9,26 +9,27 @@ O andar continua sendo o número `f` de cada peça: 0 é o térreo, -1 o primeir
 subsolo, -2 o segundo. A altura é sempre `f * FLOOR_HEIGHT`. Nenhuma peça que já
 existe muda de lugar nem de número.
 
-## O que já funciona com f negativo
+## O que já funciona com f negativo (com testes)
 
-- `Parking.find`, `survey` e `check`: rota do carro pela rampa do térreo até o
-  -1 e altura certa dos pontos (teste em `RampSpec`).
-- `RampPath`: o traçado não depende do andar.
-- `BuildLogic.cellKey`: a chave aceita andar negativo.
+- Rota do carro pela rampa até o -1 (`Parking`), traçado das rampas e chaves.
+- `EstateLogic.floorAllowed`: libera conforme `estate.basements` e
+  `Estate.BASEMENT_FLOORS` (hoje 0, então nada é liberado).
+- `BuildLogic`: piso exigido no subsolo, vão da escada e da rampa no térreo,
+  poço do elevador passando pelos subsolos.
+- `Access`: objeto no subsolo precisa de escada, rampa ou elevador; o vão fecha a
+  passagem no térreo.
+- `BuildService` e `AccessService`: os limites já saem de `Estate.BASEMENT_FLOORS`.
 
-## O que precisa mudar
+## O que falta
 
-| Onde | Hoje | Mudança |
-|---|---|---|
-| `ProfileSchema` (validação) | `f` só de 0 para cima | Aceitar até `-ESTATE_MAX_BASEMENTS` e um campo `estate.basements` |
-| `EstateLogic.floorAllowed` | recusa `f < 0` | Liberar conforme `estate.basements` |
-| `BuildService` (3 validações e elevador) | mínimo 0 | Mínimo `-MAX_BASEMENTS` |
-| `BuildLogic.validatePlace` | apoio só quando `f > 0` | Exigir piso também quando `f < 0` |
-| `BuildLogic.claims`, `Access`, `Parking` | elevador ocupa de 0 a 9 | Começar no subsolo mais fundo liberado |
-| `Access` | chão natural só no térreo; piso exigido só com `f > 0` | Exigir piso em todo `f ~= 0` |
-| `AccessService.route` | andar mínimo 0 | Descobrir o andar sem esse limite |
-| Construir (cliente) | seletor começa no térreo | Botões S1 e S2, e esconder o térreo ao olhar para baixo |
-| `ElevatorController`, `ExpandController` | andares de 0 a 9 | Incluir os subsolos |
+| Onde | Mudança |
+|---|---|
+| Chão da cidade | Recorte (ver abaixo) |
+| `ProfileSchema` | Campo `estate.basements`, `f` negativo na validação e migração |
+| `EstateService` | Compra do subsolo, com preço decidido pelo Breno |
+| `ItemModel` (elevador) | Cabine e portas nos andares de baixo |
+| `ElevatorController`, Construir e Expandir | Botões S1 e S2, e esconder o térreo ao olhar para baixo |
+| Diagnóstico | Nome do andar ("Subsolo 1") no lugar do número |
 
 ## O problema do chão
 
@@ -46,14 +47,14 @@ medido no Studio, porque aumenta o número de peças do mapa.
   ligar o subsolo não é seguro.
 - Migração: `estate.basements = 0` para todos. Nenhuma cobrança e nenhuma peça
   movida.
-- O número da versão é dado pela integração ao juntar.
+- Reservada a v12 (`MIGRATIONS[11]`). Ela só entra junto com o chão pronto: uma
+  versão nova impede voltar atrás e hoje não traria nada ao jogador.
 
 ## Ordem sugerida
 
 1. Chão recortado, medido no Studio, sem nada ligado.
-2. Perfil novo, com `MAX_BASEMENTS = 0` (tudo pronto e desligado).
-3. Construção, elevador e Diagnóstico com teste no -1.
-4. Seletor de andar e câmera no Construir.
-5. `MAX_BASEMENTS = 2` só na TESTE.
+2. Seletor de andar, câmera e elevador no cliente.
+3. Perfil v12 e compra do subsolo, com `BASEMENT_FLOORS` ainda em 0.
+4. `BASEMENT_FLOORS = 2` só na TESTE.
 
-O preço de cada subsolo é decisão do Breno, antes do passo 5.
+O preço de cada subsolo é decisão do Breno, antes do passo 3.

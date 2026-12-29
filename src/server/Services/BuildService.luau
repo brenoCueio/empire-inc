@@ -80,6 +80,7 @@ function BuildService.ctxFor(estate: any): BuildLogic.Ctx
 		getItem = Catalog.get :: any,
 		gridN = Estate.gridCells(),
 		maxFloors = Estate.MAX_FLOORS,
+		basements = Estate.BASEMENT_FLOORS,
 		maxItems = Estate.MAX_ITEMS,
 		ownsCell = function(x, z)
 			return EstateLogic.ownsCell(estate, x, z, Estate)
@@ -669,7 +670,7 @@ local function elevatorFloorOf(base: CFrame, root: BasePart): number?
 		return nil
 	end
 	local f = math.floor((p.Y - base.Position.Y) / Estate.FLOOR_HEIGHT + 0.5)
-	return math.clamp(f, 0, Estate.MAX_FLOORS - 1)
+	return math.clamp(f, -Estate.BASEMENT_FLOORS, Estate.MAX_FLOORS - 1)
 end
 
 -- Quem chama pode ser o dono ou um visitante: o elevador é do dono do
@@ -886,7 +887,7 @@ function BuildService.start()
 				and Validate.identifier(itemId, 32)
 				and Validate.integer(x, 0, grid - 1)
 				and Validate.integer(z, 0, grid - 1)
-				and Validate.integer(f, 0, Estate.MAX_FLOORS - 1)
+				and Validate.integer(f, -Estate.BASEMENT_FLOORS, Estate.MAX_FLOORS - 1)
 				and Validate.integer(r, 0, 3)
 				and isStyle(c, #Build.PALETTE)
 				and isStyle(m, #Build.MATERIALS)
@@ -936,7 +937,7 @@ function BuildService.start()
 				and isPid(pid)
 				and Validate.integer(x, 0, grid - 1)
 				and Validate.integer(z, 0, grid - 1)
-				and Validate.integer(f, 0, Estate.MAX_FLOORS - 1)
+				and Validate.integer(f, -Estate.BASEMENT_FLOORS, Estate.MAX_FLOORS - 1)
 				and Validate.integer(r, 0, 3)
 		end,
 	}, move)
@@ -1018,7 +1019,7 @@ function BuildService.start()
 			return select("#", ...) == 0
 				and Validate.identifier(territoryId, 8)
 				and isPid(pid)
-				and Validate.integer(floor, 0, Estate.MAX_FLOORS - 1)
+				and Validate.integer(floor, -Estate.BASEMENT_FLOORS, Estate.MAX_FLOORS - 1)
 		end,
 	}, useElevator)
 end
