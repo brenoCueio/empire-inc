@@ -2412,6 +2412,54 @@ do
 		mall.shop.stats.sales > mallSales0,
 		`shopping: vendas no térreo ({mall.shop.stats.sales - mallSales0})`
 	)
+	-- QA de tela cb7785a: fila cresce pela frente de cada caixa (antes ia na
+	-- direção da porta, atravessando os outros caixas e a parede do átrio).
+	local dirsOk = mallPts ~= nil and mallPts.laneDirs ~= nil and #mallPts.laneDirs == 4
+	if dirsOk then
+		for i, d in mallPts.laneDirs do
+			local toDoor = mallPts.inside - mallPts.lanes[i]
+			-- Para dentro da loja: perpendicular ao caminho até a porta, não ao longo dele.
+			if math.abs(d:Dot(toDoor.Unit)) > 0.7 then
+				dirsOk = false
+			end
+		end
+	end
+	check(dirsOk, "shopping: fila de cada caixa sai pela frente do caixa")
+	-- Cenas novas e a sequência de todas.
+	local function rootAt()
+		return p2.Character and p2.Character.root and p2.Character.root.CFrame.Position
+	end
+	A:fire(p2, "DevCommand", "scene", 9)
+	task.wait(0.2)
+	local lowShelf = false
+	for _, sh in mall.shop.shelves do
+		if sh.p == "pasta" and sh.u == 1 then
+			lowShelf = true
+		end
+	end
+	check(
+		lowShelf and (mall.shop.staff.restocker or 0) >= 1,
+		"cena 9: expositor quase vazio perto do depósito e repositor"
+	)
+	local before10 = rootAt()
+	A:fire(p2, "DevCommand", "scene", 10)
+	task.wait(0.2)
+	local after10 = rootAt()
+	A:fire(p2, "DevCommand", "scene", 11)
+	task.wait(0.2)
+	local after11 = rootAt()
+	check(
+		before10 ~= nil
+			and after10 ~= nil
+			and after11 ~= nil
+			and (after10 - before10).Magnitude > 1
+			and (after11 - after10).Magnitude > 1,
+		"cenas 10 e 11: escada rolante e enfeites animados do shopping"
+	)
+	A:fire(p2, "DevCommand", "tour")
+	task.wait(0.3)
+	A:fire(p2, "DevCommand", "tour")
+	task.wait(0.1)
 	A:fire(p2, "DevCommand", "scene", 99)
 	task.wait(0.1)
 	-- Salvar no meio grava o perfil verdadeiro, nunca a cópia.

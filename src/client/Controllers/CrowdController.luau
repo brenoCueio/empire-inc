@@ -37,6 +37,10 @@ local CrowdController = {}
 local TAG = "EmpireCrowd"
 local NEAR = 40
 local MID = 120
+-- Longe (vista aérea, trailer): uma peça só por cliente, até FAR studs do
+-- olho. QA de tela cb7785a: de cima o shopping parecia vazio.
+local FAR = 650
+local BUILD_FAR_PER_PASS = 60
 local LOD_EVERY = 0.5
 -- Bonecos novos por passada de nível (copiar o R15 custa caro).
 local BUILD_NEAR_PER_PASS = 6
@@ -57,6 +61,7 @@ local COPIED = {
 local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local CAP_NEAR = if touch then 20 else 60
 local CAP_MID = if touch then 60 else 140
+local CAP_FAR = if touch then 120 else 260
 local scale = 1
 
 type Body = {
@@ -64,6 +69,7 @@ type Body = {
 	root: BasePart,
 	lift: number,
 	full: boolean,
+	dot: boolean?,
 	walkTrack: AnimationTrack?,
 	idleTrack: AnimationTrack?,
 }
@@ -314,6 +320,24 @@ local function buildSimple(g: Ghost): Body
 	return { model = model, root = root, lift = 2.3 * h, full = false }
 end
 
+-- Longe: uma peça só, na cor da roupa e na altura da pessoa (de longe a
+-- cabeça não aparece). Sem solda, sem Humanoid, sem sombra.
+local function buildDot(g: Ghost): Body
+	local style = NpcStyle.pick(g.seed)
+	local h = style.height
+	local model = Instance.new("Model")
+	model.Name = g.src.Name
+	local root = block(model, "Dot", Vector3.new(1.7, 4.6, 1.1) * h, NpcBody.rgb(style.shirt))
+	root.Anchored = true
+	root.CanCollide = false
+	root.CanQuery = false
+	root.CanTouch = false
+	root.CFrame = g.heading + g.pos + Vector3.new(0, 2.3 * h, 0)
+	model.PrimaryPart = root
+	model.Parent = folder
+	return { model = model, root = root, lift = 2.3 * h, full = false, dot = true }
+end
+
 local function dropBody(g: Ghost)
 	local body = g.body
 	if body then
@@ -440,24 +464,31 @@ local function adapt(seconds: number)
 	end
 end
 
-type Entry = { g: Ghost, d: number }
+type Entry = { g: Ghost, d: number, eye: number }
 local function levels()
 	local camera = Workspace.CurrentCamera
 	if not camera then
 		return
 	end
 	local eye = camera.CFrame.Position
+	-- Perto e médio contam do foco da câmera (o jogador, ou o alvo da cena),
+	-- não do olho: com a câmera a 15-20 studs do jogador, o raio de 40 dos
+	-- completos ficava em ~25 em volta dele (QA de tela: 15 de 183).
+	local focus = camera.Focus.Position
 	local list: { Entry } = {}
 	for _, g in ghosts do
-		table.insert(list, { g = g, d = (g.pos - eye).Magnitude })
+		local fromFocus = (g.pos - focus).Magnitude
+		local fromEye = (g.pos - eye).Magnitude
+		table.insert(list, { g = g, d = math.min(fromFocus, fromEye), eye = fromEye })
 	end
 	table.sort(list, function(a: Entry, b: Entry): boolean
 		return a.d < b.d
 	end)
 	local capNear = math.floor(CAP_NEAR * scale)
 	local capMid = math.floor(CAP_MID * scale)
-	local nearCount, midCount = 0, 0
-	local builtNear, builtMid = 0, 0
+	local capFar = math.floor(CAP_FAR * scale)
+	local nearCount, midCount, farCount = 0, 0, 0
+	local builtNear, builtMid, builtFar = 0, 0, 0
 	for _, e in list do
 		local g = e.g
 		local want = 0
@@ -467,8 +498,12 @@ local function levels()
 		elseif e.d <= MID and midCount < capMid then
 			want = 1
 			midCount += 1
+		elseif e.eye <= FAR and farCount < capFar then
+			want = 3
+			farCount += 1
 		end
-		local have = if not g.body then 0 elseif g.body.full then 2 else 1
+		local body0 = g.body
+		local have = if not body0 then 0 elseif body0.full then 2 elseif body0.dot then 3 else 1
 		if want ~= have then
 			if want == 2 and builtNear < BUILD_NEAR_PER_PASS then
 				builtNear += 1
@@ -488,6 +523,10 @@ local function levels()
 				dropBody(g)
 				g.body = buildSimple(g)
 				copyAttributes(g)
+			elseif want == 3 and builtFar < BUILD_FAR_PER_PASS then
+				builtFar += 1
+				dropBody(g)
+				g.body = buildDot(g)
 			elseif want == 0 then
 				dropBody(g)
 			end
@@ -495,20 +534,23 @@ local function levels()
 	end
 end
 
--- Para o medidor de desempenho (PerfController): clientes, completos, simples.
-function CrowdController.counts(): (number, number, number)
-	local total, full, simple = 0, 0, 0
+-- Para o medidor (PerfController): clientes, completos, simples e de longe.
+function CrowdController.counts(): (number, number, number, number)
+	local total, full, simple, far = 0, 0, 0, 0
 	for _, g in ghosts do
 		total += 1
-		if g.body then
-			if g.body.full then
+		local body = g.body
+		if body then
+			if body.full then
 				full += 1
+			elseif body.dot then
+				far += 1
 			else
 				simple += 1
 			end
 		end
 	end
-	return total, full, simple
+	return total, full, simple, far
 end
 
 function CrowdController.init()
