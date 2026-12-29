@@ -134,3 +134,20 @@ arquivos. Use só para a pasta `assets/` e confira o `git diff` antes do commit.
 prateleira, balcão e geladeira expositora. Critérios: estilo limpo e
 colorido, poucas peças (árvore < 30 peças, casa < 300), sem scripts, sem
 logotipos de marcas reais.
+
+## 6. Sons candidatos (busca de 29/12/2026, pela Loja do Criador)
+
+Todos são gratuitos e aparecem como "Obtenha" na loja. Os da Pro Sound Effects são licenciados
+pelo Roblox para uso em qualquer experiência. **Ainda não foram ouvidos** (a busca foi feita pelo
+site, sem áudio), então ficam pendentes até alguém ouvir no Studio. Só depois trocar o `id` em
+`src/shared/Config/Sounds.luau`.
+
+| Chave | ID | Nome na loja | Autor | Licença | Duração | Situação |
+| --- | --- | --- | --- | --- | --- | --- |
+| `espresso` | 9119625937 | Steam Screech Espresso Machine 2 (SFX) | Pro Sound Effects | Gratuito, licença Roblox | 10 s | Pendente de audição |
+| `ambStore` | 9112820612 | Las Vegas Shopping Mall 1 (SFX), multidão distante e passos, laço | Pro Sound Effects | Gratuito, licença Roblox | 36 s | Pendente de audição |
+| `notify` | 9113866991 | Computer Beeps And Tones Synth Hits Bright 1 (SFX) | Pro Sound Effects | Gratuito, licença Roblox | 0,6 s | Pendente de audição |
+
+Alternativas:
+- `ambStore`: 9112821242 (mais vozes perto) e 9112744423 (ambiente de banco).
+- `notify`: 9113867372 e 9125447056 (sons de vidro, 2 s).
