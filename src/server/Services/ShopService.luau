@@ -391,11 +391,19 @@ local function refreshVisual(player: Player)
 	end
 end
 
--- Chegadas: divulgação + impulso de recompensa, no mesmo teto.
+-- Evento em andamento por perfil (EventService): movimento e produtos em alta.
+local eventOf: { [any]: { pct: number, hot: { string } } } = setmetatable({}, { __mode = "k" }) :: any
+function ShopService.setEvent(profile: any, event: { pct: number, hot: { string } }?)
+	eventOf[profile] = event
+end
+
+-- Chegadas: divulgação + impulso de recompensa + evento, no mesmo teto.
 local function demandBoost(profile: any, layout: { [string]: any }, now: number): number
 	return math.min(
 		CampaignLogic.MAX_BOOST,
-		CampaignLogic.boost(profile.shop, layout, now) + RewardLogic.boostPct(profile.rewards) / 100
+		CampaignLogic.boost(profile.shop, layout, now)
+			+ RewardLogic.boostPct(profile.rewards) / 100
+			+ (if eventOf[profile] then eventOf[profile].pct else 0) / 100
 	)
 end
 
@@ -3550,6 +3558,7 @@ local function simulate(player: Player, dt: number)
 		CampaignLogic.prune(shop, now)
 	end
 	rt.sim.boost = demandBoost(profile, layout, now)
+	rt.sim.hot = eventOf[profile] and eventOf[profile].hot
 	if not shop.open and #rt.sim.customers == 0 then
 		return
 	end

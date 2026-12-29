@@ -2878,7 +2878,7 @@ do
 		check(Premium.buy(p2, "cash_50k") == nil, "pacote simulado aceito")
 		check(sb.personal.cash == cash + 50000, "entrega exatamente o valor anunciado")
 		check(
-			#sb.store.hist == 1 and sb.store.hist[1].s == true and sb.store.hist[1].r == 119,
+			#sb.store.hist == 1 and sb.store.hist[1].s == true and sb.store.hist[1].r == 290,
 			"histórico marca a compra como simulada"
 		)
 		check(next(sb.receipts.pending) == nil, "recibo confirmado, nada pendente")
@@ -3021,6 +3021,184 @@ do
 		DataService.getProfile(p2).rewards == r and RewardService.today(p2) == realLast,
 		"sair do Modo de teste volta à data real"
 	)
+end
+print("Eventos e códigos oficiais")
+do
+	local RewardService = A:service("RewardService")
+	local EventService = A:service("EventService")
+	local Live = A:service("LiveOpsService")
+	local prof = DataService.getProfile(p2)
+	local shared = A.place:GetService("ReplicatedStorage").Shared
+	local Calendar = A.require(shared.Logic.CalendarLogic)
+	local function date(delta)
+		return Calendar.key(Calendar.toDate(RewardService.today(p2) + delta))
+	end
+	check(Live.isLoaded(), "documento ao vivo carregado")
+	local function setEvent(on)
+		check(
+			Live.update(function(doc)
+				-- Tira os eventos anuais do caminho: o teste vale em qualquer dia.
+				doc.events = if on
+					then { x = { id = "christmas", from = date(0), to = date(2) } }
+					else {}
+				for _, w in
+					A.require(shared.Logic.EventLogic)
+						.windows(A.require(shared.Config.Events), nil, RewardService.today(p2))
+				do
+					if w.start <= RewardService.today(p2) then
+						doc.off[w.key] = true
+					end
+				end
+			end),
+			"documento ao vivo gravado"
+		)
+		EventService.refreshWorld()
+	end
+	setEvent(true)
+	local city = A.workspace:FindFirstChild("City")
+	local decor = city:FindFirstChild("Event")
+	check(
+		decor ~= nil
+			and decor:FindFirstChild("ArchSign") ~= nil
+			and decor:FindFirstChild("Prop1") ~= nil,
+		"praça enfeitada"
+	)
+	EventService.tick(p2)
+	check(lastState(A, p2) ~= nil, "estado enviado")
+	local gems = prof.personal.diamonds
+	local before = #(A:remote("RewardGranted").sent[p2] or {})
+	A:fire(p2, "ClaimEvent", "gift")
+	A:fire(p2, "ClaimEvent", "gift")
+	A:fire(p2, "ClaimEvent", "m1")
+	A:fire(p2, "ClaimEvent", 5)
+	task.wait(0.1)
+	check(#A:remote("RewardGranted").sent[p2] == before + 1, "presente do evento: uma vez só")
+	check(prof.rewards.inv.snowman == 1, "presente do evento no inventário")
+	prof.shop.stats.customers += 40
+	task.wait(1.1)
+	A:fire(p2, "ClaimEvent", "m1")
+	A:fire(p2, "ClaimEvent", "m1")
+	task.wait(0.1)
+	check(#A:remote("RewardGranted").sent[p2] == before + 2, "missão cumprida paga uma vez")
+	check(prof.personal.diamonds == gems, "evento nunca paga diamantes")
+	setEvent(false)
+	check(city:FindFirstChild("Event") == nil, "fim do evento: praça volta ao normal")
+	check(EventService.claim(p2, "m2") == "ended", "evento encerrado não paga")
+
+	local Promo = A:service("PromoService")
+	Live.update(function(doc)
+		local function code(over)
+			local c = {
+				r = { { kind = "cash", amount = 5000 }, { kind = "gems", n = 25 } },
+				from = date(0),
+				to = date(1),
+				max = 0,
+				per = 1,
+				on = true,
+				by = "Teste",
+				t = 1,
+			}
+			for k, v in over do
+				c[k] = v
+			end
+			return c
+		end
+		doc.codes = {
+			CIDADE = code({}),
+			VELHO = code({ from = date(-9), to = date(-1) }),
+			FUTURO = code({ from = date(1) }),
+			UNICO = code({ max = 1, per = 5, r = { { kind = "delivery", n = 1 } } }),
+			PARADO = code({ on = false }),
+		}
+	end)
+	local cash = prof.personal.cash
+	check(Promo.redeem(p2, " cidade ") == nil, "código oficial aceito")
+	check(prof.personal.cash == cash + 5000, "código paga o valor exato")
+	check(
+		prof.personal.diamonds == gems + 25
+			and prof.gems.hist[1].s == "code"
+			and prof.gems.hist[1].by == "CIDADE",
+		"diamantes com origem e código no histórico"
+	)
+	check(Promo.redeem(p2, "CIDADE") == "used", "limite por jogador")
+	check(Promo.redeem(p2, "VELHO") == "expired", "código vencido")
+	check(Promo.redeem(p2, "FUTURO") == "invalid", "código que ainda não começou")
+	check(Promo.redeem(p2, "PARADO") == "invalid", "código desligado")
+	check(Promo.redeem(p2, "'; --") == "invalid", "texto estranho recusado")
+	check(Promo.redeem(p2, "UNICO") == nil, "última vaga do código")
+	check(Promo.redeem(p2, "UNICO") == "soldOut", "total de resgates respeitado")
+	check(prof.personal.diamonds == gems + 25, "nada além do previsto")
+
+	print("Painel administrativo")
+	local Admin = A:service("AdminService")
+	check(Admin.run(p2, "codeAdd", {
+		code = "painel1",
+		from = date(0),
+		to = date(3),
+		max = 2,
+		per = 1,
+		rewards = { { kind = "gems", n = 10 } },
+	}) == nil, "painel cria código")
+	check(Promo.redeem(p2, "PAINEL1") == nil, "código do painel funciona na hora")
+	check(prof.gems.hist[2].by == "PAINEL1", "histórico guarda o código usado")
+	check(
+		Admin.run(p2, "calendarSet", { date = date(1), reward = { kind = "gems", n = 5 } })
+			== "reward",
+		"calendário recusa diamantes"
+	)
+	check(
+		Admin.run(
+			p2,
+			"calendarSet",
+			{ date = date(1), reward = { kind = "item", id = "jukebox", n = 1 }, big = true }
+		) == nil,
+		"painel programa o calendário"
+	)
+	local tomorrow = Calendar.toDate(RewardService.today(p2) + 1)
+	local days = RewardService.view(p2).days
+	check(
+		tomorrow.d == 1 or days[tomorrow.d].g.id == "jukebox",
+		"calendário do jogador mostra o prêmio programado"
+	)
+	check(Admin.run(p2, "campaignAdd", {
+		message = "thanks",
+		from = date(0),
+		to = date(1),
+		rewards = { { kind = "cash", n = 1234 } },
+	}) == nil, "painel cria campanha")
+	local campaign = RewardService.view(p2).campaigns[1]
+	cash = prof.personal.cash
+	check(Promo.claimCampaign(p2, campaign.id) == nil, "campanha resgatada")
+	check(Promo.claimCampaign(p2, campaign.id) == "used", "campanha paga uma vez")
+	check(prof.personal.cash == cash + 1234, "campanha paga o valor exato")
+
+	local Mail = A:service("MailService")
+	local letter = { message = "sorry", rewards = { { kind = "gems", n = 7 } } }
+	letter.userId = p2.UserId
+	local had = prof.personal.diamonds
+	check(Admin.run(p2, "send", letter) == nil, "envio aceito")
+	waitFor(function()
+		local mail = dataStores:peek("dev_LiveOps_v1", "mail_202")
+		return prof.personal.diamonds == had + 7 and mail ~= nil and #mail == 0
+	end, 5, "envio entregue e correio vazio")
+	-- Servidor caiu depois de salvar e antes de limpar o correio: não repete.
+	prof.rewards.used["#repetido"] = { n = 1, t = 1 }
+	Mail.send(202, { id = "repetido", r = letter.rewards, m = "sorry", by = "1", t = 1 })
+	task.wait(0.2)
+	Mail.check(p2)
+	check(prof.personal.diamonds == had + 7, "envio já entregue não se repete")
+	letter.userId = 987654
+	check(Admin.run(p2, "send", letter) == nil, "envio a quem está fora do jogo")
+	check(#dataStores:peek("dev_LiveOps_v1", "mail_987654") == 1, "fica no correio dele")
+	local logged = dataStores:peek("dev_LiveOps_v1", "log")
+	check(#logged >= 5 and logged[1].by == p2.UserId, "cada ação registrada com autor")
+	A:fire(p2, "AdminRequest", "stats")
+	task.wait(0.2)
+	local sync = A:remote("AdminSync"):last(p2)
+	local n = sync and sync[1].stats[#sync[1].stats].n or {}
+	check((n.code or 0) >= 3 and (n.gems or 0) >= 42, "números do dia somados")
+	A:fire(p2, "AdminAction", "send", "x", "send")
+	A:fire(p2, "AdminRequest", "outra")
 end
 print("Bob sai e o servidor A desliga logo depois (DataStore lento)")
 local profileBob = DataService.getProfile(p2)

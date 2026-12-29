@@ -49,7 +49,7 @@ end
 local out = {
 	"# Pacotes de dinheiro: impacto na economia (gerado por tools/cash_packs.luau)",
 	"",
-	"Proposta para aprovação do Breno. **Nada está ativo**: os produtos não existem no Roblox e a compra é só simulada na TESTE.",
+	"Regra oficial do Breno (2026-12-29): valores fixos, iguais para todos, preços ajustáveis em Config/CashPacks. **Nada está ativo**: os produtos não existem no Roblox e a compra é só simulada na TESTE.",
 	"",
 	"Base: curva proposta das vagas (docs/PARKING_CURVE.md), jogador grátis de 1 h/dia. Pior caso para o equilíbrio: tudo o que é comprado vai para vagas. Os números são do modelo, não de jogadores reais.",
 	"",
@@ -69,9 +69,7 @@ for _, p in Packs.LIST do
 	end
 	table.insert(
 		out,
-		`| {money(p.amount)}{if p.main then "" else " (proposta)"} | {p.robux} | {money(
-			p.amount / p.robux
-		)} | {table.concat(cells, " | ")} |`
+		`| {money(p.amount)} | {p.robux} | {money(p.amount / p.robux)} | {table.concat(cells, " | ")} |`
 	)
 end
 
@@ -108,7 +106,7 @@ row(
 )
 for _, n in { 5, 10, 20 } do
 	row(
-		`$1.000.000, {n} vezes no 1º dia ({money(1499 * n):sub(2)} Robux)`,
+		`$1.000.000, {n} vezes no 1º dia ({money(1490 * n):sub(2)} Robux)`,
 		run(free, function(day)
 			return if day == 1 then 1e6 * n else 0
 		end)

@@ -1,12 +1,11 @@
 --!strict
 --[[
-	CashPacks: pacotes de dinheiro (DIRETRIZ_2026-12-29_INFRA §12).
-	Valor fixo e exato, sem bônus escondido. `productId` 0 = produto ainda não
-	criado: só existe a compra simulada na TESTE. `robux` é sugestão; com o
-	produto criado, o preço mostrado é o oficial do Roblox.
-	`minSpots`: só vende a partir dessa vaga (proposta do estudo em
-	docs/CASH_PACKS.md, esperando a decisão do Breno).
-	`main` marca os quatro pacotes pedidos pelo Breno. Módulo PURO.
+	CashPacks: pacotes de dinheiro (regra oficial do Breno, 2026-12-29).
+	Valor fixo e exato, igual para todos: não depende do nível nem do
+	faturamento, sem bônus escondido. `robux` é o preço proposto, para ajustar
+	aqui; com o produto criado, o mostrado é o oficial do Roblox.
+	`productId` 0 = produto ainda não criado: só a compra simulada na TESTE.
+	`minSpots` (nenhum usa hoje): vende só a partir dessa vaga. Módulo PURO.
 ]]
 
 local CashPacks = {}
@@ -16,36 +15,17 @@ export type Pack = {
 	amount: number,
 	robux: number,
 	productId: number,
-	main: boolean,
 	art: string,
 	minSpots: number?,
 }
 
-CashPacks.BIG_MIN_SPOTS = 10
-
 CashPacks.LIST = {
-	{ id = "cash_5k", amount = 5000, robux = 19, productId = 0, main = true, art = "notes" },
-	{ id = "cash_10k", amount = 10000, robux = 29, productId = 0, main = true, art = "stack" },
-	{ id = "cash_50k", amount = 50000, robux = 119, productId = 0, main = true, art = "case" },
-	{ id = "cash_100k", amount = 100000, robux = 199, productId = 0, main = false, art = "cases" },
-	{
-		id = "cash_500k",
-		amount = 500000,
-		robux = 799,
-		productId = 0,
-		main = false,
-		art = "safe",
-		minSpots = CashPacks.BIG_MIN_SPOTS,
-	},
-	{
-		id = "cash_1m",
-		amount = 1000000,
-		robux = 1499,
-		productId = 0,
-		main = true,
-		art = "gold",
-		minSpots = CashPacks.BIG_MIN_SPOTS,
-	},
+	{ id = "cash_5k", amount = 5000, robux = 99, productId = 0, art = "notes" },
+	{ id = "cash_10k", amount = 10000, robux = 190, productId = 0, art = "stack" },
+	{ id = "cash_50k", amount = 50000, robux = 290, productId = 0, art = "case" },
+	{ id = "cash_100k", amount = 100000, robux = 490, productId = 0, art = "cases" },
+	{ id = "cash_500k", amount = 500000, robux = 790, productId = 0, art = "safe" },
+	{ id = "cash_1m", amount = 1000000, robux = 1490, productId = 0, art = "gold" },
 } :: { Pack }
 
 function CashPacks.get(id: string): Pack?

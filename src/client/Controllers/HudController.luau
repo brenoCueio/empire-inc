@@ -125,6 +125,12 @@ function HudController.setPremiumOpen(callback: (tab: string) -> ())
 	premiumOpen = callback
 end
 
+function HudController.openPremium(tab: string)
+	if premiumOpen then
+		premiumOpen(tab)
+	end
+end
+
 local settingsToggle: (() -> ())? = nil
 function HudController.setSettingsToggle(callback: () -> ())
 	settingsToggle = callback
@@ -928,7 +934,9 @@ local function render(state: Types.ClientState)
 	end
 	local locale = state.locale
 	countCash(state.personalCash)
-	local waiting = state.rewards and state.rewards.ready or 0
+	local waiting = (state.rewards and state.rewards.ready or 0)
+		+ (state.event and state.event.ready or 0)
+		+ (state.campaigns or 0)
 	rewardDot.Visible = waiting > 0
 	rewardDot.Text = tostring(waiting)
 	diamondLabel.Text = Format.integer(state.diamonds, locale)
