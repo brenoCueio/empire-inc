@@ -61,7 +61,7 @@ Decisões da P1 (todas configuráveis em `Config/Rewards.luau`):
   - Simular: avançar dia, semana e mês, ano bissexto, perder sequência, resgate duplo, 7º dia, último dia do mês, reconexão, falha de salvamento, inventário cheio e resgate em dois servidores.
   - Os mesmos casos entram como testes de unidade e de fumaça.
 
-**P2. Painel do presente**, junto com a revisão da interface.
+**P2. Painel do presente. FEITO em código** (RewardsController, UI/Panel, UI/ItemView); falta ver no Roblox (docs/qa/v50-rewards/ROTEIRO.md).
 - Botão de presente no HUD com indicador discreto.
 - Abas: Diário, Sequência, Eventos e Códigos (o painel de códigos atual vira aba).
 - Calendário do mês com cadeados, dias resgatados, perdidos e de hoje, e destaque dos grandes prêmios.
@@ -72,7 +72,7 @@ Decisões da P1 (todas configuráveis em `Config/Rewards.luau`):
   - o item em 3D girando, num ViewportFrame.
 - Uma janela só, sem empilhar avisos.
 
-**P3. Eventos sazonais e códigos oficiais.**
+**P3. Eventos sazonais e códigos oficiais. FEITO em código** (Config/Events, EventService, LiveOpsService, PromoService); falta ver no Roblox (docs/qa/v50-eventos/ROTEIRO.md) e escolher o som ambiente.
 - **Eventos:**
   - Cadastro em `Config/Events`: nome, descrição, início e fim, cores, banner, recompensas, produtos, decorações, missões, ambiente, sons, multiplicadores e itens premium opcionais.
   - Ativação automática pelo relógio.
@@ -81,7 +81,7 @@ Decisões da P1 (todas configuráveis em `Config/Rewards.luau`):
   - Validade, total máximo de resgates e limite por jogador.
   - O total global é contado num DataStore com `UpdateAsync`.
 
-**P4. Diamantes e painel administrativo.**
+**P4. Diamantes e painel administrativo. FEITO em código** (GemLogic, AdminLogic, AdminService, MailService, StatsService); falta ver no Roblox (docs/qa/v50-admin/ROTEIRO.md). Conversão só conta quando houver compra de verdade.
 - **Diamantes:**
   - Toda movimentação passa pelo Ledger, numa conta própria.
   - Cada lançamento registra origem, quantidade, destinatário, data e quem autorizou.

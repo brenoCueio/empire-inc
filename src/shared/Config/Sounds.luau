@@ -89,6 +89,8 @@ Sounds.LIST = table.freeze({
 	ambStore = amb(9112820612, 0.1), -- Pro Sound Effects, 29/12/2026 (laço 36 s; não ouvido)
 	ambCity = amb(131711504982362, 0.1), -- oscar556612, 28/12/2026
 	ambNight = amb(126624963956068, 0.05), -- zatupokpupok221, 28/12/2026
+	-- Praça enfeitada durante um evento (ainda sem áudio escolhido).
+	ambEvent = amb(0, 0.12),
 } :: { [string]: Sound })
 
 -- Aviso do servidor → som. O que não está aqui toca "notify".
@@ -134,6 +136,23 @@ Sounds.ANIMATIONS = table.freeze({
 	gym = 0,
 	cheer = 0,
 } :: { [string]: number })
+
+-- Canal de volume de cada som (tela de Ajustes). O resto dos efeitos é "sfx".
+local CHANNEL: { [string]: string } = {
+	click = "ui",
+	open = "ui",
+	error = "ui",
+	notify = "ui",
+	levelUp = "ui",
+	engine = "vehicle",
+	brake = "vehicle",
+	reverse = "vehicle",
+}
+
+function Sounds.channel(key: string): string
+	local s = Sounds.LIST[key]
+	return CHANNEL[key] or (if s and s.group == "Ambient" then "ambient" else "sfx")
+end
 
 function Sounds.get(key: string): Sound?
 	return Sounds.LIST[key]

@@ -49,6 +49,8 @@ ProfileSchema.validate, sem subir versão. Próximo número livre: v12.
 
 - `Parking.find` mantém `{ pid, route }`; pontos da rota podem ter `f` (andar)
   e `y` (altura em studs). Quem ignora f e y continua certo no térreo.
+- `Parking.find` e `survey` trazem também `exit` (da vaga até a rua) quando há
+  rampa de mão única; sem `exit`, a saída é a rota de entrada ao contrário.
 - `Parking.survey(layout, ...)` devolve o estado e o motivo de cada vaga numa
   busca só (a integração usa no ShopService em vez de buscar por cliente).
 - `capacity(vagas operantes)` é função pura (3 / 5 por vaga / teto 200). A

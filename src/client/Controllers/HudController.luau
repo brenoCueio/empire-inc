@@ -24,6 +24,7 @@ local ClientState = require(script.Parent.Parent.ClientState)
 local Modal = require(script.Parent.Parent.Modal)
 local Mode = require(script.Parent.Parent.Mode)
 local Net = require(script.Parent.Parent.Net)
+local Quality = require(script.Parent.Parent.Quality)
 local PerfController = require(script.Parent.PerfController)
 local SoundController = require(script.Parent.SoundController)
 local Theme = require(script.Parent.Parent.UI.Theme)
@@ -36,6 +37,7 @@ local card: Frame
 local menuRail: Frame
 local cashLabel: TextLabel
 local diamondLabel: TextLabel
+local rewardDot: TextLabel
 local envLabel: TextLabel
 local missionLabel: TextLabel
 local buttons: { [string]: TextButton } = {}
@@ -54,6 +56,7 @@ local crowdIndex = 1
 local devCrowdDevice: TextButton
 local crowdOnDevice = false
 local devToggle: TextButton
+local devFrame: ScrollingFrame
 local devOpen = false
 local renderMode: (mode: Mode.Name) -> ()
 local financePanel: ScrollingFrame
@@ -69,15 +72,7 @@ local chartTitle: TextLabel
 local chartBars: { { r: Frame, e: Frame } } = {}
 local chartLegend: TextLabel
 local loanLabel: TextLabel
-local settingsPanel: Frame
-local soundPaint: { [string]: () -> () } = {}
-local settingsTitle: TextLabel
-local settingsLangTitle: TextLabel
-local settingsKeys: TextLabel
-local settingsClose: TextButton
-local settingsTutorial: TextButton
 local settingsButton: TextButton
-local langButtons: { [string]: TextButton } = {}
 local loanButton: TextButton
 local toastHolder: Frame
 
@@ -88,7 +83,7 @@ local storeToggle: (() -> ())? = nil
 
 local FINANCE_KEYS = { "personal", "businessCash", "revenue", "expenses", "profit" }
 local MONEY_PARAMS = { price = true, amount = true, owe = true, inst = true }
-local BUTTONS = { "home", "build", "expand", "store", "supply", "map", "finance", "codes" }
+local BUTTONS = { "home", "build", "expand", "store", "supply", "map", "finance", "rewards" }
 
 local function t(key: string, params: { [string]: any }?): string
 	return Strings.get(key, ClientState.locale(), params)
@@ -125,9 +120,34 @@ function HudController.setStoreToggle(callback: () -> ())
 	storeToggle = callback
 end
 
-local codesToggle: (() -> ())? = nil
-function HudController.setCodesToggle(callback: () -> ())
-	codesToggle = callback
+local premiumOpen: ((tab: string) -> ())? = nil
+function HudController.setPremiumOpen(callback: (tab: string) -> ())
+	premiumOpen = callback
+end
+
+function HudController.openPremium(tab: string)
+	if premiumOpen then
+		premiumOpen(tab)
+	end
+end
+
+local settingsToggle: (() -> ())? = nil
+function HudController.setSettingsToggle(callback: () -> ())
+	settingsToggle = callback
+end
+
+local rewardsToggle: (() -> ())? = nil
+function HudController.setRewardsToggle(callback: () -> ())
+	rewardsToggle = callback
+end
+
+-- Centro do saldo em pixels de tela (as notas dos prêmios voam até ele).
+function HudController.cashPosition(): UDim2
+	local scale = gui:FindFirstChildOfClass("UIScale")
+	local k = if scale then scale.Scale else 1
+	local pillFrame = cashLabel.Parent :: Frame
+	local at = pillFrame.AbsolutePosition + pillFrame.AbsoluteSize / 2
+	return UDim2.fromOffset(at.X / k, at.Y / k)
 end
 
 -- Abre o centro de distribuição (atalho do painel da loja).
@@ -155,9 +175,9 @@ local function onButton(name: string)
 		end
 	elseif name == "supply" then
 		HudController.openSupply()
-	elseif name == "codes" then
-		if codesToggle then
-			codesToggle()
+	elseif name == "rewards" then
+		if rewardsToggle then
+			rewardsToggle()
 		end
 	elseif name == "finance" then
 		financePanel.Visible = not financePanel.Visible
@@ -176,7 +196,7 @@ local ICONS: { [string]: string } = {
 	supply = "📦",
 	map = "🗺",
 	finance = "📊",
-	codes = "🎟",
+	rewards = "🎁",
 }
 
 local function pill(parent: Instance, name: string, icon: string, color: Color3): TextLabel
@@ -223,6 +243,22 @@ local function buildCard()
 	local diamondPill = diamondLabel.Parent :: Frame
 	diamondPill.LayoutOrder = 2
 	diamondPill.Size = UDim2.fromOffset(170, 36)
+	-- "+" ao lado de cada saldo: abre a loja premium na aba certa.
+	for _, entry in { { cashLabel, "cash", 40 }, { diamondLabel, "diamonds", 36 } } do
+		local label = entry[1] :: TextLabel
+		label.Size = UDim2.new(1, -52 - 38, 1, 0)
+		local plus = Theme.button(label.Parent :: Instance, "Plus", Theme.colors.action)
+		plus.AnchorPoint = Vector2.new(1, 0.5)
+		plus.Position = UDim2.new(1, -4, 0.5, 0)
+		plus.Size = UDim2.fromOffset(38, (entry[3] :: number) - 8)
+		plus.TextSize = 20
+		plus.Text = "+"
+		plus.Activated:Connect(function()
+			if premiumOpen then
+				premiumOpen(entry[2] :: string)
+			end
+		end)
+	end
 	-- Ajustes (idioma e atalhos): botão ao lado dos diamantes.
 	settingsButton = Theme.button(diamondPill, "Settings", Theme.colors.panelLight)
 	settingsButton.Position = UDim2.fromOffset(176, 0)
@@ -230,7 +266,9 @@ local function buildCard()
 	settingsButton.Text = "🔧"
 	settingsButton.TextSize = 18
 	settingsButton.Activated:Connect(function()
-		settingsPanel.Visible = not settingsPanel.Visible
+		if settingsToggle then
+			settingsToggle()
+		end
 	end)
 	-- Identificação da versão no topo, ao centro: no canto ela ficava atrás do
 	-- botão de dinheiro de teste e do menu lateral (QA 0k).
@@ -278,9 +316,10 @@ local function buildCard()
 	Theme.padding(rail, 5)
 	rail.Parent = gui
 	menuRail = rail
-	local layout = Instance.new("UIListLayout")
+	local layout = Instance.new("UIGridLayout")
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0, 6)
+	layout.CellSize = UDim2.fromOffset(74, 56)
+	layout.CellPadding = UDim2.fromOffset(6, 6)
 	layout.Parent = rail
 	for index, name in BUTTONS do
 		local b = Theme.button(rail, name, Theme.colors.panelLight)
@@ -305,16 +344,33 @@ local function buildCard()
 		end)
 		buttons[name] = b
 	end
+	-- Prêmio esperando: ponto discreto no botão do presente, sem piscar.
+	rewardDot = Theme.label(buttons.rewards, "Dot", 12, Theme.fonts.title)
+	rewardDot.AnchorPoint = Vector2.new(1, 0)
+	rewardDot.Position = UDim2.new(1, -4, 0, 4)
+	rewardDot.Size = UDim2.fromOffset(18, 18)
+	rewardDot.BackgroundTransparency = 0
+	rewardDot.BackgroundColor3 = Theme.colors.negative
+	rewardDot.TextXAlignment = Enum.TextXAlignment.Center
+	rewardDot.Visible = false
+	Theme.corner(rewardDot, 9)
 
 	-- Botões de teste (só fora da produção): um botão 🧪 ao lado do saldo abre
 	-- a lista. Fechada por padrão, para não cobrir o menu nem o saldo no celular.
-	local dev = Instance.new("Frame")
+	-- Lista com rolagem: com as cenas novas ela passava da borda de baixo
+	-- (QA de tela f3213f5). Aberta, ocupa a altura da tela; fechada, só o 🧪.
+	local dev = Instance.new("ScrollingFrame")
 	dev.Name = "Dev"
 	dev.Position = UDim2.fromOffset(252, 10)
-	dev.Size = UDim2.fromOffset(200, 0)
-	dev.AutomaticSize = Enum.AutomaticSize.Y
+	dev.Size = UDim2.fromOffset(212, 40)
+	dev.CanvasSize = UDim2.new()
+	dev.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	dev.ScrollingDirection = Enum.ScrollingDirection.Y
+	dev.ScrollBarThickness = 6
+	dev.BorderSizePixel = 0
 	dev.BackgroundTransparency = 1
 	dev.Parent = gui
+	devFrame = dev
 	local devList = Instance.new("UIListLayout")
 	devList.SortOrder = Enum.SortOrder.LayoutOrder
 	devList.Padding = UDim.new(0, 4)
@@ -618,93 +674,6 @@ local function buildFinancePanel()
 	end)
 end
 
-local function buildSettingsPanel()
-	settingsPanel = Instance.new("Frame")
-	settingsPanel.Name = "SettingsPanel"
-	settingsPanel.AnchorPoint = Vector2.new(0.5, 0.5)
-	settingsPanel.Position = UDim2.fromScale(0.5, 0.5)
-	settingsPanel.Size = UDim2.fromScale(0.9, 0)
-	settingsPanel.AutomaticSize = Enum.AutomaticSize.Y
-	settingsPanel.BackgroundColor3 = Theme.colors.background
-	settingsPanel.Visible = false
-	settingsPanel.ZIndex = 6
-	Theme.corner(settingsPanel, 16)
-	Theme.stroke(settingsPanel)
-	Theme.padding(settingsPanel, 16)
-	settingsPanel.Parent = gui
-	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(420, math.huge)
-	limit.Parent = settingsPanel
-	local list = Instance.new("UIListLayout")
-	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Padding = UDim.new(0, 8)
-	list.Parent = settingsPanel
-	settingsTitle = Theme.label(settingsPanel, "Title", 22, Theme.fonts.title, Theme.colors.gold)
-	settingsTitle.LayoutOrder = 1
-	settingsTitle.Size = UDim2.new(1, 0, 0, 28)
-	settingsLangTitle = Theme.label(settingsPanel, "LangTitle", 15, Theme.fonts.bold)
-	settingsLangTitle.LayoutOrder = 2
-	settingsLangTitle.Size = UDim2.new(1, 0, 0, 20)
-	local langRow = Instance.new("Frame")
-	langRow.Name = "Languages"
-	langRow.LayoutOrder = 3
-	langRow.BackgroundTransparency = 1
-	langRow.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
-	langRow.Parent = settingsPanel
-	for n, entry in { { "pt-br", "Português" }, { "en", "English" } } do
-		local b = Theme.button(langRow, entry[1], Theme.colors.panelLight)
-		b.Position = UDim2.new((n - 1) * 0.5, if n > 1 then 4 else 0, 0, 0)
-		b.Size = UDim2.new(0.5, -4, 1, 0)
-		b.Text = entry[2]
-		b.Activated:Connect(function()
-			Net.fire("SetLocale", entry[1])
-		end)
-		langButtons[entry[1]] = b
-	end
-	local soundRow = Instance.new("Frame")
-	soundRow.Name = "Sound"
-	soundRow.LayoutOrder = 4
-	soundRow.BackgroundTransparency = 1
-	soundRow.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
-	soundRow.Parent = settingsPanel
-	for n, groupName in { "Sfx", "Ambient" } do
-		local b = Theme.button(soundRow, groupName, Theme.colors.panelLight)
-		b.Position = UDim2.new((n - 1) * 0.5, if n > 1 then 4 else 0, 0, 0)
-		b.Size = UDim2.new(0.5, -4, 1, 0)
-		local function paint()
-			local on = SoundController.isEnabled(groupName)
-			b.Text =
-				t(if on then `settings.sound.{groupName}.on` else `settings.sound.{groupName}.off`)
-			b.BackgroundColor3 = if on then Theme.colors.panelLight else Theme.colors.background
-		end
-		b.Activated:Connect(function()
-			SoundController.setEnabled(groupName, not SoundController.isEnabled(groupName))
-			paint()
-		end)
-		soundPaint[groupName] = paint
-		paint()
-	end
-	settingsKeys = Theme.label(settingsPanel, "Keys", 14, Theme.fonts.body, Theme.colors.textMuted)
-	settingsKeys.LayoutOrder = 5
-	settingsKeys.Size = UDim2.fromScale(1, 0)
-	settingsKeys.AutomaticSize = Enum.AutomaticSize.Y
-	settingsKeys.TextWrapped = true
-	-- Retomar o tutorial pulado (só aparece quando ele está em "done").
-	settingsTutorial = Theme.button(settingsPanel, "Tutorial", Theme.colors.panelLight)
-	settingsTutorial.LayoutOrder = 6
-	settingsTutorial.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
-	settingsTutorial.Activated:Connect(function()
-		Net.fire("TutorialResume")
-		settingsPanel.Visible = false
-	end)
-	settingsClose = Theme.button(settingsPanel, "Close", Theme.colors.panelLight)
-	settingsClose.LayoutOrder = 7
-	settingsClose.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
-	settingsClose.Activated:Connect(function()
-		settingsPanel.Visible = false
-	end)
-end
-
 -- Atalhos de teclado (só jogando a pé, sem caixa de texto em foco).
 local SHORTCUTS: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.H] = "home",
@@ -723,7 +692,9 @@ local function onKey(input: InputObject, processed: boolean)
 		return
 	end
 	if input.KeyCode == Enum.KeyCode.F1 then
-		settingsPanel.Visible = not settingsPanel.Visible
+		if settingsToggle then
+			settingsToggle()
+		end
 		return
 	end
 	local name = SHORTCUTS[input.KeyCode]
@@ -767,8 +738,11 @@ local function buildToasts()
 	list.Parent = toastHolder
 end
 
-function HudController.toast(text: string)
-	local toast = Instance.new("TextLabel")
+function HudController.toast(text: string, onTap: (() -> ())?)
+	local toast: any = Instance.new(if onTap then "TextButton" else "TextLabel")
+	if onTap then
+		toast.Activated:Connect(onTap)
+	end
 	toast.Size = UDim2.new(1, 0, 0, 40)
 	toast.BackgroundColor3 = Theme.colors.background
 	toast.BackgroundTransparency = 0.05
@@ -783,7 +757,7 @@ function HudController.toast(text: string)
 	-- No máximo 4 avisos na tela.
 	local children = {}
 	for _, c in toastHolder:GetChildren() do
-		if c:IsA("TextLabel") then
+		if c:IsA("TextLabel") or c:IsA("TextButton") then
 			table.insert(children, c)
 		end
 	end
@@ -803,6 +777,38 @@ function HudController.toast(text: string)
 		fade:Play()
 		fade.Completed:Wait()
 		toast:Destroy()
+	end)
+end
+
+-- Faltou dinheiro: diz quanto falta e oferece a loja, no máximo uma vez a
+-- cada 2 minutos e só quando dá para comprar.
+local OFFER_GAP = 120
+local lastOffer = -OFFER_GAP
+local function offerStore(key: string, params: { [string]: any }?)
+	local state = ClientState.get()
+	local price = params and (params.amount or params.price)
+	if
+		not state
+		or not state.premium
+		or state.premium.mode == "off"
+		or type(price) ~= "number"
+		or price <= state.personalCash
+		or not (string.find(key, "no_funds", 1, true) or string.find(
+			key,
+			"insufficient_funds",
+			1,
+			true
+		))
+		or os.clock() - lastOffer < OFFER_GAP
+	then
+		return
+	end
+	lastOffer = os.clock()
+	local missing = Format.money(price - state.personalCash, ClientState.locale())
+	HudController.toast(t("premium.missing", { missing = missing }), function()
+		if premiumOpen then
+			premiumOpen("cash")
+		end
 	end)
 end
 
@@ -838,6 +844,50 @@ local function renderRecent(state: Types.ClientState)
 			.. Format.money(entry.amount, state.locale)
 		value.TextColor3 = if entry.amount < 0 then Theme.colors.negative else Theme.colors.positive
 	end
+end
+
+-- O menu se ajusta aos botões visíveis; em tela baixa (celular deitado) usa
+-- duas colunas em vez de cobrir o saldo.
+local function layoutRail()
+	local scale = gui:FindFirstChildOfClass("UIScale")
+	local height = workspace.CurrentCamera.ViewportSize.Y / (if scale then scale.Scale else 1)
+	local count = 0
+	for _, b in buttons do
+		if b.Visible then
+			count += 1
+		end
+	end
+	local fits = math.max(1, math.floor((height - 2 * 102) / 62))
+	local columns = if count > fits then 2 else 1
+	local rows = math.ceil(count / columns)
+	menuRail.Size = UDim2.fromOffset(columns * 80 + 4, rows * 62 + 4)
+end
+
+-- Saldo que corre até o valor novo em vez de pular.
+local shownCash: number? = nil
+local countToken = 0
+local function countCash(target: number)
+	countToken += 1
+	local token = countToken
+	local from = shownCash
+	if from == nil or from == target then
+		shownCash = target
+		cashLabel.Text = Format.money(target, ClientState.locale())
+		return
+	end
+	task.spawn(function()
+		local started = os.clock()
+		while token == countToken do
+			local k = math.min(1, (os.clock() - started) / 0.6)
+			local value = math.floor(from + (target - from) * (1 - (1 - k) ^ 2) + 0.5)
+			shownCash = value
+			cashLabel.Text = Format.money(value, ClientState.locale())
+			if k >= 1 then
+				return
+			end
+			task.wait()
+		end
+	end)
 end
 
 local previousCash: number? = nil
@@ -883,7 +933,12 @@ local function render(state: Types.ClientState)
 		game:GetService("Debris"):AddItem(label, 1.5)
 	end
 	local locale = state.locale
-	cashLabel.Text = Format.money(state.personalCash, locale)
+	countCash(state.personalCash)
+	local waiting = (state.rewards and state.rewards.ready or 0)
+		+ (state.event and state.event.ready or 0)
+		+ (state.campaigns or 0)
+	rewardDot.Visible = waiting > 0
+	rewardDot.Text = tostring(waiting)
 	diamondLabel.Text = Format.integer(state.diamonds, locale)
 	envLabel.Text = t(
 		"hud.environment",
@@ -912,6 +967,7 @@ local function render(state: Types.ClientState)
 	buttons.home.Visible = hasLand
 	buttons.build.Visible = hasLand
 	buttons.expand.Visible = hasLand
+	layoutRail()
 	devCash.Text = t("dev.addCash")
 	devPremium.Text = t("dev.unlockPremium")
 	devDemo.Text = t("dev.buildDemo")
@@ -925,20 +981,6 @@ local function render(state: Types.ClientState)
 	end
 	devCrowd.Text = t("dev.crowd", { n = crowdSizes[crowdIndex] })
 
-	settingsTitle.Text = t("settings.title")
-	settingsLangTitle.Text = t("settings.language")
-	for _, paint in soundPaint do
-		paint()
-	end
-	settingsKeys.Text = t("settings.keys")
-	settingsClose.Text = t("common.close")
-	settingsTutorial.Text = t("settings.tutorial.resume")
-	settingsTutorial.Visible = state.tutorialStep == "done"
-	for loc, b in langButtons do
-		b.BackgroundColor3 = if state.locale == loc
-			then Theme.colors.gold
-			else Theme.colors.panelLight
-	end
 	financeTitle.Text = t("finance.title")
 	financeClose.Text = t("common.close")
 	financeEmpty.Text = t("finance.empty")
@@ -1048,6 +1090,7 @@ function renderMode(mode: Mode.Name)
 	local state = ClientState.get()
 	devToggle.Visible = mode == "play" and not focused and state ~= nil and state.devTools
 	devCash.Visible = devToggle.Visible and devOpen
+	devFrame.Size = if devCash.Visible then UDim2.new(0, 212, 1, -20) else UDim2.fromOffset(212, 40)
 	devPremium.Visible = devCash.Visible
 	devDemo.Visible = devCash.Visible
 	devRush.Visible = devCash.Visible
@@ -1101,18 +1144,19 @@ function HudController.init()
 		local touch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 		scale.Scale =
 			math.clamp(math.min(size.X / 1280, size.Y / 760), if touch then 0.8 else 0.6, 1.15)
+		if menuRail then
+			layoutRail()
+		end
 	end
 	rescale()
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
 	buildCard()
 	buildFinancePanel()
-	buildSettingsPanel()
 	Modal.register(financePanel, function()
 		if buttons.finance then
 			buttons.finance.BackgroundColor3 = Theme.colors.panelLight
 		end
 	end)
-	Modal.register(settingsPanel)
 	Modal.setAllClosed(function()
 		HudController.setFocus(false)
 	end)
@@ -1167,7 +1211,7 @@ local function saleFx(params: any)
 	burst.SpreadAngle = Vector2.new(60, 60)
 	burst.Rate = 0
 	burst.Parent = anchor
-	burst:Emit(8)
+	burst:Emit(Quality.particles(8))
 	debris:AddItem(anchor, 1.6)
 end
 
@@ -1229,7 +1273,7 @@ local function deliveryFx(point: Vector3)
 	dust.SpreadAngle = Vector2.new(80, 80)
 	dust.Rate = 0
 	dust.Parent = anchor
-	dust:Emit(14)
+	dust:Emit(Quality.particles(14))
 	game:GetService("Debris"):AddItem(anchor, 2)
 end
 
@@ -1261,7 +1305,7 @@ local function celebrate()
 	confetti.Acceleration = Vector3.new(0, -18, 0)
 	confetti.Rate = 0
 	confetti.Parent = attachment
-	confetti:Emit(45)
+	confetti:Emit(Quality.particles(45))
 	game:GetService("Debris"):AddItem(attachment, 2.5)
 end
 
@@ -1366,6 +1410,7 @@ function HudController.start()
 		elseif type(key) == "string" then
 			HudController.toast(t(key, formatParams(params)))
 			SoundController.notify(key)
+			offerStore(key, params)
 			if key == "notify.shop.levelUp" or key == "notify.mission.done" then
 				celebrate()
 			end

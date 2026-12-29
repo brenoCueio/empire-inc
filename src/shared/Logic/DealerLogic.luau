@@ -159,16 +159,18 @@ end
 
 -- Comprador fictício: compara até dois modelos disponíveis que cabem no
 -- orçamento e atendem à necessidade (lugares/carga). Devolve a vaga.
+-- off: vagas sem acesso (o carro continua lá, mas ninguém o escolhe).
 function DealerLogic.choose(
 	d: Dealer,
 	budget: number,
 	needSeats: number,
-	needCargo: number
+	needCargo: number,
+	off: { [string]: boolean }?
 ): string?
 	local options = {}
 	for pid, car in d.lot do
 		local m = DealerLogic.model(car.m)
-		if car.status == "lot" and m and m.price <= budget then
+		if car.status == "lot" and m and m.price <= budget and not (off and off[pid]) then
 			table.insert(options, { pid = pid, m = m })
 		end
 	end

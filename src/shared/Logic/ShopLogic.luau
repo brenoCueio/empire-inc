@@ -75,7 +75,11 @@ export type Sim = {
 	-- Só no Modo de teste (medição de desempenho): teto de clientes e
 	-- multiplicador de chegadas. Fora dele ficam nil e valem as regras normais.
 	crowdCap: number?,
+	-- Limite pelas vagas operantes (SpotLogic.capacity); crowdCap (Modo de
+	-- teste) vale antes dele.
+	spotCap: number?,
 	crowdBoost: number?,
+	hot: { string }?, -- produtos em alta no evento
 	customers: { Customer },
 	queue: { number },
 	lanes: { [number]: number },
@@ -1100,7 +1104,8 @@ local function pickWants(
 	layout: { [string]: any },
 	products: any,
 	rng: () -> number,
-	config: any
+	config: any,
+	hot: { string }? -- em alta no evento: o dobro da procura, se exposto
 ): { string }
 	local list = products.LIST
 	local offered = {}
@@ -1110,6 +1115,9 @@ local function pickWants(
 		if sh.u > 0 and not seen[sh.p] then
 			seen[sh.p] = true
 			table.insert(offered, sh.p)
+			if hot and table.find(hot, sh.p) then
+				table.insert(offered, sh.p)
+			end
 		end
 	end
 	-- Kits (joalheria) com todos os componentes expostos.
@@ -1551,7 +1559,8 @@ local function abandon(sim: Sim, c: Customer, stars: number, cause: string): Eve
 	}
 end
 
-function ShopLogic.giveUp(sim: Sim, id: number, config: any): Event?
+-- cause: motivo técnico (NavLogic.TECHNICAL), padrão "blocked".
+function ShopLogic.giveUp(sim: Sim, id: number, config: any, cause: string?): Event?
 	for _, c in sim.customers do
 		if
 			c.id == id
@@ -1574,7 +1583,7 @@ function ShopLogic.giveUp(sim: Sim, id: number, config: any): Event?
 			putBack(sim, c)
 			c.state, c.t, c.stars = "walkOut", config.WALK_OUT, 1
 			c.hold, c.holdTag = nil, nil
-			return abandon(sim, c, 1, "blocked")
+			return abandon(sim, c, 1, cause or "blocked")
 		end
 	end
 	return nil
@@ -1629,11 +1638,14 @@ function ShopLogic.step(
 	-- Chegadas (só com a loja aberta e dentro do limite).
 	if shop.open then
 		sim.acc += ShopLogic.arrivalsPerMinute(shop, config) * (sim.boost or 1) * (sim.crowdBoost or 1) / 60 * dt
-		while sim.acc >= 1 and #sim.customers < (sim.crowdCap or config.MAX_CUSTOMERS) do
+		while
+			sim.acc >= 1
+			and #sim.customers < (sim.crowdCap or sim.spotCap or config.MAX_CUSTOMERS)
+		do
 			sim.acc -= 1
 			sim.seq += 1
 			local kind = ShopLogic.visitorKind(sim.seq, config)
-			local wants: { string } = pickWants(shop, layout, products, rng, config)
+			local wants: { string } = pickWants(shop, layout, products, rng, config, sim.hot)
 			if kind == "browse" then
 				wants = {} -- só olha: compra só se algo chamar a atenção
 			elseif kind == "quick" then

@@ -11,7 +11,10 @@ Atualizado em 2026-12-29.
 ## Ruas, vagas e rampas (frente própria, 2026-12-29)
 
 - Parte 1, asfalto e manobra: implementada e com testes automáticos. Falta ver na tela (holograma da vaga girando e mudando de andar, aba "Ruas" no celular, estacionamento novo do shopping).
-- A seguir: compra das vagas pela curva aprovada (perfil v11); acesso dos objetos e Diagnóstico da empresa; rampas e vagas em qualquer andar. Hoje uma vaga em andar alto pode ser posta, mas fica inoperante até existir a rampa.
+- Parte 2, compra das vagas (perfil v11): implementada e com testes automáticos. Falta ver na tela (preço no catálogo, segundo toque para comprar, "Grátis (n guardadas)"). `SpotLogic.capacity(vagas funcionando)` dá o teto de clientes, mas ainda não está ligado ao movimento da loja.
+- Parte 3, acesso dos objetos e Diagnóstico da empresa: implementados e com testes automáticos. Falta ver na tela (⚠, botão à direita, painel, cartão e marcas no terreno, no computador e no celular). Expositores, caixas e estações saem de `ShopService.servableLayout`. Hotel, academia, cinema, oficina, concessionária, banco e lojas do shopping leem `AccessService.inoperative` no próprio passo: não recebem gente nova, terminam quem já atendem e não perdem carro, contrato nem dinheiro (a planta inteira continua no reconcile deles). Rede sem degraus (`Access.stepFree`, por elevador) cobre cadeira de rodas e carrinho de carga: andar com objetos em uso e só escada ganha o aviso "Andares sem elevador", sem parar nada. Os funcionários ainda não usam carrinho nem escolhem o elevador por causa dela.
+- Parte 4, rampas e vagas em qualquer andar: implementadas e com testes automáticos (rota até o 2º e o 3º andar). Falta ver na tela o carro subindo, a rampa por fora e o holograma das duas bocas.
+- Falta nesta frente: ver na tela o carro saindo pela rampa de descida (já implementado), caminhões nas rampas, funcionário com carrinho usando a rede sem degraus, subsolo. O shopping demonstrativo já tem 40 vagas, 9 delas no segundo piso (x 20..31, z 4..39); falta ver na tela.
 - Já dá para usar: `Parking.find` (rota com `f`), `Parking.survey` (estado e motivo de cada vaga).
 
 ## O que falta para a V50 (lista curta, 2026-12-29)
@@ -36,10 +39,14 @@ Atualizado em 2026-12-29.
    - R6: ambiente.
    A cada rodada, medir de novo com o roteiro 0bn.
 7. Recompensas, retenção, eventos e diamantes (Breno, 2026-12-29 08:45 BRT). Plano em docs/REWARDS_PLAN.md. Entra depois da R1:
-   - P1: base no servidor (relógio, calendário, sequência, resgate sem duplicação e simulações de tempo só em DEV e TESTE).
-   - P2: painel do presente.
+   - P1: base no servidor. FEITA (testes automáticos).
+   - P2: painel do presente. FEITA (testes automáticos e prévia de layout); falta ver no Roblox, roteiro 0rw.
    - P3: eventos e códigos oficiais.
    - P4: diamantes com histórico e painel administrativo.
+   Eventos sazonais, códigos oficiais e histórico de diamantes FEITOS em código (roteiro 0ev); falta ver no Roblox.
+   Painel administrativo FEITO em código (roteiro 0ad), fechado na produção.
+   Loja premium em simulação FEITA em código (roteiro 0lj); cobrança real desligada. Pacotes com a regra oficial do Breno (docs/CASH_PACKS.md). Falta ver no Roblox.
+   Menu de gráficos e volumes FEITO em código (roteiro 0gx); falta ver no Roblox.
 8. Multidão em grande escala (Breno, 2026-12-29: "100 clientes, teto 200"). Plano em docs/CROWD_SCALE_PLAN.md:
    - servidor só com dados e reservas, trajetos interpolados em cada aparelho;
    - bonecos simples ao longe e limite por aparelho;

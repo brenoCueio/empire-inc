@@ -17,6 +17,8 @@ export type EstateState = {
 	itemCount: number,
 	maxItems: number,
 	passes: { string }, -- Game Passes de território já entregues
+	spots: number, -- vagas compradas (direito permanente)
+	spotsInstalled: number, -- vagas que estão no terreno agora
 }
 
 -- Estado que o servidor envia ao cliente pelo remote StateSync.
@@ -25,6 +27,7 @@ export type ClientState = {
 	locale: string,
 	favorites: { [string]: boolean }?, -- itens favoritos do catálogo do Construir
 	swatches: { { c: number, m: number? } }?, -- cores salvas do pincel
+	graphics: { p: string, o: { [string]: number }, v: { [string]: number } }?, -- Ajustes
 	personalCash: number,
 	diamonds: number,
 	devTools: boolean,
@@ -65,6 +68,17 @@ export type ClientState = {
 		pend: number,
 		free: number,
 		boost: { pct: number, left: number }?,
+	}?,
+	-- Evento em andamento: resgates prontos na aba Eventos.
+	event: { id: string, ready: number }?,
+	-- Presentes de campanha à espera, e se a conta abre o painel administrativo.
+	campaigns: number?,
+	admin: boolean?,
+	-- Loja premium: modo de compra, vagas do jogador e últimas compras.
+	premium: {
+		mode: string,
+		spots: number,
+		hist: { { id: string, o: string, a: number, r: number, t: number, s: boolean } },
 	}?,
 	-- Missão de introdução atual (nil quando todas acabaram).
 	mission: {

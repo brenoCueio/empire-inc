@@ -19,6 +19,7 @@ local UniformLogic = require(ReplicatedStorage.Shared.Logic.UniformLogic)
 local Sounds = require(ReplicatedStorage.Shared.Config.Sounds)
 local NpcBody = require(ReplicatedStorage.Shared.Build.NpcBody)
 local CrowdPath = require(ReplicatedStorage.Shared.Logic.CrowdPath)
+local NavLogic = require(ReplicatedStorage.Shared.Logic.NavLogic)
 
 local rgb = NpcBody.rgb
 local attach = NpcBody.attach
@@ -89,6 +90,10 @@ export type Points = {
 	lanePids: { string }?,
 	-- Frente de cada caixa (para onde a fila cresce), mesma ordem de lanes.
 	laneDirs: { Vector3 }?,
+	-- Frente de cada prateleira (para fora) e lado da porta: espalham os
+	-- clientes para não ficarem todos no mesmo ponto.
+	faces: { [string]: Vector3 }?,
+	doorSide: Vector3?,
 }
 
 -- C2: cliente só-dados. O servidor guarda o trecho atual (pontos, início e
@@ -241,7 +246,15 @@ end
 -- em vãos de 3 studs), e cai para a menor só se não houver outra rota, para
 -- portas simples continuarem valendo. attempt > 1 = replanejamento após travar.
 local PATH_RADII = { 2.2, 1.6 }
-local REPLAN_RADII = { 2.6, 3 }
+-- Rodada 15:40: replanejar com folga MAIOR nunca cabia nos corredores de uma
+-- célula (4 studs) e todo boneco que travava desistia. Agora diminui.
+local REPLAN_RADII = { 1.6, 1.2 }
+-- Ponto de uso dentro de um objeto: tenta pontos livres a esta distância.
+local ALT_RADII = { 2.5, 4.5 }
+-- Caminho sem saída fica guardado alguns segundos (não refaz 20 cálculos
+-- para cada cliente que pede o mesmo ponto bloqueado).
+local BLOCKED_SECONDS = 8
+local blockedCache: { [string]: number } = {}
 
 -- Caminhos repetidos (porta -> prateleira -> caixa) são reaproveitados por
 -- alguns segundos: com 30-40 clientes o ComputeAsync era o maior custo.
@@ -270,6 +283,7 @@ local SPAWN_GAP = 0.12
 local PATH_SLOTS = 3
 -- Lugares em fila reta na frente de cada caixa (2,6 studs cada).
 local QUEUE_DEPTH = 3
+local QUEUE_ROWS = 6
 local nextSpawnAt = 0
 local pathsBusy = 0
 
@@ -344,7 +358,10 @@ local function planPath(from: Vector3, target: Vector3, attempt: number): ({ Vec
 	local now = os.clock()
 	if hit and now - hit.at < PATH_CACHE_SECONDS then
 		local copy = table.clone(hit.points)
-		copy[#copy] = target
+		-- Caminho que terminou num ponto livre ao lado (alvo ocupado) fica como está.
+		if (copy[#copy] - target).Magnitude < 2 then
+			copy[#copy] = target
+		end
 		return copy, false
 	end
 	local points, blocked = computePath(from, target, attempt)
@@ -361,9 +378,34 @@ local function planPath(from: Vector3, target: Vector3, attempt: number): ({ Vec
 	return points, blocked
 end
 
+local function tryPath(from: Vector3, target: Vector3, radius: number): ({ Vector3 }?, boolean)
+	local points: { Vector3 }? = nil
+	local ok = pcall(function()
+		local path = (PathfindingService :: PathfindingService):CreatePath({
+			AgentRadius = radius,
+			AgentHeight = 5,
+			AgentCanJump = false,
+		})
+		path:ComputeAsync(from, target)
+		if path.Status == Enum.PathStatus.Success then
+			local list = {}
+			for _, w in path:GetWaypoints() do
+				table.insert(list, w.Position)
+			end
+			points = list
+		end
+	end)
+	return points, ok
+end
+
 computePath = function(from: Vector3, target: Vector3, attempt: number): ({ Vector3 }, boolean)
 	if not PathfindingService then
 		return { target }, false
+	end
+	local key = cacheKey(from, target)
+	local until_ = blockedCache[key]
+	if until_ and os.clock() < until_ then
+		return { target }, true
 	end
 	local radii = if attempt <= 1
 		then PATH_RADII
@@ -373,22 +415,7 @@ computePath = function(from: Vector3, target: Vector3, attempt: number): ({ Vect
 	end
 	pathsBusy += 1
 	for _, radius in radii do
-		local points: { Vector3 }? = nil
-		local ok = pcall(function()
-			local path = (PathfindingService :: PathfindingService):CreatePath({
-				AgentRadius = radius,
-				AgentHeight = 5,
-				AgentCanJump = false,
-			})
-			path:ComputeAsync(from, target)
-			if path.Status == Enum.PathStatus.Success then
-				local list = {}
-				for _, w in path:GetWaypoints() do
-					table.insert(list, w.Position)
-				end
-				points = list
-			end
-		end)
+		local points, ok = tryPath(from, target, radius)
 		if points then
 			pathsBusy -= 1
 			return points, false
@@ -399,7 +426,32 @@ computePath = function(from: Vector3, target: Vector3, attempt: number): ({ Vect
 			return { target }, false
 		end
 	end
+	-- O ponto pode estar dentro de um objeto (prateleira encostada, fila
+	-- caindo numa gôndola): tenta pontos livres em volta, a começar pelo lado
+	-- de quem chega, antes de dizer que não há caminho.
+	local small = REPLAN_RADII[1]
+	for _, alt in NavLogic.around(target.X, target.Z, ALT_RADII, from.X, from.Z) do
+		local points = tryPath(from, Vector3.new(alt.x, target.Y, alt.z), small)
+		if points then
+			pathsBusy -= 1
+			return points, false
+		end
+	end
 	pathsBusy -= 1
+	if blockedCache[key] == nil then
+		-- Limpeza simples: a tabela só guarda bloqueios recentes.
+		local n = 0
+		for k, t in blockedCache do
+			n += 1
+			if t < os.clock() then
+				blockedCache[k] = nil
+			end
+		end
+		if n > 300 then
+			table.clear(blockedCache)
+		end
+	end
+	blockedCache[key] = os.clock() + BLOCKED_SECONDS
 	return { target }, true
 end
 
@@ -564,8 +616,30 @@ local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?, onEach:
 				-- Travou no meio do caminho (passagem que a malha aceita mas o
 				-- corpo não, ex.: letreiro perto da quina): recalcula daqui com
 				-- folga maior, no máximo duas vezes, antes de desistir.
-				if not reached and gap > 5 and not pathless and replans < 2 then
+				if not reached and gap > 5 and not pathless and replans < 3 then
 					replans += 1
+					-- Recua um passo, meio de lado, antes de recalcular (sai da
+					-- quina ou do ombro de outro boneco andando, sem teletransporte).
+					local away = root.Position - point
+					away = Vector3.new(away.X, 0, away.Z)
+					if away.Magnitude > 0.1 then
+						local side = Vector3.new(-away.Z, 0, away.X).Unit
+						local sign = if npc.token % 2 == 0 then 1 else -1
+						local back = root.Position + away.Unit * 2 + side * sign * 1.5
+						local done = false
+						local conn = humanoid.MoveToFinished:Connect(function()
+							done = true
+						end)
+						humanoid:MoveTo(back)
+						local t0 = os.clock()
+						while not done and os.clock() - t0 < 1.5 and npc.token == token do
+							task.wait(0.1)
+						end
+						conn:Disconnect()
+						if npc.token ~= token then
+							return
+						end
+					end
 					local again, none = planPath(root.Position, target, replans + 1)
 					if not none then
 						waypoints, index = again, 0
@@ -613,14 +687,13 @@ end
 
 CustomerVisuals.releaseCar = release
 
-local function drive(trip, back: boolean)
-	local route = trip.route
-	local first = if back then #route else 1
-	local step = if back then -1 else 1
+-- Leva o carro pelos pontos. reverse: quantos trechos do começo vão de ré.
+local function follow(trip, points: { Vector3 }, reverse: number)
 	local pose = trip.pose
-	for i = first + step, (if back then 1 else #route), step do
-		local a, b = route[i - step], route[i]
-		local target = CFrame.lookAt(b, b + (b - a) * step)
+	for i = 2, #points do
+		local a, b = points[i - 1], points[i]
+		local ahead = if i - 1 <= reverse then a - b else b - a
+		local target = CFrame.lookAt(b, b + ahead)
 		local duration = (b - a).Magnitude / 16
 		local start = os.clock()
 		repeat
@@ -636,7 +709,29 @@ local function drive(trip, back: boolean)
 	trip.pose = pose
 end
 
-function CustomerVisuals.arrival(ctx: Context, id: number, pid: string, route: { Vector3 }): number
+local function drive(trip, back: boolean)
+	if not back then
+		follow(trip, trip.route, 0)
+	elseif trip.out then
+		-- Rampa de mão única: a volta é por outro caminho.
+		follow(trip, trip.out.points, trip.out.reverse)
+	else
+		local points = {}
+		for i = #trip.route, 1, -1 do
+			table.insert(points, trip.route[i])
+		end
+		follow(trip, points, #points)
+	end
+end
+
+-- out: saída própria (Parking exit), quando não é a entrada ao contrário.
+function CustomerVisuals.arrival(
+	ctx: Context,
+	id: number,
+	pid: string,
+	route: { Vector3 },
+	out: { points: { Vector3 }, reverse: number }?
+): number
 	if not supported or not ctx.points or ctx.busy[pid] then
 		return 0
 	end
@@ -660,6 +755,7 @@ function CustomerVisuals.arrival(ctx: Context, id: number, pid: string, route: {
 		model = car,
 		pid = pid,
 		route = route,
+		out = out,
 		pose = pose,
 		offset = pose:ToObjectSpace(car:GetPivot()),
 	}
@@ -671,6 +767,17 @@ function CustomerVisuals.arrival(ctx: Context, id: number, pid: string, route: {
 		seconds += (route[i] - route[i - 1]).Magnitude / 16 + 0.06
 	end
 	return seconds
+end
+
+-- Rodada 15:40: todos entravam pelo mesmo ponto (amontoado na porta). Cada
+-- cliente usa uma das cinco faixas da porta, fixa pelo número.
+local function entryPath(points: Points, id: number): { Vector3 }
+	local side = points.doorSide
+	if not side then
+		return { points.outside, points.inside }
+	end
+	local off = side * NavLogic.lateral(id, 1.8, 5)
+	return { points.outside + off, points.inside + off }
 end
 
 function CustomerVisuals.spawn(ctx: Context, id: number)
@@ -728,7 +835,7 @@ function CustomerVisuals.spawn(ctx: Context, id: number)
 				lastProgress = nil,
 			}
 			ctx.npcs[id] = npc
-			walk(npc, { points.outside, points.inside })
+			walk(npc, entryPath(points, id))
 			return
 		end
 		spawnSlot()
@@ -791,7 +898,7 @@ function CustomerVisuals.spawn(ctx: Context, id: number)
 			lastProgress = nil :: number?,
 		}
 		ctx.npcs[id] = npc
-		walk(npc, { points.outside, points.inside })
+		walk(npc, entryPath(points, id))
 	end)
 end
 
@@ -809,9 +916,16 @@ function CustomerVisuals.shop(
 		return false
 	end
 	local targets, pids = {}, {}
+	local faces = points.faces
 	for _, pid in shelves do
 		local p = points.shelves[pid]
 		if p then
+			-- Cada cliente para numa parte da frente da prateleira (três
+			-- posições), não todos no mesmo ponto.
+			local face = faces and faces[pid]
+			if face then
+				p += Vector3.new(-face.Z, 0, face.X) * NavLogic.lateral(id, 1.2, 3)
+			end
 			table.insert(targets, p)
 			table.insert(pids, pid)
 		end
@@ -844,18 +958,15 @@ function CustomerVisuals.queue(ctx: Context, id: number, position: number)
 		dir = if away.Magnitude > 0.1 then away.Unit else Vector3.new(0, 0, 1)
 	end
 	local d = dir :: Vector3
-	-- Fila curta na frente do caixa (QUEUE_DEPTH lugares); quem passa disso
-	-- espera ao lado, dentro da largura do caixa, sem invadir a gôndola.
-	local row = math.min(behind, QUEUE_DEPTH)
-	local extra = behind - QUEUE_DEPTH
+	-- Fila reta na frente do caixa. Com vários caixas ela cresce só para
+	-- trás (antes o excesso ia para o lado e entrava na fila do vizinho).
+	local row, lateral = NavLogic.queueSlot(behind, #points.lanes, QUEUE_DEPTH, QUEUE_ROWS)
 	local side = Vector3.new(-d.Z, 0, d.X)
-	local offset = Vector3.zero
-	if extra > 0 then
-		local k = math.min(math.ceil(extra / QUEUE_DEPTH), 4)
-		row = 1 + (extra - 1) % QUEUE_DEPTH
-		offset = side * (if k % 2 == 1 then 1 else -1) * 2.2 * math.ceil(k / 2)
+	-- Quem passa do fim da fila fica um pouco de lado, não em cima do outro.
+	if behind > QUEUE_ROWS and #points.lanes > 1 then
+		lateral = NavLogic.lateral(id, 1, 3)
 	end
-	walk(npc, { lane + d * (2.6 * row) + offset })
+	walk(npc, { lane + d * (2.6 * row) + side * lateral })
 end
 
 -- Leva o cliente ao balcão; onArrive quando chega (ou desiste de um caminho

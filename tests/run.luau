@@ -28,6 +28,7 @@ local SPECS = {
 	"./specs/TrafficLogicSpec",
 	"./specs/NpcStyleSpec",
 	"./specs/CrowdPathSpec",
+	"./specs/NavLogicSpec",
 	"./specs/ProgressionSimSpec",
 	"./specs/DemoMallSpec",
 	"./specs/SecuritySpec",
@@ -50,6 +51,10 @@ local SPECS = {
 	"./specs/RecipeLogicSpec",
 	"./specs/CatalogSpec",
 	"./specs/ParkingSpec",
+	"./specs/SpotLogicSpec",
+	"./specs/AccessSpec",
+	"./specs/RampSpec",
+	"./specs/SegmentAccessSpec",
 	"./specs/DemoStoreSpec",
 	"./specs/CornerShopSpec",
 	"./specs/StockLogicSpec",
@@ -59,6 +64,10 @@ local SPECS = {
 	"./specs/PerformanceSpec",
 	"./specs/DeploySpec",
 	"./specs/RewardLogicSpec",
+	"./specs/GraphicsSpec",
+	"./specs/PremiumSpec",
+	"./specs/EventSpec",
+	"./specs/AdminSpec",
 }
 
 local kit, results = TestKit.new()

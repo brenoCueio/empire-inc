@@ -221,7 +221,8 @@ function WorkshopLogic.step(
 	bays: { string },
 	dt: number,
 	products: any,
-	speed: { [string]: number }? -- box -> multiplicador (mecânico)
+	speed: { [string]: number }?, -- box -> multiplicador (mecânico)
+	off: { [string]: boolean }? -- boxes sem acesso: terminam o carro, não chamam outro
 ): { { id: string, service: string, price: number, seq: number } }
 	local done = {}
 	local busy: { [string]: boolean } = {}
@@ -250,7 +251,7 @@ function WorkshopLogic.step(
 		local o = w.orders[id]
 		if o.status == "queued" then
 			for _, b in bays do
-				if not busy[b] then
+				if not busy[b] and not (off and off[b]) then
 					busy[b] = true
 					o.status, o.bay = "bay", b
 					break

@@ -4,8 +4,8 @@
 	Modo de teste com as mesmas regras do jogador (BuildService.devBuild).
 	Só DEV/TESTE. Módulo PURO.
 
-	Parte 1: estacionamento com 36 vagas ligadas à avenida por ruas
-	internas, rua lateral até a doca, calçada até a entrada, e o térreo: supermercado (4 caixas, 12
+	Parte 1: estacionamento com 40 vagas ligadas à avenida por ruas
+	internas (9 no segundo piso, com rampa e escada), rua lateral até a doca, calçada até a entrada, e o térreo: supermercado (4 caixas, 12
 	gôndolas largas, geladeiras no fundo, depósito na doca), átrio de vidro
 	com elevadores, café e banco, e a praça lateral.
 	Parte 2: 2º piso com galeria em volta do vão do átrio, escada rolante,
@@ -88,12 +88,18 @@ function DemoMall.entries(): { Entry }
 			add("parking_spot", x0 + 3, row[1], row[2])
 		end
 	end
-	-- Mais 12 vagas ao longo da rua lateral.
-	for z = 3, 33, 6 do
+	-- Mais 7 vagas ao longo da rua lateral; a rampa ocupa z 9..18.
+	for _, z in { 3, 22, 28 } do
 		add("asphalt_dark_lot", 21, z, 1)
 		add("parking_spot", 21, z, 1)
 		add("parking_spot", 21, z + 3, 1)
 	end
+	add("asphalt_dark_lot", 20, 34)
+	add("parking_spot", 21, 34, 1)
+	-- Pé da rampa e da escada que sobem para o segundo piso de vagas.
+	add("asphalt_dark_3", 23, 19)
+	add("asphalt_dark_3", 20, 19)
+	add("asphalt_dark_3", 20, 16)
 	-- Corredor de pedestres da rua até a entrada, e calçada da fachada.
 	for x = 50, 54, 2 do
 		for _, z in { 3, 5, 7, 9, 11, 16, 18 } do
@@ -183,9 +189,14 @@ function DemoMall.entries(): { Entry }
 	add("basket_stack", 33, 21)
 	add("basket_stack", 48, 21)
 	-- 12 gôndolas largas em 3 fileiras, corredor central em x = 40.
+	-- A primeira coluna (x 34) só na fileira do fundo: as duas da frente
+	-- dariam lugar ao corredor do depósito (QA de tela f3213f5: estoquista
+	-- sem caminho até o porta-paletes encostado na gôndola).
 	for _, z in { 27, 30, 33 } do
 		for _, x in { 34, 37, 41, 44 } do
-			add("shelf_wide", x, z, 0)
+			if x ~= 34 or z == 33 then
+				add("shelf_wide", x, z, 0)
+			end
 		end
 	end
 	-- Geladeiras no fundo, viradas para a loja.
@@ -195,8 +206,9 @@ function DemoMall.entries(): { Entry }
 	add("fridge_drinks", 43, 38, 2)
 	add("fridge", 46, 38, 2)
 	-- Depósito junto à doca.
-	add("pallet_rack", 33, 27, 1)
-	add("pallet_rack", 33, 31, 1)
+	-- Encostados na parede, de frente para o corredor x 34-36 (giro 3 = +X).
+	add("pallet_rack", 33, 27, 3)
+	add("pallet_rack", 33, 30, 3)
 	add("pallet", 48, 35)
 	add("pallet", 48, 36)
 	add("ceiling_light_linear", 40, 28)
@@ -234,8 +246,9 @@ function DemoMall.entries(): { Entry }
 		add("bank_teller", x, 38, 2)
 	end
 	add("vault_door", 66, 31, 1)
-	add("atm", 58, 31, 1)
-	add("atm", 58, 32, 1)
+	-- Virados para dentro do banco (giro 1 ficava de frente para a parede).
+	add("atm", 58, 31, 3)
+	add("atm", 58, 32, 3)
 	add("queue_stanchion", 61, 35)
 	add("queue_stanchion", 63, 35)
 	add("bench", 61, 31)
@@ -377,7 +390,8 @@ function DemoMall.entries(): { Entry }
 	add("clothes_rack", 33, 25, 2, F1)
 	add("clothes_rack", 33, 22, 2, F1)
 	add("shoe_shelf", 35, 21, 2, F1)
-	add("fitting_room", 36, 23, 0, F1)
+	-- Lado a lado, de frente para a loja (antes um tapava a porta do outro).
+	add("fitting_room", 35, 24, 0, F1)
 	add("fitting_room", 36, 24, 0, F1)
 	-- Joalheria (x 38..43).
 	add("jewel_case", 39, 25, 2, F1)
@@ -404,6 +418,60 @@ function DemoMall.entries(): { Entry }
 	add("neon_sign", 33, 28, 0, F1)
 	add("neon_sign", 39, 28, 0, F1)
 	add("neon_sign", 45, 28, 0, F1)
+
+	-- Segundo piso do estacionamento: laje sobre a rua lateral (x 20..31,
+	-- z 4..39), com 9 vagas. Chega-se de carro pela rampa e a pé pela escada.
+	for z = 4, 34, 6 do
+		add("asphalt_dark_6", 26, z, 0, F1)
+	end
+	add("asphalt_dark_lot", 20, 4, 0, F1)
+	add("asphalt_dark_3", 20, 9, 0, F1)
+	for z = 12, 15 do
+		add("asphalt_dark_1", 22, z, 0, F1)
+	end
+	add("asphalt_dark_3", 20, 16, 0, F1)
+	for z = 19, 29, 5 do
+		add("asphalt_dark_lot", 20, z, 0, F1)
+	end
+	add("asphalt_dark_6", 20, 34, 0, F1)
+	add("ramp_straight", 23, 9, 0)
+	add("stairs", 20, 12, 0)
+	for z = 20, 29, 3 do
+		add("parking_spot", 21, z, 1, F1)
+	end
+	for x = 20, 29, 3 do
+		add("parking_spot", x, 35, 0, F1)
+	end
+	add("parking_spot", 29, 4, 2, F1)
+	-- Colunas fora da pista e guarda-corpo em toda beirada.
+	for _, z in { 4, 22, 30, 39 } do
+		add("column_square", 20, z)
+	end
+	for _, z in { 4, 16, 28, 39 } do
+		add("column_square", 31, z)
+	end
+	-- Mureta de 3 em 3 células; o resto do trecho em guarda-corpo simples.
+	local function guard(x: number, z: number, n: number, r: number)
+		local dx, dz = if r % 2 == 0 then 1 else 0, if r % 2 == 0 then 0 else 1
+		local k = 0
+		while k < n do
+			local wide = n - k >= 3
+			add(if wide then "parking_parapet" else "railing_steel", x + dx * k, z + dz * k, r, F1)
+			k += if wide then 3 else 1
+		end
+	end
+	guard(20, 4, 8, 3)
+	guard(20, 16, 24, 3)
+	guard(31, 4, 16, 1)
+	guard(20, 4, 12, 0)
+	guard(20, 39, 12, 2)
+	-- Em volta do vão da rampa e do vão da escada.
+	guard(22, 9, 10, 1)
+	guard(26, 9, 10, 3)
+	guard(23, 19, 3, 0)
+	guard(22, 12, 4, 3)
+	guard(20, 16, 2, 0)
+	add("lantern_post", 20, 19, 0, F1)
 
 	-- Cobertura (laje do 3º piso, por ora o teto do 2º) com o letreiro da
 	-- marca. Os poços dos elevadores (x 51-52 e 55-56, z 37-38) ficam livres.

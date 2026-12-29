@@ -5,7 +5,7 @@
 	- Efeitos 2D (interface, avisos) e 3D (venda no balcão, portas).
 	- Cliques de todos os botões da interface, sem mexer em cada painel.
 	- Ambientes em laço: cidade, empresa e noite, só quando têm id.
-	- Dois grupos (Efeitos e Ambiente) que a tela de Configurações liga e desliga.
+	- Um grupo por canal (Sounds.channel), com volume na tela de Ajustes.
 	Um som que não carrega não quebra nada: o jogo segue em silêncio.
 ]]
 
@@ -20,8 +20,10 @@ local Net = require(script.Parent.Parent.Net)
 
 local SoundController = {}
 
+local PLAZA_RADIUS = 130 -- praça pública, em volta de (0, 0)
+
 local groups: { [string]: SoundGroup } = {}
-local volumes = { Sfx = 1, Ambient = 0.8 }
+local volumes: { [string]: number } = {} -- por canal, 0 a 1 (Ajustes)
 local lastPlayed: { [string]: number } = {}
 local loops: { [string]: Sound } = {}
 
@@ -30,7 +32,7 @@ local function group(name: string): SoundGroup
 	if not g then
 		g = Instance.new("SoundGroup")
 		g.Name = "Empire" .. name
-		g.Volume = (volumes :: any)[name] or 1
+		g.Volume = volumes[name] or 1
 		g.Parent = SoundService
 		groups[name] = g
 	end
@@ -52,7 +54,7 @@ local function make(key: string, parent: Instance): Sound?
 	if spec.offset then
 		sound.TimePosition = spec.offset
 	end
-	sound.SoundGroup = group(spec.group)
+	sound.SoundGroup = group(Sounds.channel(key))
 	sound.Parent = parent
 	-- Id escolhido que não carregou (removido ou sem permissão): volta ao embutido.
 	if spec.id > 0 and spec.fallback and not spec.loop then
@@ -135,13 +137,9 @@ function SoundController.notify(key: string)
 	SoundController.play(Sounds.NOTIFY[key] or "notify")
 end
 
-function SoundController.setEnabled(groupName: string, on: boolean)
-	(volumes :: any)[groupName] = if on then (if groupName == "Ambient" then 0.8 else 1) else 0
-	group(groupName).Volume = (volumes :: any)[groupName]
-end
-
-function SoundController.isEnabled(groupName: string): boolean
-	return group(groupName).Volume > 0
+function SoundController.setVolume(channel: string, volume: number)
+	volumes[channel] = volume
+	group(channel).Volume = volume
 end
 
 local function setLoop(key: string, wanted: boolean)
@@ -176,6 +174,12 @@ local function insideBusiness(): boolean
 	return false
 end
 
+local function nearPlaza(): boolean
+	local character = Players.LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	return root ~= nil and Vector2.new(root.Position.X, root.Position.Z).Magnitude < PLAZA_RADIUS
+end
+
 local function updateAmbience()
 	local clock = Lighting:GetAttribute("GameClock")
 	local hour = if type(clock) == "number" then clock else Lighting.ClockTime
@@ -183,6 +187,7 @@ local function updateAmbience()
 	local inside = insideBusiness()
 	setLoop("ambStore", inside)
 	setLoop("ambCity", not inside and not night)
+	setLoop("ambEvent", not inside and Workspace:GetAttribute("Event") ~= nil and nearPlaza())
 	setLoop("ambNight", not inside and night)
 end
 

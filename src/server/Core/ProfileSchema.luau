@@ -62,6 +62,15 @@ local Vehicles = if script ~= nil
 local ContractLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.ContractLogic)
 	else (require :: any)("../../shared/Logic/ContractLogic")
+local GraphicsLogic = if script ~= nil
+	then require(game:GetService("ReplicatedStorage").Shared.Logic.GraphicsLogic)
+	else (require :: any)("../../shared/Logic/GraphicsLogic")
+local GemLogic = if script ~= nil
+	then require(game:GetService("ReplicatedStorage").Shared.Logic.GemLogic)
+	else (require :: any)("../../shared/Logic/GemLogic")
+local PremiumLogic = if script ~= nil
+	then require(game:GetService("ReplicatedStorage").Shared.Logic.PremiumLogic)
+	else (require :: any)("../../shared/Logic/PremiumLogic")
 local RewardLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.RewardLogic)
 	else (require :: any)("../../shared/Logic/RewardLogic")
@@ -77,7 +86,7 @@ local DealerLogic = if script ~= nil
 
 local ProfileSchema = {}
 
-ProfileSchema.CURRENT_VERSION = 10
+ProfileSchema.CURRENT_VERSION = 11
 ProfileSchema.MAX_BALANCE = 1_000_000_000_000 -- $1 trilhão
 ProfileSchema.STARTING_CASH = 5000
 ProfileSchema.AUDIT_LOG_LIMIT = 50
@@ -122,6 +131,7 @@ export type Profile = {
 		passes: { [string]: boolean },
 		layout: { [string]: any },
 		seq: number,
+		spots: number, -- vagas compradas para sempre (SpotLogic)
 	},
 	progression: { xp: number, level: number },
 	settings: {
@@ -129,6 +139,8 @@ export type Profile = {
 		favs: { [string]: boolean }?,
 		sw: { { c: number, m: number? } }?,
 	},
+	gems: any?, -- GemLogic: histórico de diamantes
+	store: any?, -- PremiumLogic: histórico da loja premium
 	rewards: any?, -- RewardLogic: calendário, sequência e presentes
 	brand: { n: string, c: number }?, -- nome filtrado pelo Roblox + cor
 	ledger: {
@@ -190,6 +202,7 @@ function ProfileSchema.defaultEstate(): any
 		passes = {},
 		layout = {},
 		seq = 0,
+		spots = 0,
 	}
 end
 
@@ -297,6 +310,23 @@ function ProfileSchema.v3EstateRefund(estate: any): number
 	return total
 end
 
+-- v10 -> v11: a vaga vira direito permanente. Quem já tinha vagas no terreno
+-- fica com esse número de desbloqueios sem pagar nada, e elas seguem valendo
+-- onde estão mesmo sem piso de asfalto embaixo (marca `o`).
+function ProfileSchema.migrateParking(p: any): any
+	local count = 0
+	for _, e in p.estate.layout do
+		if e.i == "parking_spot" then
+			count += 1
+			if (e.f or 0) == 0 then
+				e.o = true
+			end
+		end
+	end
+	p.estate.spots = count
+	return p
+end
+
 -- MIGRATIONS[n] recebe um perfil na versão n e devolve na versão n + 1.
 local MIGRATIONS: { [number]: (any) -> any } = {
 	-- v1 -> v2 (V0.1): tutorial introdutório.
@@ -394,6 +424,7 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 		p.shop.staff = { cashier = 0, stocker = 0, restocker = 0 }
 		return p
 	end,
+	[10] = ProfileSchema.migrateParking,
 }
 
 -- Permite que os testes troquem as migrações; devolve as anteriores para restaurar.
@@ -463,6 +494,10 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	if type(p.businesses) ~= "table" then
 		return false, "businesses missing"
 	end
+	local gfx = type(p.settings) == "table" and p.settings.gfx
+	if gfx and not GraphicsLogic.isValid(gfx) then
+		return false, "settings.gfx"
+	end
 	-- Cores salvas do pincel (fila 14): até 8, índices inteiros da paleta.
 	local sw = type(p.settings) == "table" and p.settings.sw
 	if sw ~= nil and sw ~= false then
@@ -493,6 +528,12 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	-- Calendário, sequência e presentes (V50, P1; criado no primeiro acesso).
 	if p.rewards ~= nil and not RewardLogic.isValid(p.rewards) then
 		return false, "rewards"
+	end
+	if p.gems ~= nil and not GemLogic.isValid(p.gems) then
+		return false, "gems"
+	end
+	if p.store ~= nil and not PremiumLogic.isValid(p.store) then
+		return false, "store"
 	end
 	for id, b in p.businesses do
 		if type(id) ~= "string" or type(b) ~= "table" then
@@ -743,6 +784,7 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	if
 		not isCount(e.cashBought)
 		or not isCount(e.seq)
+		or not isCount(e.spots)
 		or not isCount(e.floors)
 		or e.floors < 1
 		or e.floors > ProfileSchema.ESTATE_MAX_FLOORS
@@ -762,6 +804,7 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 			or not isCount(item.r)
 			or (item.f ~= nil and not isCount(item.f))
 			or type(item.t) ~= "number"
+			or (item.o ~= nil and item.o ~= true)
 		then
 			return false, `estate.layout.{pid}`
 		end

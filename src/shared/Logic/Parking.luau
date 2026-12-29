@@ -18,6 +18,13 @@ local Infra = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Config.Infra)
 	else (require :: any)("../Config/Infra")
 
+local Ramps = if script ~= nil
+	then require(game:GetService("ReplicatedStorage").Shared.Config.Ramps)
+	else (require :: any)("../Config/Ramps")
+local RampPath = if script ~= nil
+	then require(script.Parent.RampPath)
+	else (require :: any)("./RampPath")
+
 local Parking = {}
 
 export type Reason =
@@ -25,8 +32,17 @@ export type Reason =
 	| "maneuver" -- faltam blocos de asfalto na entrada
 	| "obstacle" -- algo ocupa a entrada ou a própria vaga
 	| "disconnected" -- nenhuma rua liga a vaga à rua pública
-export type Point = { x: number, z: number, f: number }
-export type State = { ok: boolean, reason: Reason?, route: { Point }? }
+	| "noexit" -- dá para entrar, mas não para voltar à rua (rampas de mão única)
+-- y = altura em studs acima do térreo (só em rampa e andar de cima).
+export type Point = { x: number, z: number, f: number, y: number? }
+-- exit: caminho da vaga até a rua, só quando não é a entrada ao contrário.
+export type State = {
+	ok: boolean,
+	reason: Reason?,
+	hit: string?,
+	route: { Point }?,
+	exit: { Point }?,
+}
 
 -- Lado da entrada (-Z do modelo) para cada giro: DIRS[r + 1].
 local DIRS = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } }
@@ -40,6 +56,7 @@ type Net = {
 	wallH: { [number]: string }, -- parede no lado -Z da célula
 	wallV: { [number]: string }, -- parede no lado -X da célula
 	spots: { string },
+	ramps: { string },
 }
 
 local function key(size: number, x: number, z: number, f: number): number
@@ -58,7 +75,8 @@ end
 
 -- Lê o layout uma vez.
 local function network(layout: { [string]: any }, catalog: any, build: any, size: number): Net
-	local net: Net = { size = size, floors = {}, blocked = {}, wallH = {}, wallV = {}, spots = {} }
+	local net: Net =
+		{ size = size, floors = {}, blocked = {}, wallH = {}, wallV = {}, spots = {}, ramps = {} }
 	for pid, e in layout do
 		local item = catalog.get(e.i)
 		if not item then
@@ -81,6 +99,9 @@ local function network(layout: { [string]: any }, catalog: any, build: any, size
 		if Infra.SPOTS[e.i] then
 			table.insert(net.spots, pid)
 		end
+		if item.special == "ramp" then
+			table.insert(net.ramps, pid)
+		end
 		local isFloor = item.layer == "floor"
 		if not isFloor and (item.layer ~= "object" or Infra.DRIVE_OVER[e.i]) then
 			continue
@@ -98,6 +119,7 @@ local function network(layout: { [string]: any }, catalog: any, build: any, size
 		end
 	end
 	table.sort(net.spots)
+	table.sort(net.ramps)
 	return net
 end
 
@@ -167,25 +189,22 @@ local function problem(
 	z: number,
 	f: number,
 	r: number,
-	pid: string?
+	pid: string?,
+	old: boolean?
 ): (Reason?, string?)
 	local spot, lane = Parking.areas(item, x, z, r)
-	local paved, bare = 0, 0
+	local paved = 0
 	for cx = spot.x0, spot.x1 do
 		for cz = spot.z0, spot.z1 do
 			local s = net.floors[key(net.size, cx, cz, f)]
 			if s and s.parking then
 				paved += 1
-			elseif s == nil then
-				bare += 1
 			end
 		end
 	end
-	local total = item.w * item.d
-	-- Vaga de antes desta regra (já instalada, no térreo, sem piso nenhum):
-	-- ela traz o próprio asfalto e continua valendo.
-	local ownPad = pid ~= nil and f == 0 and bare == total
-	if paved < total and not ownPad then
+	-- Vaga de antes desta regra (marca `o`, perfil v11): traz o próprio
+	-- asfalto e continua valendo enquanto não sair do lugar.
+	if paved < item.w * item.d and not (old and f == 0) then
 		return "ground", nil
 	end
 	for cx = lane.x0, lane.x1 do
@@ -210,27 +229,112 @@ local function problem(
 	return nil, nil
 end
 
--- Busca em largura da rua para dentro: chave do centro -> nó com o anterior.
-local function reach(net: Net): { [number]: any }
-	local size = net.size
-	local seen: { [number]: any } = {}
-	local queue = {}
-	local function visit(x: number, z: number, f: number, prev: any)
-		local k = key(size, x, z, f)
-		if seen[k] ~= nil then
-			return
+-- O carro (3 × 3 células) cabe com o centro aqui?
+local function clear(net: Net, x: number, z: number, f: number): boolean
+	for dx = -1, 1 do
+		for dz = -1, 1 do
+			if not drivable(net, x + dx, z + dz, f) then
+				return false
+			end
 		end
-		for dx = -1, 1 do
-			for dz = -1, 1 do
-				if not drivable(net, x + dx, z + dz, f) then
-					return
+	end
+	return obstacleIn(net, x - 1, z - 1, x + 1, z + 1, f) == nil
+end
+
+type Port = { x: number, z: number, f: number }
+type Link = { pid: string, from: Port, to: Port, oneWay: boolean, points: { Point } }
+
+-- Pistas das rampas: de `from` (embaixo) a `to` (em cima), nos centros de
+-- célula em que o carro entra e sai. Boca fechada por parede não liga nada.
+local function linksOf(net: Net, layout: { [string]: any }, catalog: any): { Link }
+	local out: { Link } = {}
+	for _, pid in net.ramps do
+		local e = layout[pid]
+		local item = catalog.get(e.i)
+		local f = e.f or 0
+		for _, lane in Ramps.ITEMS[e.i].lanes do
+			local samples = RampPath.samples(lane)
+			local points: { Point } = {}
+			for _, s in samples do
+				local x, z = RampPath.toGrid(item, e, s.x, s.z)
+				table.insert(points, {
+					x = x - 0.5,
+					z = z - 0.5,
+					f = if s.h < 1 then f else f + 1,
+					y = (f + s.h) * item.h,
+				})
+			end
+			-- Centro da área livre encostada na boca da rampa.
+			local function port(s: any, out1: number, level: number): (Port, boolean)
+				local x, z = RampPath.toGrid(item, e, s.x + s.dx * out1, s.z + s.dz * out1)
+				local bx, bz = RampPath.toGrid(item, e, s.x - s.dx * out1, s.z - s.dz * out1)
+				local cx, cz = math.floor(x), math.floor(z)
+				local ix, iz = math.floor(bx), math.floor(bz)
+				-- Do meio da área livre até uma célula para dentro da rampa,
+				-- na largura do carro: nenhuma parede no caminho.
+				local sideX = if ix == cx then 1 else 0
+				local sideZ = if iz == cz then 1 else 0
+				local open = obstacleIn(
+					net,
+					math.min(cx, ix) - sideX,
+					math.min(cz, iz) - sideZ,
+					math.max(cx, ix) + sideX,
+					math.max(cz, iz) + sideZ,
+					level,
+					pid
+				) == nil
+				return { x = cx, z = cz, f = level }, open
+			end
+			local from, openA = port(samples[1], -1.5, f)
+			local to, openB = port(samples[#samples], 1.5, f + 1)
+			if openA and openB then
+				if lane.dir ~= "down" then
+					table.insert(out, {
+						pid = pid,
+						from = from,
+						to = to,
+						oneWay = lane.dir == "up",
+						points = points,
+					})
+				end
+				if lane.dir ~= "up" then
+					local back = {}
+					for i = #points, 1, -1 do
+						table.insert(back, points[i])
+					end
+					table.insert(out, {
+						pid = pid,
+						from = to,
+						to = from,
+						oneWay = lane.dir == "down",
+						points = back,
+					})
 				end
 			end
 		end
-		if obstacleIn(net, x - 1, z - 1, x + 1, z + 1, f) then
+	end
+	return out
+end
+
+-- Busca em largura a partir da rua: chave do centro -> nó com o anterior.
+-- reverse = true anda contra a mão das rampas: acha de onde se CHEGA à rua.
+local function reach(net: Net, links: { Link }, reverse: boolean): { [number]: any }
+	local size = net.size
+	local seen: { [number]: any } = {}
+	local queue = {}
+	local jumps: { [number]: { Link } } = {}
+	for _, link in links do
+		local start = if reverse then link.to else link.from
+		local k = key(size, start.x, start.z, start.f)
+		jumps[k] = jumps[k] or {}
+		table.insert(jumps[k], link)
+	end
+	local function visit(x: number, z: number, f: number, prev: any, via: { Point }?)
+		local k = key(size, x, z, f)
+		if seen[k] ~= nil or not clear(net, x, z, f) then
 			return
 		end
-		local node = { x = x, z = z, f = f, prev = prev }
+		local node = { x = x, z = z, f = f, prev = prev, via = via }
 		seen[k] = node
 		table.insert(queue, node)
 	end
@@ -245,34 +349,82 @@ local function reach(net: Net): { [number]: any }
 		for _, d in DIRS do
 			visit(p.x + d[1], p.z + d[2], p.f, p)
 		end
+		for _, link in jumps[key(size, p.x, p.z, p.f)] or {} do
+			local goal = if reverse then link.from else link.to
+			visit(goal.x, goal.z, goal.f, p, link.points)
+		end
 		i += 1
 	end
 	return seen
 end
 
-local function stateOf(net: Net, seen: { [number]: any }, catalog: any, pid: string, e: any): State
-	local item = catalog.get(e.i)
-	local f, r = e.f or 0, e.r % 4
-	local why = problem(net, item, e.x, e.z, f, r, pid)
-	if why then
-		return { ok = false, reason = why }
+type Roads = { links: { Link }, inward: { [number]: any }, outward: { [number]: any } }
+
+local function roads(net: Net, layout: { [string]: any }, catalog: any): Roads
+	local links = linksOf(net, layout, catalog)
+	local inward = reach(net, links, false)
+	local outward = inward
+	for _, link in links do
+		if link.oneWay then
+			outward = reach(net, links, true)
+			break
+		end
 	end
-	local spot, lane = Parking.areas(item, e.x, e.z, r)
-	local node = seen[key(net.size, (lane.x0 + lane.x1) // 2, (lane.z0 + lane.z1) // 2, f)]
-	if not node then
-		return { ok = false, reason = "disconnected" }
+	return { links = links, inward = inward, outward = outward }
+end
+
+local function level(p: any): Point
+	return { x = p.x, z = p.z, f = p.f, y = if p.f > 0 then p.f * Infra.FLOOR_HEIGHT else nil }
+end
+
+local function flipped(points: { Point }): { Point }
+	local out = {}
+	for i = #points, 1, -1 do
+		table.insert(out, points[i])
 	end
-	local route = { { x = (spot.x0 + spot.x1) // 2, z = (spot.z0 + spot.z1) // 2, f = f } }
+	return out
+end
+
+-- Do nó até a rua, seguindo os anteriores. Os pontos da rampa vêm na ordem
+-- de quem anda; `reverse` diz se a busca foi contra a mão.
+local function trail(node: any, reverse: boolean): { Point }
+	local out: { Point } = {}
 	while node do
-		table.insert(route, { x = node.x, z = node.z, f = node.f })
+		table.insert(out, level(node))
+		if node.via then
+			for _, p in if reverse then node.via else flipped(node.via) do
+				table.insert(out, p)
+			end
+		end
 		node = node.prev
 	end
-	-- Da rua até a vaga.
-	local n = #route
-	for i = 1, n // 2 do
-		route[i], route[n - i + 1] = route[n - i + 1], route[i]
+	return out
+end
+
+local function stateOf(net: Net, map: Roads, catalog: any, pid: string, e: any): State
+	local item = catalog.get(e.i)
+	local f, r = e.f or 0, e.r % 4
+	local why, hit = problem(net, item, e.x, e.z, f, r, pid, e.o)
+	if why then
+		return { ok = false, reason = why, hit = hit }
 	end
-	return { ok = true, route = route }
+	local spot, lane = Parking.areas(item, e.x, e.z, r)
+	local k = key(net.size, (lane.x0 + lane.x1) // 2, (lane.z0 + lane.z1) // 2, f)
+	local node, leave = map.inward[k], map.outward[k]
+	if not node then
+		return { ok = false, reason = "disconnected" }
+	elseif not leave then
+		return { ok = false, reason = "noexit" }
+	end
+	local center = level({ x = (spot.x0 + spot.x1) // 2, z = (spot.z0 + spot.z1) // 2, f = f })
+	local back = trail(node, false)
+	table.insert(back, 1, center)
+	local exit: { Point }? = nil
+	if map.outward ~= map.inward then
+		exit = trail(leave, true)
+		table.insert(exit :: { Point }, 1, center)
+	end
+	return { ok = true, route = flipped(back), exit = exit }
 end
 
 -- Pode colocar a vaga aqui? Devolve o motivo da recusa e a peça que atrapalha.
@@ -330,28 +482,86 @@ function Parking.survey(
 	if #net.spots == 0 then
 		return out
 	end
-	local seen = reach(net)
+	local map = roads(net, layout, catalog)
 	for _, pid in net.spots do
-		out[pid] = stateOf(net, seen, catalog, pid, layout[pid])
+		out[pid] = stateOf(net, map, catalog, pid, layout[pid])
 	end
 	return out
 end
 
+-- Blocos de asfalto livres que cada boca da rampa precisa (holograma).
+function Parking.rampCells(
+	layout: { [string]: any },
+	catalog: any,
+	build: any,
+	size: number,
+	e: any
+): { { x: number, z: number, f: number, ok: boolean } }
+	local net = network(layout, catalog, build, size)
+	local item = catalog.get(e.i)
+	local out = {}
+	for _, lane in Ramps.ITEMS[e.i].lanes do
+		local samples = RampPath.samples(lane)
+		for step, s in { samples[1], samples[#samples] } do
+			local f = (e.f or 0) + step - 1
+			local ahead = if step == 1 then -1.5 else 1.5
+			local x, z = RampPath.toGrid(item, e, s.x + s.dx * ahead, s.z + s.dz * ahead)
+			for dx = -1, 1 do
+				for dz = -1, 1 do
+					local cx, cz = math.floor(x) + dx, math.floor(z) + dz
+					local ok = drivable(net, cx, cz, f) and not net.blocked[key(size, cx, cz, f)]
+					table.insert(out, { x = cx, z = cz, f = f, ok = ok })
+				end
+			end
+		end
+	end
+	return out
+end
+
+-- Rampas sem uso: { [pid] = true } quando alguma ponta não chega à rua.
+function Parking.looseRamps(
+	layout: { [string]: any },
+	catalog: any,
+	build: any,
+	size: number
+): { [string]: boolean }
+	local net = network(layout, catalog, build, size)
+	local out: { [string]: boolean } = {}
+	if #net.ramps == 0 then
+		return out
+	end
+	local map = roads(net, layout, catalog)
+	for _, pid in net.ramps do
+		out[pid] = true
+	end
+	for _, link in map.links do
+		local a = map.inward[key(size, link.from.x, link.from.z, link.from.f)]
+			or map.outward[key(size, link.from.x, link.from.z, link.from.f)]
+		local b = map.inward[key(size, link.to.x, link.to.z, link.to.f)]
+			or map.outward[key(size, link.to.x, link.to.z, link.to.f)]
+		if a and b then
+			out[link.pid] = nil
+		end
+	end
+	return out
+end
+
+-- Primeira vaga livre que funciona, para o carro do cliente.
 function Parking.find(
 	layout: { [string]: any },
 	catalog: any,
 	build: any,
 	size: number,
 	occupied: { [string]: any }
-): { pid: string, route: { Point } }?
+): { pid: string, route: { Point }, exit: { Point }? }?
 	local net = network(layout, catalog, build, size)
-	local seen: { [number]: any }? = nil
+	local map: Roads? = nil
 	for _, pid in net.spots do
 		if not occupied[pid] then
-			seen = seen or reach(net)
-			local state = stateOf(net, seen :: any, catalog, pid, layout[pid])
+			map = map or roads(net, layout, catalog)
+			local state = stateOf(net, map :: Roads, catalog, pid, layout[pid])
 			if state.ok then
-				return { pid = pid, route = state.route :: { Point } }
+				return { pid = pid, route = state.route :: { Point }, exit = state.exit }
 			end
 		end
 	end
@@ -385,6 +595,22 @@ function Parking.fits(vehicle: any, spotWidth: number, spotDepth: number, aisle:
 		radius += 0.25
 	end
 	return false
+end
+
+-- Quantos trechos do começo da saída o carro faz de ré: os que seguem reto
+-- desde o centro da vaga. Na primeira curva ele já está de frente.
+function Parking.backing(exit: { Point }): number
+	if #exit < 2 then
+		return 0
+	end
+	local dx, dz = exit[2].x - exit[1].x, exit[2].z - exit[1].z
+	for i = 2, #exit - 1 do
+		local ex, ez = exit[i + 1].x - exit[i].x, exit[i + 1].z - exit[i].z
+		if math.abs(dx * ez - dz * ex) > 1e-3 or dx * ex + dz * ez < 0 then
+			return i - 1
+		end
+	end
+	return #exit - 1
 end
 
 return Parking

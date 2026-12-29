@@ -34,7 +34,6 @@ local City = require(ReplicatedStorage.Shared.Config.City)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local TrafficLogic = require(ReplicatedStorage.Shared.Logic.TrafficLogic)
 
-local AdminCodes = require(script.Parent.Parent.Config.AdminCodes)
 local ProfileSchema = require(script.Parent.Parent.Core.ProfileSchema)
 
 local DevToolsService = {}
@@ -434,6 +433,9 @@ local function scene(player: Player, n: number)
 		local target, cf = firstOf(profile, territory, { fridge_drinks = true })
 		if fridgeP and target and cf then
 			shop.shelves[target] = { p = fridgeP, u = 30 }
+			-- Sem operador no caixa o cliente esperava na fila para sempre
+			-- (QA de tela f3213f5): a cena contrata um.
+			shop.staff.cashier = math.max(shop.staff.cashier or 0, 1)
 			ShopService.devRefresh(player)
 			ShopService.devSolo(player, fridgeP, target)
 			local front = cf:VectorToWorldSpace(Vector3.new(0, 0, 1))
@@ -487,13 +489,15 @@ local function scene(player: Player, n: number)
 		-- Escada rolante em movimento e o átrio (shopping demonstrativo).
 		local _, cf = firstOf(profile, territory, { escalator = true })
 		if cf then
-			local side = cf:VectorToWorldSpace(Vector3.new(1, 0, 0))
-			local at = cf.Position + Vector3.new(0, 6, 0)
+			-- Do lado de baixo da escada (frente +Z do item), dentro do vão do
+			-- átrio, para não ficar sob a laje nem atrás de pilar (QA f3213f5).
+			local front = cf:VectorToWorldSpace(Vector3.new(0, 0, 1))
+			local at = cf.Position + Vector3.new(0, 5, 0)
 			look(
 				player,
-				cf.Position + side * 16 + up,
+				cf.Position + front * 16 + up,
 				at,
-				cf.Position + side * 18 + Vector3.new(0, 10, 0)
+				cf.Position + front * 18 + Vector3.new(0, 10, 0)
 			)
 		else
 			NetService.get("Notify"):FireClient(player, "notify.dev.sceneMissing")
@@ -575,31 +579,6 @@ function DevToolsService.start()
 			end)
 		end)
 	end)
-	-- Códigos de teste (texto conferido só aqui; o cliente só manda o que foi digitado).
-	SecurityService.listen("RedeemCode", {
-		capacity = 3,
-		perSecond = 0.5,
-		validate = function(text: any, ...)
-			return select("#", ...) == 0 and type(text) == "string" and #text <= 40
-		end,
-	}, function(player: Player, text: string)
-		local key = string.upper((string.gsub(text, "%s", "")))
-		local code = AdminCodes[key]
-		if not code or not code.users[player.UserId] then
-			NetService.get("Notify"):FireClient(player, "notify.code.invalid")
-			return
-		end
-		local ok = EconomyService.transact(player, {
-			to = "personal",
-			amount = code.amount,
-			reason = "code.admin",
-			category = "admin",
-		})
-		if ok then
-			NetService.get("Notify"):FireClient(player, "notify.code.ok", { amount = code.amount })
-		end
-	end)
-
 	SecurityService.listen("DevCommand", {
 		capacity = 5,
 		perSecond = 2,

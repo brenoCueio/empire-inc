@@ -24,6 +24,10 @@ local Products = require(ReplicatedStorage.Shared.Config.Products)
 local GoodsLayout = require(ReplicatedStorage.Shared.Logic.GoodsLayout)
 local GoodsBuild = require(ReplicatedStorage.Shared.Build.GoodsBuild)
 
+-- Alcance pelo menu de gráficos (nunca muito perto: a prateleira ao lado do
+-- jogador sempre mostra a mercadoria).
+local Quality = require(script.Parent.Parent.Quality)
+
 local GoodsController = {}
 
 -- QA de tela 0bo: de longe as geladeiras do fundo pareciam vazias (70 studs
@@ -35,7 +39,6 @@ pcall(function()
 	touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 end)
 local NEAR = if touchOnly then 90 else 150
-local FAR = NEAR + 15
 local CHECK_EVERY = 0.5
 -- Tipos de expositor com mercadoria desenhada aqui.
 local KINDS = { shelf = true, fridge = true, bakery = true }
@@ -280,6 +283,7 @@ end
 -- pasta Goods que sumiu (streaming tira as peças do modelo e a pasta vai
 -- junto), atributos que mudaram sem sinal e móvel que ganhou peças.
 function GoodsController.step(eye: Vector3)
+	local near = math.max(45, NEAR * Quality.value("products"))
 	for model, disp in displays do
 		local root = model.PrimaryPart
 		local lost = disp.folder
@@ -297,7 +301,7 @@ function GoodsController.step(eye: Vector3)
 		end
 		if root then
 			local gap = (root.CFrame.Position - eye).Magnitude
-			if gap <= NEAR and not disp.folder then
+			if gap <= near and not disp.folder then
 				local ok, err = pcall(build, disp)
 				if not ok then
 					setState(model, "error", tostring(err))
@@ -305,7 +309,7 @@ function GoodsController.step(eye: Vector3)
 						unbuild(disp)
 					end
 				end
-			elseif gap > FAR and disp.folder then
+			elseif gap > near + 15 and disp.folder then
 				unbuild(disp)
 			elseif disp.folder and disp.sig ~= signature(model) then
 				local ok, err = pcall(refresh, disp, false)

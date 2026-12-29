@@ -14,6 +14,7 @@ local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local EstateLogic = require(ReplicatedStorage.Shared.Logic.EstateLogic)
 local Parking = require(ReplicatedStorage.Shared.Logic.Parking)
+local SpotLogic = require(ReplicatedStorage.Shared.Logic.SpotLogic)
 local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
 local ClientState = require(script.Parent.ClientState)
 
@@ -51,7 +52,13 @@ function Territory.estateLike(): any?
 	for _, key in e.parcels do
 		parcels[key] = true
 	end
-	return { parcels = parcels, floors = e.floors, premiumFloors = e.premiumFloors, cashBought = 0 }
+	return {
+		parcels = parcels,
+		floors = e.floors,
+		premiumFloors = e.premiumFloors,
+		cashBought = 0,
+		spots = e.spots,
+	}
 end
 
 function Territory.layout(): { [string]: any }
@@ -72,6 +79,7 @@ function Territory.layout(): { [string]: any }
 				c = model:GetAttribute("C"),
 				m = model:GetAttribute("M"),
 				a = model:GetAttribute("A"),
+				o = model:GetAttribute("O"),
 				t = 0,
 			}
 		end
@@ -103,6 +111,9 @@ function Territory.ctx(): any?
 			local why =
 				Parking.check(layout, Catalog, BuildLogic, Estate.gridCells(), itemId, x, z, f, r)
 			return why and `parking_{why}` :: any
+		end,
+		priceOf = function(layout, itemId)
+			return SpotLogic.priceOf(layout, estate.spots or 0, itemId)
 		end,
 	}
 end

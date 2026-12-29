@@ -5,6 +5,7 @@
 local Sounds = require("../../src/shared/Config/Sounds")
 local Assets = require("../../src/shared/Config/Assets")
 local Catalog = require("../../src/shared/Config/Catalog")
+local Graphics = require("../../src/shared/Config/Graphics")
 local Strings = require("../../src/shared/Localization/Strings")
 
 return function(t)
@@ -77,12 +78,11 @@ return function(t)
 			end
 		end)
 
-		t.it("textos dos botões de som nas duas línguas", function()
-			for _, g in { "Sfx", "Ambient" } do
-				for _, st in { "on", "off" } do
-					local k = `settings.sound.{g}.{st}`
-					t.truthy(Strings.TABLES["pt-br"][k] and Strings.TABLES.en[k], k)
-				end
+		-- Os botões ligar/desligar viraram volume por canal nos Ajustes.
+		t.it("textos dos volumes nas duas línguas", function()
+			for _, id in Graphics.VOLUMES do
+				local k = `gfx.vol.{id}`
+				t.truthy(Strings.TABLES["pt-br"][k] and Strings.TABLES.en[k], k)
 			end
 		end)
 	end)

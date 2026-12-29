@@ -19,6 +19,7 @@ local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Passes = require(ReplicatedStorage.Shared.Config.Passes)
 local EstateLogic = require(ReplicatedStorage.Shared.Logic.EstateLogic)
+local SpotLogic = require(ReplicatedStorage.Shared.Logic.SpotLogic)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -166,6 +167,23 @@ local function grantPasses(player: Player, estate: any): boolean
 		changed = true
 	end
 	return changed
+end
+
+-- Game Pass simulado pela loja premium: só no Modo de teste.
+function EstateService.simulatePass(player: Player, key: string): boolean
+	local estate = EstateService.getEstate(player)
+	if not estate or not DataService.inSandbox(player) then
+		return false
+	end
+	if key == Estate.PREMIUM_FLOOR_PASS then
+		EstateLogic.grantPremiumFloors(estate)
+	elseif Estate.PREMIUM_PARCEL_PASSES[key] then
+		EstateLogic.grantPremiumParcels(estate, key, Estate)
+	else
+		return false
+	end
+	fireChanged(player)
+	return true
 end
 
 -- Libera tudo o que é premium (ferramenta de teste, nunca em produção).
@@ -379,6 +397,8 @@ function EstateService.init()
 			itemCount = count,
 			maxItems = Estate.MAX_ITEMS,
 			passes = passes,
+			spots = estate.spots,
+			spotsInstalled = SpotLogic.installed(estate.layout),
 		}
 	end)
 	MonetizationService.onPassPurchased(function(player: Player)

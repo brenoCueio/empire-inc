@@ -19,18 +19,23 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Environment = require(ReplicatedStorage.Shared.Config.Environment)
+local Events = require(ReplicatedStorage.Shared.Config.Events)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local Rewards = require(ReplicatedStorage.Shared.Config.Rewards)
 local CalendarLogic = require(ReplicatedStorage.Shared.Logic.CalendarLogic)
+local EventLogic = require(ReplicatedStorage.Shared.Logic.EventLogic)
+local GemLogic = require(ReplicatedStorage.Shared.Logic.GemLogic)
 local RewardLogic = require(ReplicatedStorage.Shared.Logic.RewardLogic)
 local ShopLogic = require(ReplicatedStorage.Shared.Logic.ShopLogic)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
+local LiveOpsService = require(script.Parent.LiveOpsService)
 local NetService = require(script.Parent.NetService)
 local SecurityService = require(script.Parent.SecurityService)
 local ShopService = require(script.Parent.ShopService)
 local StateService = require(script.Parent.StateService)
+local StatsService = require(script.Parent.StatsService)
 
 local RewardService = {}
 
@@ -59,9 +64,23 @@ local function stateOf(profile: any): any
 	profile.rewards = profile.rewards or RewardLogic.new()
 	return profile.rewards
 end
+RewardService.state = stateOf
+
+-- Outros serviços completam os dados do painel do presente (eventos).
+local views: { (Player, any, any) -> () } = {}
+function RewardService.addView(fn: (Player, any, any) -> ())
+	table.insert(views, fn)
+end
 
 -- Entrega um prêmio. false = não coube agora (fica pendente).
-local function deliver(player: Player, profile: any, g: RewardLogic.Grant): boolean
+-- `by` é quem autorizou (código, campanha ou administrador), para diamantes.
+local function deliver(
+	player: Player,
+	profile: any,
+	g: RewardLogic.Grant,
+	source: string?,
+	by: string?
+): boolean
 	local state = stateOf(profile)
 	if g.kind == "cash" then
 		local ok, err = EconomyService.transact(player, {
@@ -72,6 +91,18 @@ local function deliver(player: Player, profile: any, g: RewardLogic.Grant): bool
 			category = "income",
 		})
 		return ok or err == "duplicate"
+	elseif g.kind == "gems" then
+		local ok, err = GemLogic.grant(profile, {
+			id = g.tx or "",
+			s = source or "",
+			n = g.n or 0,
+			by = by or "",
+			t = os.time(),
+		})
+		if not ok and err ~= "duplicate" then
+			warn(`[Rewards] diamantes recusados para {player.UserId}: {err}`)
+		end
+		return true -- nunca fica pendente: ou entrou agora, ou foi recusado
 	elseif g.kind == "item" then
 		return RewardLogic.invAdd(state, g.id :: string, g.n or 1, Rewards)
 	elseif g.kind == "goods" then
@@ -142,7 +173,7 @@ function RewardService.view(player: Player): any?
 	for i = #state.hist, math.max(1, #state.hist - 19), -1 do
 		table.insert(history, state.hist[i])
 	end
-	return {
+	local out: any = {
 		date = date,
 		first = CalendarLogic.weekday(CalendarLogic.fromDate(date.y, date.m, 1)),
 		next = CalendarLogic.untilNext(now, Rewards.UTC_OFFSET_HOURS),
@@ -151,7 +182,8 @@ function RewardService.view(player: Player): any?
 			today,
 			CalendarLogic.dayNumber(profile.createdAt, Rewards.UTC_OFFSET_HOURS),
 			level,
-			Rewards
+			Rewards,
+			LiveOpsService.doc().calendar
 		),
 		daily = RewardLogic.canClaimDaily(state, today),
 		streak = {
@@ -164,6 +196,10 @@ function RewardService.view(player: Player): any?
 		pend = table.clone(state.pend),
 		history = history,
 	}
+	for _, fn in views do
+		fn(player, profile, out)
+	end
+	return out
 end
 
 function RewardService.push(player: Player)
@@ -171,6 +207,33 @@ function RewardService.push(player: Player)
 	if view then
 		NetService.get("RewardsSync"):FireClient(player, view)
 	end
+end
+
+-- Entrega (ou reserva) o que já foi marcado como resgatado no perfil.
+local function handOut(
+	player: Player,
+	profile: any,
+	source: string,
+	grants: { RewardLogic.Grant },
+	by: string?
+)
+	local waiting = false
+	for _, g in grants do
+		if not deliver(player, profile, g, source, by) then
+			table.insert(stateOf(profile).pend, g)
+			waiting = true
+		end
+	end
+	NetService.get("RewardGranted"):FireClient(player, source, grants)
+	if not DataService.inSandbox(player) then
+		StatsService.granted(source, grants)
+	end
+	if waiting then
+		notify(player, "notify.reward.pending")
+	end
+	StateService.markDirty(player)
+	RewardService.push(player)
+	saveSoon(player)
 end
 
 -- Resgata o dia de hoje. Devolve o que foi entregue (nil = recusado).
@@ -189,26 +252,41 @@ function RewardService.claim(player: Player, source: "daily" | "streak"): { Rewa
 		today,
 		RewardService.now(player),
 		ShopLogic.levelOf(profile),
-		Rewards
+		Rewards,
+		LiveOpsService.doc().calendar
 	)
 	if not grants then
 		notify(player, `notify.reward.{err}`)
 		return nil
 	end
-	local waiting = false
-	for _, g in grants do
-		if not deliver(player, profile, g) then
-			table.insert(state.pend, g)
-			waiting = true
-		end
+	handOut(player, profile, source, grants)
+	return grants
+end
+
+-- Evento, código, campanha ou envio. Quem chama já marcou o resgate no
+-- mesmo passo e garante que `tx` é único por resgate.
+function RewardService.grant(
+	player: Player,
+	source: string,
+	rewards: { any },
+	tx: string,
+	by: string?
+): { RewardLogic.Grant }
+	local profile = DataService.getProfile(player)
+	if not profile then
+		return {}
 	end
-	NetService.get("RewardGranted"):FireClient(player, source, grants)
-	if waiting then
-		notify(player, "notify.reward.pending")
-	end
-	StateService.markDirty(player)
-	RewardService.push(player)
-	saveSoon(player)
+	local grants = RewardLogic.give(
+		stateOf(profile),
+		source,
+		rewards,
+		tx,
+		RewardService.today(player),
+		RewardService.now(player),
+		ShopLogic.levelOf(profile),
+		Rewards
+	)
+	handOut(player, profile, source, grants, by)
 	return grants
 end
 
@@ -246,6 +324,9 @@ function RewardService.tick(player: Player, dt: number)
 	end
 	local state = stateOf(profile)
 	if RewardLogic.visit(state, RewardService.today(player)) then
+		if not DataService.inSandbox(player) then
+			StatsService.visit(profile.createdAt)
+		end
 		StateService.markDirty(player)
 		RewardService.push(player)
 	end
@@ -263,7 +344,7 @@ end
 
 -- Simulações do Modo de teste (DevCommand "reward"). Recusa fora dele: o
 -- perfil verdadeiro nunca vê uma data simulada.
-RewardService.SIMS = 10
+RewardService.SIMS = 12
 
 function RewardService.devSim(player: Player, action: number)
 	if
@@ -316,6 +397,15 @@ function RewardService.devSim(player: Player, action: number)
 			Rewards,
 			true
 		)
+	elseif action == 11 then -- primeiro dia do próximo evento
+		local nextOne = EventLogic.upcoming(Events, LiveOpsService.doc(), today, 1)[1]
+		if nextOne then
+			goTo(nextOne.start)
+		end
+	elseif action == 12 then -- missões do evento cumpridas
+		if state.ev then
+			state.ev.base = { units = -1e6, sales = -1e6, customers = -1e6 }
+		end
 	else
 		-- Volta à data real com o calendário zerado (o tempo só anda para a
 		-- frente; sem zerar, os dias futuros já resgatados travariam hoje).
