@@ -11,6 +11,7 @@ local ORDER = {
 	"SoundController",
 	"PromptController",
 	"HudController",
+	"SettingsController",
 	"SignController",
 	"BuildController",
 	"ExpandController",

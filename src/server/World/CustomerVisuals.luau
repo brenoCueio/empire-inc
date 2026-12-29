@@ -613,14 +613,13 @@ end
 
 CustomerVisuals.releaseCar = release
 
-local function drive(trip, back: boolean)
-	local route = trip.route
-	local first = if back then #route else 1
-	local step = if back then -1 else 1
+-- Leva o carro pelos pontos. reverse: quantos trechos do começo vão de ré.
+local function follow(trip, points: { Vector3 }, reverse: number)
 	local pose = trip.pose
-	for i = first + step, (if back then 1 else #route), step do
-		local a, b = route[i - step], route[i]
-		local target = CFrame.lookAt(b, b + (b - a) * step)
+	for i = 2, #points do
+		local a, b = points[i - 1], points[i]
+		local ahead = if i - 1 <= reverse then a - b else b - a
+		local target = CFrame.lookAt(b, b + ahead)
 		local duration = (b - a).Magnitude / 16
 		local start = os.clock()
 		repeat
@@ -636,7 +635,29 @@ local function drive(trip, back: boolean)
 	trip.pose = pose
 end
 
-function CustomerVisuals.arrival(ctx: Context, id: number, pid: string, route: { Vector3 }): number
+local function drive(trip, back: boolean)
+	if not back then
+		follow(trip, trip.route, 0)
+	elseif trip.out then
+		-- Rampa de mão única: a volta é por outro caminho.
+		follow(trip, trip.out.points, trip.out.reverse)
+	else
+		local points = {}
+		for i = #trip.route, 1, -1 do
+			table.insert(points, trip.route[i])
+		end
+		follow(trip, points, #points)
+	end
+end
+
+-- out: saída própria (Parking exit), quando não é a entrada ao contrário.
+function CustomerVisuals.arrival(
+	ctx: Context,
+	id: number,
+	pid: string,
+	route: { Vector3 },
+	out: { points: { Vector3 }, reverse: number }?
+): number
 	if not supported or not ctx.points or ctx.busy[pid] then
 		return 0
 	end
@@ -660,6 +681,7 @@ function CustomerVisuals.arrival(ctx: Context, id: number, pid: string, route: {
 		model = car,
 		pid = pid,
 		route = route,
+		out = out,
 		pose = pose,
 		offset = pose:ToObjectSpace(car:GetPivot()),
 	}

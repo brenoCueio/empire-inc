@@ -71,10 +71,10 @@ function GymLogic.enter(g: Gym, hasPlan: boolean): (number?, number)
 	return g.seq, if hasPlan then GymLogic.PLAN_VISIT else GymLogic.DAY_PASS
 end
 
-local function freeMachine(g: Gym): string?
+local function freeMachine(g: Gym, off: { [string]: boolean }?): string?
 	local ids = {}
 	for pid, m in g.machines do
-		if m.user == nil and not m.dirty then
+		if m.user == nil and not m.dirty and not (off and off[pid]) then
 			table.insert(ids, pid)
 		end
 	end
@@ -84,8 +84,13 @@ end
 
 -- Um passo: quem espera pega aparelho livre e limpo; quem terminou sai
 -- (higienizando ou deixando sujo). Devolve quantos saíram e quantos
--- aparelhos ficaram sujos.
-function GymLogic.step(g: Gym, dt: number, rng: () -> number): (number, number)
+-- aparelhos ficaram sujos. off: aparelhos sem acesso (quem já treina termina).
+function GymLogic.step(
+	g: Gym,
+	dt: number,
+	rng: () -> number,
+	off: { [string]: boolean }?
+): (number, number)
 	local left, dirtied = 0, 0
 	for i = #g.members, 1, -1 do
 		local m = g.members[i]
@@ -107,7 +112,7 @@ function GymLogic.step(g: Gym, dt: number, rng: () -> number): (number, number)
 	end
 	for _, m in g.members do
 		if m.phase == "waiting" then
-			local pid = freeMachine(g)
+			local pid = freeMachine(g, off)
 			if not pid then
 				break
 			end

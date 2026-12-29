@@ -104,4 +104,22 @@ scenes.hud = function(ctx)
 	ctx.wait(0.8)
 end
 
+local function settings(tab)
+	return function(ctx)
+		local ClientState = ctx.load("src/client/ClientState")
+		local Hud = ctx.load("src/client/Controllers/HudController")
+		local S = ctx.load("src/client/Controllers/SettingsController")
+		Hud.init()
+		S.init()
+		Hud.start()
+		S.start()
+		ClientState.set(state(ctx))
+		S.open(tab)
+		ctx.wait(0.8)
+	end
+end
+scenes.graphics = settings("graphics")
+scenes.sound = settings("sound")
+scenes.general = settings("general")
+
 return scenes

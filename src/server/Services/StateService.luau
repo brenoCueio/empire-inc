@@ -13,6 +13,7 @@ local Environment = require(ReplicatedStorage.Shared.Config.Environment)
 local GameConfig = require(ReplicatedStorage.Shared.Config.Game)
 local Types = require(ReplicatedStorage.Shared.Types)
 local FinanceLogic = require(ReplicatedStorage.Shared.Logic.FinanceLogic)
+local GraphicsLogic = require(ReplicatedStorage.Shared.Logic.GraphicsLogic)
 local NetService = require(script.Parent.NetService)
 local DataService = require(script.Parent.DataService)
 local SecurityService = require(script.Parent.SecurityService)
@@ -53,6 +54,7 @@ local function build(player: Player): Types.ClientState?
 		locale = profile.settings.locale or GameConfig.DEFAULT_LOCALE,
 		favorites = profile.settings.favs or {},
 		swatches = profile.settings.sw or {},
+		graphics = profile.settings.gfx,
 		personalCash = profile.personal.cash,
 		diamonds = profile.personal.diamonds,
 		devTools = Environment.devToolsAllowedFor(
@@ -123,6 +125,19 @@ function StateService.start()
 		end,
 	}, function(player)
 		push(player)
+	end)
+	-- Gráficos e volumes: só guarda a escolha; nada do jogo a consulta.
+	SecurityService.listen("SetGraphics", {
+		capacity = 4,
+		perSecond = 0.5,
+		validate = function(choice: any, ...)
+			return select("#", ...) == 0 and GraphicsLogic.isValid(choice)
+		end,
+	}, function(player: Player, choice: any)
+		local profile = DataService.getProfile(player)
+		if profile then
+			profile.settings.gfx = GraphicsLogic.clean(choice)
+		end
 	end)
 	-- Idioma escolhido pelo jogador (placas, avisos e painéis).
 	SecurityService.listen("SetLocale", {

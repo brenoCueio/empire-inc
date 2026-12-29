@@ -53,6 +53,7 @@ local SPECS = {
 	"./specs/SpotLogicSpec",
 	"./specs/AccessSpec",
 	"./specs/RampSpec",
+	"./specs/SegmentAccessSpec",
 	"./specs/DemoStoreSpec",
 	"./specs/CornerShopSpec",
 	"./specs/StockLogicSpec",
@@ -62,6 +63,7 @@ local SPECS = {
 	"./specs/PerformanceSpec",
 	"./specs/DeploySpec",
 	"./specs/RewardLogicSpec",
+	"./specs/GraphicsSpec",
 }
 
 local kit, results = TestKit.new()

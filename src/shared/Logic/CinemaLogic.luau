@@ -100,10 +100,13 @@ function CinemaLogic.current(c: Cinema, now: number): Session
 	return s
 end
 
--- Cadeiras livres numa sessão.
-function CinemaLogic.free(c: Cinema, s: Session): number
+-- Cadeiras livres numa sessão (off: fileiras sem acesso não contam).
+function CinemaLogic.free(c: Cinema, s: Session, off: { [string]: boolean }?): number
 	local n = 0
 	for row, count in c.rows do
+		if off and off[row] then
+			continue
+		end
 		local taken = s.seats[row] or {}
 		for i = 1, count do
 			if taken[i] == nil then
@@ -116,12 +119,22 @@ end
 
 -- Reserva n cadeiras lado a lado (a primeira janela livre, fileira por
 -- fileira). Exclusiva: cadeiras ocupadas não entram em outra reserva.
-function CinemaLogic.reserve(c: Cinema, sessionId: number, n: number, now: number): Ticket?
+-- off: fileiras sem acesso não vendem; ingresso já vendido continua valendo.
+function CinemaLogic.reserve(
+	c: Cinema,
+	sessionId: number,
+	n: number,
+	now: number,
+	off: { [string]: boolean }?
+): Ticket?
 	local s = sessionOf(c, sessionId)
 	if not s or s.state ~= "selling" or now >= s.start or n < 1 or n % 1 ~= 0 then
 		return nil
 	end
 	for _, row in sortedRows(c) do
+		if off and off[row] then
+			continue
+		end
 		local taken = s.seats[row] or {}
 		local run = 0
 		for i = 1, c.rows[row] do

@@ -32,6 +32,8 @@ local NpcStyle = require(ReplicatedStorage.Shared.Logic.NpcStyle)
 local NpcBody = require(ReplicatedStorage.Shared.Build.NpcBody)
 local Sounds = require(ReplicatedStorage.Shared.Config.Sounds)
 
+local Quality = require(script.Parent.Parent.Quality)
+
 local CrowdController = {}
 
 local TAG = "EmpireCrowd"
@@ -492,8 +494,11 @@ local function levels()
 	table.sort(list, function(a: Entry, b: Entry): boolean
 		return a.d < b.d
 	end)
-	local capNear = math.floor(CAP_NEAR * scale)
-	local capMid = math.floor(CAP_MID * scale)
+	-- Menu de gráficos: menos bonecos completos e simples; a silhueta de
+	-- longe fica igual, para ninguém sumir da loja.
+	local quality = Quality.value("npcs")
+	local capNear = math.floor(CAP_NEAR * scale * quality)
+	local capMid = math.floor(CAP_MID * scale * quality)
 	local capFar = math.floor(CAP_FAR * scale)
 	local nearCount, midCount, farCount = 0, 0, 0
 	local builtNear, builtMid, builtFar = 0, 0, 0

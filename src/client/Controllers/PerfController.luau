@@ -17,6 +17,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Theme = require(script.Parent.Parent.UI.Theme)
+local Quality = require(script.Parent.Parent.Quality)
 local Territory = require(script.Parent.Parent.Territory)
 local CrowdController = require(script.Parent.CrowdController)
 
@@ -78,6 +79,12 @@ local function serverCrowd(): (string, string, string)
 	return a or "?", b or "?", c or "?"
 end
 
+-- Última desistência por caminho bloqueado (ShopService, fora da produção).
+local function lastBlock(): string
+	local v = game:GetService("ReplicatedStorage"):GetAttribute("EmpireLastBlock")
+	return if type(v) == "string" then v else "-"
+end
+
 local function report(): string
 	local crowdTotal, crowdFull, crowdSimple, crowdFar = CrowdController.counts()
 	local simN, activeN, drawnN = serverCrowd()
@@ -97,8 +104,9 @@ local function report(): string
 	local view = Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize or Vector2.zero
 	local device = if UserInputService.TouchEnabled then "touch" else "pc"
 	return string.format(
-		"device=%s view=%dx%d fps=%.0f med=%.1fms p95=%.1fms mem=%.0fMB in=%.0fKB/s out=%.0fKB/s territorio=%d pecas_ws=%d npcs=%d c2=%d/%d/%d srv=%s clientes: simulados=%s comercial=%s desenhados_aqui=%d (servidor=%s c2_completos=%d c2_simples=%d c2_longe=%d)",
+		"device=%s gfx=%s view=%dx%d fps=%.0f med=%.1fms p95=%.1fms mem=%.0fMB in=%.0fKB/s out=%.0fKB/s territorio=%d pecas_ws=%d npcs=%d c2=%d/%d/%d srv=%s clientes: simulados=%s comercial=%s desenhados_aqui=%d (servidor=%s c2_completos=%d c2_simples=%d c2_longe=%d) bloqueio=%s",
 		device,
+		`{Quality.choice().p}/{Quality.autoLevel()}`,
 		view.X,
 		view.Y,
 		fps,
@@ -120,7 +128,8 @@ local function report(): string
 		drawnN,
 		crowdFull,
 		crowdSimple,
-		crowdFar
+		crowdFar,
+		lastBlock()
 	)
 end
 

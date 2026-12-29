@@ -135,6 +135,23 @@ Sounds.ANIMATIONS = table.freeze({
 	cheer = 0,
 } :: { [string]: number })
 
+-- Canal de volume de cada som (tela de Ajustes). O resto dos efeitos é "sfx".
+local CHANNEL: { [string]: string } = {
+	click = "ui",
+	open = "ui",
+	error = "ui",
+	notify = "ui",
+	levelUp = "ui",
+	engine = "vehicle",
+	brake = "vehicle",
+	reverse = "vehicle",
+}
+
+function Sounds.channel(key: string): string
+	local s = Sounds.LIST[key]
+	return CHANNEL[key] or (if s and s.group == "Ambient" then "ambient" else "sfx")
+end
+
 function Sounds.get(key: string): Sound?
 	return Sounds.LIST[key]
 end

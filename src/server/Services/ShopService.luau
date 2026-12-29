@@ -123,6 +123,38 @@ local HOLD_LIMIT = 20
 -- Distância máxima (studs) do cliente ao balcão para a venda acontecer.
 local COUNTER_REACH = 5
 
+-- Diagnóstico das desistências "caminho bloqueado" (QA de tela f3213f5): o
+-- último caso e a contagem por motivo ficam num atributo do ReplicatedStorage
+-- (só fora da produção), e o medidor mostra. Ex.: "caixa p12 (34,3,96)
+-- longe=9.8 chegou=false | 3 caixa, 1 prateleira".
+local blockCounts: { [string]: number } = {}
+local function noteBlock(kind: string, pid: string?, at: Vector3?, far: number?, reached: boolean?)
+	if DataService.environment == "production" then
+		return
+	end
+	blockCounts[kind] = (blockCounts[kind] or 0) + 1
+	local where = if at then string.format("(%.0f,%.0f,%.0f)", at.X, at.Y, at.Z) else "(?)"
+	local totals = {}
+	for k, n in blockCounts do
+		table.insert(totals, `{n} {k}`)
+	end
+	table.sort(totals)
+	pcall(function()
+		ReplicatedStorage:SetAttribute(
+			"EmpireLastBlock",
+			string.format(
+				"%s %s %s longe=%s chegou=%s | %s",
+				kind,
+				pid or "?",
+				where,
+				if far then string.format("%.1f", far) else "?",
+				tostring(reached),
+				table.concat(totals, ", ")
+			)
+		)
+	end)
+end
+
 local function findVisitor(rt: Runtime, id: number): any
 	for _, c in rt.sim.customers do
 		if c.id == id then
@@ -449,7 +481,7 @@ end
 -- ------------------------------------------------------------ banco
 
 -- Tela do terminal: o que ainda funciona (servidor escreve, todos veem).
-local function atmScreen(player: Player, bank: BankLogic.Bank, pid: string)
+local function atmScreen(player: Player, bank: BankLogic.Bank, pid: string, off: boolean?)
 	local m = tableModel(player, pid)
 	local screen = m and m:FindFirstChild("Screen")
 	if not screen or not screen:IsA("BasePart") then
@@ -457,8 +489,9 @@ local function atmScreen(player: Player, bank: BankLogic.Bank, pid: string)
 	end
 	local st = BankLogic.atmStatus(bank, pid)
 	local a = bank.atms[pid]
-	local key = if st.withdraw and st.deposit
-		then "bank.atmOk"
+	local key = if off
+		then "sign.noAccess"
+		elseif st.withdraw and st.deposit then "bank.atmOk"
 		elseif not st.deposit then "bank.atmFull"
 		elseif a and a.paper < 1 then "bank.atmNoPaper"
 		else "bank.atmNoCash"
@@ -604,14 +637,17 @@ end
 bankTick = function(player: Player, profile: any, rt: any, dt: number)
 	local shop = profile.shop
 	local layout = layoutOf(profile)
+	-- Sem acesso: não atende cliente novo (dinheiro e papel ficam no terminal).
+	local off = AccessService.inoperative(profile)
 	local atms: { [string]: boolean } = {}
-	local tellers = 0
+	local tellers, openTellers = 0, 0
 	for pid, entry in layout do
 		if type(entry) == "table" then
 			if Store.ATMS[entry.i] then
 				atms[pid] = true
 			elseif Store.TELLERS[entry.i] then
 				tellers += 1
+				openTellers += if off[pid] then 0 else 1
 			end
 		end
 	end
@@ -665,7 +701,7 @@ bankTick = function(player: Player, profile: any, rt: any, dt: number)
 	local q = rt.bankQueue :: BankLogic.Queue?
 	if q then
 		BankLogic.seat(q, #seats)
-		local step = BankLogic.queueStep(q, tellers, dt)
+		local step = BankLogic.queueStep(q, tellers, dt, openTellers)
 		for _, c in step.called do
 			bankQueueCall(player, rt, c.ticket, c.teller)
 		end
@@ -693,19 +729,22 @@ bankTick = function(player: Player, profile: any, rt: any, dt: number)
 	end
 	rt.bankAcc = (rt.bankAcc or 0) + dt
 	-- O banco tem horário próprio: atende mesmo com a loja fechada.
-	if rt.bankAcc >= Store.BANK_VISIT_SECONDS then
-		rt.bankAcc = 0
-		local ids = {}
-		for pid in atms do
+	local ids = {}
+	for pid in atms do
+		if not off[pid] then
 			table.insert(ids, pid)
 		end
+	end
+	-- Sem nenhum terminal ou guichê que se alcance, ninguém é atendido.
+	if rt.bankAcc >= Store.BANK_VISIT_SECONDS and (#ids > 0 or openTellers > 0) then
+		rt.bankAcc = 0
 		table.sort(ids)
-		local useAtm = #ids > 0 and (tellers == 0 or rt.rng() < 0.6)
+		local useAtm = #ids > 0 and (openTellers == 0 or rt.rng() < 0.6)
 		local atm = if useAtm then ids[1 + math.floor(rt.rng() * #ids) % #ids] else nil
 		local deposit = bank.obligations < Store.BANK_DEPOSIT_MIN or rt.rng() < 0.55
 		local amount = Store.BANK_DEPOSIT_MIN
 			+ math.floor(rt.rng() * (Store.BANK_DEPOSIT_MAX - Store.BANK_DEPOSIT_MIN) / 10) * 10
-		if not useAtm and tellers > 0 then
+		if not useAtm and openTellers > 0 then
 			-- Guichê: tira senha e espera (sentado, se houver banco livre).
 			rt.bankQueue = rt.bankQueue or BankLogic.newQueue()
 			local ticket = BankLogic.takeTicket(rt.bankQueue, deposit, amount, #seats)
@@ -717,13 +756,13 @@ bankTick = function(player: Player, profile: any, rt: any, dt: number)
 			if deposit then
 				local ok = BankLogic.deposit(bank, amount, atm)
 				if not ok and atm then
-					ok = BankLogic.deposit(bank, amount, nil) and tellers > 0
+					ok = BankLogic.deposit(bank, amount, nil) and openTellers > 0
 				end
 				fee = if ok then BankLogic.FEE_DEPOSIT else 0
 			else
 				amount = math.min(amount, bank.obligations)
 				local id = BankLogic.beginWithdraw(bank, amount, atm)
-				if not id and atm and tellers > 0 then
+				if not id and atm and openTellers > 0 then
 					id = BankLogic.beginWithdraw(bank, amount, nil)
 				end
 				if id then
@@ -774,7 +813,7 @@ bankTick = function(player: Player, profile: any, rt: any, dt: number)
 	rt.citAcc = (rt.citAcc or 0) + dt
 	if rt.citAcc >= Store.BANK_CIT_SECONDS then
 		rt.citAcc = 0
-		local plan = BankLogic.transportPlan(bank)
+		local plan = BankLogic.transportPlan(bank, off)
 		if #plan > 0 then
 			bank.seq += 1
 			local paid = EconomyService.transact(player, {
@@ -801,7 +840,7 @@ bankTick = function(player: Player, profile: any, rt: any, dt: number)
 		end
 	end
 	for pid in atms do
-		atmScreen(player, bank, pid)
+		atmScreen(player, bank, pid, off[pid])
 	end
 end
 
@@ -1045,7 +1084,15 @@ mallTick = function(player: Player, profile: any, rt: any, dt: number)
 	-- Áreas comuns só contam com pelo menos uma unidade de shopping.
 	local common = MallLogic.common(counts, unitCount)
 	rt.mallComfort = if unitCount > 0 then common.comfort else nil
-	local pay, _, ended = MallLogic.tick(mall, units, traffic, dt, os.time(), common.comfort)
+	local pay, _, ended = MallLogic.tick(
+		mall,
+		units,
+		traffic,
+		dt,
+		os.time(),
+		common.comfort,
+		AccessService.inoperative(profile)
+	)
 	if pay > 0 then
 		if not profile.businesses.mall then
 			profile.businesses.mall = ProfileSchema.defaultBusiness()
@@ -1287,6 +1334,8 @@ end
 dealerTick = function(player: Player, profile: any, rt: any, dt: number)
 	local shop = profile.shop
 	local layout = layoutOf(profile)
+	-- Sem acesso: ninguém novo escolhe o carro; quem já testa termina.
+	local off = AccessService.inoperative(profile)
 	local spots: { string } = {}
 	for _, pid in ShopLogic.sortedPids(layout) do
 		local entry = layout[pid]
@@ -1328,7 +1377,7 @@ dealerTick = function(player: Player, profile: any, rt: any, dt: number)
 		local budget = 20_000 + math.floor(rt.rng() * 50) * 1_000
 		local seats = 2 + math.floor(rt.rng() * 6)
 		local cargo = math.floor(rt.rng() * 4)
-		local pid = DealerLogic.choose(dealer, budget, seats, cargo)
+		local pid = DealerLogic.choose(dealer, budget, seats, cargo, off)
 		rt.dealerSeq = (rt.dealerSeq or 0) + 1
 		if pid and DealerLogic.reserve(dealer, pid, rt.dealerSeq, now) then
 			rt.dealerBuyers[rt.dealerSeq] =
@@ -1389,8 +1438,9 @@ dealerTick = function(player: Player, profile: any, rt: any, dt: number)
 		local m = tableModel(player, pid)
 		if m then
 			local car = dealer.lot[pid]
-			local text = if not car
-				then Strings.get("dealer.empty", loc)
+			local text = if off[pid] and (not car or car.status == "lot")
+				then Strings.get("sign.noAccess", loc)
+				elseif not car then Strings.get("dealer.empty", loc)
 				elseif
 					car.status == "lot"
 				then `{Strings.get(`dealer.model.{car.m}`, loc)}\n{Format.money(
@@ -1421,6 +1471,12 @@ workshopTick = function(player: Player, profile: any, rt: any, dt: number)
 			table.insert(bays, pid)
 		end
 	end
+	-- Sem acesso: o box termina o carro que está nele e não chama outro.
+	local off = AccessService.inoperative(profile)
+	local openBays = 0
+	for _, pid in bays do
+		openBays += if off[pid] then 0 else 1
+	end
 	if #bays == 0 and shop.workshop == nil then
 		return
 	end
@@ -1431,7 +1487,7 @@ workshopTick = function(player: Player, profile: any, rt: any, dt: number)
 		count += 1
 	end
 	rt.workshopAcc = (rt.workshopAcc or 0) + dt
-	if #bays > 0 and rt.workshopAcc >= Store.WORKSHOP_VISIT_SECONDS then
+	if openBays > 0 and rt.workshopAcc >= Store.WORKSHOP_VISIT_SECONDS then
 		rt.workshopAcc = 0
 		if count < Store.WORKSHOP_MAX_ORDERS and rt.rng() < Store.WORKSHOP_ACCEPT_CHANCE then
 			local svc = WorkshopLogic.SERVICES[1 + math.floor(rt.rng() * #WorkshopLogic.SERVICES)]
@@ -1447,7 +1503,7 @@ workshopTick = function(player: Player, profile: any, rt: any, dt: number)
 			speed[bay] = Store.MECHANIC_SPEED
 		end
 	end
-	local done = WorkshopLogic.step(w, shop, bays, dt, Products, speed)
+	local done = WorkshopLogic.step(w, shop, bays, dt, Products, speed, off)
 	local loc = localeOf(player)
 	for _, d in done do
 		if not profile.businesses.workshop then
@@ -1498,6 +1554,7 @@ workshopTick = function(player: Player, profile: any, rt: any, dt: number)
 			local o = WorkshopLogic.bayOrder(w, pid)
 			local text = if o
 				then Strings.get(`workshop.{o.s}`, loc)
+				elseif off[pid] then Strings.get("sign.noAccess", loc)
 				else Strings.get("workshop.free", loc)
 			if waiting > 0 then
 				text ..= "\n" .. Strings.get(
@@ -1539,6 +1596,15 @@ cinemaTick = function(player: Player, profile: any, rt: any, dt: number)
 		end
 		return
 	end
+	-- Fileira sem acesso não vende; ingresso vendido continua valendo.
+	local off = AccessService.inoperative(profile)
+	local openRow: string? = nil
+	for pid in rows do
+		if not off[pid] then
+			openRow = pid
+			break
+		end
+	end
 	rt.cinema = rt.cinema or CinemaLogic.new(rows)
 	local c = rt.cinema
 	c.rows = rows
@@ -1570,10 +1636,10 @@ cinemaTick = function(player: Player, profile: any, rt: any, dt: number)
 	if s.state == "selling" and rt.cinemaAcc >= groupEvery then
 		rt.cinemaAcc = 0
 		local size = 1 + math.floor(rt.rng() * 4)
-		local ticket = CinemaLogic.reserve(c, s.id, size, now)
+		local ticket = CinemaLogic.reserve(c, s.id, size, now, off)
 		if ticket then
 			table.insert(rt.cinemaGroups, { id = ticket.id, t = 3, paid = false })
-			soundAt(player, layout, (next(rows)), "popcorn")
+			soundAt(player, layout, openRow, "popcorn")
 		end
 	end
 	for i = #rt.cinemaGroups, 1, -1 do
@@ -1603,15 +1669,17 @@ cinemaTick = function(player: Player, profile: any, rt: any, dt: number)
 	-- Painel da tela: sessão, horário e lugares livres.
 	local loc = localeOf(player)
 	local total = 0
-	for _, n in rows do
-		total += n
+	for pid, n in rows do
+		total += if off[pid] then 0 else n
 	end
 	local text
-	if s.state == "selling" then
+	if not openRow then
+		text = Strings.get("sign.noAccess", loc)
+	elseif s.state == "selling" then
 		text = Strings.get("cinema.selling", loc, {
 			n = s.id,
 			secs = math.max(0, math.ceil(s.start - now)),
-			free = CinemaLogic.free(c, s),
+			free = CinemaLogic.free(c, s, off),
 			total = total,
 		})
 	else
@@ -1657,13 +1725,15 @@ hotelTick = function(player: Player, profile: any, rt: any, dt: number)
 	if #HotelLogic.tick(h, now) > 0 then
 		StateService.markDirty(player)
 	end
+	-- Quarto sem acesso não recebe hóspede novo; quem está hospedado fica.
+	local off = AccessService.inoperative(profile)
 	rt.hotelAcc = (rt.hotelAcc or 0) + dt
 	local guestEvery = Store.HOTEL_GUEST_SECONDS
 		/ StaffLogic.rate(working(shop, rt, "receptionist"), Store.RECEPTION_RATE)
 	if next(rooms) ~= nil and rt.hotelAcc >= guestEvery then
 		rt.hotelAcc = 0
 		local guests = ({ 1, 1, 2, 2, 4 })[1 + math.floor(rt.rng() * 5)]
-		local pid, guest = HotelLogic.reserve(h, guests, now)
+		local pid, guest = HotelLogic.reserve(h, guests, now, off)
 		if pid and guest then
 			local nights = 1 + math.floor(rt.rng() * 3)
 			local _, price = HotelLogic.checkIn(h, pid, guest, nights, now)
@@ -1697,7 +1767,10 @@ hotelTick = function(player: Player, profile: any, rt: any, dt: number)
 	for pid, r in h.rooms do
 		local m = tableModel(player, pid)
 		if m then
-			signText(m:FindFirstChild("Sign"), Strings.get(`hotel.{r.status}`, loc))
+			local key = if off[pid] and r.status == "free"
+				then "sign.noAccess"
+				else `hotel.{r.status}`
+			signText(m:FindFirstChild("Sign"), Strings.get(key, loc))
 			local anchor = m:FindFirstChild("Bed") or m.PrimaryPart
 			local prompt = anchor and anchor:FindFirstChild("CleanRoom")
 			if r.status == "dirty" and anchor and not prompt then
@@ -2056,12 +2129,21 @@ gymTick = function(player: Player, profile: any, rt: any, dt: number)
 	rt.gym = rt.gym or GymLogic.new()
 	local g = rt.gym
 	GymLogic.reconcile(g, machines, lockers)
+	-- Sem acesso: ninguém começa nesse aparelho; sem nenhum, ninguém entra.
+	local off = AccessService.inoperative(profile)
+	local openMachine: string? = nil
+	for pid in machines do
+		if not off[pid] then
+			openMachine = pid
+			break
+		end
+	end
 	rt.gymAcc = (rt.gymAcc or 0) + dt
-	if rt.gymAcc >= Store.GYM_VISIT_SECONDS then
+	if openMachine and rt.gymAcc >= Store.GYM_VISIT_SECONDS then
 		rt.gymAcc = 0
 		local id, price = GymLogic.enter(g, rt.rng() < 0.4)
 		if id and price > 0 then
-			soundAt(player, layout, (next(machines)), "gym")
+			soundAt(player, layout, openMachine, "gym")
 			if not profile.businesses.gym then
 				profile.businesses.gym = ProfileSchema.defaultBusiness()
 			end
@@ -2075,7 +2157,7 @@ gymTick = function(player: Player, profile: any, rt: any, dt: number)
 			StateService.markDirty(player)
 		end
 	end
-	GymLogic.step(g, dt, rt.rng)
+	GymLogic.step(g, dt, rt.rng, off)
 	gymVisuals(player, layout, rt)
 	for pid, mach in g.machines do
 		local m = tableModel(player, pid)
@@ -3416,23 +3498,35 @@ local function simulate(player: Player, dt: number)
 				Parking.find(layout, Catalog, BuildLogic, Estate.gridCells(), rt.visuals.busy)
 			-- A cena de compra única começa na calçada (sem carro), perto da porta.
 			if spot and territory and not rt.solo then
-				local route = {}
-				local function waypoint(x, z, y: number?)
+				local function waypoint(x, z, y: number?): Vector3
 					local wx, wz = City.localToWorld(territory, x, z)
-					table.insert(
-						route,
-						Vector3.new(
-							wx,
-							City.GROUND_Y + (if z >= 0 then 1.22 else 0.25) + (y or 0),
-							wz
-						)
+					return Vector3.new(
+						wx,
+						City.GROUND_Y + (if z >= 0 then 1.22 else 0.25) + (y or 0),
+						wz
 					)
 				end
-				waypoint(City.TERRITORY / 2, -math.min(65, territory.driveLength + 16))
-				for _, p in spot.route do
-					waypoint((p.x + 0.5) * Estate.CELL, (p.z + 0.5) * Estate.CELL, p.y)
+				local function trail(points: { Parking.Point }): { Vector3 }
+					local list = {}
+					for _, p in points do
+						table.insert(
+							list,
+							waypoint((p.x + 0.5) * Estate.CELL, (p.z + 0.5) * Estate.CELL, p.y)
+						)
+					end
+					return list
 				end
-				local delayTime = CustomerVisuals.arrival(rt.visuals, e.id, spot.pid, route)
+				local street =
+					waypoint(City.TERRITORY / 2, -math.min(65, territory.driveLength + 16))
+				local route = trail(spot.route)
+				table.insert(route, 1, street)
+				local out = nil
+				if spot.exit then
+					local points = trail(spot.exit)
+					table.insert(points, street)
+					out = { points = points, reverse = Parking.backing(spot.exit) }
+				end
+				local delayTime = CustomerVisuals.arrival(rt.visuals, e.id, spot.pid, route, out)
 				for _, visitor in rt.sim.customers do
 					if visitor.id == e.id then
 						visitor.t += delayTime
@@ -3450,6 +3544,13 @@ local function simulate(player: Player, dt: number)
 					visitor.hold, visitor.holdTag = nil, nil
 					-- Prateleira do outro lado de uma parede: não pega nada.
 					if CustomerVisuals.reached(rt.visuals, shopperId) == false then
+						noteBlock(
+							"prateleira",
+							e.shelves and e.shelves[1],
+							CustomerVisuals.positionOf(rt.visuals, shopperId),
+							nil,
+							false
+						)
 						local ev = ShopLogic.giveUp(rt.sim, shopperId, Store)
 						if ev then
 							shop.stats.lost += 1
@@ -3514,6 +3615,16 @@ local function simulate(player: Player, dt: number)
 				local far = CustomerVisuals.distanceToLane(rt.visuals, customerId, lane)
 				local blocked = CustomerVisuals.reached(rt.visuals, customerId) == false
 				if (far and far > COUNTER_REACH) or blocked then
+					local pts = rt.visuals.points
+					noteBlock(
+						"caixa",
+						pts
+							and pts.lanePids
+							and pts.lanePids[1 + (lane - 1) % math.max(1, #pts.lanePids)],
+						CustomerVisuals.positionOf(rt.visuals, customerId),
+						far,
+						not blocked
+					)
 					local ev = ShopLogic.giveUp(rt.sim, customerId, Store)
 					if ev then
 						shop.stats.lost += 1
