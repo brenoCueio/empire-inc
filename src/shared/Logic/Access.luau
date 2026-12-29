@@ -40,7 +40,7 @@ export type Issue = {
 
 export type Deps = { catalog: any, build: any, size: number }
 
-type Floor = {
+export type Floor = {
 	blocked: { [number]: string },
 	tiles: { [number]: boolean },
 	wallH: { [number]: string },
@@ -185,6 +185,16 @@ local function buildFloor(layout: { [string]: any }, deps: Deps, f: number, paus
 		end
 	end
 	return fl
+end
+
+-- Consultas para quem procura caminho (Logic/AccessRoute). `free`: dá para
+-- ficar de pé na célula. `wall`: pid do que fecha a passagem para o vizinho.
+function Access.free(fl: Floor, size: number, f: number, x: number, z: number): boolean
+	return walkable(fl, size, f, x, z)
+end
+
+function Access.wall(fl: Floor, size: number, x: number, z: number, dx: number, dz: number): string?
+	return wallBetween(fl, size, x, z, dx, dz)
 end
 
 -- Células do lado de fora de um item: { x, z, dx, dz }, de dentro para fora.
