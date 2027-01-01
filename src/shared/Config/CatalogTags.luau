@@ -443,6 +443,10 @@ CatalogTags.FAMILIES = {
 	"wall_window_tall wall_wood_window",
 	"wall_glass wall_half_glass wall_brick_window",
 	"fridge_drinks fridge_dairy",
+	-- Variações vêm do campo `family` em Config/SegmentKits.
+	"counter",
+	"bank_teller",
+	"pastry_case",
 	"news_stand newspaper_stand",
 	"store_sign_market store_sign_fashion store_sign_jewelry store_sign_electronics store_sign_cafe store_sign_restaurant store_sign_bank store_sign_cinema store_sign_gym store_sign_icecream store_sign_acai store_sign_food",
 }

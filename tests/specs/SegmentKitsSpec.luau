@@ -1,0 +1,83 @@
+--!strict
+-- Equipamentos por peças (Config/SegmentKits): cabem na pegada, mostram a
+-- mercadoria dentro do móvel e custam por unidade como os expositores antigos.
+local roblox = require("@lune/roblox")
+local Catalog = require("../../src/shared/Config/Catalog")
+local Estate = require("../../src/shared/Config/Estate")
+local GoodsBuild = require("../../src/shared/Build/GoodsBuild")
+local GoodsLayout = require("../../src/shared/Logic/GoodsLayout")
+local ItemModel = require("../../src/shared/Build/ItemModel")
+local Products = require("../../src/shared/Config/Products")
+local SegmentKits = require("../../src/shared/Config/SegmentKits")
+local Store = require("../../src/shared/Config/Store")
+
+local rbx = {
+	Instance = roblox.Instance,
+	Vector3 = roblox.Vector3,
+	CFrame = roblox.CFrame,
+	Color3 = roblox.Color3,
+	Enum = roblox.Enum,
+}
+
+return function(t: any)
+	t.describe("SegmentKits (equipamentos dos negócios)", function()
+		t.it("toda peça fica dentro da pegada, acima do piso e abaixo da laje", function()
+			for _, kit in SegmentKits.LIST do
+				local W, D = kit.w * Estate.CELL / 2, kit.d * Estate.CELL / 2
+				for _, p in kit.pieces do
+					if p.r == nil then
+						local where = `{kit.id}.{p.n}`
+						t.truthy(math.abs(p.p[1]) + p.s[1] / 2 <= W + 0.01, `{where}: largura`)
+						t.truthy(math.abs(p.p[3]) + p.s[3] / 2 <= D + 0.01, `{where}: fundura`)
+						t.truthy(p.p[2] - p.s[2] / 2 >= -0.01, `{where}: abaixo do piso`)
+						t.truthy(p.p[2] + p.s[2] / 2 <= Estate.FLOOR_HEIGHT, `{where}: na laje`)
+					end
+				end
+			end
+		end)
+
+		t.it("mercadoria tem pelo menos dois níveis e cabe no móvel", function()
+			for _, kit in SegmentKits.LIST do
+				local display = Store.DISPLAYS[kit.id]
+				if display and display.kind ~= "kitchen" then
+					local item = Catalog.get(kit.id)
+					local model =
+						ItemModel.build(rbx, item, Estate.CELL, roblox.CFrame.new(0, 0, 0), {
+							floors = Estate.MAX_FLOORS,
+							floorHeight = Estate.FLOOR_HEIGHT,
+						})
+					local levels = GoodsBuild.levels(rbx, model)
+					t.truthy(#levels >= 2, `{kit.id}: {#levels} níveis`)
+					local slots = GoodsLayout.slots(levels, display.units, display.sections or 1)
+					t.eq(#slots, display.units, kit.id)
+					for _, slot in slots do
+						t.truthy(slot.w >= 0.55, `{kit.id}: unidade com {slot.w} de largura`)
+					end
+				end
+			end
+		end)
+
+		t.it("preço por unidade fica perto do expositor antigo do mesmo tipo", function()
+			local base =
+				{ shelf = "shelf", fridge = "fridge", bakery = "pastry_case", kitchen = "stove" }
+			for _, kit in SegmentKits.LIST do
+				local display = Store.DISPLAYS[kit.id]
+				if display then
+					local old = base[display.kind]
+					local ref = (Catalog.get(old) :: any).price / Store.DISPLAYS[old].units
+					local ratio = kit.price / display.units / ref
+					t.truthy(ratio >= 0.95 and ratio <= 1.25, `{kit.id}: {ratio}`)
+				end
+			end
+		end)
+
+		t.it("fruta e verdura têm a cor do alimento, nunca sorteada", function()
+			for _, p in Products.LIST :: any do
+				if GoodsLayout.formOf(p) == "fruit" then
+					local key = p.family or p.id
+					t.truthy(GoodsLayout.FRUIT[key], `{key} sem cor em GoodsLayout.FRUIT`)
+				end
+			end
+		end)
+	end)
+end

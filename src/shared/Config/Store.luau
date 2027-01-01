@@ -24,6 +24,18 @@ Store.DISPLAYS = table.freeze({
 	clothes_rack = { kind = "rack", units = 36 },
 	shoe_shelf = { kind = "rack", units = 24 },
 	jewel_case = { kind = "jewel", units = 20 },
+	-- Config/SegmentKits: preço por unidade igual ao dos expositores acima.
+	gondola_end = { kind = "shelf", units = 24 },
+	produce_stand = { kind = "shelf", units = 48 },
+	produce_stand_metal = { kind = "shelf", units = 48 },
+	freezer_island = { kind = "fridge", units = 80 },
+	freezer_upright = { kind = "fridge", units = 40 },
+	butcher_counter = { kind = "fridge", units = 40 },
+	deli_counter = { kind = "fridge", units = 40 },
+	bread_rack = { kind = "bakery", units = 24 },
+	oven_industrial = { kind = "kitchen", units = 30 },
+	fryer = { kind = "kitchen", units = 15 },
+	buffet_counter = { kind = "kitchen", units = 45 },
 	-- Mesa de demonstração: um aparelho exposto (não é vendido).
 	demo_table = { kind = "demo", units = 1 },
 } :: { [string]: { kind: string, units: number, sections: number? } })
@@ -155,7 +167,8 @@ Store.MALL_COMMON = table.freeze({
 -- Banco fictício: terminais e guichês; um cliente do banco a cada
 -- BANK_VISIT_SECONDS (com a empresa aberta). Valores em $ inteiros.
 Store.ATMS = table.freeze({ atm = true })
-Store.TELLERS = table.freeze({ bank_teller = true })
+Store.TELLERS =
+	table.freeze({ bank_teller = true, bank_teller_marble = true, bank_teller_modern = true })
 -- Onde o cliente do guichê espera sentado (2 lugares por peça).
 Store.WAIT_SEATS = table.freeze({ bench = true, garden_seat = true, sofa = true })
 Store.BANK_VISIT_SECONDS = 12
@@ -177,7 +190,13 @@ Store.STAIRS =
 	table.freeze({ stairs = true, stairs_wood = true, stairs_open = true, escalator = true })
 
 -- Itens que contam como caixa (pista de atendimento) e como porta de entrada.
-Store.CHECKOUTS = table.freeze({ checkout = true, counter = true })
+Store.CHECKOUTS = table.freeze({
+	checkout = true,
+	counter = true,
+	counter_wood = true,
+	counter_marble = true,
+	counter_glass = true,
+})
 Store.DOORS = table.freeze({
 	wall_door = true,
 	wall_door_double = true,

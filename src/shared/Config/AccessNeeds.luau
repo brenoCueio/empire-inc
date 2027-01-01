@@ -27,6 +27,11 @@ local needs: { [string]: { Need } } = {
 	checkout = { queue, operator },
 	counter = { queue, operator },
 	bank_teller = { queue, operator },
+	counter_wood = { queue, operator },
+	counter_marble = { queue, operator },
+	counter_glass = { queue, operator },
+	bank_teller_marble = { queue, operator },
+	bank_teller_modern = { queue, operator },
 	pallet_rack = { storage },
 	pallet = { { side = "any", who = "staff", role = "staff", stop = true } },
 	dock_door = { dock },
@@ -57,6 +62,16 @@ for _, id in
 		"hotel_room_single",
 		"hotel_room_double",
 		"hotel_suite",
+		"gondola_end",
+		"produce_stand",
+		"produce_stand_metal",
+		"freezer_upright",
+		"butcher_counter",
+		"deli_counter",
+		"bread_rack",
+		"oven_industrial",
+		"fryer",
+		"buffet_counter",
 	}
 do
 	needs[id] = { customer }
@@ -64,6 +79,7 @@ end
 for _, id in
 	{
 		"display_table",
+		"freezer_island",
 		"demo_table",
 		"treadmill",
 		"exercise_bike",

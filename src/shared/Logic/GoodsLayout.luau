@@ -240,6 +240,17 @@ GoodsLayout.FRUIT = table.freeze({
 	apple = { 200, 30, 40 },
 	banana = { 245, 215, 60 },
 	lemon = { 150, 200, 50 },
+	-- Produtos sem família são achados pelo próprio id.
+	bananas = { 245, 215, 60 },
+	apples = { 200, 30, 40 },
+	tomatoes = { 210, 40, 35 },
+	acai_banana = { 245, 215, 60 },
+	snack_tomato = { 210, 40, 35 },
+	snack_potato = { 175, 135, 85 },
+	eggs = { 232, 200, 168 },
+	sun_dried_tomato = { 165, 42, 30 },
+	dried_banana = { 190, 140, 60 },
+	frozen_pineapple = { 240, 205, 80 },
 } :: { [string]: { number } })
 
 -- Grade de posições: `capacity` posições espalhadas pelos níveis, em

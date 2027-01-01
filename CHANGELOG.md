@@ -5,6 +5,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Versões publicadas na experiência pública só existem com autorização do dono.
 
 
+## 2027-01-01
+- Equipamentos novos para negócios que já existem, leva 1 (Config/SegmentKits, 25 peças). Supermercado: ponta de gôndola, banca de hortifrúti (madeira e metal), ilha de congelados, freezer vertical, balcão de açougue, balcão de frios e estante de pães. Restaurante: forno, fritadeira e buffet que preparam pratos; bancada (inox, madeira e mármore), pia, lava-louças e coifa de cenário. Banco: guichês de mármore e moderno que atendem; mesa do gerente, contadora e totem de senhas de cenário. Balcão com caixa em madeira, mármore e vidro, no mesmo cartão do balcão. Roteiro 0sk.
+- Banana, maçã, tomate, ovo e outras seis mercadorias apareciam na prateleira com cor sorteada; agora têm a cor do alimento.
+- tools/model-preview: folha com a forma dos itens do Construir, sem abrir o Roblox.
+
 ## 2026-12-29
 - Escada rolante: a base maciça do chão até o andar de cima virou uma viga inclinada com um pilar, e o vão embaixo fica aberto (quadro ME do átrio).
 - Correções do teste na tela (docs/qa/v50-tela-4de6fda): botões de fechar agem ao apertar (Theme.onPress) e o painel fecha pelo relógio, sem depender do aviso da animação; Finanças refaz as listas no máximo uma vez por segundo; campos de texto recebem o teclado ao apertar (Theme.quickFocus). Construir abre no andar em que o personagem está, avisa quando há andares transparentes acima e quando não há andar liberado para subir. Roteiro 0fx.

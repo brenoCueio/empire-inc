@@ -38,6 +38,9 @@ local RampPath = if script ~= nil
 local DecorKits = if script ~= nil
 	then require(script.Parent.Parent.Config.DecorKits)
 	else (require :: any)("../Config/DecorKits")
+local SegmentKits = if script ~= nil
+	then require(script.Parent.Parent.Config.SegmentKits)
+	else (require :: any)("../Config/SegmentKits")
 
 local ItemModel = {}
 
@@ -12808,9 +12811,9 @@ function ItemModel.build(
 		light.Color = rbx.Color3.fromRGB(232, 242, 255)
 		light.Parent = lens
 	elseif shape == "kit" then
-		-- Decorações por peças (Config/DecorKits): caixa, bola ou cilindro em
+		-- Peças de Config/DecorKits e SegmentKits: caixa, bola ou cilindro em
 		-- pé, com giro, cor, material, brilho e luz noturna opcionais.
-		local kit = DecorKits.get(item.id)
+		local kit = DecorKits.get(item.id) or SegmentKits.get(item.id)
 		for _, pc in if kit then kit.pieces else {} do
 			local sx, sy, sz = pc.s[1], pc.s[2], pc.s[3]
 			local extra: { [string]: any } = {}
