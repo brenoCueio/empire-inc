@@ -2607,6 +2607,22 @@ do
 		stocked += 1
 	end
 	check(stocked >= 20, `shopping: {stocked} expositores abastecidos`)
+	-- Auditoria V50: café, moda, joalheria e restaurante também abastecidos
+	-- (antes só os produtos sem segmento entravam e essas peças ficavam vazias).
+	do
+		local kinds: { [string]: boolean } = {}
+		for key, shelf in mall.shop.shelves do
+			local entry = mall.estate.layout[(string.gsub(key, "%-s%d+$", ""))]
+			local d = entry and Store.DISPLAYS[entry.i]
+			if d and shelf.u > 0 then
+				kinds[d.kind] = true
+			end
+		end
+		check(
+			kinds.rack and kinds.jewel and kinds.kitchen and kinds.barista,
+			"shopping: moda, joalheria, cozinha e café abastecidos"
+		)
+	end
 	local mallPts = ShopService._points(p2)
 	local doorAt: any = nil
 	for _, e in mall.estate.layout do
@@ -2617,8 +2633,8 @@ do
 	end
 	local mid = mallPts and (mallPts.inside + mallPts.outside) / 2
 	check(
-		mallPts ~= nil and #mallPts.lanes == 4 and doorAt ~= nil and (mid - doorAt).Magnitude < 6,
-		"shopping: entrada pela porta do átrio e 4 caixas"
+		mallPts ~= nil and #mallPts.lanes == 6 and doorAt ~= nil and (mid - doorAt).Magnitude < 6,
+		"shopping: entrada pela porta do átrio e 6 caixas (4 no supermercado, 2 no restaurante)"
 	)
 	local mallSales0 = mall.shop.stats.sales
 	for _ = 1, 240 do
@@ -2820,10 +2836,14 @@ do
 	end
 	-- QA de tela cb7785a: fila cresce pela frente de cada caixa (antes ia na
 	-- direção da porta, atravessando os outros caixas e a parede do átrio).
-	local dirsOk = mallPts ~= nil and mallPts.laneDirs ~= nil and #mallPts.laneDirs == 4
+	local dirsOk = mallPts ~= nil and mallPts.laneDirs ~= nil and #mallPts.laneDirs == 6
 	if dirsOk then
 		for i, d in mallPts.laneDirs do
 			local toDoor = mallPts.inside - mallPts.lanes[i]
+			-- Só os do térreo: os do restaurante (3º piso) nem olham para a porta.
+			if math.abs(toDoor.Y) > 4 then
+				continue
+			end
 			-- Para dentro da loja: perpendicular ao caminho até a porta, não ao longo dele.
 			if math.abs(d:Dot(toDoor.Unit)) > 0.7 then
 				dirsOk = false
@@ -2900,8 +2920,15 @@ do
 		-- Controle: atrás do balcão do caixa tem que contar como ocupado.
 		local probeOk = false
 		if mallPts and #mallPts.lanes > 0 then
-			local d = if mallPts.laneDirs then mallPts.laneDirs[1] else roblox.Vector3.new(0, 0, 1)
-			probeOk = inside(mallPts.lanes[1] - d * 3 + roblox.Vector3.new(0, 1, 0)) ~= nil
+			-- Um caixa do supermercado (o mais baixo; os do restaurante são balcões).
+			local k = 1
+			for i, lane in mallPts.lanes do
+				if lane.Y < mallPts.lanes[k].Y - 1 then
+					k = i
+				end
+			end
+			local d = if mallPts.laneDirs then mallPts.laneDirs[k] else roblox.Vector3.new(0, 0, 1)
+			probeOk = inside(mallPts.lanes[k] - d * 3 + roblox.Vector3.new(0, 1, 0)) ~= nil
 		end
 		check(probeOk, `shopping: a sonda dos pontos de parada enxerga as peças ({#solids})`)
 		check(#bad == 0, `shopping: nenhum ponto de parada dos NPCs dentro de objeto ({#bad})`)

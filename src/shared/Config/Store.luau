@@ -213,6 +213,8 @@ Store.BANK_CIT_SECONDS = 180
 Store.BANK_CIT_FEE = 150
 -- Segundos a mais no balcão por item preparado na hora (café).
 Store.PREP_PER_UNIT = 2
+-- Quem comprou prato para comer aceita esperar mais na fila (x da paciência).
+Store.DINE_PATIENCE = 2
 
 -- Escadas que levam clientes e funcionários ao andar de cima (o elevador
 -- serve só o jogador). Um expositor num andar sem escada até ele não vende.
@@ -318,7 +320,7 @@ Store.EXPENSIVE_PCT = 25
 -- Caixa: cada um atende um caixa. Sem funcionário, o caixa só atende com o
 -- dono parado perto dele (CASHIER_REACH).
 Store.STAFF = table.freeze({
-	cashier = table.freeze({ salary = 6, max = 4, icon = "💵" }),
+	cashier = table.freeze({ salary = 6, max = 6, icon = "💵" }),
 	stocker = table.freeze({ salary = 5, max = 3, seconds = 7, icon = "📦" }),
 	restocker = table.freeze({ salary = 5, max = 3, seconds = 9, icon = "🛒" }),
 	cleaner = table.freeze({ salary = 4, max = 3, seconds = 5, icon = "🧹" }),

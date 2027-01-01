@@ -110,7 +110,7 @@ return function(t)
 			end
 			print(`    shopping partes 1 a 3: {items} itens`)
 			t.eq(spots, 40)
-			t.eq(checkouts, 4)
+			t.eq(checkouts, 6) -- 4 no supermercado + 2 no restaurante
 			t.eq(outside, 1)
 			-- Planta inteira (partes 1 a 3) dentro do teto de 1.500 do terreno,
 			-- com folga para ajustes.

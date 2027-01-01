@@ -121,7 +121,7 @@ Simulação de 30 min do shopping (NavLogicSpec): como era, 3.489 entraram, 321 
 - 🟢 Trânsito com mão certa; estacionamento e manobra (tela f3213f5).
 - 🟡 Compra de vagas na curva (perfil v11), +10% após a 40ª (aprovado provisoriamente).
 - 🟢 Segundo piso de vagas do shopping: laje, colunas, mureta, guarda-corpo, rampa com placa SAÍDA; carros sobem, estacionam em cima e descem (tela 4de6fda, quadros 08 e 09).
-- 🟡 Shopping demonstrativo completo (parte 3, 1.413 itens, zero recusados): praça de alimentação, restaurante, cinema, academia, escritório e terraço, com escadas entre todos os andares. Falta ver os quadros MH a MM e a cozinha do restaurante vender.
+- 🟡 Shopping demonstrativo completo (parte 3, 1.413 itens, zero recusados): praça de alimentação, restaurante, cinema, academia, escritório e terraço, com escadas entre todos os andares. Cozinha do restaurante vende com 2 caixas próprios (quem compra no andar paga no andar). Café, moda, joalheria e eletrônicos do shopping agora montados com produtos (antes vazios, só custo). Falta ver na tela.
 - 🟡 Rampas (oito), mão única, Diagnóstico de acesso com paredes, hotel e academia, celular (passos 4 a 7 do roteiro 0rv ainda não feitos). Estado detalhado: docs/qa/AUDITORIA_VAGAS.md (frente de ruas).
 - 🟡 Expansões territoriais: confirmação ao comprar andar, prévia 3D, medidas e saldo depois da compra (PR 15; detalhe em docs/EXPANSION_AUDIT.md).
 - 🔵 Subsolo (desligado, Estate.BASEMENT_FLOORS = 0; perfil v12 reservado). ⚪ Caminhões nas rampas.
