@@ -164,6 +164,7 @@ function Panel.new(options: Options): Panel
 	end
 
 	local closing = false
+	local closeId = 0
 	self = {
 		gui = gui,
 		frame = frame,
@@ -210,14 +211,17 @@ function Panel.new(options: Options): Panel
 				return
 			end
 			closing = true
-			local tween = TweenService:Create(pop, CLOSE, { Scale = 0.92 })
-			tween.Completed:Once(function()
-				if closing then
+			TweenService:Create(pop, CLOSE, { Scale = 0.92 }):Play()
+			-- Pelo relógio, não pelo aviso da animação: se ela não terminasse,
+			-- o painel ficaria aberto e surdo ao X.
+			closeId += 1
+			local id = closeId
+			task.delay(CLOSE.Time, function()
+				if closing and id == closeId then
 					closing = false
 					frame.Visible = false
 				end
 			end)
-			tween:Play()
 		end,
 		toggle = function()
 			if self.isOpen() then
@@ -227,7 +231,7 @@ function Panel.new(options: Options): Panel
 			end
 		end,
 	}
-	close.Activated:Connect(self.close)
+	Theme.onPress(close, self.close)
 	Modal.register(frame, options.onHide)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	return self

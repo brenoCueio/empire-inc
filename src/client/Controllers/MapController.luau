@@ -498,7 +498,7 @@ local function buildGui(parent: Instance)
 	closeButton.AnchorPoint = Vector2.new(1, 0)
 	closeButton.Position = UDim2.fromScale(1, 0)
 	closeButton.Size = UDim2.fromOffset(110, 40)
-	closeButton.Activated:Connect(function()
+	Theme.onPress(closeButton, function()
 		fullPanel.Visible = false
 	end)
 

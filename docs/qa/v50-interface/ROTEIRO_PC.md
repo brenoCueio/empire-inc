@@ -41,5 +41,11 @@ Foto de cada tela em PC e no emulador de celular (deitado).
 - Abrir o mapa (M): Meu terreno vem primeiro; tocar em Banco central marca o destino e fecha o mapa. As distâncias batem com a do destino marcado.
 - No emulador de celular: deitado, lista e mapa lado a lado, nada cortado; em pé, só o mapa.
 
+**0fx. Reteste dos defeitos de 29/12**
+- No shopping cheio, abrir Finanças e fechar no X com um clique, cinco vezes. Repetir na loja, no painel administrativo, na Empresa e no Fornecedor. Se algum clique falhar, anotar se havia vendas na hora e se o botão muda de cor ao passar o mouse.
+- Clicar na busca do Construir e digitar "vaga" na hora; o mesmo com 100 no código. Nenhuma letra some.
+- Subir a pé no segundo piso de vagas e abrir o Construir: começa no andar 2, com o piso inteiro. Do térreo, o aviso explica os andares transparentes; PgUp sobe. No terreno próprio sem andar comprado, PgUp avisa que o andar não está liberado.
+- Pendentes: renomear e apagar pasta de favoritos.
+
 **C. Conferir ao sair**
 11. Saldo, diamantes e território iguais aos de antes do Modo de teste.

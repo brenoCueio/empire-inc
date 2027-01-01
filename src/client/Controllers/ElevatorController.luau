@@ -260,7 +260,7 @@ local function buildGui(parent: Instance)
 	close = Theme.button(panel, "Close", Theme.colors.panelLight)
 	close.LayoutOrder = 3
 	close.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
-	close.Activated:Connect(function()
+	Theme.onPress(close, function()
 		panel.Visible = false
 	end)
 end
