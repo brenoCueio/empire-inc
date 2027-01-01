@@ -86,6 +86,7 @@ complexidade: 🟢 = 100%, 🟡 = 75%, 🔵 = 40%, 🔴 = 50%, ⚪ = 0%. Itens g
 - 🟡 Aparência variada, uniforme por função, cesta, sacola, gestos.
 - 🔴 Navegação (ver abaixo). 🟡 após a confirmação na tela.
 - 🟡 Cliente sentado à mesa com a animação de sentar do Roblox (id 2506281703, do próprio Roblox).
+- 🟡 Cliente satisfeito acena ao sair (tchau do Roblox, 507770239); repositor com som de caixa perto da câmera.
 - 🔵 Animações próprias publicadas na conta do Breno (Sounds.ANIMATIONS em 0).
 - 🟡 Rostos nos bonecos simples da multidão (C2).
 - 🟡 Variedade de clientes: crianças, mais velhos, óculos (NpcStyle); falta ver na tela.
