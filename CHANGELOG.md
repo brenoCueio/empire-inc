@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-01
+- Ficha da peça: o modelo que gira cabe inteiro na janela (saía cortado) e a categoria mostra o nome, sem a chave interna "cat.functional.cooling.all".
 - Cliente que sai satisfeito (5 estrelas) acena para o caixa (animação de tchau do próprio Roblox).
 - Fila lenta (maior motivo de desistência no teste de tela): o caixa agora mede quanto tempo leva cada atendimento, com a caminhada até o balcão, e a fila de cada caixa aceita só quem ele atende dentro da paciência do cliente (Store.QUEUE_WAIT_SHARE). Quem não caberia nem entra.
 - Ilha de congelados com vidro alto na frente e atrás, e freezer vertical com moldura nas portas; os dois com fundo escuro, porque na prévia pareciam brancos e opacos. Nas miniaturas do Construir, peça de vidro usa plástico liso com a mesma transparência. Contador de modelos do cartão (1/2) ganhou fundo escuro.

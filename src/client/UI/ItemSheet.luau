@@ -10,6 +10,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local CatalogIndex = require(ReplicatedStorage.Shared.Logic.CatalogIndex)
 local ItemFacts = require(ReplicatedStorage.Shared.Logic.ItemFacts)
 local ItemView = require(script.Parent.ItemView)
 local Theme = require(script.Parent.Theme)
@@ -177,7 +178,7 @@ function ItemSheet.new(gui: Instance, o: Options)
 		local main = string.match(s.at[1], "^[^%.]+") :: string
 		local where = t("cat." .. main)
 		if s.at[1] ~= main then
-			where = `{where}, {t("cat." .. s.at[1])}`
+			where = `{where}, {CatalogIndex.placeName(s.at[1], t)}`
 		end
 		line(t("cat.sheet.where", { list = where }), Theme.colors.textMuted)
 

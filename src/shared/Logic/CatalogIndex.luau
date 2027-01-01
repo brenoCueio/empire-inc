@@ -305,6 +305,21 @@ function CatalogIndex.divOrder(index: Index, path: string): { string }
 	return ordered(index, path, 3)
 end
 
+-- Nome do lugar de uma peça. Divisão única não aparece no menu e não tem nome
+-- próprio ("all", por exemplo): vale o da subcategoria.
+function CatalogIndex.placeName(at: string, get: (key: string) -> string): string
+	local path: string? = at
+	while path do
+		local key = "cat." .. path
+		local name = get(key)
+		if name ~= key then
+			return name
+		end
+		path = string.match(path, "^(.+)%.[^%.]+$")
+	end
+	return ""
+end
+
 -- Caminho de onde se volta: "a.b.c" -> "a.b" -> "a" -> nil.
 function CatalogIndex.parent(path: string): string?
 	return string.match(path, "^(.+)%.[^%.]+$")

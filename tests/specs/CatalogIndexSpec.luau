@@ -124,5 +124,18 @@ return function(t: any)
 			t.eq(Index.count(extra, "decor"), 1)
 			t.eq(#Index.items(extra, "decor.water"), 2)
 		end)
+
+		t.it("ficha mostra o nome da subcategoria quando a divisão é única", function()
+			local function pt(key: string): string
+				return Strings.get(key, "pt-br")
+			end
+			t.eq(Index.placeName("functional.cooling.all", pt), "Refrigeração")
+			for id, tag in index.tags do
+				for _, at in tag.at do
+					local main = string.match(at, "^[^%.]+") :: string
+					t.truthy(Index.placeName(at, pt) ~= pt("cat." .. main), `{id}: {at} sem nome`)
+				end
+			end
+		end)
 	end)
 end
