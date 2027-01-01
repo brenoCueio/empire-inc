@@ -1290,6 +1290,19 @@ local ITEMS: { Item } = {
 		material = "SmoothPlastic",
 	},
 	{
+		-- Fogão de pratos do restaurante: estação de receita (RecipeLogic.DISH).
+		id = "kitchen_line",
+		category = "store",
+		layer = "object",
+		shape = "stove",
+		w = 2,
+		d = 1,
+		h = 3.6,
+		price = 2_400,
+		color = { 160, 164, 170 },
+		material = "DiamondPlate",
+	},
+	{
 		id = "griddle",
 		category = "store",
 		layer = "object",

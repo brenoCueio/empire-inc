@@ -55,6 +55,7 @@ for _, id in
 		"acai_station",
 		"icecream_freezer",
 		"griddle",
+		"kitchen_line",
 		"fitting_room",
 		"atm",
 		"restroom",

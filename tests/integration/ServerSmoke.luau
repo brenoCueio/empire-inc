@@ -2708,6 +2708,15 @@ do
 			kinds.rack and kinds.jewel and kinds.kitchen and kinds.barista,
 			"shopping: moda, joalheria, cozinha e café abastecidos"
 		)
+		-- Fogão de pratos do restaurante com ingredientes (receitas).
+		local line = 0
+		for pid, e in mall.estate.layout do
+			local st = mall.shop.station and mall.shop.station[pid]
+			if e.i == "kitchen_line" and st and (st.plate or 0) > 0 and (st.rice or 0) > 0 then
+				line += 1
+			end
+		end
+		check(line == 1, `shopping: fogão de pratos abastecido ({line})`)
 	end
 	local mallPts = ShopService._points(p2)
 	local doorAt: any = nil
@@ -3449,6 +3458,36 @@ dataStores.latency = nil
 local s2 = dataStores:peek("dev_Profiles_v1", "user_202")
 check(s2 ~= nil and s2.meta.lock == nil, "perfil de Bob salvo e trava liberada")
 check(s2 ~= nil and s2.data.personal.cash == marker, "saldo da saída salvo antes de desligar")
+-- Item 9 da rodada (salvamento e recuperação integral): tudo o que o jogador
+-- tinha na memória volta igual do DataStore, não só o saldo.
+do
+	local function diff(x: any, y: any, path: string): string?
+		if type(x) ~= type(y) then
+			return path
+		end
+		if type(x) ~= "table" then
+			return if x == y or (x ~= x and y ~= y) then nil else path
+		end
+		for k, v in x do
+			local d = diff(v, y[k], `{path}.{tostring(k)}`)
+			if d then
+				return d
+			end
+		end
+		for k in y do
+			if x[k] == nil then
+				return `{path}.{tostring(k)}`
+			end
+		end
+		return nil
+	end
+	local where = s2 and diff(profileBob, s2.data, "perfil")
+	check(s2 ~= nil and where == nil, `perfil inteiro recuperado igual ({where or "ok"})`)
+	check(
+		s2 ~= nil and next(s2.data.estate.layout) ~= nil and next(s2.data.shop.shelves) ~= nil,
+		"construções e expositores no perfil salvo"
+	)
+end
 
 local unexpected = {}
 for _, server in { A, B } do
