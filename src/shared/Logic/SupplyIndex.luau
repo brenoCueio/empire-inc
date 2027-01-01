@@ -20,6 +20,7 @@ local CatalogSearch = load("CatalogSearch")
 local OrderLogic = load("OrderLogic")
 local RecipeLogic = load("RecipeLogic")
 local ShopLogic = load("ShopLogic")
+local Machines = load("Machines", "Config")
 local SupplyTree = load("SupplyTree", "Config")
 local SupplyWords = load("SupplyWords", "Config")
 
@@ -209,6 +210,11 @@ function SupplyIndex.sellers(product: any, store: any): { string }
 			if RecipeLogic.MENUS[s.menu].cost[ingredient.key] ~= nil then
 				table.insert(out, id)
 			end
+		end
+	end
+	for id in Machines.LIST do
+		if Machines.accepts(id, product) then
+			table.insert(out, id)
 		end
 	end
 	table.sort(out)

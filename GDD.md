@@ -1031,6 +1031,10 @@ auditar o catálogo e dar função ao que já existe.
 - **Máquinas automáticas** (alimentos e conveniência): estoque próprio,
   produtos compatíveis, preço tabelado, reposição física, histórico, estado e
   manutenção; o cliente escolhe, paga, espera e retira.
+  Implementado em 2027-01-01 (docs/MACHINES.md): 11 máquinas, 5 níveis
+  (capacidade, velocidade e procura), iguais dividem a procura e a partir de
+  12 clientes por minuto no terreno o excesso rende 35%. Melhorias voltam ao
+  retirar a máquina.
 - **Autoatendimento**: caixa de supermercado, totens de pedido (restaurante,
   café, sorvete, açaí), ingressos, check-in, estacionamento, informações,
   senhas, consulta de preço; cada um com vantagem e custo (compra, capacidade,

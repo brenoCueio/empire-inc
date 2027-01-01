@@ -58,6 +58,8 @@ local priceList: ScrollingFrame
 local showPrices = false
 local showBrand = false
 local brandTab: TextButton
+local machineTab: TextButton
+local openMachines: (() -> ())? = nil
 local brandPane: ScrollingFrame
 local brandTitle: TextLabel
 local brandHint: TextLabel
@@ -642,6 +644,7 @@ local function render()
 		then Theme.colors.gold
 		else Theme.colors.panelLight
 	brandTab.Text = t("store.brandTab")
+	machineTab.Text = t("machine.title")
 	brandTab.BackgroundColor3 = if showBrand then Theme.colors.gold else Theme.colors.panelLight
 	shelfList.Visible = not showPrices and not showStaff and not showBrand
 	priceList.Visible = showPrices and not showStaff and not showBrand
@@ -755,10 +758,10 @@ local function render()
 	local roleOrder: { [string]: number } = {}
 	for _, cat in Store.STAFF_CATEGORIES do
 		order += 1
-		local title = Theme.label(staffList, "Cat_" .. cat.id, 15, Theme.fonts.bold)
-		title.LayoutOrder = order
-		title.Size = UDim2.new(1, -6, 0, 26)
-		title.Text = `{cat.icon} {t(`staff.cat.{cat.id}`)}`
+		local heading = Theme.label(staffList, "Cat_" .. cat.id, 15, Theme.fonts.bold)
+		heading.LayoutOrder = order
+		heading.Size = UDim2.new(1, -6, 0, 26)
+		heading.Text = `{cat.icon} {t(`staff.cat.{cat.id}`)}`
 		for _, role in cat.roles do
 			order += 1
 			roleOrder[role] = order
@@ -1071,7 +1074,7 @@ local function buildGui(parent: Instance)
 
 	shelfTab = Theme.button(body, "ShelfTab", Theme.colors.panelLight)
 	shelfTab.Position = UDim2.fromScale(0, 0)
-	shelfTab.Size = UDim2.new(0.18, -6, 0, TAB)
+	shelfTab.Size = UDim2.new(0.145, -6, 0, TAB)
 	shelfTab.TextSize = 14
 	shelfTab.Activated:Connect(function()
 		showPrices = false
@@ -1080,8 +1083,8 @@ local function buildGui(parent: Instance)
 		render()
 	end)
 	priceTab = Theme.button(body, "PriceTab", Theme.colors.panelLight)
-	priceTab.Position = UDim2.fromScale(0.18, 0)
-	priceTab.Size = UDim2.new(0.18, -6, 0, TAB)
+	priceTab.Position = UDim2.fromScale(0.145, 0)
+	priceTab.Size = UDim2.new(0.175, -6, 0, TAB)
 	priceTab.TextSize = 14
 	priceTab.Activated:Connect(function()
 		showPrices = true
@@ -1090,8 +1093,8 @@ local function buildGui(parent: Instance)
 		render()
 	end)
 	staffTab = Theme.button(body, "StaffTab", Theme.colors.panelLight)
-	staffTab.Position = UDim2.fromScale(0.36, 0)
-	staffTab.Size = UDim2.new(0.18, -6, 0, TAB)
+	staffTab.Position = UDim2.fromScale(0.32, 0)
+	staffTab.Size = UDim2.new(0.135, -6, 0, TAB)
 	staffTab.TextSize = 14
 	staffTab.Activated:Connect(function()
 		showPrices = false
@@ -1116,8 +1119,8 @@ local function buildGui(parent: Instance)
 	sl.Parent = shelfList
 
 	brandTab = Theme.button(body, "BrandTab", Theme.colors.panelLight)
-	brandTab.Position = UDim2.fromScale(0.54, 0)
-	brandTab.Size = UDim2.new(0.18, -6, 0, TAB)
+	brandTab.Position = UDim2.fromScale(0.455, 0)
+	brandTab.Size = UDim2.new(0.135, -6, 0, TAB)
 	brandTab.TextSize = 14
 	brandTab.Activated:Connect(function()
 		showBrand = not showBrand
@@ -1128,6 +1131,17 @@ local function buildGui(parent: Instance)
 			brandColor = brand.c
 		end
 		render()
+	end)
+
+	-- As máquinas de venda têm painel próprio (MachineController).
+	machineTab = Theme.button(body, "MachineTab", Theme.colors.panelLight)
+	machineTab.Position = UDim2.fromScale(0.59, 0)
+	machineTab.Size = UDim2.new(0.13, -6, 0, TAB)
+	machineTab.TextSize = 14
+	machineTab.Activated:Connect(function()
+		if openMachines then
+			openMachines()
+		end
 	end)
 
 	-- Marca: nome (filtrado no servidor) e cor do letreiro.
@@ -1251,6 +1265,10 @@ local function buildGui(parent: Instance)
 	end)
 
 	gui.Parent = parent
+end
+
+function StoreController.setMachinesOpen(callback: () -> ())
+	openMachines = callback
 end
 
 function StoreController.toggle()

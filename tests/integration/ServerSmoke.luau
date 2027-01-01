@@ -1064,6 +1064,102 @@ waitFor(function()
 		and st.store.prices.soda_can.price == 6
 end, 3, "preço tabelado no cliente apesar do ajuste legado")
 
+do
+	print("Máquina de venda: abastecer, vender sem caixa, melhorar e retirar")
+	local vend: string? = nil
+	A:fire(p2, "DevCommand", "addCash", 5000)
+	for x = 40, 59 do
+		for z = 1, 3 do
+			if not vend then
+				A:fire(p2, "PlaceItem", "vending_machine", x, z, 0, 0)
+				task.wait(0.1)
+				vend = pidOf("vending_machine")
+			end
+		end
+	end
+	assert(vend, "sem lugar para a máquina")
+	local function machine(): any
+		return bobShop.machines and bobShop.machines.list[vend]
+	end
+	waitFor(function()
+		return machine() ~= nil
+	end, 3, "a máquina entra no registro")
+	bobShop.stock.soda_can = (bobShop.stock.soda_can or 0) + 1
+	standAt(posOf(rack))
+	A:fire(p2, "TakeBox", "storage", "soda_can", rack)
+	waitFor(function()
+		return bobShop.hand ~= nil
+	end, 3, "caixa para a máquina na mão")
+	A:fire(p2, "FillShelf", vend)
+	waitFor(function()
+		return lastNotify(A, p2)[1] == "notify.carry.far"
+	end, 3, "abastecer a máquina de longe é recusado")
+	standAt(posOf(vend))
+	A:fire(p2, "FillShelf", vend)
+	waitFor(function()
+		return machine().s[1].u == 12
+	end, 3, "12 latas na máquina")
+	check(bobShop.hand == nil, "mãos livres depois de abastecer")
+	bobShop.open = false
+	local seq, units = bobShop.machines.seq, machine().n
+	for _ = 1, 200 do
+		ShopService._simulate(p2, 1)
+	end
+	check(machine().n > units, "vende com a loja fechada e sem caixa")
+	check(
+		machine().r == machine().n * Products.get("soda_can").refPrice,
+		"faturamento pelo preço tabelado"
+	)
+	check(machine().s[1].u + machine().n == 12, "cada unidade vendida saiu do estoque")
+	local booked = 0
+	for _, e in bobProfile.ledger.log do
+		if e.reason == "machine.sale" then
+			booked += 1
+		end
+	end
+	check(booked > 0 and bobShop.machines.seq > seq, "venda no livro-caixa")
+	A:fire(p2, "MachineAction", vend, "toggle")
+	waitFor(function()
+		return machine().off == true
+	end, 3, "desligar")
+	A:fire(p2, "MachineAction", vend, "toggle")
+	local before = bobProfile.personal.cash
+	A:fire(p2, "MachineAction", vend, "upgrade")
+	waitFor(function()
+		return machine().l == 2
+	end, 3, "nível 2")
+	check(machine().paid == 480 and bobProfile.personal.cash <= before, "melhoria cobrada")
+	A:fire(p2, "MachineAction", vend, "product", 2, "pasta")
+	waitFor(function()
+		return lastNotify(A, p2)[1] == "notify.machine.wrong_product"
+	end, 3, "produto incompatível recusado")
+	A:fire(p2, "MachineAction", vend, "jackpot")
+	A:fire(p2, "MachineAction", vend, "product", 2.5, "soda_can")
+	A:fire(p2, "MachineAction", "p99999", "upgrade")
+	task.wait(0.2)
+	check(machine().l == 2 and machine().s[2].f == nil, "ações forjadas não mudam nada")
+	local view
+	waitFor(function()
+		local st = lastState(A, p2)
+		view = st and st.machines and st.machines[1]
+		return view ~= nil and view.level == 2
+	end, 4, "painel recebe a máquina")
+	check(view.today.n == machine().n and view.total.r == machine().r, "painel bate com o registro")
+	A:fire(p2, "RemoveItem", vend)
+	waitFor(function()
+		return machine() == nil
+	end, 3, "retirada: registro fechado")
+	local refunded = 0
+	for _, e in bobProfile.ledger.log do
+		if e.reason == "machine.refund" then
+			refunded += e.amount
+		end
+	end
+	check(refunded == 480, "melhorias devolvidas ao retirar")
+	bobShop.partial = nil
+	bobShop.stock.soda_can = nil
+end
+
 print("Funcionários: estoquista e repositor")
 A:fire(p2, "HireStaff", "stocker", 1)
 A:fire(p2, "HireStaff", "restocker", 1)
@@ -3495,6 +3591,14 @@ check(s2 ~= nil and s2.data.personal.cash == marker, "saldo da saída salvo ante
 -- tinha na memória volta igual do DataStore, não só o saldo.
 do
 	local function diff(x: any, y: any, path: string): string?
+		-- O JSON do DataStore de teste arredonda o último dígito de frações.
+		if
+			type(x) == "number"
+			and type(y) == "number"
+			and math.abs(x - y) <= 1e-9 * math.max(1, math.abs(x))
+		then
+			return nil
+		end
 		if type(x) ~= type(y) then
 			return path
 		end
@@ -3506,7 +3610,9 @@ do
 				else `{path}: {string.format("%.17g", x)} ~= {string.format("%.17g", y)}`
 		end
 		if type(x) ~= "table" then
-			return if x == y or (x ~= x and y ~= y) then nil else path
+			return if x == y or (x ~= x and y ~= y)
+				then nil
+				else `{path} {tostring(x)}~={tostring(y)}`
 		end
 		for k, v in x do
 			local d = diff(v, y[k], `{path}.{tostring(k)}`)

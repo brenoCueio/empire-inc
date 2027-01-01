@@ -8,6 +8,13 @@ Atualizado em 2027-01-01.
 - Quem cuida de quê, como mandar código e como mudar o perfil sem colisão: docs/FRENTES.md.
 - Prioridades imediatas da integração: geladeiras vazias (feito em c35a59d), clientes amontoados na entrada, caminho até o caixa, carros chegando às vagas, shopping vazio visto de cima, cenas de teste pendentes, 200 clientes com medidor separado (simulados, desenhados, em atividade comercial).
 
+## Máquinas automáticas (frente própria, 2027-01-01)
+
+- Base única e 11 máquinas de venda: implementadas e com testes automáticos (regra, perfil e servidor). Falta ver na tela (roteiro docs/qa/v50-maquinas/ROTEIRO.md).
+- Auditoria das decorações que podem ganhar função e simulação do ganho: docs/MACHINES.md. Energia e manutenção desligadas até o Breno decidir.
+- Caixa de autoatendimento e totem de pedidos: implementados e com testes automáticos. Falta ver na tela (roteiro 0mq, passos 13 a 16).
+- Próximo: entretenimento por ficha na mesma base. O totem de estacionamento é da frente de ruas e vagas.
+
 ## Ruas, vagas e rampas (frente própria, 2026-12-29)
 
 - Parte 1, asfalto e manobra: implementada e com testes automáticos. Falta ver na tela (holograma da vaga girando e mudando de andar, aba "Ruas" no celular, estacionamento novo do shopping).

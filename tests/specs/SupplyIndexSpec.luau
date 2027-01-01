@@ -1,6 +1,7 @@
 --!strict
 -- Árvore de categorias, filtros, busca e estoque do fornecedor (V50).
 local Products = require("../../src/shared/Config/Products")
+local Machines = require("../../src/shared/Config/Machines")
 local Store = require("../../src/shared/Config/Store")
 local SupplyTree = require("../../src/shared/Config/SupplyTree")
 local SupplyBook = require("../../src/shared/Logic/SupplyBook")
@@ -181,6 +182,13 @@ return function(t)
 			for _, e in index.list do
 				t.truthy(#SupplyIndex.sellers(e.product, Store) > 0, e.id)
 			end
+			local soda = SupplyIndex.sellers(index.byId.soda_can.product, Store)
+			t.truthy(#soda > 0)
+			local machine = false
+			for _, id in soda do
+				machine = machine or Machines.LIST[id] ~= nil
+			end
+			t.truthy(machine, "máquina de bebidas também vende refrigerante")
 		end)
 	end)
 end

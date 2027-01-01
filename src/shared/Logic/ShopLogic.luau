@@ -436,16 +436,66 @@ function ShopLogic.checkouts(layout: { [string]: any }, config: any): number
 	return n
 end
 
--- Andar de cada caixa, na ordem dos caixas (a mesma dos pids ordenados que o
--- serviço usa para os pontos). Restaurante no 3º piso: quem comprou lá paga
--- no caixa de lá, não desce ao supermercado.
-function ShopLogic.laneFloors(layout: { [string]: any }, config: any): { number }
-	local out = {}
+-- Autoatendimento primeiro, depois os caixas com gente, cada grupo na ordem
+-- recebida: as pistas que funcionam ficam sempre contíguas (1..serving).
+-- Devolve também quantas são de autoatendimento.
+function ShopLogic.orderLanes(
+	pids: { string },
+	layout: { [string]: any },
+	config: any
+): ({ string }, number)
+	local own = config.SELF_CHECKOUTS or {}
+	local out, rest = {}, {}
+	for _, pid in pids do
+		table.insert(if own[layout[pid].i] then out else rest, pid)
+	end
+	local selfLanes = #out
+	table.move(rest, 1, #rest, selfLanes + 1, out)
+	return out, selfLanes
+end
+
+-- Pistas na ordem da simulação.
+function ShopLogic.lanePids(layout: { [string]: any }, config: any): ({ string }, number)
+	local pids = {}
 	for _, pid in sortedPids(layout) do
 		local entry = layout[pid]
 		if type(entry) == "table" and config.CHECKOUTS[entry.i] then
-			table.insert(out, entry.f or 0)
+			table.insert(pids, pid)
 		end
+	end
+	return ShopLogic.orderLanes(pids, layout, config)
+end
+
+-- A pista atende esta compra? spec nil = caixa com funcionário: atende tudo.
+function ShopLogic.laneTakes(spec: any, basket: { any }, products: any): boolean
+	if not spec then
+		return true
+	end
+	local units = 0
+	for _, line in basket do
+		local product = products.get(line.p)
+		local made = line.station ~= nil
+			or (product ~= nil and (product.prep == true or product.dine == true))
+		if spec.goods == "food" then
+			if not made then
+				return false
+			end
+		elseif made or line.sealed or line.parts then
+			-- Feito na hora, lacrado e kit dependem de alguém entregar.
+			return false
+		end
+		units += line.u
+	end
+	return units <= spec.units
+end
+
+-- Andar de cada caixa, na ordem dos caixas (a mesma que o serviço usa para
+-- os pontos). Restaurante no 3º piso: quem comprou lá paga
+-- no caixa de lá, não desce ao supermercado.
+function ShopLogic.laneFloors(layout: { [string]: any }, config: any): { number }
+	local out = {}
+	for _, pid in ShopLogic.lanePids(layout, config) do
+		table.insert(out, layout[pid].f or 0)
 	end
 	return out
 end
@@ -736,7 +786,7 @@ function ShopLogic.restockPlan(
 	reserved: { [string]: boolean }?,
 	demand: { [string]: number }?,
 	keep: { [string]: number }?
-): (string?, string?)
+): (string?, string?, number)
 	-- keep: produtos que ordens abertas esperam (peças da oficina): ficam no
 	-- depósito, não vão para o expositor de venda.
 	-- reserved: expositores que outro repositor já está abastecendo (13.2/12.8:
@@ -803,7 +853,7 @@ function ShopLogic.restockPlan(
 			bestPid, bestProduct, bestFill = st.pid, productId, fill
 		end
 	end
-	return bestPid, bestProduct
+	return bestPid, bestProduct, bestFill
 end
 
 -- Põe uma caixa (a aberta primeiro) no expositor escolhido. Valida de novo:
@@ -1598,10 +1648,18 @@ local function findCustomer(sim: Sim, id: number): Customer?
 end
 
 -- Caixa com a menor fila (quem paga conta como um na frente).
-function ShopLogic.shortestLane(sim: Sim, lanes: number, allowed: ((number) -> boolean)?): number
+-- selfLanes: as primeiras são de autoatendimento, que perdem no empate (o
+-- funcionário livre é mais rápido).
+function ShopLogic.shortestLane(
+	sim: Sim,
+	lanes: number,
+	allowed: ((number) -> boolean)?,
+	selfLanes: number?
+): number
 	local load = table.create(lanes, 0)
 	for lane = 1, lanes do
-		load[lane] = if sim.lanes[lane] ~= nil then 1 else 0
+		load[lane] = (if sim.lanes[lane] ~= nil then 1 else 0)
+			+ (if lane <= (selfLanes or 0) then 0.5 else 0)
 	end
 	for _, qid in sim.queue do
 		local qc = findCustomer(sim, qid)
@@ -1764,8 +1822,34 @@ function ShopLogic.step(
 
 	-- Fila: cabe gente em todos os caixas; atendimento só nos que têm alguém.
 	local lanes = ShopLogic.checkouts(layout, config)
-	local serving = if staffedLanes then math.min(lanes, staffedLanes) else lanes
 	local laneFloors = ShopLogic.laneFloors(layout, config)
+	local lanePids, selfLanes = ShopLogic.lanePids(layout, config)
+	local serving = if staffedLanes
+		then selfLanes + math.min(lanes - selfLanes, staffedLanes)
+		else lanes
+	local laneSpecs: { [number]: any } = {}
+	for lane = 1, selfLanes do
+		laneSpecs[lane] = config.SELF_CHECKOUTS[layout[lanePids[lane]].i]
+	end
+	-- Pista (1..serving) que atende a compra, de preferência no andar dela. Sem
+	-- nenhuma, espera no primeiro caixa sem funcionário (o dono pode assumir).
+	local function laneFor(c: Customer): number?
+		local floor = ShopLogic.shoppedFloor(c, layout)
+		local takes, near = false, false
+		for lane = 1, serving do
+			if ShopLogic.laneTakes(laneSpecs[lane], c.basket, products) then
+				takes = true
+				near = near or laneFloors[lane] == floor
+			end
+		end
+		if not takes then
+			return if lanes > serving then serving + 1 else nil
+		end
+		return ShopLogic.shortestLane(sim, serving, function(lane: number): boolean
+			return (floor == nil or not near or laneFloors[lane] == floor)
+				and ShopLogic.laneTakes(laneSpecs[lane], c.basket, products)
+		end, selfLanes)
+	end
 
 	-- Chegadas (só com a loja aberta e dentro do limite). Teste de 30 min do
 	-- shopping: 71% das desistências eram "fila cheia" de quem entrou, comprou
@@ -1862,15 +1946,16 @@ function ShopLogic.step(
 				abandon(sim, c, 1, if lanes == 0 then "noCheckout" else "queueFull")
 			)
 		else
+			local lane = laneFor(c)
+			if not lane then
+				-- Só há autoatendimento e ele não aceita esta compra.
+				putBack(sim, c)
+				c.state, c.t, c.stars = "walkOut", config.WALK_OUT, 2
+				table.insert(events, abandon(sim, c, 2, "selfLimit"))
+				return
+			end
 			c.state = "queue"
-			local floor = ShopLogic.shoppedFloor(c, layout)
-			c.qlane = ShopLogic.shortestLane(
-				sim,
-				math.max(1, serving),
-				function(lane: number): boolean
-					return floor == nil or laneFloors[lane] == floor
-				end
-			)
+			c.qlane = lane
 			table.insert(sim.queue, c.id)
 			table.insert(events, { kind = "queue", id = c.id })
 		end
@@ -2117,9 +2202,12 @@ function ShopLogic.step(
 					local qc = findCustomer(sim, qid)
 					local from = qc and qc.qlane
 					if
-						not from
-						or laneFloors[from] == laneFloors[lane]
-						or laneFloors[from] == nil
+						(
+							not from
+							or laneFloors[from] == laneFloors[lane]
+							or laneFloors[from] == nil
+						)
+						and (not qc or ShopLogic.laneTakes(laneSpecs[lane], qc.basket, products))
 					then
 						at = k
 						break
@@ -2145,9 +2233,10 @@ function ShopLogic.step(
 							prepared += line.u * (if product.dine then 3 else 1)
 						end
 					end
-					c.t = config.PAY_BASE
-						+ config.PAY_PER_UNIT * units
-						+ (config.PREP_PER_UNIT or 0) * prepared
+					local own = laneSpecs[lane]
+					c.t = (config.PAY_BASE + config.PAY_PER_UNIT * units)
+							* (if own then own.pace else 1)
+						+ (config.PREP_PER_UNIT or 0) * prepared * (if own then own.prep else 1)
 					sim.lanes[lane] = id
 					table.insert(events, { kind = "pay", id = id })
 					break

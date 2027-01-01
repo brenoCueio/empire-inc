@@ -125,7 +125,9 @@ return function(t)
 				end
 			end
 			ShopLogic.restockAll(shop, layout, Products, open)
+			local crowdSum = 0
 			for second = 1, 30 * 60 do
+				crowdSum += #sim.customers
 				if second % 30 == 0 then
 					ShopLogic.restockAll(shop, layout, Products, open)
 				end
@@ -164,6 +166,7 @@ return function(t)
 					end
 				end
 			end
+			lastMoney.crowd = crowdSum / (30 * 60)
 			return report
 		end
 
@@ -184,7 +187,11 @@ return function(t)
 			print(`    tela, sem medir: {NavLogic.format(slow, 1800)}`)
 			t.truthy((slow.left.slowQueue or 0) > 60, `fila lenta {slow.left.slowQueue}`)
 			local fixed = mall30(Store, 10)
-			print(`    tela, medindo o balcão: {NavLogic.format(fixed, 1800)}`)
+			print(
+				`    tela, medindo o balcão: {NavLogic.format(fixed, 1800)} | na loja em média {math.floor(
+					lastMoney.crowd
+				)}`
+			)
 			local all, technical = NavLogic.totals(fixed)
 			t.eq(technical, 0)
 			t.truthy(

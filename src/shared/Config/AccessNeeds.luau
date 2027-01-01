@@ -25,6 +25,8 @@ local landing: Need = { side = "front", who = "customer", role = "landing", stop
 
 local needs: { [string]: { Need } } = {
 	checkout = { queue, operator },
+	self_checkout = { queue },
+	self_kiosk = { queue },
 	counter = { queue, operator },
 	bank_teller = { queue, operator },
 	counter_wood = { queue, operator },
@@ -85,6 +87,17 @@ for _, id in
 		"oven_industrial",
 		"fryer",
 		"buffet_counter",
+		"vending_machine",
+		"vending_water",
+		"vending_juice",
+		"vending_energy",
+		"vending_snacks",
+		"vending_chocolate",
+		"vending_candy",
+		"vending_coffee",
+		"vending_toys",
+		"gumball_machine",
+		"popcorn_cart",
 	}
 do
 	needs[id] = { customer }

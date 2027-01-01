@@ -34,6 +34,9 @@ local RBX = {
 	Enum = Enum,
 }
 
+-- Caixa com esteira e os de autoatendimento (sem esteira só a tela muda).
+local ANIMATED = { checkout = true, self_checkout = true, self_kiosk = true }
+
 local SCREEN_IDLE = Color3.fromRGB(120, 255, 170)
 local SCREEN_PAID = Color3.fromRGB(255, 230, 90)
 
@@ -49,8 +52,27 @@ local function near(model: Model): boolean
 end
 
 local function screen(model: Model): TextLabel?
-	local display = model:FindFirstChild("Display")
+	local display = model:FindFirstChild("Display") or model:FindFirstChild("Screen")
 	local gui = display and display:FindFirstChild("Total")
+	if display and not gui and model:GetAttribute("ItemId") ~= "checkout" then
+		-- Autoatendimento: a tela é virada para o cliente (frente +Z).
+		local made = Instance.new("SurfaceGui")
+		made.Name = "Total"
+		made.Face = Enum.NormalId.Back
+		made.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		made.PixelsPerStud = 50
+		local text = Instance.new("TextLabel")
+		text.Name = "Text"
+		text.BackgroundColor3 = Color3.fromRGB(16, 24, 40)
+		text.BackgroundTransparency = 0.15
+		text.Size = UDim2.fromScale(1, 1)
+		text.Font = Enum.Font.GothamBold
+		text.TextScaled = true
+		text.Text = ""
+		text.Parent = made
+		made.Parent = display
+		gui = made
+	end
 	local label = gui and gui:FindFirstChild("Text")
 	return if label and label:IsA("TextLabel") then label else nil
 end
@@ -197,7 +219,11 @@ local function paid(lane: Lane)
 end
 
 local function track(model: Instance)
-	if not model:IsA("Model") or lanes[model] or model:GetAttribute("ItemId") ~= "checkout" then
+	if
+		not model:IsA("Model")
+		or lanes[model]
+		or not ANIMATED[model:GetAttribute("ItemId") :: any]
+	then
 		return
 	end
 	local lane: Lane = { model = model, token = 0, conns = {} }
