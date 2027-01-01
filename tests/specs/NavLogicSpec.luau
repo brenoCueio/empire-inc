@@ -139,7 +139,7 @@ return function(t)
 						holds[id] = left - 1
 					end
 				end
-				for _, e in ShopLogic.step(sim, shop, layout, 1, rng, Products, open, 4) do
+				for _, e in ShopLogic.step(sim, shop, layout, 1, rng, Products, open, 6) do
 					if e.kind == "arrive" then
 						report.entered += 1
 					elseif e.kind == "sale" then
@@ -209,7 +209,7 @@ return function(t)
 			-- do buildMall) e custo de funcionamento da planta inteira caem no
 			-- Varejo; com a fila andando, as vendas pagam isso e sobra lucro.
 			local staff = Store.STAFF
-			local payroll = 4 * staff.cashier.salary
+			local payroll = 6 * staff.cashier.salary
 				+ 2 * staff.restocker.salary
 				+ staff.stocker.salary
 				+ staff.cleaner.salary
