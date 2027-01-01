@@ -637,6 +637,59 @@ return function(t)
 			end
 		)
 
+		t.it(
+			"restaurante: fogão de pratos monta por receita e vende no negócio restaurante",
+			function()
+				local RecipeLogic = require("../../src/shared/Logic/RecipeLogic")
+				local shop = newShop()
+				shop.open = true
+				local layout = {
+					door = { i = "wall_door", x = 1, z = 0, r = 0, t = 1 },
+					till = { i = "checkout", x = 2, z = 2, r = 0, t = 1 },
+					kl = { i = "kitchen_line", x = 6, z = 3, r = 0, t = 1 },
+				}
+				for _, p in Products.LIST do
+					if p.ingredient and p.category == "meals" then
+						shop.hand = { p = p.id, u = p.unitsPerBox }
+						t.truthy(ShopLogic.fillFromHand(shop, layout, "kl", Products, Store), p.id)
+					end
+				end
+				shop.hand = nil
+				-- Cada prato custa menos que o preço de venda (margem positiva).
+				for _, size in RecipeLogic.DISH.sizes do
+					local cost = 0
+					for k, q in RecipeLogic.needs(RecipeLogic.DISH, { size = size.id }) do
+						cost += q * RecipeLogic.DISH.cost[k]
+					end
+					t.truthy(cost > 0 and cost < size.price * 0.5, size.id)
+				end
+				local before = table.clone(shop.station.kl)
+				local events = run(ShopLogic.newSim(), shop, layout, 600, rngFrom(29))
+				local sold = 0
+				for _, e in events do
+					if e.kind == "sale" then
+						for id, v in e.byProduct do
+							if Products.businessOf(id) == "restaurant" then
+								sold += v
+							end
+						end
+					end
+				end
+				t.truthy(sold > 0, "vendeu prato")
+				-- Cada prato gasta um prato descartável e arroz ou massa.
+				local kl = shop.station.kl
+				t.truthy(before.plate - kl.plate > 0)
+				t.truthy(kl.rice < before.rice or kl.pasta < before.pasta)
+				-- Sem prato: indisponível antes de pagar.
+				local stock = table.clone(kl)
+				stock.plate = 0
+				t.eq(
+					select(2, RecipeLogic.check(stock, RecipeLogic.DISH, { size = "dish_pf" })),
+					"no_cup"
+				)
+			end
+		)
+
 		t.it("receita com remoção: sem tomate não baixa tomate", function()
 			local RecipeLogic = require("../../src/shared/Logic/RecipeLogic")
 			local stock = { bun = 2, patty = 2, cheese = 2, lettuce = 100, tomato = 100 }
