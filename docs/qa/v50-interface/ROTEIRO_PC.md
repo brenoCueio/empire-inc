@@ -60,6 +60,7 @@ Foto de cada tela em PC e no emulador de celular (deitado).
 - Colocar banca de hortifrúti, ilha de congelados, freezer vertical, balcão de açougue e estante de pães; abastecer pela caixa e conferir a mercadoria dentro do móvel, sem atravessar vidro nem flutuar. Banana amarela, tomate vermelho.
 - Trocar o balcão da loja pelo de mármore e o guichê pelo moderno: o cliente para na frente, o funcionário fica atrás e a venda fecha.
 - Forno, fritadeira e buffet abastecidos com kits: o cliente compra o prato. Coifa no teto sobre o forno, sem impedir a colocação.
+- Ficha do freezer vertical e do provador: o modelo gira sem sair da janela, e a categoria mostra "Refrigeração" e "Expositores", sem código em inglês.
 - No cartão e na ficha, a ilha de congelados e o freezer vertical mostram o vidro e o fundo escuro por dentro; no mapa também, vazios e abastecidos.
 
 **0sl. Equipamentos novos, leva 2**
