@@ -66,6 +66,11 @@ local function render()
 	end
 end
 
+function ParkingController.open()
+	render()
+	panel.Visible = true
+end
+
 local function decorate(model: Instance)
 	local itemId = model:GetAttribute("ItemId")
 	if not model:IsA("Model") or type(itemId) ~= "string" or not PaidParking.METERS[itemId] then
@@ -84,8 +89,7 @@ local function decorate(model: Instance)
 	prompt.Parent = anchor
 	prompt.Triggered:Connect(function()
 		if Mode.get() == "play" then
-			render()
-			panel.Visible = true
+			ParkingController.open()
 		end
 	end)
 end

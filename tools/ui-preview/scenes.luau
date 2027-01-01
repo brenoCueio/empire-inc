@@ -330,6 +330,25 @@ for scene, button in { storeStaff = "StaffTab", storeBrand = "BrandTab", storePr
 		ctx.press(button)
 	end)
 end
+local function parking(missing)
+	return company("ParkingController", function(C, ctx)
+		local ClientState = ctx.load("src/client/ClientState")
+		local s = ClientState.get()
+		s.parking = {
+			mode = if missing then "free" else "buyers",
+			spots = 49,
+			covered = if missing then 0 else 40,
+			missing = missing,
+			inside = 12,
+			paid = 23,
+			earned = 184,
+		}
+		ClientState.set(s)
+		C.open()
+	end)
+end
+scenes.parking = parking(nil)
+scenes.parkingMissing = parking("meter")
 scenes.financePoint = company("HudController", function(C, ctx)
 	C.press("finance")
 	ctx.press("Col9")
