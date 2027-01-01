@@ -16,6 +16,7 @@ local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local BuildCamera = require(script.Parent.Parent.UI.BuildCamera)
 local ClientState = require(script.Parent.Parent.ClientState)
 local Theme = require(script.Parent.Parent.UI.Theme)
+local SoundController = require(script.Parent.SoundController)
 
 local CharacterController = {}
 
@@ -68,6 +69,27 @@ local function gestureArms(gesture: string, age: number): (CFrame?, CFrame?)
 	end
 	return nil, nil
 end
+-- Som do gesto dos funcionários (acabamento, rodada 15:40 item 4): um toque
+-- por gesto novo, só perto da câmera. O intervalo mínimo de cada som fica no
+-- SoundController (Sounds.LIST.gap), então vários ao mesmo tempo não somam.
+local GESTURE_SOUND: { [string]: string } = { stock = "boxDrop" }
+local GESTURE_HEAR = 40
+local heard: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any
+local function gestureSound(character: Instance, gesture: string, at: number)
+	local key = GESTURE_SOUND[gesture]
+	if not key or heard[character] == at then
+		return
+	end
+	heard[character] = at
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local camera = workspace.CurrentCamera
+	if root and root:IsA("BasePart") and camera then
+		if (root.Position - camera.CFrame.Position).Magnitude <= GESTURE_HEAR then
+			SoundController.play(key, root.Position)
+		end
+	end
+end
+
 local function pose()
 	local models: { Instance } = {}
 	for _, p in Players:GetPlayers() do
@@ -87,6 +109,12 @@ local function pose()
 		local at = character:GetAttribute("GestureAt")
 		local age = if type(at) == "number" then now - at else math.huge
 		if type(gesture) == "string" and age >= 0 and age < GESTURE_TIME then
+			if
+				character:FindFirstChildOfClass("Humanoid")
+				and not Players:GetPlayerFromCharacter(character :: Model)
+			then
+				gestureSound(character, gesture, at :: number)
+			end
 			local right, left = gestureArms(gesture, age)
 			local arms: { [string]: CFrame? } = { RightUpperArm = right, LeftUpperArm = left }
 			for name, angle in arms do
