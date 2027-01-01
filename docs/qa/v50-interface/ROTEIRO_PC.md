@@ -47,13 +47,23 @@ Foto de cada tela em PC e no emulador de celular (deitado).
 - Subir a pé no segundo piso de vagas e abrir o Construir: começa no andar 2, com o piso inteiro. Do térreo, o aviso explica os andares transparentes; PgUp sobe. No terreno próprio sem andar comprado, PgUp avisa que o andar não está liberado.
 - Pendentes: renomear e apagar pasta de favoritos.
 
+**0fy. Segundo reteste (mouse, campo de texto e andares)**
+- Com a câmera afastada, abrir Finanças pela tecla J e fechar no X. Depois aproximar com a roda até a primeira pessoa, apertar J e fechar no X. Os dois fecham com um clique.
+- Se algum clique falhar, copiar do Output as linhas "[Painel] clique": elas dizem a posição, o estado do mouse e a peça embaixo.
+- Clicar na busca do Construir e digitar "vaga" na hora: as quatro letras aparecem em até meio segundo.
+- Construir no shopping: PgUp e U sobem, PgDn e J descem. Se PgUp falhar e U funcionar, anotar.
+- Com o medidor de desempenho aberto: no Construir as setas de andar ficam livres ao lado dele, e Finanças abre por cima dele.
+- Em primeira pessoa, abrir o elevador e escolher o andar com o mouse.
+
 **0sk. Equipamentos novos, leva 1**
 - Funcionalidades, Por negócio: Supermercado, Restaurante e Banco mostram as peças novas. O cartão do balcão troca entre quatro modelos, o do guichê entre três, o da bancada entre três.
 - Colocar banca de hortifrúti, ilha de congelados, freezer vertical, balcão de açougue e estante de pães; abastecer pela caixa e conferir a mercadoria dentro do móvel, sem atravessar vidro nem flutuar. Banana amarela, tomate vermelho.
 - Trocar o balcão da loja pelo de mármore e o guichê pelo moderno: o cliente para na frente, o funcionário fica atrás e a venda fecha.
 - Forno, fritadeira e buffet abastecidos com kits: o cliente compra o prato. Coifa no teto sobre o forno, sem impedir a colocação.
+- No cartão e na ficha, a ilha de congelados e o freezer vertical mostram o vidro e o fundo escuro por dentro; no mapa também, vazios e abastecidos.
 
 **0sl. Equipamentos novos, leva 2**
+- Provador: em Funcionalidades, Por negócio, Roupas, e na busca "provador", o cartão mostra 1/2 e as setinhas. Se não mostrar, anotar o caminho aberto, o nome no cartão e se havia filtro.
 - As setinhas mostram: três cartões de café, dois de açaí, dois de sorvete, três de roupa, dois de calçado, dois provadores, três vitrines de joias e três mesas de demonstração.
 - Abastecer um balcão de café novo, a estação de açaí de madeira e a vitrine de sorvetes: o cliente pede, recebe e paga.
 - Roupa no painel e na mesa de dobrados, com o provador moderno: o cliente entra, prova e sai sem ficar preso.

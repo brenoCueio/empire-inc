@@ -4,6 +4,12 @@
 	Azul-noite com dourado. Toda tela usa estas cores e fontes, nunca valores soltos.
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local LostKeys = require(ReplicatedStorage.Shared.Logic.LostKeys)
+
 local Theme = {}
 
 Theme.colors = table.freeze({
@@ -118,13 +124,52 @@ function Theme.onPress(button: GuiButton, act: () -> ())
 	end)
 end
 
--- Campo de texto: recebe o teclado ao apertar o mouse, não ao soltar, para
--- não perder as primeiras letras de quem digita logo depois de clicar.
-function Theme.quickFocus(box: TextBox)
-	box.InputBegan:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 and not box:IsFocused() then
-			box:CaptureFocus()
+-- Campo de texto: recebe o teclado ao apertar o mouse, não ao soltar. A tecla
+-- que chega no mesmo quadro do clique passa antes disso: as letras do primeiro
+-- terço de segundo são conferidas e o começo perdido volta para o campo.
+local RESCUE = 0.35
+-- Letras e números desde o último clique. Escuta única e permanente: uma
+-- criada só depois do clique já não ouviria a tecla do mesmo quadro.
+local pressed = ""
+local listening = false
+local function listen()
+	if listening then
+		return
+	end
+	listening = true
+	UserInputService.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			pressed = ""
+		elseif input.UserInputType == Enum.UserInputType.Keyboard and #pressed < 40 then
+			local char = UserInputService:GetStringForKeyCode(input.KeyCode)
+			if string.match(char, "^%w$") then
+				pressed ..= string.lower(char)
+			end
 		end
+	end)
+end
+
+function Theme.quickFocus(box: TextBox)
+	listen()
+	box.InputBegan:Connect(function(input)
+		if input.UserInputType ~= Enum.UserInputType.MouseButton1 or box:IsFocused() then
+			return
+		end
+		box:CaptureFocus()
+		local before = box.Text
+		task.delay(RESCUE, function()
+			-- Um quadro para a última tecla chegar também ao campo.
+			RunService.Heartbeat:Wait()
+			if not box:IsFocused() or string.sub(box.Text, 1, #before) ~= before then
+				return
+			end
+			local typed = string.sub(box.Text, #before + 1)
+			local missing = LostKeys.missing(pressed, typed)
+			if missing ~= "" then
+				box.Text = before .. missing .. typed
+				box.CursorPosition = #box.Text + 1
+			end
+		end)
 	end)
 end
 

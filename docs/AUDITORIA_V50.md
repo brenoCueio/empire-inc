@@ -86,6 +86,7 @@ complexidade: 🟢 = 100%, 🟡 = 75%, 🔵 = 40%, 🔴 = 50%, ⚪ = 0%. Itens g
 - 🟡 Aparência variada, uniforme por função, cesta, sacola, gestos.
 - 🔴 Navegação (ver abaixo). 🟡 após a confirmação na tela.
 - 🟡 Cliente sentado à mesa com a animação de sentar do Roblox (id 2506281703, do próprio Roblox).
+- 🟡 Cliente satisfeito acena ao sair (tchau do Roblox, 507770239); repositor com som de caixa perto da câmera.
 - 🔵 Animações próprias publicadas na conta do Breno (Sounds.ANIMATIONS em 0).
 - 🟡 Rostos nos bonecos simples da multidão (C2).
 - 🟡 Variedade de clientes: crianças, mais velhos, óculos (NpcStyle); falta ver na tela.
@@ -111,6 +112,8 @@ Teste real de 30 min (shopping, 100 clientes, 4 caixas): 2.200 entraram, 292 com
 | Prateleira bloqueada (p399, p400) | Gôndolas viradas para o fundo; o corredor 31-32 servia frente de uma fileira e verso da outra | Fileira do meio virada: dois corredores com gôndolas dos dois lados, 31-32 de serviço | 🔴 |
 | Prateleira bloqueada (p825, arara no 2º piso) | Manequins e bustos fechavam a passagem | Ficam só nos cantos | 🔴 |
 | Cena "compra de um cliente" desligava a multidão (96 → 2) | A cena deixava a lotação em 1 | Guarda a lotação e volta a ela quando o cliente da cena sai | 🟡 |
+
+Teste de tela com cd96aa0 (30 min, 100 clientes): 734 entraram, 464 compraram (63%, antes 13%), 233 desistiram; fila lenta 164, olhar 40, faltou 19, fila cheia 10 (antes 1.249); técnicas 0 (antes 35); servidor 43–52 Hz, cliente 40–54 fps. Fila lenta: o balcão levava ~15 s por cliente (a simulação supunha ~6 s). A simulação com ~10 s até o balcão reproduz o teste (502 compras, 162 fila lenta); medindo o ritmo do balcão: 512 compras, 72 desistências, 4 fila lenta. Navegação 🟡 até o próximo teste.
 
 Simulação de 30 min do shopping (NavLogicSpec): como era, 3.489 entraram, 321 compraram, fila cheia 2.095 (mesmo padrão do teste real); agora, 1.380 entraram, 1.193 compraram, 151 desistiram (0 técnicas, 0 fila cheia, 1 fila lenta).
 

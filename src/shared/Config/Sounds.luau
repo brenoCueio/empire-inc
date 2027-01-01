@@ -136,7 +136,8 @@ Sounds.ANIMATIONS = table.freeze({
 	sit = 2506281703, -- Roblox, R15 padrão (Animate): sentar
 	cook = 0,
 	gym = 0,
-	cheer = 0,
+	cheer = 507770677, -- Roblox, R15 padrão (emote /e cheer)
+	wave = 507770239, -- Roblox, R15 padrão (emote /e wave): tchau ao sair satisfeito
 } :: { [string]: number })
 
 -- Canal de volume de cada som (tela de Ajustes). O resto dos efeitos é "sfx".

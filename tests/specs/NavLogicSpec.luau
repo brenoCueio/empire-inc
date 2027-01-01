@@ -173,6 +173,27 @@ return function(t)
 			t.truthy((before.left.queueFull or 0) > before.bought, "fila cheia não domina")
 		end)
 
+		t.it("tela cd96aa0: balcão de ~15 s, fila lenta domina sem medir o ritmo", function()
+			-- Na tela o boneco leva ~10 s da fila até o balcão (a simulação antiga
+			-- supunha 2 s): 164 "fila lenta" de 233 desistências.
+			local slow = mall30(setmetatable({ QUEUE_WAIT_SHARE = false }, { __index = Store }), 10)
+			print(`    tela, sem medir: {NavLogic.format(slow, 1800)}`)
+			t.truthy((slow.left.slowQueue or 0) > 60, `fila lenta {slow.left.slowQueue}`)
+			local fixed = mall30(Store, 10)
+			print(`    tela, medindo o balcão: {NavLogic.format(fixed, 1800)}`)
+			local all, technical = NavLogic.totals(fixed)
+			t.eq(technical, 0)
+			t.truthy(
+				(fixed.left.slowQueue or 0) < (slow.left.slowQueue or 0) / 4,
+				`fila lenta {fixed.left.slowQueue}`
+			)
+			t.truthy(
+				fixed.bought >= slow.bought * 0.95,
+				`compraram {fixed.bought} (antes {slow.bought})`
+			)
+			t.truthy(fixed.bought > all * 2, `compraram {fixed.bought}, desistiram {all}`)
+		end)
+
 		t.it("shopping 30 min, agora: quem não cabe nem entra e a fila por caixa anda", function()
 			local after = mall30(Store, 2)
 			print(`    agora: {NavLogic.format(after, 1800)}`)
