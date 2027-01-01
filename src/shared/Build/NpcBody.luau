@@ -114,6 +114,32 @@ function NpcBody.dress(model: Model, style: NpcStyle.Style)
 			NpcBody.rgb(style.hatColor)
 		)
 	end
+	if style.glasses then
+		-- Armação fina na frente do rosto (-Z) com duas lentes.
+		local frame = Color3.fromRGB(30, 30, 34)
+		NpcBody.attach(
+			model,
+			"Head",
+			"GlassesFrame",
+			Vector3.new(1.05, 0.08, 0.06),
+			CFrame.new(0, 0.12, -0.62),
+			frame
+		)
+		for _, sx in { -0.24, 0.24 } do
+			local lens = NpcBody.attach(
+				model,
+				"Head",
+				"GlassesLens",
+				Vector3.new(0.36, 0.26, 0.05),
+				CFrame.new(sx, 0.08, -0.62),
+				Color3.fromRGB(170, 200, 220),
+				Enum.Material.Glass
+			)
+			if lens then
+				lens.Transparency = 0.4
+			end
+		end
+	end
 	if style.bag then
 		NpcBody.attach(
 			model,
