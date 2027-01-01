@@ -570,6 +570,10 @@ local function buildGui(parent: Instance)
 		local left = if side then LIST_W + 10 else 0
 		mapFrame.Position = UDim2.new(0.5, left / 2, 0.5, 0)
 		mapFrame.Size = UDim2.new(1, -left, 1, 0)
+		-- O painel tem só a largura do mapa e da lista: sobra escura aos lados
+		-- levava o "Fechar" para o canto da tela, onde o clique não chegava.
+		local width = size.Y * 0.94 - 70 + left + 20
+		fullPanel.Size = UDim2.new(0, math.max(math.min(size.X * 0.94, width), 320), 0.94, 0)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitList)
 	fitList()
@@ -763,9 +767,7 @@ function MapController.start()
 	HudController.setMapToggle(MapController.toggle)
 	-- Painel da loja/fornecedor aberto: o minimapa sai da frente.
 	HudController.onFocus(function(on)
-		if not fullPanel.Visible then
-			miniHolder.Visible = Mode.get() == "play" and not on
-		end
+		miniHolder.Visible = Mode.get() == "play" and not on
 	end)
 	status = ReplicatedStorage:WaitForChild("CityStatus", 30)
 	if status then

@@ -8,14 +8,11 @@
 
 local Modal = {}
 
-local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
-local ClientState = require(script.Parent.ClientState)
 local SoundController = require(script.Parent.Controllers.SoundController)
-local Theme = require(script.Parent.UI.Theme)
 
 -- Sempre uma função (nunca nil): painel sem onHide guardado como nil
 -- sumiria da tabela e ninguém o fecharia (falha do reteste 0g).
@@ -44,7 +41,6 @@ end
 -- câmera volta a cuidar dele sozinha. Girar com o botão direito não muda.
 local FREE = "EmpireFreeMouse"
 local free = false
-local clicks: RBXScriptConnection? = nil
 local small: { GuiObject } = {} -- janelas pequenas que também precisam do mouse
 local function freeMouse()
 	local on = Modal.anyOpen()
@@ -61,37 +57,8 @@ local function freeMouse()
 				UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 			end
 		end)
-		-- Só DEV e TESTE: um clique perdido diz no log onde caiu e em quê.
-		clicks = UserInputService.InputBegan:Connect(function(input, processed)
-			local state = ClientState.get()
-			if
-				input.UserInputType ~= Enum.UserInputType.MouseButton1
-				or not (state and state.devTools)
-			then
-				return
-			end
-			local under = Players.LocalPlayer.PlayerGui:GetGuiObjectsAtPosition(
-				input.Position.X,
-				input.Position.Y
-			)
-			print(
-				"[Painel] clique",
-				math.floor(input.Position.X),
-				math.floor(input.Position.Y),
-				"processed=",
-				processed,
-				UserInputService.MouseBehavior,
-				under[1] and under[1]:GetFullName() or "nada",
-				"fechar=",
-				Theme.pressRects(under[1] and under[1]:FindFirstAncestorWhichIsA("LayerCollector"))
-			)
-		end)
 	else
 		RunService:UnbindFromRenderStep(FREE)
-		if clicks then
-			clicks:Disconnect()
-			clicks = nil
-		end
 	end
 end
 

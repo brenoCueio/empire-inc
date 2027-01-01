@@ -1626,31 +1626,33 @@ local function buildToolRail()
 	end
 end
 
+local floorRail: Frame
 local function buildFloorRail()
 	local rail = frame(gui, "Floors", Theme.colors.background, 0.08)
-	rail.AnchorPoint = Vector2.new(1, 0.5)
-	rail.Position = UDim2.new(1, -8, 0.42, 0)
-	rail.Size = UDim2.fromOffset(72, if isTouch then 130 else 164)
+	-- Ao lado das ferramentas (posição junto com a da barra de ferramentas). Na borda direita
+	-- ele dividia o lugar com o aviso de problemas e perdia cliques.
+	floorRail = rail
+	rail.Size = UDim2.fromOffset(72, if isTouch then 130 else 158)
 	Theme.corner(rail, 14)
 	Theme.stroke(rail)
 	Theme.padding(rail, 6)
 	list(rail, false, 6)
 	floorUp = iconButton(rail, "Up", "⬆", 60, 56)
 	floorUp.LayoutOrder = 1
-	floorUp.Activated:Connect(function()
+	Theme.onPress(floorUp, function()
 		setFloor(floor + 1)
-	end)
+	end, 0.2)
 	local label = Theme.label(rail, "FloorN", 12, Theme.fonts.bold, GOLD)
 	label.LayoutOrder = 2
-	label.Size = UDim2.fromOffset(60, 28)
+	label.Size = UDim2.fromOffset(60, 22)
 	label.TextXAlignment = Enum.TextXAlignment.Center
-	label.Text = "PgUp U\nPgDn J"
+	label.Text = "U / J"
 	label.Visible = not isTouch
 	floorDown = iconButton(rail, "Down", "⬇", 60, 56)
 	floorDown.LayoutOrder = 3
-	floorDown.Activated:Connect(function()
+	Theme.onPress(floorDown, function()
 		setFloor(floor - 1)
-	end)
+	end, 0.2)
 end
 
 local function buildPanel()
@@ -2112,6 +2114,8 @@ function rescale()
 		grid.FillDirectionMaxCells = cols
 	end
 	toolRail.Size = UDim2.fromOffset(cols * 80 + 4, rows * 70 + 10)
+	floorRail.Position =
+		UDim2.fromOffset(toolRail.Position.X.Offset + cols * 80 + 12, toolRail.Position.Y.Offset)
 end
 
 local function buildGui(parent: Instance)
@@ -2262,7 +2266,9 @@ local function enter()
 				return Enum.ContextActionResult.Pass
 			end
 			if phase == Enum.UserInputState.Begin then
-				local up = input.KeyCode == Enum.KeyCode.PageUp or input.KeyCode == Enum.KeyCode.U
+				local up = input.KeyCode == Enum.KeyCode.PageUp
+					or input.KeyCode == Enum.KeyCode.KeypadNine
+					or input.KeyCode == Enum.KeyCode.U
 				setFloor(floor + (if up then 1 else -1))
 			end
 			return Enum.ContextActionResult.Sink
@@ -2271,6 +2277,9 @@ local function enter()
 		Enum.ContextActionPriority.High.Value,
 		Enum.KeyCode.PageUp,
 		Enum.KeyCode.PageDown,
+		-- Sem Num Lock, o Windows manda 9 e 3 do teclado numérico.
+		Enum.KeyCode.KeypadNine,
+		Enum.KeyCode.KeypadThree,
 		Enum.KeyCode.U,
 		Enum.KeyCode.J
 	)

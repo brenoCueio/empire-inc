@@ -79,6 +79,7 @@ Foto de cada tela em PC e no emulador de celular (deitado).
 - Ao entrar, nenhuma missão aparece na parte de baixo da tela.
 - Botão Bônus: sete abas. Em Objetivos, apertar Acompanhar num deles: a faixa aparece embaixo com o progresso. O X da faixa e o botão Parar tiram.
 - Concluir um objetivo (por exemplo, dar nome à empresa): aviso curto, som e dinheiro na carteira, uma vez só.
+- Construir: as setas de andar ficam ao lado das ferramentas e trocam de andar com um clique; PgUp e PgDn de novo (se falharem, U e J valem).
 - Mapa: fechar no botão com um clique, três vezes. Se falhar, copiar a linha "[Painel] clique" inteira.
 
 **C. Conferir ao sair**
