@@ -162,3 +162,10 @@ Simulação de 30 min do shopping (NavLogicSpec): como era, 3.489 entraram, 321 
 ### 21–22. Validação e estreia
 - 🟡 Teste de 30 min do shopping no Studio feito (2.200 entraram, 292 compraram); correções na seção 13. Falta repetir com 485a3bd.
 - ⚪ Teste multiplayer com amigos no app, material de divulgação, abertura ao público (só com autorização do Breno).
+
+
+### Finanças por negócio, conferência em código (01/01, noite)
+- Simulação de 30 min do shopping (NavLogicSpec), faturamento / custo de funcionamento das peças: café 972/60, eletrônicos 5.424/90, moda 24.010/150, joalheria 38.145/120, varejo 49.174/600, restaurante 11.796/90. Nenhum negócio fica só com custo; o teste passa a exigir isso.
+- Banco -$54 no teste de tela cd96aa0: não é peça vazia. O banco não tem expositor; o resultado é taxa dos caixas eletrônicos menos o carro-forte ($150 a cada 3 min quando algum terminal está baixo). Com pouco movimento no banco, o carro-forte pesa mais que as taxas. É balanceamento, não defeito; fica anotado para a simulação econômica.
+- Funcionários por categoria no painel (Atendimento, Estoque e reposição, Limpeza e manutenção).
+- Restaurante: fogão de pratos com receitas e ingredientes (prato feito, frango grelhado, macarrão ao sugo).
