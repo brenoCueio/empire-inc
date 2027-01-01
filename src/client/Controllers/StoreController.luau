@@ -744,7 +744,22 @@ local function render()
 		end
 	end
 	local storeAny = store :: any
-	for n, role in Store.STAFF_ROLES do
+	-- Por categoria: um título e as funções dela embaixo.
+	local order = 0
+	local roleOrder: { [string]: number } = {}
+	for _, cat in Store.STAFF_CATEGORIES do
+		order += 1
+		local title = Theme.label(staffList, "Cat_" .. cat.id, 15, Theme.fonts.bold)
+		title.LayoutOrder = order
+		title.Size = UDim2.new(1, -6, 0, 26)
+		title.Text = `{cat.icon} {t(`staff.cat.{cat.id}`)}`
+		for _, role in cat.roles do
+			order += 1
+			roleOrder[role] = order
+		end
+	end
+	for _, role in Store.STAFF_ROLES do
+		local n = roleOrder[role] or (order + 1)
 		local spec = Store.STAFF[role]
 		local count = storeAny.staff and storeAny.staff[role] or 0
 		local row = Instance.new("Frame")

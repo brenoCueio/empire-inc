@@ -497,15 +497,15 @@ local function buildCard()
 	end)
 
 	-- Cenas do Modo de teste: leva o jogador a cada cena já no estado certo.
-	-- 1 a 11 = cenas; 12 = todas em sequência.
-	for n = 1, 12 do
+	-- 1 a 14 = cenas; 15 = todas em sequência.
+	for n = 1, 15 do
 		local b = Theme.button(dev, `DevScene{n}`, Theme.colors.panelLight)
 		b.LayoutOrder = 10 + n
 		b.Size = UDim2.new(1, 0, 0, 28)
 		b.TextSize = 12
 		b.Visible = false
 		b.Activated:Connect(function()
-			if n == 12 then
+			if n == 15 then
 				Net.fire("DevCommand", "tour")
 			else
 				Net.fire("DevCommand", "scene", n)
