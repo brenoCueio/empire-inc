@@ -2930,6 +2930,42 @@ do
 			and (after11 - after10).Magnitude > 1,
 		"cenas 10 e 11: escada rolante e enfeites animados do shopping"
 	)
+	-- Cenas da rampa: o trajeto do carro sobe um andar; picape e caminhão ficam
+	-- no pé da rampa, de frente para ela, e saem quando começa outra cena.
+	local upRoute = ShopService.devUpperCar(p2)
+	local lowY, highY = math.huge, -math.huge
+	for _, p in upRoute or {} do
+		lowY, highY = math.min(lowY, p.Y), math.max(highY, p.Y)
+	end
+	check(highY - lowY > 11, `cena 12: carro de cliente sobe até o 2º piso ({highY - lowY})`)
+	local VehicleServiceT = A:service("VehicleService")
+	local rampPid: string? = nil
+	for pid, e in mall.estate.layout do
+		if e.i == "ramp_straight" then
+			rampPid = pid
+		end
+	end
+	local rampCf =
+		A:service("BuildService")
+			.itemCFrame(A:service("EstateService").territoryOf(p2), mall.estate.layout[rampPid :: string])
+	for n, id in { [13] = "pickup", [14] = "truck" } do
+		A:fire(p2, "DevCommand", "scene", n)
+		task.wait(0.6)
+		local ride = VehicleServiceT._ride(p2)
+		local chassis = ride and ride:FindFirstChild("Chassis")
+		local at = chassis and rampCf:PointToObjectSpace(chassis.CFrame.Position)
+		check(
+			ride ~= nil
+				and ride:GetAttribute("VehicleId") == id
+				and math.abs(at.X) < 0.1
+				and at.Z > 20
+				and chassis.CFrame.LookVector:Dot(rampCf.LookVector) > 0.99,
+			`cena {n}: {id} no pé da rampa, de frente para ela`
+		)
+	end
+	A:fire(p2, "DevCommand", "scene", 11)
+	task.wait(0.3)
+	check(VehicleServiceT._ride(p2) == nil, "outra cena tira o veículo da rampa")
 	A:fire(p2, "DevCommand", "tour")
 	task.wait(0.3)
 	A:fire(p2, "DevCommand", "tour")

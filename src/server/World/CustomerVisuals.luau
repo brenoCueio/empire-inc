@@ -846,6 +846,36 @@ function CustomerVisuals.arrival(
 	return seconds
 end
 
+-- Cena do Modo de teste: um carro vai até a vaga, espera e volta, sem cliente.
+local DEMO_CAR = -1
+function CustomerVisuals.demoCar(
+	ctx: Context,
+	pid: string,
+	route: { Vector3 },
+	out: { points: { Vector3 }, reverse: number }?
+): boolean
+	release(ctx, DEMO_CAR)
+	if CustomerVisuals.arrival(ctx, DEMO_CAR, pid, route, out) == 0 then
+		return false
+	end
+	local trip = ctx.cars[DEMO_CAR]
+	local body = trip.model:FindFirstChildWhichIsA("BasePart", true)
+	if body then
+		body:SetAttribute("Solo", true) -- a câmera acompanha
+	end
+	task.spawn(function()
+		drive(trip, false)
+		task.wait(4)
+		if ctx.cars[DEMO_CAR] == trip then
+			drive(trip, true)
+			if ctx.cars[DEMO_CAR] == trip then
+				release(ctx, DEMO_CAR)
+			end
+		end
+	end)
+	return true
+end
+
 -- Rodada 15:40: todos entravam pelo mesmo ponto (amontoado na porta). Cada
 -- cliente usa uma das cinco faixas da porta, fixa pelo número.
 local function entryPath(points: Points, id: number): { Vector3 }

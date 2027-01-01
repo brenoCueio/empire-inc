@@ -50,5 +50,22 @@ return function(t: any)
 				t.eq(ramp.truck, id == "ramp_truck", id)
 			end
 		end)
+		t.it("cena da rampa: aprova a volta certa e dá nome ao defeito", function()
+			local function run(changes: any): any
+				local r = { rise = 12, back = 0.1, pitch = 16, roll = 1, rest = 0.5 }
+				for k, v in changes do
+					(r :: any)[k] = v
+				end
+				return r
+			end
+			t.eq(TiltLogic.verdict(run({}), 12, false), "ok")
+			t.eq(TiltLogic.verdict(run({ rise = 3 }), 12, false), "stuck")
+			t.eq(TiltLogic.verdict(run({ pitch = 2 }), 12, false), "level")
+			t.eq(TiltLogic.verdict(run({ roll = 40 }), 12, false), "tipped")
+			t.eq(TiltLogic.verdict(run({ back = 9 }), 12, false), "noReturn")
+			t.eq(TiltLogic.verdict(run({ rest = 14 }), 12, false), "crooked")
+			t.eq(TiltLogic.verdict(run({ rise = 0.4, pitch = 1 }), 12, true), "barOk")
+			t.eq(TiltLogic.verdict(run({}), 12, true), "barFail")
+		end)
 	end)
 end
