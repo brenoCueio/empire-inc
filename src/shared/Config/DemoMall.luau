@@ -643,9 +643,7 @@ function DemoMall.entries(): { Entry }
 	add("spice_jars_shelf", 38, 38, 2, F2)
 	add("juice_dispenser", 39, 38, 2, F2)
 	-- Cozinha de inox (peças da leva 1 de equipamentos): coifas sobre os
-	-- fornos, bancada de preparo, pia e lava-louças. Fritadeira, forno
-	-- industrial e bufê ficam de fora até o restaurante ter caixa próprio
-	-- (são expositores e mandariam o cliente pagar no supermercado).
+	-- fornos, bancada de preparo, pia e lava-louças.
 	add("range_hood", 33, 38, 2, F2)
 	add("range_hood", 36, 38, 2, F2)
 	add("prep_table_steel", 34, 35, 2, F2)
@@ -655,7 +653,15 @@ function DemoMall.entries(): { Entry }
 	add("wine_rack", 48, 38, 2, F2)
 	add("menu_easel", 48, 32, 3, F2)
 	add("plant_big", 48, 20, 0, F2)
-	add("plant_big", 32, 33, 0, F2)
+	-- Restaurante vendendo: forno, bufê e fritadeira de frente para o salão e
+	-- caixa próprio no canto (quem come aqui paga aqui; ShopLogic.laneFloors).
+	add("counter", 32, 33, 2, F2)
+	add("counter", 44, 33, 2, F2)
+	add("oven_industrial", 35, 33, 2, F2)
+	add("buffet_counter", 38, 33, 2, F2)
+	add("fryer", 42, 33, 2, F2)
+	add("kitchen_line", 38, 36, 2, F2)
+	add("plant_big", 48, 36, 0, F2)
 	-- Cinema (x 58..66): tela no fundo e 6 fileiras (2 blocos de 6 lugares
 	-- por fileira, corredor no meio) viradas para ela.
 	add("cinema_screen", 60, 39, 2, F2)

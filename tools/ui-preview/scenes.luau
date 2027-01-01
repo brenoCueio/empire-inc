@@ -484,4 +484,27 @@ scenes.map = company("MapController", function(C)
 	C.toggle()
 end)
 
+-- Lista em uso: categoria, ordem, filtro, quantidade e adicionar.
+scenes.supplyUse = company("SupplyController", function(C, ctx)
+	C.toggle()
+	local store = ctx.load("src/client/Supply/SupplyStore")
+	for _, name in {
+		"Node_market.drinks",
+		"Node_market.drinks.soda",
+		"Sort",
+		"Sort_cheap",
+		"Filter_afford",
+		"Quick50",
+		"More",
+		"Add",
+	} do
+		ctx.press(name)
+		ctx.wait(0.1)
+	end
+	local line = store.cart()[1]
+	assert(line and line.u == 51, "50 + 1 unidades no carrinho")
+	ctx.type("Search", "guarana")
+	ctx.wait(0.5)
+end)
+
 return scenes

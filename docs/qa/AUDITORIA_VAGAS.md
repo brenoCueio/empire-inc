@@ -1,7 +1,7 @@
 # Auditoria V50: ruas, vagas, rampas e acesso
 
 Parte da frente "Construir ruas, vagas e rampas" para o relatório geral da V50,
-que a integração mantém. Atualizado em 2026-12-29.
+que a integração mantém. Atualizado em 2027-01-01.
 
 🟢 implementada e validada no jogo · 🟡 implementada, falta teste visual ·
 🔵 em desenvolvimento · 🔴 com defeito conhecido · ⚪ não iniciada
@@ -26,7 +26,7 @@ que a integração mantém. Atualizado em 2026-12-29.
 | Aviso de andar sem elevador | 🟡 | Cadeira de rodas e carrinho de carga |
 | Rota de reserva a pé (porta, escada, doca) | 🟡 | Ligada em clientes e funcionários pela integração (d8bbdaf) |
 | Funcionário com carrinho usando elevador | ⚪ | |
-| Caminhões nas rampas | 🟡 | Barra de altura e inclinação; a física só pode ser vista no Studio (0cr) |
+| Caminhões nas rampas | 🟡 | Barra de altura e inclinação; a física só pode ser vista no Studio (cenas 0ca, depois 0cr) |
 | Estacionamento no subsolo | 🔵 | Regras prontas e desligadas; faltam chão, interface e perfil (docs/BASEMENT_PLAN.md) |
 | Cancelas, faixas de pedestre e iluminação de garagem | 🟡 | Peças na aba Ruas, com teste de passagem de carro e pedestre. Já no shopping. Falta ver na tela (0rs). |
 

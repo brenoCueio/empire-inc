@@ -436,6 +436,37 @@ function ShopLogic.checkouts(layout: { [string]: any }, config: any): number
 	return n
 end
 
+-- Andar de cada caixa, na ordem dos caixas (a mesma dos pids ordenados que o
+-- serviço usa para os pontos). Restaurante no 3º piso: quem comprou lá paga
+-- no caixa de lá, não desce ao supermercado.
+function ShopLogic.laneFloors(layout: { [string]: any }, config: any): { number }
+	local out = {}
+	for _, pid in sortedPids(layout) do
+		local entry = layout[pid]
+		if type(entry) == "table" and config.CHECKOUTS[entry.i] then
+			table.insert(out, entry.f or 0)
+		end
+	end
+	return out
+end
+
+-- Andar onde o cliente pegou o último item (prateleira ou estação).
+function ShopLogic.shoppedFloor(c: any, layout: { [string]: any }): number?
+	for k = #c.basket, 1, -1 do
+		local line = c.basket[k]
+		local pid = line.shelf
+			or line.station
+			or (line.parts and line.parts[1] and line.parts[1].shelf)
+		if type(pid) == "string" then
+			local entry = layout[(ShopLogic.splitPid(pid))]
+			if type(entry) == "table" then
+				return entry.f or 0
+			end
+		end
+	end
+	return nil
+end
+
 function ShopLogic.hasDoor(layout: { [string]: any }, config: any): boolean
 	for _, entry in layout do
 		if type(entry) == "table" and config.DOORS[entry.i] then
@@ -1567,7 +1598,7 @@ local function findCustomer(sim: Sim, id: number): Customer?
 end
 
 -- Caixa com a menor fila (quem paga conta como um na frente).
-function ShopLogic.shortestLane(sim: Sim, lanes: number): number
+function ShopLogic.shortestLane(sim: Sim, lanes: number, allowed: ((number) -> boolean)?): number
 	local load = table.create(lanes, 0)
 	for lane = 1, lanes do
 		load[lane] = if sim.lanes[lane] ~= nil then 1 else 0
@@ -1579,11 +1610,15 @@ function ShopLogic.shortestLane(sim: Sim, lanes: number): number
 			load[l] += 1
 		end
 	end
-	local best = 1
-	for lane = 2, lanes do
-		if load[lane] < load[best] then
+	local best: number? = nil
+	for lane = 1, lanes do
+		if (not allowed or allowed(lane)) and (best == nil or load[lane] < load[best]) then
 			best = lane
 		end
+	end
+	if best == nil then
+		-- Nenhum caixa no andar: qualquer um serve.
+		return ShopLogic.shortestLane(sim, lanes)
 	end
 	return best
 end
@@ -1730,6 +1765,7 @@ function ShopLogic.step(
 	-- Fila: cabe gente em todos os caixas; atendimento só nos que têm alguém.
 	local lanes = ShopLogic.checkouts(layout, config)
 	local serving = if staffedLanes then math.min(lanes, staffedLanes) else lanes
+	local laneFloors = ShopLogic.laneFloors(layout, config)
 
 	-- Chegadas (só com a loja aberta e dentro do limite). Teste de 30 min do
 	-- shopping: 71% das desistências eram "fila cheia" de quem entrou, comprou
@@ -1827,7 +1863,14 @@ function ShopLogic.step(
 			)
 		else
 			c.state = "queue"
-			c.qlane = ShopLogic.shortestLane(sim, math.max(1, serving))
+			local floor = ShopLogic.shoppedFloor(c, layout)
+			c.qlane = ShopLogic.shortestLane(
+				sim,
+				math.max(1, serving),
+				function(lane: number): boolean
+					return floor == nil or laneFloors[lane] == floor
+				end
+			)
 			table.insert(sim.queue, c.id)
 			table.insert(events, { kind = "queue", id = c.id })
 		end
@@ -1840,7 +1883,17 @@ function ShopLogic.step(
 		end
 		if c.state == "queue" then
 			c.waited += dt
-			if c.waited > config.QUEUE_PATIENCE * (c.patience or 1) then
+			-- Quem vai comer (prato pronto na hora) espera mais no caixa do
+			-- restaurante: a fila de lá anda no ritmo da cozinha.
+			local dinePatience = 1
+			for _, line in c.basket do
+				local product = products.get(line.p)
+				if product and product.dine then
+					dinePatience = config.DINE_PATIENCE or 1
+					break
+				end
+			end
+			if c.waited > config.QUEUE_PATIENCE * (c.patience or 1) * dinePatience then
 				removeFromQueue(sim, c.id)
 				putBack(sim, c)
 				c.state, c.t, c.stars = "walkOut", config.WALK_OUT, 1
@@ -2049,7 +2102,9 @@ function ShopLogic.step(
 		if sim.lanes[lane] == nil and #sim.queue > 0 then
 			-- Chama primeiro quem está na fila deste caixa (antes o primeiro
 			-- da fila geral atravessava a frente dos caixas até o livre).
-			local at = 1
+			-- Sem ninguém da própria fila, chama o primeiro de outro caixa do
+			-- mesmo andar (nunca de outro andar).
+			local at: number? = nil
 			for k, qid in sim.queue do
 				local qc = findCustomer(sim, qid)
 				if qc and qc.qlane == lane then
@@ -2057,7 +2112,24 @@ function ShopLogic.step(
 					break
 				end
 			end
-			local id = table.remove(sim.queue, at) :: number
+			if not at then
+				for k, qid in sim.queue do
+					local qc = findCustomer(sim, qid)
+					local from = qc and qc.qlane
+					if
+						not from
+						or laneFloors[from] == laneFloors[lane]
+						or laneFloors[from] == nil
+					then
+						at = k
+						break
+					end
+				end
+			end
+			if not at then
+				continue
+			end
+			local id = table.remove(sim.queue, at :: number) :: number
 			for _, c in sim.customers do
 				if c.id == id then
 					local units = basketUnits(c)

@@ -148,6 +148,11 @@ local function drive(dt: number)
 	local PICKUP = Vehicles.get(seat.Parent and seat.Parent:GetAttribute("VehicleId"))
 		or Vehicles.PICKUP
 	local throttle = seat.ThrottleFloat
+	-- Cena da rampa (Modo de teste): o servidor dirige por este atributo.
+	local auto = seat:GetAttribute("DevThrottle")
+	if throttle == 0 and type(auto) == "number" then
+		throttle = math.clamp(auto, -1, 1)
+	end
 	local steer = seat.SteerFloat
 	local target = if throttle > 0
 		then PICKUP.maxSpeed * throttle

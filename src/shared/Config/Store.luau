@@ -80,6 +80,7 @@ Store.STATIONS = table.freeze({
 	acai_station_wood = table.freeze({ menu = "acai" }),
 	icecream_display = table.freeze({ menu = "icecream" }),
 	griddle = table.freeze({ menu = "snack" }),
+	kitchen_line = table.freeze({ menu = "dish" }),
 })
 -- Quanto cabe de cada ingrediente numa estação (ml, g ou copos).
 Store.STATION_CAP = table.freeze({
@@ -110,6 +111,17 @@ Store.STATION_CAP = table.freeze({
 	sauce = 3000,
 	bacon = 2000,
 	potato = 2000,
+	-- Restaurante
+	plate = 150,
+	rice = 20000,
+	beans = 10000,
+	beef = 60,
+	chicken = 60,
+	pasta = 10000,
+	sugo = 5000,
+	greens = 3000,
+	farofa = 2000,
+	parmesan = 1000,
 })
 -- Chance de o cliente pedir um adicional (20 g) no copo.
 Store.RECIPE_EXTRA_CHANCE = 0.6
@@ -213,6 +225,8 @@ Store.BANK_CIT_SECONDS = 180
 Store.BANK_CIT_FEE = 150
 -- Segundos a mais no balcão por item preparado na hora (café).
 Store.PREP_PER_UNIT = 2
+-- Quem comprou prato para comer aceita esperar mais na fila (x da paciência).
+Store.DINE_PATIENCE = 2
 
 -- Escadas que levam clientes e funcionários ao andar de cima (o elevador
 -- serve só o jogador). Um expositor num andar sem escada até ele não vende.
@@ -318,7 +332,7 @@ Store.EXPENSIVE_PCT = 25
 -- Caixa: cada um atende um caixa. Sem funcionário, o caixa só atende com o
 -- dono parado perto dele (CASHIER_REACH).
 Store.STAFF = table.freeze({
-	cashier = table.freeze({ salary = 6, max = 4, icon = "💵" }),
+	cashier = table.freeze({ salary = 6, max = 6, icon = "💵" }),
 	stocker = table.freeze({ salary = 5, max = 3, seconds = 7, icon = "📦" }),
 	restocker = table.freeze({ salary = 5, max = 3, seconds = 9, icon = "🛒" }),
 	cleaner = table.freeze({ salary = 4, max = 3, seconds = 5, icon = "🧹" }),
@@ -339,6 +353,17 @@ Store.STAFF_ROLES = table.freeze({
 	"receptionist",
 	"seller",
 	"boxoffice",
+})
+-- Diretriz 2027-01-01 ("tudo por categorias"): funções agrupadas no painel
+-- da equipe. Toda função de STAFF_ROLES está em exatamente uma categoria.
+Store.STAFF_CATEGORIES = table.freeze({
+	table.freeze({
+		id = "service",
+		icon = "💵",
+		roles = table.freeze({ "cashier", "boxoffice", "receptionist", "seller" }),
+	}),
+	table.freeze({ id = "stock", icon = "📦", roles = table.freeze({ "stocker", "restocker" }) }),
+	table.freeze({ id = "upkeep", icon = "🔧", roles = table.freeze({ "cleaner", "mechanic" }) }),
 })
 -- Box com mecânico anda MECHANIC_SPEED vezes mais rápido.
 Store.MECHANIC_SPEED = 1.5

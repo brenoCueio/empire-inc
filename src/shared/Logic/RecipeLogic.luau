@@ -133,11 +133,56 @@ RecipeLogic.SNACK = table.freeze({
 	},
 })
 
+-- Restaurante (fogão de pratos): o prato é a "embalagem" (sem prato não
+-- sai). Arroz, feijão, massa, molho e salada em gramas; bife e filé de frango
+-- por unidade. Diretriz 2027-01-01: produção com receitas e ingredientes.
+RecipeLogic.DISH = table.freeze({
+	sizes = {
+		{
+			id = "dish_pf",
+			cup = "plate",
+			base = { rice = 150, beans = 100, beef = 1, greens = 40 },
+			extrasMax = 40,
+			price = 28,
+		},
+		{
+			id = "dish_chicken",
+			cup = "plate",
+			base = { rice = 150, chicken = 1, greens = 60 },
+			extrasMax = 40,
+			price = 24,
+		},
+		{
+			id = "dish_pasta",
+			cup = "plate",
+			base = { pasta = 220, sugo = 100 },
+			extrasMax = 40,
+			price = 20,
+		},
+	} :: { Size },
+	extras = { farofa = 0.01, parmesan = 0.05 },
+	removable = { beans = true, greens = true },
+	extraPrice = 0.1,
+	cost = {
+		plate = 0.3,
+		rice = 0.006,
+		beans = 0.008,
+		beef = 3,
+		chicken = 2,
+		pasta = 0.005,
+		sugo = 0.01,
+		greens = 0.012,
+		farofa = 0.01,
+		parmesan = 0.05,
+	},
+})
+
 -- Cardápios por nome (Store.STATIONS[...].menu).
 RecipeLogic.MENUS = table.freeze({
 	acai = RecipeLogic.ACAI,
 	icecream = RecipeLogic.ICECREAM,
 	snack = RecipeLogic.SNACK,
+	dish = RecipeLogic.DISH,
 })
 
 -- Quantos copos de um tamanho a estação ainda monta (sem adicionais).

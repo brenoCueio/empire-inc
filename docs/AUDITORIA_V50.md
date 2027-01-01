@@ -121,7 +121,7 @@ Simulação de 30 min do shopping (NavLogicSpec): como era, 3.489 entraram, 321 
 - 🟢 Trânsito com mão certa; estacionamento e manobra (tela f3213f5).
 - 🟡 Compra de vagas na curva (perfil v11), +10% após a 40ª (aprovado provisoriamente).
 - 🟢 Segundo piso de vagas do shopping: laje, colunas, mureta, guarda-corpo, rampa com placa SAÍDA; carros sobem, estacionam em cima e descem (tela 4de6fda, quadros 08 e 09).
-- 🟡 Shopping demonstrativo completo (parte 3, 1.413 itens, zero recusados): praça de alimentação, restaurante, cinema, academia, escritório e terraço, com escadas entre todos os andares. Falta ver os quadros MH a MM e a cozinha do restaurante vender.
+- 🟡 Shopping demonstrativo completo (parte 3, 1.413 itens, zero recusados): praça de alimentação, restaurante, cinema, academia, escritório e terraço, com escadas entre todos os andares. Cozinha do restaurante vende com 2 caixas próprios (quem compra no andar paga no andar). Café, moda, joalheria e eletrônicos do shopping agora montados com produtos (antes vazios, só custo). Falta ver na tela.
 - 🟡 Rampas (oito), mão única, Diagnóstico de acesso com paredes, hotel e academia, celular (passos 4 a 7 do roteiro 0rv ainda não feitos). Estado detalhado: docs/qa/AUDITORIA_VAGAS.md (frente de ruas).
 - 🟡 Expansões territoriais: confirmação ao comprar andar, prévia 3D, medidas e saldo depois da compra (PR 15; detalhe em docs/EXPANSION_AUDIT.md).
 - 🔵 Subsolo (desligado, Estate.BASEMENT_FLOORS = 0; perfil v12 reservado). ⚪ Caminhões nas rampas.
@@ -162,3 +162,10 @@ Simulação de 30 min do shopping (NavLogicSpec): como era, 3.489 entraram, 321 
 ### 21–22. Validação e estreia
 - 🟡 Teste de 30 min do shopping no Studio feito (2.200 entraram, 292 compraram); correções na seção 13. Falta repetir com 485a3bd.
 - ⚪ Teste multiplayer com amigos no app, material de divulgação, abertura ao público (só com autorização do Breno).
+
+
+### Finanças por negócio, conferência em código (01/01, noite)
+- Simulação de 30 min do shopping (NavLogicSpec), faturamento / custo de funcionamento das peças: café 972/60, eletrônicos 5.424/90, moda 24.010/150, joalheria 38.145/120, varejo 49.174/600, restaurante 11.796/90. Nenhum negócio fica só com custo; o teste passa a exigir isso.
+- Banco -$54 no teste de tela cd96aa0: não é peça vazia. O banco não tem expositor; o resultado é taxa dos caixas eletrônicos menos o carro-forte ($150 a cada 3 min quando algum terminal está baixo). Com pouco movimento no banco, o carro-forte pesa mais que as taxas. É balanceamento, não defeito; fica anotado para a simulação econômica.
+- Funcionários por categoria no painel (Atendimento, Estoque e reposição, Limpeza e manutenção).
+- Restaurante: fogão de pratos com receitas e ingredientes (prato feito, frango grelhado, macarrão ao sugo).

@@ -7,7 +7,7 @@
 return table.freeze({
 	SKIP = " de da do das dos para com sem e o a os as um uma no na the of for with and to in ",
 	GROUPS = {
-		"refrigerante refri soda cola guarana gasosa pop",
+		"refrigerante refri soda gasosa pop",
 		"agua water mineral",
 		"suco juice nectar refresco",
 		"energetico energy",

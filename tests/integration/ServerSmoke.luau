@@ -2726,6 +2726,31 @@ do
 		stocked += 1
 	end
 	check(stocked >= 20, `shopping: {stocked} expositores abastecidos`)
+	-- Auditoria V50: café, moda, joalheria e restaurante também abastecidos
+	-- (antes só os produtos sem segmento entravam e essas peças ficavam vazias).
+	do
+		local kinds: { [string]: boolean } = {}
+		for key, shelf in mall.shop.shelves do
+			local entry = mall.estate.layout[(string.gsub(key, "%-s%d+$", ""))]
+			local d = entry and Store.DISPLAYS[entry.i]
+			if d and shelf.u > 0 then
+				kinds[d.kind] = true
+			end
+		end
+		check(
+			kinds.rack and kinds.jewel and kinds.kitchen and kinds.barista,
+			"shopping: moda, joalheria, cozinha e café abastecidos"
+		)
+		-- Fogão de pratos do restaurante com ingredientes (receitas).
+		local line = 0
+		for pid, e in mall.estate.layout do
+			local st = mall.shop.station and mall.shop.station[pid]
+			if e.i == "kitchen_line" and st and (st.plate or 0) > 0 and (st.rice or 0) > 0 then
+				line += 1
+			end
+		end
+		check(line == 1, `shopping: fogão de pratos abastecido ({line})`)
+	end
 	local mallPts = ShopService._points(p2)
 	local doorAt: any = nil
 	for _, e in mall.estate.layout do
@@ -2736,8 +2761,8 @@ do
 	end
 	local mid = mallPts and (mallPts.inside + mallPts.outside) / 2
 	check(
-		mallPts ~= nil and #mallPts.lanes == 4 and doorAt ~= nil and (mid - doorAt).Magnitude < 6,
-		"shopping: entrada pela porta do átrio e 4 caixas"
+		mallPts ~= nil and #mallPts.lanes == 6 and doorAt ~= nil and (mid - doorAt).Magnitude < 6,
+		"shopping: entrada pela porta do átrio e 6 caixas (4 no supermercado, 2 no restaurante)"
 	)
 	local mallSales0 = mall.shop.stats.sales
 	for _ = 1, 240 do
@@ -2939,10 +2964,14 @@ do
 	end
 	-- QA de tela cb7785a: fila cresce pela frente de cada caixa (antes ia na
 	-- direção da porta, atravessando os outros caixas e a parede do átrio).
-	local dirsOk = mallPts ~= nil and mallPts.laneDirs ~= nil and #mallPts.laneDirs == 4
+	local dirsOk = mallPts ~= nil and mallPts.laneDirs ~= nil and #mallPts.laneDirs == 6
 	if dirsOk then
 		for i, d in mallPts.laneDirs do
 			local toDoor = mallPts.inside - mallPts.lanes[i]
+			-- Só os do térreo: os do restaurante (3º piso) nem olham para a porta.
+			if math.abs(toDoor.Y) > 4 then
+				continue
+			end
 			-- Para dentro da loja: perpendicular ao caminho até a porta, não ao longo dele.
 			if math.abs(d:Dot(toDoor.Unit)) > 0.7 then
 				dirsOk = false
@@ -3019,8 +3048,15 @@ do
 		-- Controle: atrás do balcão do caixa tem que contar como ocupado.
 		local probeOk = false
 		if mallPts and #mallPts.lanes > 0 then
-			local d = if mallPts.laneDirs then mallPts.laneDirs[1] else roblox.Vector3.new(0, 0, 1)
-			probeOk = inside(mallPts.lanes[1] - d * 3 + roblox.Vector3.new(0, 1, 0)) ~= nil
+			-- Um caixa do supermercado (o mais baixo; os do restaurante são balcões).
+			local k = 1
+			for i, lane in mallPts.lanes do
+				if lane.Y < mallPts.lanes[k].Y - 1 then
+					k = i
+				end
+			end
+			local d = if mallPts.laneDirs then mallPts.laneDirs[k] else roblox.Vector3.new(0, 0, 1)
+			probeOk = inside(mallPts.lanes[k] - d * 3 + roblox.Vector3.new(0, 1, 0)) ~= nil
 		end
 		check(probeOk, `shopping: a sonda dos pontos de parada enxerga as peças ({#solids})`)
 		check(#bad == 0, `shopping: nenhum ponto de parada dos NPCs dentro de objeto ({#bad})`)
@@ -3059,6 +3095,42 @@ do
 			and (after11 - after10).Magnitude > 1,
 		"cenas 10 e 11: escada rolante e enfeites animados do shopping"
 	)
+	-- Cenas da rampa: o trajeto do carro sobe um andar; picape e caminhão ficam
+	-- no pé da rampa, de frente para ela, e saem quando começa outra cena.
+	local upRoute = ShopService.devUpperCar(p2)
+	local lowY, highY = math.huge, -math.huge
+	for _, p in upRoute or {} do
+		lowY, highY = math.min(lowY, p.Y), math.max(highY, p.Y)
+	end
+	check(highY - lowY > 11, `cena 12: carro de cliente sobe até o 2º piso ({highY - lowY})`)
+	local VehicleServiceT = A:service("VehicleService")
+	local rampPid: string? = nil
+	for pid, e in mall.estate.layout do
+		if e.i == "ramp_straight" then
+			rampPid = pid
+		end
+	end
+	local rampCf =
+		A:service("BuildService")
+			.itemCFrame(A:service("EstateService").territoryOf(p2), mall.estate.layout[rampPid :: string])
+	for n, id in { [13] = "pickup", [14] = "truck" } do
+		A:fire(p2, "DevCommand", "scene", n)
+		task.wait(0.6)
+		local ride = VehicleServiceT._ride(p2)
+		local chassis = ride and ride:FindFirstChild("Chassis")
+		local at = chassis and rampCf:PointToObjectSpace(chassis.CFrame.Position)
+		check(
+			ride ~= nil
+				and ride:GetAttribute("VehicleId") == id
+				and math.abs(at.X) < 0.1
+				and at.Z > 20
+				and chassis.CFrame.LookVector:Dot(rampCf.LookVector) > 0.99,
+			`cena {n}: {id} no pé da rampa, de frente para ela`
+		)
+	end
+	A:fire(p2, "DevCommand", "scene", 11)
+	task.wait(0.3)
+	check(VehicleServiceT._ride(p2) == nil, "outra cena tira o veículo da rampa")
 	A:fire(p2, "DevCommand", "tour")
 	task.wait(0.3)
 	A:fire(p2, "DevCommand", "tour")
@@ -3419,6 +3491,43 @@ dataStores.latency = nil
 local s2 = dataStores:peek("dev_Profiles_v1", "user_202")
 check(s2 ~= nil and s2.meta.lock == nil, "perfil de Bob salvo e trava liberada")
 check(s2 ~= nil and s2.data.personal.cash == marker, "saldo da saída salvo antes de desligar")
+-- Item 9 da rodada (salvamento e recuperação integral): tudo o que o jogador
+-- tinha na memória volta igual do DataStore, não só o saldo.
+do
+	local function diff(x: any, y: any, path: string): string?
+		if type(x) ~= type(y) then
+			return path
+		end
+		if type(x) == "number" and x % 1 ~= 0 then
+			-- O JSON do Lune perde o último bit de 1 em cada 8 quebrados (tempo
+			-- acumulado, por exemplo). Inteiros, como dinheiro, seguem exatos.
+			return if math.abs(x - y) <= math.abs(x) * 1e-12
+				then nil
+				else `{path}: {string.format("%.17g", x)} ~= {string.format("%.17g", y)}`
+		end
+		if type(x) ~= "table" then
+			return if x == y or (x ~= x and y ~= y) then nil else path
+		end
+		for k, v in x do
+			local d = diff(v, y[k], `{path}.{tostring(k)}`)
+			if d then
+				return d
+			end
+		end
+		for k in y do
+			if x[k] == nil then
+				return `{path}.{tostring(k)}`
+			end
+		end
+		return nil
+	end
+	local where = s2 and diff(profileBob, s2.data, "perfil")
+	check(s2 ~= nil and where == nil, `perfil inteiro recuperado igual ({where or "ok"})`)
+	check(
+		s2 ~= nil and next(s2.data.estate.layout) ~= nil and next(s2.data.shop.shelves) ~= nil,
+		"construções e expositores no perfil salvo"
+	)
+end
 
 local unexpected = {}
 for _, server in { A, B } do

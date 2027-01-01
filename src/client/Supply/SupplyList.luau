@@ -22,7 +22,7 @@ local Supply = require(script.Parent.SupplyStore)
 local SupplyList = {}
 
 local ROW = 60
-local TREE_W = 216
+local TREE_W = 206
 local NARROW = 1080 -- abaixo disso a árvore vira gaveta
 local QUICK = { 5, 50, 100 }
 local t = Supply.t
@@ -30,8 +30,8 @@ local C = Theme.colors
 
 -- Colunas fixas, da direita para a esquerda; o nome fica com o resto.
 local COLS = {
-	{ id = "add", w = 104 },
-	{ id = "total", w = 84 },
+	{ id = "add", w = 94 },
+	{ id = "total", w = 78 },
 	{ id = "qty", w = 292 },
 	{ id = "stock", w = 100 },
 	{ id = "profit", w = 66 },
@@ -179,7 +179,7 @@ function SupplyList.new(page: Frame, openSheet: (id: string) -> (), openCart: ()
 		p.hit.Name = "Open"
 		p.hit.BackgroundTransparency = 1
 		p.hit.Text = ""
-		p.hit.Size = UDim2.new(1, -(104 + 84 + 292), 1, 0)
+		p.hit.Size = UDim2.new(1, -(94 + 78 + 292), 1, 0)
 		p.hit.ZIndex = 3
 		p.hit.Parent = f
 		p.hit.Activated:Connect(function()
@@ -196,12 +196,14 @@ function SupplyList.new(page: Frame, openSheet: (id: string) -> (), openCart: ()
 		p.star.Size = UDim2.fromOffset(16, 16)
 		p.star.ZIndex = 4
 		p.star.Text = "★"
-		p.name = Kit.line(f, "Title", 14, true)
-		p.name.Position = UDim2.fromOffset(58, 7)
-		p.name.Size = UDim2.new(1, -fixed - 64, 0, 20)
-		p.info = Kit.line(f, "Info", 12, false, C.textMuted)
-		p.info.Position = UDim2.fromOffset(58, 28)
-		p.info.Size = UDim2.new(1, -fixed - 64, 0, 18)
+		-- Nome em até duas linhas: há marcas do mesmo produto em sequência.
+		p.name = Kit.line(f, "Title", 13, true)
+		p.name.TextWrapped = true
+		p.name.Position = UDim2.fromOffset(58, 4)
+		p.name.Size = UDim2.new(1, -fixed - 64, 0, 32)
+		p.info = Kit.line(f, "Info", 11, false, C.textMuted)
+		p.info.Position = UDim2.fromOffset(58, 37)
+		p.info.Size = UDim2.new(1, -fixed - 60, 0, 15)
 		for _, id in { "buy", "sell", "profit", "stock", "total" } do
 			local l = column(f, id, 14)
 			l.TextWrapped = true
@@ -214,7 +216,7 @@ function SupplyList.new(page: Frame, openSheet: (id: string) -> (), openCart: ()
 		p.profit.TextSize = 13
 		-- Quantidade: - [campo] + | 5 50 100 | limpar
 		local qty = Kit.frame(f, "Quantity")
-		qty.Position = UDim2.new(1, -(104 + 84 + 292), 0, 6)
+		qty.Position = UDim2.new(1, -(94 + 78 + 292), 0, 6)
 		qty.Size = UDim2.fromOffset(284, 44)
 		local x = 0
 		local function step(name: string, text: string, w: number, act: () -> ()): TextButton
@@ -262,8 +264,8 @@ function SupplyList.new(page: Frame, openSheet: (id: string) -> (), openCart: ()
 			setWanted(row, 0)
 		end)
 		p.add = Kit.button(f, "Add", C.action, 14)
-		p.add.Position = UDim2.new(1, -104, 0, 6)
-		p.add.Size = UDim2.fromOffset(98, 44)
+		p.add.Position = UDim2.new(1, -94, 0, 6)
+		p.add.Size = UDim2.fromOffset(88, 44)
 		p.add.TextWrapped = true
 		p.add.Activated:Connect(function()
 			local e = row.entry
@@ -327,10 +329,8 @@ function SupplyList.new(page: Frame, openSheet: (id: string) -> (), openCart: ()
 		p.star.Visible = Supply.book.fav[e.id] == true
 		p.name.Text = e.title
 		local sub = t(`supplycat.{e.at}`)
-		p.info.Text = `{if e.brand then e.brand .. " · " else ""}{sub} · {t(
-			"supply.row.perBox",
-			{ n = e.product.unitsPerBox }
-		)}`
+		local box = t("supply.row.perBox", { n = e.product.unitsPerBox })
+		p.info.Text = `{if e.brand then e.brand .. " · " else ""}{box} · {sub}`
 		p.buy.Text = Supply.unitMoney(e.cost)
 		p.sell.Text = Supply.unitMoney(e.product.refPrice)
 		p.profit.Text =

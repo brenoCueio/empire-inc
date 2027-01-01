@@ -120,7 +120,7 @@ CatalogTags.PLACES = {
 	{ "roads.gear.bikes", "bike_rack bike_hoops bike_shelter bike_share_dock bike_repair" },
 
 	-- Funcionalidades, por tipo de equipamento
-	{ "functional.checkout.tills", "checkout self_kiosk" },
+	{ "functional.checkout.tills", "checkout" },
 	{ "functional.checkout.bank", "atm bank_teller" },
 	{ "functional.checkout.desks", "counter reception_desk_small ticket_booth valet_stand" },
 	{ "functional.checkout.queues", "queue_stanchion queue_stanchions velvet_rope_gold" },
@@ -129,14 +129,18 @@ CatalogTags.PLACES = {
 	{ "functional.displays.tables", "display_table demo_table jewel_case" },
 	{ "functional.displays.fashion", "clothes_rack shoe_shelf fitting_room" },
 	{ "functional.displays.food", "pastry_case fridge fridge_drinks fridge_dairy" },
-	{ "functional.displays.cars", "car_showcase" },
 	{ "functional.cooling.all", "fridge fridge_drinks fridge_dairy icecream_freezer" },
-	{ "functional.production.food", "stove griddle acai_station icecream_freezer coffee_machine" },
-	{ "functional.production.workshop", "service_bay" },
+	{
+		"functional.production.food",
+		"stove griddle kitchen_line acai_station icecream_freezer coffee_machine",
+	},
 	{ "functional.storage.all", "pallet_rack pallet" },
 	{ "functional.leisure.cinema", "cinema_screen cinema_seats" },
 	{ "functional.leisure.gym", "treadmill exercise_bike weight_bench locker_bank" },
-	{ "functional.leisure.hotel", "hotel_room_single hotel_room_double hotel_suite" },
+	{ "functional.hotel.all", "hotel_room_single hotel_room_double hotel_suite" },
+	{ "functional.automotive.all", "car_showcase service_bay" },
+	{ "functional.selfservice.all", "self_kiosk atm" },
+	{ "functional.logistics.all", "dock_door loading_dock" },
 	{ "functional.mall.all", "mall_store mall_kiosk directory_totem restroom" },
 
 	-- Mobiliário
@@ -244,6 +248,36 @@ CatalogTags.PLACES = {
 	{ "decor.outdoor.buildings", "garden_shed greenhouse tree_house playhouse garden_bridge" },
 
 	-- Funcionalidades de apoio (peças que hoje só enfeitam ficam por último)
+	{ "functional.vending.food", "vending_machine" },
+	{ "functional.vending.convenience", "gumball_machine" },
+	{
+		"functional.food.carts",
+		"popcorn_cart hot_dog_cart corn_cart coffee_cart ice_cream_bike food_truck",
+	},
+	{
+		"functional.food.stalls",
+		"drinks_kiosk lemonade_stand beach_bar food_tent market_stall pizza_oven juice_dispenser",
+	},
+	{
+		"functional.automotive.all",
+		"car_podium_turn car_lift tool_cart tire_stack tire_tower wheel_display gas_pump",
+	},
+	{ "functional.hotel.all", "reception_desk_small luggage_cart hotel_bag_cart" },
+	{
+		"functional.fun.games",
+		"arcade_cabinet claw_machine foosball strength_tester ping_pong jukebox",
+	},
+	{ "functional.fun.kids", "coin_ride rocket_rider fire_truck_ride mini_locomotive" },
+	{ "functional.services.photo", "photo_booth" },
+	{ "functional.tech.all", "projector_screen video_wall printer_station phone_charger" },
+	{ "functional.admin.all", "desk filing_cabinet file_cabinet whiteboard key_cabinet podium" },
+	{ "functional.logistics.all", "pallet_jack parcel_lockers" },
+	{ "functional.ads.all", "billboard brand_pylon led_totem led_media_wall" },
+	{
+		"functional.utilities.all",
+		"water_cooler drinking_fountain water_tank ac_unit patio_heater",
+	},
+	{ "functional.energy.all", "ev_charger electric_box solar_tree" },
 	{
 		"functional.cleaning.all",
 		"trash_bin recycling_bins trash_sorter trash_recycle_trio dumpster wet_floor_sign sanitizer_stand",
@@ -254,7 +288,7 @@ CatalogTags.PLACES = {
 	},
 	{
 		"functional.maintenance.all",
-		"tool_cart car_lift tire_stack tire_tower wheel_display ac_unit water_tank electric_box step_ladder",
+		"step_ladder tool_cart ac_unit electric_box water_tank",
 	},
 	{
 		"functional.carts.all",
@@ -385,7 +419,7 @@ CatalogTags.SEGMENT_ORDER = {
 CatalogTags.SEGMENTS = {
 	supermarket = "checkout counter shelf shelf_store shelf_grocery shelf_wide fridge fridge_drinks fridge_dairy display_table pastry_case pallet_rack pallet loading_dock dock_door cart_corral basket_stack bulk_bins fruit_stand ice_chest cardboard_display crate_stack crate_pile self_kiosk store_sign_market trash_bin security_gate parcel_lockers market_stall vending_machine",
 	bank = "atm bank_teller cash_safe safe_deposit_wall vault_door queue_stanchion queue_stanchions velvet_rope_gold desk office_chair security_gate guard_booth store_sign_bank lion_statue facade_columns bust_statue marble_counter_lux water_cooler",
-	restaurant = "counter stove griddle table chair fridge fridge_drinks booth_seat communal_table table_setting wine_rack menu_board menu_lightbox menu_easel pizza_oven food_tent store_sign_restaurant store_sign_food bar_stool barrel_table spice_jars_shelf parasol_table pendant_copper_pair juice_dispenser",
+	restaurant = "counter stove griddle kitchen_line table chair fridge fridge_drinks booth_seat communal_table table_setting wine_rack menu_board menu_lightbox menu_easel pizza_oven food_tent store_sign_restaurant store_sign_food bar_stool barrel_table spice_jars_shelf parasol_table pendant_copper_pair juice_dispenser",
 	icecream = "acai_station icecream_freezer counter table chair candy_jars giant_cone ice_cream_bike store_sign_icecream store_sign_acai menu_board bistro_set juice_dispenser bar_stool",
 	cafe = "coffee_machine pastry_case counter table chair espresso_bar cake_showcase coffee_cart bistro_set bistro_pair store_sign_cafe menu_board menu_easel chalkboard_sign bar_stool giant_teacup bookshelf",
 	mall = "mall_store mall_kiosk directory_totem restroom escalator elevator bench info_board wayfinding_pylon photo_booth coin_ride massage_chair phone_charger fountain planter_bench store_sign_market video_wall led_media_wall futurist_kiosk_orb curved_bench claw_machine arcade_cabinet drinking_fountain trash_recycle_trio",

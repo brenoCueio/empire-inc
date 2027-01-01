@@ -30,7 +30,9 @@ local WorldService = require(script.Parent.WorldService)
 local ShopService = require(script.Parent.ShopService)
 local RewardService = require(script.Parent.RewardService)
 local VehicleService = require(script.Parent.VehicleService)
+local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local City = require(ReplicatedStorage.Shared.Config.City)
+local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local TrafficLogic = require(ReplicatedStorage.Shared.Logic.TrafficLogic)
 
@@ -213,8 +215,9 @@ end
 -- abrindo, 4 cinema em exibição, 5 picape carregando, 6 geladeiras meio
 -- vazia/vazia, 7 cena piloto ao entardecer.
 -- 8 compra de um cliente, 9 reposição de perto, 10 escada rolante e átrio,
--- 11 enfeites animados da praça.
-local SCENE_COUNT = 11
+-- 11 enfeites animados da praça, 12 carro de cliente na rampa, 13 picape e 14
+-- caminhão na rampa (sobem sozinhos e avisam o que foi medido).
+local SCENE_COUNT = 14
 -- Volta por todas as cenas: segundos em cada uma (tempo de um print).
 local TOUR_SECONDS = 14
 local tourToken: { [Player]: number } = {}
@@ -275,19 +278,26 @@ buildMall = function(player: Player, data: any)
 			local sections = d.sections or 1
 			for k = 1, sections do
 				-- Produtos diferentes em cada expositor (variedade traz clientes).
+				-- Auditoria V50: com "sem segmento" só, café, moda, joalheria,
+				-- eletrônicos e restaurante ficavam vazios (só custo, nenhuma
+				-- venda). Primeiro os produtos gerais; sem nenhum para o tipo de
+				-- peça, os do segmento dela.
 				local pick: string? = nil
-				local seen = 0
-				for _, p in Products.LIST do
-					if
-						p.display == d.kind
-						and (p.unlockLevel or 1) <= data.shop.level
-						and not p.segment
-					then
-						seen += 1
-						if seen > (used[d.kind] or 0) then
-							pick = p.id
-							break
+				for _, anySegment in { false, true } do
+					local options = {}
+					for _, p in Products.LIST do
+						if
+							p.display == d.kind
+							and (p.unlockLevel or 1) <= data.shop.level
+							and (anySegment or not p.segment)
+						then
+							table.insert(options, p.id)
 						end
+					end
+					if #options > 0 then
+						-- Produtos diferentes em cada peça; dá a volta se faltar.
+						pick = options[(used[d.kind] or 0) % #options + 1]
+						break
 					end
 				end
 				if pick then
@@ -313,7 +323,7 @@ buildMall = function(player: Player, data: any)
 	end
 	for role, n in
 		pairs(
-			{ cashier = 4, restocker = 2, stocker = 1, cleaner = 1, boxoffice = 1 } :: { [string]: number }
+			{ cashier = 6, restocker = 2, stocker = 1, cleaner = 1, boxoffice = 1 } :: { [string]: number }
 		)
 	do
 		local spec = (Store.STAFF :: any)[role]
@@ -353,6 +363,7 @@ local function scene(player: Player, n: number)
 	if not profile or not territory then
 		return
 	end
+	VehicleService.devRampEnd(player)
 	local up = Vector3.new(0, 4, 0)
 	if n == 1 then
 		local routes = {}
@@ -522,6 +533,42 @@ local function scene(player: Player, n: number)
 				at.Position + Vector3.new(0, 3, 6)
 			)
 		else
+			NetService.get("Notify"):FireClient(player, "notify.dev.sceneMissing")
+			return
+		end
+	elseif n >= 12 then
+		-- Rampa de carro do estacionamento. A câmera acompanha de lado, por baixo
+		-- da laje e depois por cima dela.
+		local pid, cf = firstOf(profile, territory, { ramp_straight = true })
+		local ramp = pid and Catalog.get(profile.estate.layout[pid].i)
+		local eye = cf and cf:VectorToWorldSpace(Vector3.new(22, 3, 5))
+		local ok = false
+		if cf and ramp and eye then
+			local run = ramp.d * Estate.CELL
+			local foot = (cf * CFrame.new(0, 3, run / 2)).Position
+			if n == 12 then
+				local route = ShopService.devUpperCar(player)
+				if route then
+					look(
+						player,
+						(cf * CFrame.new(16, 4, run / 2)).Position,
+						foot,
+						foot + eye,
+						"solo"
+					)
+					ok = true
+				end
+			else
+				local id = if n == 13 then "pickup" else "truck"
+				local chassis = VehicleService.devRamp(player, id, cf, run, Estate.FLOOR_HEIGHT)
+				if chassis then
+					local at = chassis.CFrame.Position
+					NetService.get("DevCamera"):FireClient(player, at + eye, at, "solo")
+					ok = true
+				end
+			end
+		end
+		if not ok then
 			NetService.get("Notify"):FireClient(player, "notify.dev.sceneMissing")
 			return
 		end

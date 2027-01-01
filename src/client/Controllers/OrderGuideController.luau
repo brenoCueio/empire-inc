@@ -186,7 +186,7 @@ end
 
 -- Entrada no passo: rota, destaque e placa. Só na troca, para não brigar com
 -- um destino que o jogador marque por conta própria.
-local function enter(current: PickupGuide.Step, state: PickupGuide.Now)
+local function enter(current: PickupGuide.Step)
 	clearWorld()
 	local target = PickupGuide.target(current)
 	local name, at = destinationOf(target)
@@ -256,7 +256,7 @@ local function render()
 		or (at ~= nil and (markedAt == nil or (at - markedAt :: Vector3).Magnitude > 25))
 	then
 		step = current
-		enter(current, state)
+		enter(current)
 	end
 	card.Visible = not covered and Mode.get() == "play"
 	local number = code()

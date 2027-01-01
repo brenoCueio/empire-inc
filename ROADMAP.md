@@ -123,3 +123,17 @@ Detalhes no GDD, seção Monetização comercial.
 | Painel admin de produtos, preços, tetos, conversão e receita | V1.0 |
 | Simulador: tempo até cada patamar para "sem compras", "VIP" e "compras pesadas" | V0.3, no CI |
 | Limite de jogadores por servidor: 10, ajustável | V0.1 (configuração) |
+
+
+## Diretrizes de 2027-01-01: expansão empresarial e fornecedor
+
+Ver GDD, seção "Expansão empresarial, máquinas funcionais e fornecedor", e os
+textos em `docs/prompts/DIRETRIZ_2027-01-01_*.md`. Frentes:
+- "Reformular fornecedor e compras": segunda diretriz, seções 1 a 8.
+- "Criar máquinas automáticas de venda": primeira diretriz, seções 1, 2, 19,
+  22, 24 e 25; segunda, 11 e 18.
+- "Reestruturar catálogo do modo Construir": missões fora da tela, menus e
+  ajuda (segunda, 9, 10 e 21).
+- Integração: funcionários por categoria, produção da cozinha com receitas e
+  ingredientes (começa pelo restaurante do shopping), e o resto na ordem de
+  prioridade das diretrizes.

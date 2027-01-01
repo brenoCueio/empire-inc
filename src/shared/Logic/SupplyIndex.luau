@@ -18,6 +18,7 @@ end
 local CatalogFind = load("CatalogFind")
 local CatalogSearch = load("CatalogSearch")
 local OrderLogic = load("OrderLogic")
+local RecipeLogic = load("RecipeLogic")
 local ShopLogic = load("ShopLogic")
 local SupplyTree = load("SupplyTree", "Config")
 local SupplyWords = load("SupplyWords", "Config")
@@ -201,9 +202,11 @@ function SupplyIndex.sellers(product: any, store: any): { string }
 			table.insert(out, id)
 		end
 	end
-	if product.display == "station" then
+	-- Mesma regra do servidor (ShopLogic.stationAdd): o cardápio usa o ingrediente.
+	local ingredient = product.ingredient
+	if ingredient then
 		for id, s in store.STATIONS do
-			if s.menu == product.category then
+			if RecipeLogic.MENUS[s.menu].cost[ingredient.key] ~= nil then
 				table.insert(out, id)
 			end
 		end
