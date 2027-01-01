@@ -11,8 +11,11 @@
 	Parte 2: 2º piso com galeria em volta do vão do átrio, escada rolante,
 	6 lojas (moda, joalheria, eletrônicos, sorveteria, açaí, departamentos),
 	pele de vidro na fachada, cobertura e entrada com marquise, colunas,
-	letreiro da marca e luz de fachada. A parte 3 (praça de alimentação,
-	cinema, academia) usa a ala da direita e o 3º piso.
+	letreiro da marca e luz de fachada.
+	Parte 3: praça de alimentação na ala da direita do 2º piso; 3º piso com
+	restaurante (12 mesas, cozinha aberta) e cinema (6 fileiras); 4º piso com
+	academia e escritório; terraço na cobertura. Escadas no saguão ligam
+	todos os andares (o elevador sozinho não conta para a regra de acesso).
 
 	Coordenadas locais do território (célula de 4 studs; z = 0 encosta na
 	avenida). Parcelas 1..3 × 0..1 (x 20..79, z 0..39).
@@ -23,7 +26,7 @@ local DemoMall = {}
 export type Entry = { i: string, x: number, z: number, f: number, r: number }
 
 DemoMall.PARCELS = { "1,0", "2,0", "3,0", "1,1", "2,1", "3,1" }
-DemoMall.FLOORS = 4
+DemoMall.FLOORS = 5
 
 -- Prédio: x 32..67 (36 células = 144 studs), z 20..39 (80 studs).
 local BX0, BX1, BZ0, BZ1 = 32, 67, 20, 39
@@ -373,9 +376,12 @@ function DemoMall.entries(): { Entry }
 			add("wall_plaster", MARKET_X1, z, 1, F1)
 		end
 	end
-	-- Ala da direita (praça de alimentação, parte 3) fechada por enquanto.
+	-- Ala da direita (praça de alimentação, parte 3): parede com o mesmo
+	-- corredor aberto da ala das lojas.
 	for z = BZ0, BZ1 do
-		add("wall_plaster", ATRIUM_X1, z, 1, F1)
+		if z < 28 or z > 31 then
+			add("wall_plaster", ATRIUM_X1, z, 1, F1)
+		end
 	end
 	-- Fachada do 2º piso: pele de vidro alta; fundos e laterais em tijolo.
 	for x = BX0, BX1 do
@@ -516,13 +522,16 @@ function DemoMall.entries(): { Entry }
 
 	-- Cobertura (laje do 3º piso, por ora o teto do 2º) com o letreiro da
 	-- marca. Os poços dos elevadores (x 51-52 e 55-56, z 37-38) ficam livres.
+	-- Vão da escada do 2º para o 3º piso (x 52..55, z 22..23).
 	for x = BX0, 64, 4 do
 		for z = BZ0, BZ1, 4 do
-			if z ~= 36 or (x ~= 48 and x ~= 52 and x ~= 56) then
+			if (z ~= 36 or (x ~= 48 and x ~= 52 and x ~= 56)) and (x ~= 52 or z ~= 20) then
 				add("floor_slab", x, z, 0, 2)
 			end
 		end
 	end
+	add("floor_porcelain", 52, 20, 0, 2)
+	add("floor_porcelain", 54, 20, 0, 2)
 	for _, x in { 48, 58 } do
 		add("floor_porcelain", x, 36, 0, 2)
 		add("floor_porcelain", x, 38, 0, 2)
@@ -556,6 +565,207 @@ function DemoMall.entries(): { Entry }
 	add("palm_tree", 67, 18)
 	add("flag_pole", 58, 18)
 	add("flag_pole", 65, 18)
+
+	-- ==================== parte 3: praça de alimentação, 3º e 4º pisos
+	-- Praça de alimentação (2º piso, ala da direita x 58..66): três estações
+	-- no fundo (lanches, açaí, sorvete), mesas no meio e a vista da avenida
+	-- pela pele de vidro. As mesas ("table") são as primeiras do shopping, então
+	-- quem compra lanche para comer senta aqui antes de subir ao restaurante.
+	add("griddle", 59, 38, 2, F1)
+	add("acai_station", 62, 38, 2, F1)
+	add("icecream_freezer", 65, 38, 2, F1)
+	add("menu_lightbox", 58, 39, 2, F1)
+	add("menu_lightbox", 64, 39, 2, F1)
+	for _, spot in { { 59, 22 }, { 63, 22 }, { 59, 25 }, { 63, 25 }, { 59, 32 }, { 63, 32 } } do
+		add("table", spot[1], spot[2], 0, F1)
+	end
+	add("trash_bin", 66, 28, 0, F1)
+	add("trash_bin", 58, 35, 0, F1)
+	add("plant_big", 66, 21, 0, F1)
+	add("plant_big", 66, 33, 0, F1)
+	add("store_sign_food", 61, 28, 0, F1)
+
+	-- 3º piso (f = 2, piso já posto como laje): saguão dos elevadores no
+	-- meio, restaurante à esquerda e cinema à direita.
+	local F2, F3 = 2, 3
+	-- Escadas no saguão, uma em cima da outra deslocada (sobem para +X): do
+	-- 2º ao 3º piso, do 3º ao 4º e (depois da laje do 4º) do 4º ao terraço. Sem elas o andar só
+	-- teria elevador, e cliente e funcionário não chegariam (regra de acesso).
+	add("stairs", 52, 22, 1, F1)
+	add("stairs", 52, 26, 1, F2)
+	-- Pele de vidro na frente e no fundo (peças de 3 células), tijolo nas laterais.
+	for x = BX0, BX1 - 2, 3 do
+		add("wall_window_triple", x, BZ0, 0, F2)
+		add("wall_window_triple", x, BZ1, 2, F2)
+	end
+	for z = BZ0, BZ1 - 2, 3 do
+		add("wall_window_triple", BX0, z, 3, F2)
+		add("wall_window_triple", BX1, z, 1, F2)
+	end
+	add("wall_glass", BX0, BZ1, 3, F2)
+	add("wall_glass", BX1, BZ1, 1, F2)
+	-- Vidro (peças de 3 células) com porta dupla em frente aos elevadores.
+	local function glassDoor(x: number, f: number)
+		for _, z in { 20, 23, 26, 32, 35 } do
+			add("wall_window_triple", x, z, 1, f)
+		end
+		for _, z in { 29, 38, 39 } do
+			add("wall_glass", x, z, 1, f)
+		end
+		add("wall_door_double", x, 30, 1, f)
+	end
+	-- Restaurante | saguão.
+	glassDoor(MARKET_X1, F2)
+	-- Saguão | cinema: parede cheia com uma porta dupla.
+	for z = BZ0, BZ1 do
+		if z ~= 30 and z ~= 31 then
+			add("wall_plaster", ATRIUM_X1, z, 1, F2)
+		end
+	end
+	add("wall_door_double", ATRIUM_X1, 30, 1, F2)
+	-- Saguão: bilheteria, pipoca, tapete vermelho, placas e bancos.
+	add("ticket_booth", 56, 32, 1, F2)
+	add("popcorn_cart", 57, 29, 0, F2)
+	add("store_sign_cinema", 54, 34, 2, F2)
+	add("store_sign_food", 51, 34, 2, F2)
+	add("plant_big", 50, 24, 0, F2)
+	add("plant_big", 57, 24, 0, F2)
+	add("wayfinding_pylon", 50, 21, 0, F2)
+	-- Restaurante (x 32..49): 12 mesas em três fileiras, cozinha aberta no
+	-- fundo da esquerda, adega e recepção perto da porta.
+	for _, x in { 34, 38, 42, 46 } do
+		for _, z in { 21, 25, 29 } do
+			add("table", x, z, 0, F2)
+		end
+	end
+	add("pizza_oven", 33, 37, 2, F2)
+	add("pizza_oven", 36, 37, 2, F2)
+	add("spice_jars_shelf", 38, 38, 2, F2)
+	add("juice_dispenser", 39, 38, 2, F2)
+	add("wine_rack", 47, 38, 2, F2)
+	add("wine_rack", 48, 38, 2, F2)
+	add("menu_easel", 48, 32, 3, F2)
+	add("plant_big", 48, 20, 0, F2)
+	add("plant_big", 32, 33, 0, F2)
+	-- Cinema (x 58..66): tela no fundo e 6 fileiras (2 blocos de 6 lugares
+	-- por fileira, corredor no meio) viradas para ela.
+	add("cinema_screen", 60, 39, 2, F2)
+	for k = 0, 5 do
+		local z = 24 + k * 2
+		add("cinema_seats", 58, z, 2, F2)
+		add("cinema_seats", 63, z, 2, F2)
+	end
+
+	-- 4º piso (f = 3): laje com os poços dos elevadores livres, academia à
+	-- esquerda e escritório à direita.
+	-- Vão da escada do 3º para o 4º piso (x 52..55, z 26..27).
+	for x = BX0, 64, 4 do
+		for z = BZ0, BZ1, 4 do
+			if (z ~= 36 or (x ~= 48 and x ~= 52 and x ~= 56)) and (x ~= 52 or z ~= 24) then
+				add("floor_slab", x, z, 0, F3)
+			end
+		end
+	end
+	add("floor_porcelain", 52, 24, 0, F3)
+	add("floor_porcelain", 54, 24, 0, F3)
+	add("stairs", 52, 30, 1, F3)
+	for _, x in { 48, 58 } do
+		add("floor_porcelain", x, 36, 0, F3)
+		add("floor_porcelain", x, 38, 0, F3)
+	end
+	for x = 50, 57 do
+		add("floor_tile", x, 36, 0, F3)
+		add("floor_tile", x, 39, 0, F3)
+		if x == 50 or x == 53 or x == 54 or x == 57 then
+			add("floor_tile", x, 37, 0, F3)
+			add("floor_tile", x, 38, 0, F3)
+		end
+	end
+	for x = BX0, BX1 - 2, 3 do
+		add("wall_window_triple", x, BZ0, 0, F3)
+		add("wall_window_triple", x, BZ1, 2, F3)
+	end
+	for z = BZ0, BZ1 - 2, 3 do
+		add("wall_window_triple", BX0, z, 3, F3)
+		add("wall_window_triple", BX1, z, 1, F3)
+	end
+	add("wall_glass", BX0, BZ1, 3, F3)
+	add("wall_glass", BX1, BZ1, 1, F3)
+	-- Academia | saguão e saguão | escritório: vidro com porta dupla.
+	glassDoor(MARKET_X1, F3)
+	glassDoor(ATRIUM_X1, F3)
+	add("store_sign_gym", 51, 34, 2, F3)
+	add("bench", 53, 22, 0, F3)
+	add("plant_big", 50, 20, 0, F3)
+	add("plant_big", 57, 20, 0, F3)
+	-- Academia (x 32..49): esteiras e bicicletas de frente para o vidro da
+	-- avenida, supinos no meio, armários perto da porta.
+	for x = 33, 45, 3 do
+		add("treadmill", x, 21, 2, F3)
+	end
+	for x = 34, 46, 4 do
+		add("exercise_bike", x, 25, 2, F3)
+	end
+	for x = 35, 44, 3 do
+		add("weight_bench", x, 31, 0, F3)
+	end
+	add("locker_bank", 46, 38, 2, F3)
+	add("locker_bank", 43, 38, 2, F3)
+	add("water_cooler", 48, 36, 3, F3)
+	add("corner_mirror", 32, 36, 1, F3)
+	-- Escritório da empresa (x 58..66): recepção, mesas em ilha, sala de
+	-- reunião de fundo com quadro branco.
+	add("reception_desk_small", 60, 30, 1, F3)
+	for _, x in { 59, 63 } do
+		for _, z in { 21, 24 } do
+			add("l_desk_top", x, z, 0, F3)
+			add("office_chair", x, z + 1, 2, F3)
+		end
+	end
+	add("communal_table", 62, 35, 0, F3)
+	add("whiteboard", 62, 39, 2, F3)
+	add("file_cabinet", 66, 27, 3, F3)
+	add("bookcase_tall", 66, 28, 3, F3)
+	add("printer_station", 66, 33, 3, F3)
+	add("sofa_three", 63, 29, 2, F3)
+	add("plant_big", 58, 38, 0, F3)
+
+	-- Cobertura (f = 4): laje com terraço, pergolado, varal de luzes e
+	-- jardim; os poços dos elevadores ficam livres.
+	local F4 = 4
+	-- Vão da escada do 4º piso para o terraço (x 52..55, z 30..31).
+	for x = BX0, 64, 4 do
+		for z = BZ0, BZ1, 4 do
+			if (z ~= 36 or (x ~= 48 and x ~= 52 and x ~= 56)) and (x ~= 52 or z ~= 28) then
+				add("floor_slab", x, z, 0, F4)
+			end
+		end
+	end
+	add("floor_porcelain", 52, 28, 0, F4)
+	add("floor_porcelain", 54, 28, 0, F4)
+	for x = 50, 57 do
+		add("floor_tile", x, 36, 0, F4)
+		add("floor_tile", x, 39, 0, F4)
+		if x == 50 or x == 53 or x == 54 or x == 57 then
+			add("floor_tile", x, 37, 0, F4)
+			add("floor_tile", x, 38, 0, F4)
+		end
+	end
+	for _, x in { 48, 58 } do
+		add("floor_porcelain", x, 36, 0, F4)
+		add("floor_porcelain", x, 38, 0, F4)
+	end
+	add("pergola", 44, 33, 0, F4)
+	add("pergola", 60, 33, 0, F4)
+	for _, x in { 44, 48, 58, 62 } do
+		add("string_lights", x, 26, 0, F4)
+	end
+	for _, x in { 36, 40, 60, 64 } do
+		add("planter_box", x, 22, 0, F4)
+	end
+	add("garden_seat", 45, 30, 0, F4)
+	add("garden_seat", 60, 30, 0, F4)
+	add("brand_fascia", 52, 20, 0, F4)
 
 	return list
 end

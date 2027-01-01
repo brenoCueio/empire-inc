@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Versões publicadas na experiência pública só existem com autorização do dono.
 
 
+## 2027-01-01
+- Shopping demonstrativo, parte 3: praça de alimentação no 2º piso, restaurante e cinema no 3º, academia e escritório no 4º e terraço na cobertura. Escadas no saguão ligam todos os andares, e o cinema tem bilheteiro na equipe do botão.
+
 ## 2026-12-29
 - Escada rolante: a base maciça do chão até o andar de cima virou uma viga inclinada com um pilar, e o vão embaixo fica aberto (quadro ME do átrio).
 - Correções do teste na tela (docs/qa/v50-tela-4de6fda): botões de fechar agem ao apertar (Theme.onPress) e o painel fecha pelo relógio, sem depender do aviso da animação; Finanças refaz as listas no máximo uma vez por segundo; campos de texto recebem o teclado ao apertar (Theme.quickFocus). Construir abre no andar em que o personagem está, avisa quando há andares transparentes acima e quando não há andar liberado para subir. Roteiro 0fx.
