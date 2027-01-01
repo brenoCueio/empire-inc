@@ -12,7 +12,8 @@ Atualizado em 2027-01-01.
 
 - Base única e 11 máquinas de venda: implementadas e com testes automáticos (regra, perfil e servidor). Falta ver na tela (roteiro docs/qa/v50-maquinas/ROTEIRO.md).
 - Auditoria das decorações que podem ganhar função e simulação do ganho: docs/MACHINES.md. Energia e manutenção desligadas até o Breno decidir.
-- Próximo: caixa de autoatendimento e totem de pedidos. Depois, entretenimento por ficha na mesma base. O totem de estacionamento é da frente de ruas e vagas.
+- Caixa de autoatendimento e totem de pedidos: implementados e com testes automáticos. Falta ver na tela (roteiro 0mq, passos 13 a 16).
+- Próximo: entretenimento por ficha na mesma base. O totem de estacionamento é da frente de ruas e vagas.
 
 ## Ruas, vagas e rampas (frente própria, 2026-12-29)
 

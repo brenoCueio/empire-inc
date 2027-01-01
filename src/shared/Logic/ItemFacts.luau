@@ -52,6 +52,11 @@ function ItemFacts.of(item: any, at: { string }, seg: { string }, models: number
 		add("vending", { slots = machine.slots, n = machine.slots * machine.units })
 		add("vendingStock")
 	end
+	local own = Store.SELF_CHECKOUTS[item.id]
+	if own then
+		add(`self.{own.goods}`, { n = own.units })
+		add("self.speed")
+	end
 	if Store.STATIONS[item.id] then
 		add("station")
 	end

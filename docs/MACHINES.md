@@ -13,7 +13,8 @@ quem já comprou ganha sem pagar de novo.
 | Bebidas | Máquina de refrigerantes (`vending_machine`) | **funciona** | vende sozinha | máquina de venda | feito |
 | Lanches e doces | Máquina de chicletes (`gumball_machine`) | **funciona** | vende sozinha | máquina de venda | feito |
 | Feitos na hora | Carrinho de pipoca (`popcorn_cart`) | **funciona** | vende sozinho | máquina de venda | feito |
-| Autoatendimento | Totem de pedidos (`self_kiosk`) | decoração | pedido e pagamento de comida | caixa da loja | segundo PR |
+| Autoatendimento | Totem de pedidos (`self_kiosk`) | **funciona** | pedido e pagamento de comida | caixa da loja | feito |
+| Autoatendimento | Caixa de autoatendimento (`self_checkout`) | item novo | passa, paga e ensaca sem funcionário | caixa da loja | feito |
 | Autoatendimento | Bilheteria (`ticket_booth`) | bilheteiro do cinema | totem de ingressos | caixa da loja | depois do totem |
 | Autoatendimento | Totem de estacionamento | não existe | pagar a vaga | frente de ruas e vagas | com a outra frente |
 | Alimentação | Carrinho de café (`coffee_cart`), cachorro-quente (`hot_dog_cart`), milho (`corn_cart`), bicicleta de sorvete (`ice_cream_bike`), quiosque de bebidas (`drinks_kiosk`), limonada (`lemonade_stand`), food truck (`food_truck`) | decoração | ponto de venda com um atendente | máquina de venda com `staff` | etapa de alimentação |
@@ -91,3 +92,18 @@ Leitura:
   cresce. O salário do repositor não está na conta.
 - Energia e manutenção propostas tiram de 5% a 30% do lucro. Ligar é decisão do
   Breno; a cobrança ainda não está escrita.
+
+## 4. Autoatendimento
+
+São pistas de caixa que funcionam sem funcionário (`Store.SELF_CHECKOUTS`). A
+fila, o pagamento e a nota são os mesmos do caixa comum.
+
+| | Caixa com funcionário | Caixa de autoatendimento | Totem de pedidos |
+|---|---|---|---|
+| Compra | $600 | $1.800 | $800 (preço de antes) |
+| Salário | $6/min | nenhum | nenhum |
+| Aceita | tudo | até 6 unidades de prateleira | até 12 itens feitos na hora |
+| Tempo no caixa | 1x | 1,6x | 1,3x, com metade do preparo |
+
+A diferença de $1.200 no preço equivale a 200 minutos de salário de um caixa.
+Compra que nenhuma pista aceita: o cliente sai dizendo o motivo.

@@ -751,10 +751,10 @@ local function render()
 	local roleOrder: { [string]: number } = {}
 	for _, cat in Store.STAFF_CATEGORIES do
 		order += 1
-		local catTitle = Theme.label(staffList, "Cat_" .. cat.id, 15, Theme.fonts.bold)
-		catTitle.LayoutOrder = order
-		catTitle.Size = UDim2.new(1, -6, 0, 26)
-		catTitle.Text = `{cat.icon} {t(`staff.cat.{cat.id}`)}`
+		local heading = Theme.label(staffList, "Cat_" .. cat.id, 15, Theme.fonts.bold)
+		heading.LayoutOrder = order
+		heading.Size = UDim2.new(1, -6, 0, 26)
+		heading.Text = `{cat.icon} {t(`staff.cat.{cat.id}`)}`
 		for _, role in cat.roles do
 			order += 1
 			roleOrder[role] = order
