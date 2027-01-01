@@ -90,6 +90,13 @@ function ItemView.show(
 		local angle = 0
 		local tilt = math.asin(dir.Y)
 		local flatDir = Vector3.new(dir.X, 0, dir.Z).Unit
+		-- Girando, a peça inteira cabe em qualquer ângulo: vale a diagonal, e a
+		-- largura quando a janela é mais alta que larga (o freezer saía cortado).
+		local function around(): number
+			local window = viewport.AbsoluteSize
+			local wide = if window.Y > 0 then math.clamp(window.X / window.Y, 0.3, 1) else 1
+			return extents.Magnitude * 0.5 / math.sin(math.atan(math.tan(math.rad(20)) * wide))
+		end
 		local held: InputObject? = nil
 		local last = Vector3.zero
 		if drag then
@@ -133,7 +140,7 @@ function ItemView.show(
 			end
 			local side = CFrame.Angles(0, angle, 0):VectorToWorldSpace(flatDir)
 			local turned = side * math.cos(tilt) + Vector3.new(0, math.sin(tilt), 0)
-			camera.CFrame = CFrame.lookAt(center + turned * dist * 1.1, center)
+			camera.CFrame = CFrame.lookAt(center + turned * around(), center)
 		end)
 	end
 	return viewport

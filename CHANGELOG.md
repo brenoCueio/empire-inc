@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-01
+- Ficha da peça: o modelo que gira cabe inteiro na janela (saía cortado) e a categoria mostra o nome, sem a chave interna "cat.functional.cooling.all".
 - Ilha de congelados com vidro alto na frente e atrás, e freezer vertical com moldura nas portas; os dois com fundo escuro, porque na prévia pareciam brancos e opacos. Nas miniaturas do Construir, peça de vidro usa plástico liso com a mesma transparência. Contador de modelos do cartão (1/2) ganhou fundo escuro.
 - Painéis: o X confere o lugar do clique e fecha mesmo com uma peça invisível de outra tela por cima (proteção; a causa do X de Finanças que não fecha ainda está em investigação). Medidor de desempenho fica embaixo dos painéis, ao lado das setas de andar no Construir, com dois valores por linha.
 - Cliente que sai satisfeito (5 estrelas) acena para o caixa (animação de tchau do próprio Roblox).

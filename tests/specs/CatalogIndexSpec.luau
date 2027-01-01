@@ -124,5 +124,19 @@ return function(t: any)
 			t.eq(Index.count(extra, "decor"), 1)
 			t.eq(#Index.items(extra, "decor.water"), 2)
 		end)
+
+		t.it("todo lugar de peça tem nome nas duas línguas (ficha da peça)", function()
+			for id, tag in index.tags do
+				for _, at in tag.at do
+					local key = Index.placeKey(at)
+					for _, locale in { "pt-br", "en" } do
+						t.truthy(
+							Strings.get(key, locale) ~= key,
+							`{id}: {key} sem texto em {locale}`
+						)
+					end
+				end
+			end
+		end)
 	end)
 end
