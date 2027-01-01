@@ -294,7 +294,7 @@ local function closeButton(parent: Frame, onClose: () -> ())
 	b.Position = UDim2.fromScale(1, 0)
 	b.Size = UDim2.fromOffset(44, 44)
 	b.Text = "X"
-	b.Activated:Connect(onClose)
+	Theme.onPress(b, onClose)
 end
 
 function AccessController.init()

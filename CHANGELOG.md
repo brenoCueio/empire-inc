@@ -7,9 +7,13 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ## 2027-01-01
 - Estacionamento pago: totem novo (40 carros) e o parquímetro (5 carros) cobram por tempo de parada, com cancela e acesso a pé. O dono escolhe entre grátis, só quem não compra, ou todos. Tarifa tabelada de $6 a $20; cobrar reduz o movimento em 3% ou 8%. O cliente passa no totem antes de voltar ao carro e a receita aparece em Finanças como "Estacionamento". Começa grátis para todos. Roteiro 0ep.
+- Fogão de pratos (kitchen_line): estação de receita do restaurante. Prato feito, frango grelhado e macarrão ao sugo montados com arroz, feijão, bife, frango, massa, molho e salada; farofa e parmesão como adicionais. Sem prato descartável não sai. Um no restaurante do shopping, abastecido.
+- Painel de funcionários por categoria: Atendimento (caixa, bilheteiro, recepcionista, vendedor), Estoque e reposição, Limpeza e manutenção (Store.STAFF_CATEGORIES).
 - Modo de teste: três cenas da rampa (carro de cliente, picape e caminhão). Picape e caminhão sobem e descem sozinhos pelo mesmo código da direção e o jogo avisa se passou ou qual foi o defeito. Roteiro 0ca.
 - Restaurante do shopping vendendo: forno industrial, bufê e fritadeira com pratos, e dois caixas próprios no salão. Quem comprou no andar paga no caixa do andar (não desce ao supermercado) e, como vai comer, aceita esperar mais na fila (Store.DINE_PATIENCE). Até 6 caixas por empresa (eram 4).
 - Shopping demonstrativo: café, moda, joalheria, eletrônicos e restaurante montados com produtos (antes ficavam vazios e só davam custo em Finanças).
+- Botões: o clique que o Roblox perde (peça invisível de outra tela por cima, ou jogo lento) agora chega pelo lugar do mouse em todo botão de fechar e sair, não só nos painéis (Logic/ClickReach). A prévia ganhou um robô que aperta todos os botões visíveis das telas e acusa botão sem ação. Nas 44 telas, nenhum ficou sem ação.
+- Construir, Funcionalidades: categorias novas pela função do equipamento (Máquinas automáticas, Autoatendimento, Alimentação, Entretenimento, Serviços, Automotivo, Tecnologia, Administração, Logística, Publicidade, Utilidades, Hotelaria, Energia), além das que já existiam. Categoria sem peça não aparece.
 - Ficha da peça: o modelo que gira cabe inteiro na janela (saía cortado) e a categoria mostra o nome, sem a chave interna "cat.functional.cooling.all".
 - Cliente que sai satisfeito (5 estrelas) acena para o caixa (animação de tchau do próprio Roblox).
 - Fila lenta (maior motivo de desistência no teste de tela): o caixa agora mede quanto tempo leva cada atendimento, com a caminhada até o balcão, e a fila de cada caixa aceita só quem ele atende dentro da paciência do cliente (Store.QUEUE_WAIT_SHARE). Quem não caberia nem entra.

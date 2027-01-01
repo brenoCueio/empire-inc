@@ -4,10 +4,12 @@
 	Azul-noite com dourado. Toda tela usa estas cores e fontes, nunca valores soltos.
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local ClickReach = require(ReplicatedStorage.Shared.Logic.ClickReach)
 local LostKeys = require(ReplicatedStorage.Shared.Logic.LostKeys)
 
 local Theme = {}
@@ -105,23 +107,54 @@ end
 -- Botão de fechar ou sair: age assim que o mouse aperta. Activated espera
 -- soltar em cima do mesmo botão, e se a tela muda nesse meio tempo o clique
 -- se perde (o X das Finanças ignorava cliques). Toque e controle seguem no
--- Activated; o par aperta e solta conta uma vez só.
+-- Activated. Se o clique chega ao jogo e não ao botão, vale o lugar dele
+-- (ClickReach). Os três caminhos contam uma vez só.
+local pressable: { [any]: () -> () } = {}
+local watching = false
+local function watchClicks()
+	if watching then
+		return
+	end
+	watching = true
+	UserInputService.InputBegan:Connect(function(input)
+		if input.UserInputType ~= Enum.UserInputType.MouseButton1 then
+			return
+		end
+		local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		if playerGui then
+			local at = input.Position
+			local button =
+				ClickReach.find(playerGui:GetGuiObjectsAtPosition(at.X, at.Y) :: any, pressable)
+			if button then
+				pressable[button]()
+			end
+		end
+	end)
+end
+
 function Theme.onPress(button: GuiButton, act: () -> ())
 	local pressed = false
+	local function press()
+		if pressed then
+			return
+		end
+		pressed = true
+		task.delay(0.6, function()
+			pressed = false
+		end)
+		act()
+	end
+	watchClicks()
+	pressable[button] = press
+	button.Destroying:Once(function()
+		pressable[button] = nil
+	end)
 	button.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			pressed = true
-			task.delay(0.6, function()
-				pressed = false
-			end)
-			act()
+			press()
 		end
 	end)
-	button.Activated:Connect(function()
-		if not pressed then
-			act()
-		end
-	end)
+	button.Activated:Connect(press)
 end
 
 -- Campo de texto: recebe o teclado ao apertar o mouse, não ao soltar. A tecla

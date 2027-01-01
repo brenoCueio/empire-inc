@@ -33,7 +33,7 @@ return table.freeze({
 		"roupa moda arara clothe fashion manequim mannequin provador",
 		"bicicleta bike bicycle bicicletario",
 		"quadro pintura arte picture painting art mural poster",
-		"cozinha fogao stove chapa griddle forno oven kitchen",
+		"cozinha fogao stove chapa griddle prato pratos feito kitchen_line forno oven kitchen",
 		"cafe coffee espresso cafeteira",
 		"musica music piano guitarra guitar bateria drum som speaker",
 		"jogo game fliperama arcade",

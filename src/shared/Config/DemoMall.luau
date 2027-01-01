@@ -662,6 +662,7 @@ function DemoMall.entries(): { Entry }
 	add("oven_industrial", 35, 33, 2, F2)
 	add("buffet_counter", 38, 33, 2, F2)
 	add("fryer", 42, 33, 2, F2)
+	add("kitchen_line", 38, 36, 2, F2)
 	add("plant_big", 48, 36, 0, F2)
 	-- Cinema (x 58..66): tela no fundo e 6 fileiras (2 blocos de 6 lugares
 	-- por fileira, corredor no meio) viradas para ela.
