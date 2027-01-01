@@ -72,6 +72,23 @@ local function animate(humanoid: Humanoid)
 	local seat = if Sounds.ANIMATIONS.sit ~= 0
 		then track(Sounds.ANIMATIONS.sit, Enum.AnimationPriority.Action)
 		else nil
+	-- Gestos com animação do Roblox (tchau): toca uma vez quando muda o GestureAt.
+	if body then
+		local clips: { [string]: AnimationTrack } = {}
+		body:GetAttributeChangedSignal("GestureAt"):Connect(function()
+			local gesture = body:GetAttribute("Gesture")
+			local id = type(gesture) == "string" and (Sounds.ANIMATIONS :: any)[gesture]
+			if type(id) == "number" and id ~= 0 then
+				local clip = clips[gesture :: string]
+				if not clip then
+					clip = track(id, Enum.AnimationPriority.Action)
+					clip.Looped = false
+					clips[gesture :: string] = clip
+				end
+				clip:Play(0.15)
+			end
+		end)
+	end
 	if body and seat then
 		body:GetAttributeChangedSignal("Pose"):Connect(function()
 			if body:GetAttribute("Pose") == "sit" then

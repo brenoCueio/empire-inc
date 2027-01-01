@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-01
+- Cliente que sai satisfeito (5 estrelas) acena para o caixa (animação de tchau do próprio Roblox).
 - Equipamentos novos, leva 2 (18 peças). Cafeteria: balcões de café clássico e moderno. Sorveteria: estação de açaí de madeira e vitrine de sorvetes. Roupas: painel de roupas, mesa de dobrados, parede de calçados e provador moderno. Joalheria: vitrines de mármore e moderna e torre de joias. Eletrônicos: mesas de celulares e de computadores e estante de acessórios. De cenário: moedor com silos, liquidificadores, porta-copos e bancada de assistência técnica. Roteiro 0sl.
 - Repositor faz barulho de caixa ao pôr a mercadoria na prateleira (só perto da câmera, sem somar quando vários trabalham juntos).
 - Clientes mais variados: crianças (cerca de 1 em 10, menores e sem bolsa), pessoas mais velhas (cabelo grisalho ou branco) e óculos. Os adultos de antes continuam com o mesmo visual.
