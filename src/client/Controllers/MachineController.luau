@@ -17,6 +17,7 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Machines = require(ReplicatedStorage.Shared.Config.Machines)
@@ -443,7 +444,7 @@ local function renderPicker(m: any, k: number)
 	back.AnchorPoint = Vector2.new(1, 0)
 	back.Position = UDim2.fromScale(1, 0)
 	back.Text = t("machine.back")
-	Theme.onPress(back, function()
+	back.Activated:Connect(function()
 		picking = nil
 		MachineController.render()
 	end)
@@ -455,7 +456,7 @@ local function renderPicker(m: any, k: number)
 		if m.slots[k].f == id then
 			b.BackgroundColor3 = Theme.colors.gold
 		end
-		Theme.onPress(b, function()
+		b.Activated:Connect(function()
 			Net.fire("MachineAction", m.pid, "product", k, id)
 			picking = nil
 			MachineController.render()
@@ -575,7 +576,7 @@ local function renderOne()
 		b.TextSize = 14
 		b.TextWrapped = true
 		b.Text = label
-		Theme.onPress(b, act)
+		b.Activated:Connect(act)
 	end
 	local pid = m.pid
 	action(
@@ -639,7 +640,7 @@ local function renderOne()
 		b.TextSize = 14
 		b.TextWrapped = true
 		b.Text = t("machine.upgrade", { level = m.level + 1, amount = money(m.upgrade) })
-		Theme.onPress(b, function()
+		b.Activated:Connect(function()
 			Net.fire("MachineAction", pid, "upgrade")
 		end)
 	else
@@ -689,7 +690,7 @@ local function renderOne()
 		b.Text = if slot.f
 			then t("store.assign", { name = productName(slot.f) })
 			else t("store.assignFree")
-		Theme.onPress(b, function()
+		b.Activated:Connect(function()
 			picking = k
 			MachineController.render()
 		end)
@@ -799,7 +800,7 @@ local function renderAll()
 			s.Position = UDim2.fromScale(0.82, 0)
 			s.TextXAlignment = Enum.TextXAlignment.Right
 			local pid = m.pid
-			Theme.onPress(b, function()
+			b.Activated:Connect(function()
 				MachineController.open(pid)
 			end)
 		end
@@ -858,7 +859,11 @@ function MachineController.start()
 	-- Só refaz as linhas quando algo daqui mudou: a lista não pula à toa.
 	local last = ""
 	ClientState.subscribe(function(state: any)
-		if not panel.isOpen() then
+		-- Com o botão do mouse apertado, espera: refazer a lista perderia o clique.
+		if
+			not panel.isOpen()
+			or UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)
+		then
 			return
 		end
 		local store = state.store

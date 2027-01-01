@@ -3,8 +3,8 @@
 Precisa de um perfil da TESTE com dinheiro e um depósito (porta-paletes).
 Anotar print de cada passo e o texto exato de qualquer aviso vermelho do Output.
 
-1. Construir, Funcionalidades, Máquinas de venda. Aparecem Alimentos e bebidas
-   e Conveniência e brinquedos. Ver os modelos girando e a troca de modelo nas
+1. Construir, Funcionalidades, Máquinas automáticas. Aparecem Bebidas,
+   lanches e café, e Conveniência e brinquedos. Ver os modelos girando e a troca de modelo nas
    setinhas (bebidas dividem um cartão, lanches outro).
 2. Comprar refrigerantes, salgadinhos, café, chicletes, pipoca e brinquedos.
    Colocar com a frente livre, perto da calçada. Luz da tela vermelha (vazias).

@@ -36,6 +36,7 @@ local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local ShopLogic = require(ReplicatedStorage.Shared.Logic.ShopLogic)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
 local FleetLogic = require(ReplicatedStorage.Shared.Logic.FleetLogic)
+local TiltLogic = require(ReplicatedStorage.Shared.Logic.TiltLogic)
 local BuildService = require(script.Parent.BuildService)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -59,6 +60,7 @@ type Ride = {
 	driven: boolean,
 	nearDC: boolean,
 	nearDock: boolean,
+	dev: boolean?, -- cena da rampa
 }
 local rides: { [Player]: Ride } = {}
 local lastCall: { [Player]: number } = {}
@@ -756,6 +758,117 @@ function VehicleService.devLoadScene(player: Player, productId: string, boxes: n
 	end
 	loadCargo(player, productId, boxes)
 	return bay
+end
+
+-- Cena da rampa (Modo de teste): põe o jogador ao volante no pé da rampa, sobe,
+-- para, desce de ré e avisa o que mediu. Quem move é o mesmo código da direção
+-- (VehicleController), para a cena valer como teste. `ramp` = CFrame da rampa
+-- (sobe para -Z), `run` = comprimento e `height` = subida, em studs.
+function VehicleService.devRamp(
+	player: Player,
+	id: string,
+	ramp: CFrame,
+	run: number,
+	height: number
+): BasePart?
+	local profile = DataService.getProfile(player)
+	local spec = Vehicles.get(id)
+	if not profile or not spec or not DataService.inSandbox(player) then
+		return nil
+	end
+	local shop = profile.shop
+	shop.fleet = shop.fleet or FleetLogic.new()
+	FleetLogic.commitBuy(shop.fleet, id)
+	shop.fleet.active = id
+	lastCall[player] = nil
+	call(player)
+	local ride = rides[player]
+	if not ride then
+		return nil
+	end
+	ride.dev = true
+	local chassis, seat = ride.chassis, ride.seat
+	-- Atrás da cancela, que ocupa a célula depois da rampa.
+	local start = ramp * CFrame.new(0, 2.6, run / 2 + 5 + spec.size.l / 2)
+	chassis.CFrame = start
+	chassis:SetAttribute("Solo", true)
+	task.spawn(function()
+		task.wait(0.3)
+		pcall(function()
+			local character = player.Character :: any
+			(seat :: any):Sit(character:FindFirstChildOfClass("Humanoid"))
+		end)
+		local measured = { rise = 0, back = 0, pitch = 0, roll = 0, rest = 0 }
+		local base: number? = nil
+		-- Anda até `done` ou até acabar o tempo, medindo a cada décimo.
+		local function leg(speed: number, seconds: number, done: (number) -> boolean): boolean
+			seat:SetAttribute("DevThrottle", speed)
+			local ends = os.clock() + seconds
+			while os.clock() < ends do
+				task.wait(0.1)
+				if rides[player] ~= ride or chassis.Parent == nil then
+					return false
+				end
+				local cf = chassis.CFrame
+				local up = cf.Position.Y - (base or cf.Position.Y)
+				local pitch = math.deg(math.asin(math.clamp(cf.LookVector.Y, -1, 1)))
+				local roll = math.deg(math.asin(math.clamp(cf.RightVector.Y, -1, 1)))
+				if base then
+					measured.rise = math.max(measured.rise, up)
+					measured.pitch = math.max(measured.pitch, math.abs(pitch))
+					measured.roll = math.max(measured.roll, math.abs(roll))
+				end
+				measured.back, measured.rest = up, math.abs(pitch)
+				if done(up) then
+					break
+				end
+			end
+			return true
+		end
+		local function never(): boolean
+			return false
+		end
+		-- Assenta no chão e espera a rede passar para quem dirige.
+		if not leg(0, 1.5, never) then
+			return
+		end
+		base = chassis.CFrame.Position.Y
+		local pace = 16
+		local alive = leg(pace / spec.maxSpeed, 10, function(up)
+			return up >= height - 0.4
+		end) and leg(0, 2, never) and leg(-math.min(1, pace / spec.reverseSpeed), 10, function(up)
+			return up <= 0.4
+		end) and leg(0, 1.5, never)
+		if not alive then
+			return
+		end
+		seat:SetAttribute("DevThrottle", nil)
+		chassis:SetAttribute("Solo", nil)
+		local verdict = TiltLogic.verdict(measured, height, spec.size.h > Infra.HEIGHT_BAR)
+		local function tenth(n: number): string
+			return string.format("%.1f", n)
+		end
+		print(
+			`[Rampa] {id}: {verdict} subiu {tenth(measured.rise)} de {height}, `
+				.. `voltou a {tenth(measured.back)}, inclinou {tenth(measured.pitch)}, `
+				.. `tombou {tenth(measured.roll)}, parou com {tenth(measured.rest)}`
+		)
+		notify(player, `notify.dev.ramp.{verdict}`, {
+			rise = tenth(measured.rise),
+			pitch = tenth(measured.pitch),
+			roll = tenth(measured.roll),
+		})
+	end)
+	return chassis
+end
+
+-- Outra cena começou: tira o veículo da cena da rampa (com o jogador dentro, o
+-- teleporte da cena levaria o veículo junto).
+function VehicleService.devRampEnd(player: Player)
+	local ride = rides[player]
+	if ride and ride.dev then
+		despawn(player)
+	end
 end
 
 -- Testes de integração: posiciona a picape sem dirigir.

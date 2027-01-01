@@ -3675,39 +3675,13 @@ local function simulate(player: Player, dt: number)
 				end
 			end
 			local territory = territoryEntry(player)
-			local spot =
-				Parking.find(layout, Catalog, BuildLogic, Estate.gridCells(), rt.visuals.busy)
 			-- A cena de compra única começa na calçada (sem carro), perto da porta.
-			if spot and territory and not rt.solo then
-				local function waypoint(x, z, y: number?): Vector3
-					local wx, wz = City.localToWorld(territory, x, z)
-					return Vector3.new(
-						wx,
-						City.GROUND_Y + (if z >= 0 then 1.22 else 0.25) + (y or 0),
-						wz
-					)
-				end
-				local function trail(points: { Parking.Point }): { Vector3 }
-					local list = {}
-					for _, p in points do
-						table.insert(
-							list,
-							waypoint((p.x + 0.5) * Estate.CELL, (p.z + 0.5) * Estate.CELL, p.y)
-						)
-					end
-					return list
-				end
-				local street =
-					waypoint(City.TERRITORY / 2, -math.min(65, territory.driveLength + 16))
-				local route = trail(spot.route)
-				table.insert(route, 1, street)
-				local out = nil
-				if spot.exit then
-					local points = trail(spot.exit)
-					table.insert(points, street)
-					out = { points = points, reverse = Parking.backing(spot.exit) }
-				end
-				local delayTime = CustomerVisuals.arrival(rt.visuals, e.id, spot.pid, route, out)
+			local trip = if territory and not rt.solo
+				then ShopService.carTrip(territory, layout, rt.visuals.busy)
+				else nil
+			if trip then
+				local delayTime =
+					CustomerVisuals.arrival(rt.visuals, e.id, trip.pid, trip.route, trip.out)
 				for _, visitor in rt.sim.customers do
 					if visitor.id == e.id then
 						visitor.t += delayTime
@@ -4118,6 +4092,67 @@ function ShopService.devCrowdOnDevice(player: Player, on: boolean)
 	if rt then
 		rt.visuals.ghosts = on
 	end
+end
+
+-- Trajeto de um carro de cliente até uma vaga livre, da rua à vaga e de volta.
+function ShopService.carTrip(
+	territory: any,
+	layout: any,
+	busy: { [string]: boolean }
+): {
+	pid: string,
+	route: { Vector3 },
+	out: { points: { Vector3 }, reverse: number }?,
+}?
+	local spot = Parking.find(layout, Catalog, BuildLogic, Estate.gridCells(), busy)
+	if not spot then
+		return nil
+	end
+	local function waypoint(x, z, y: number?): Vector3
+		local wx, wz = City.localToWorld(territory, x, z)
+		return Vector3.new(wx, City.GROUND_Y + (if z >= 0 then 1.22 else 0.25) + (y or 0), wz)
+	end
+	local function trail(points: { Parking.Point }): { Vector3 }
+		local list = {}
+		for _, p in points do
+			table.insert(list, waypoint((p.x + 0.5) * Estate.CELL, (p.z + 0.5) * Estate.CELL, p.y))
+		end
+		return list
+	end
+	local street = waypoint(City.TERRITORY / 2, -math.min(65, territory.driveLength + 16))
+	local route = trail(spot.route)
+	table.insert(route, 1, street)
+	local out = nil
+	if spot.exit then
+		local points = trail(spot.exit)
+		table.insert(points, street)
+		out = { points = points, reverse = Parking.backing(spot.exit) }
+	end
+	return { pid = spot.pid, route = route, out = out }
+end
+
+-- Cena do Modo de teste: um carro de cliente sobe até uma vaga de cima, espera
+-- e desce. Devolve o trajeto, ou nil se não há vaga livre com rampa.
+function ShopService.devUpperCar(player: Player): { Vector3 }?
+	local rt = runtimeOf(player)
+	local profile = DataService.getProfile(player)
+	local territory = territoryEntry(player)
+	if not rt or not profile or not territory then
+		return nil
+	end
+	local layout = profile.estate.layout
+	local busy = table.clone(rt.visuals.busy)
+	for pid, e in layout do
+		if (e.f or 0) == 0 then
+			busy[pid] = true
+		end
+	end
+	local trip = ShopService.carTrip(territory, layout, busy)
+	if not trip then
+		return nil
+	end
+	CustomerVisuals.demoCar(rt.visuals, trip.pid, trip.route, trip.out)
+	return trip.route
 end
 
 function ShopService.devSolo(player: Player, productId: string, focusPid: string?)

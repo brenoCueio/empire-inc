@@ -54,4 +54,34 @@ function TiltLogic.limit(speed: number, slope: number): number
 	return math.clamp(speed, -TiltLogic.RAMP_SPEED, TiltLogic.RAMP_SPEED)
 end
 
+-- Cena da rampa (Modo de teste): o que foi medido durante a volta.
+export type Run = {
+	rise: number, -- studs subidos
+	back: number, -- studs acima do começo depois da descida
+	pitch: number, -- maior inclinação para a frente ou para trás, em graus
+	roll: number, -- maior tombo para o lado, em graus
+	rest: number, -- inclinação que sobrou no fim, em graus
+}
+TiltLogic.MAX_ROLL = 12
+TiltLogic.MIN_PITCH = 8
+TiltLogic.MAX_REST = 6
+
+-- Resultado da cena: "ok" ou o primeiro defeito encontrado.
+function TiltLogic.verdict(run: Run, height: number, truck: boolean): string
+	if run.roll > TiltLogic.MAX_ROLL then
+		return "tipped"
+	elseif truck then
+		return if run.rise < height / 4 then "barOk" else "barFail"
+	elseif run.rise < height - 1 then
+		return "stuck"
+	elseif run.pitch < TiltLogic.MIN_PITCH then
+		return "level"
+	elseif run.back > 1.5 then
+		return "noReturn"
+	elseif run.rest > TiltLogic.MAX_REST then
+		return "crooked"
+	end
+	return "ok"
+end
+
 return TiltLogic
