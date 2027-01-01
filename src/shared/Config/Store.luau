@@ -342,6 +342,17 @@ Store.STAFF_ROLES = table.freeze({
 	"seller",
 	"boxoffice",
 })
+-- Diretriz 2027-01-01 ("tudo por categorias"): funções agrupadas no painel
+-- da equipe. Toda função de STAFF_ROLES está em exatamente uma categoria.
+Store.STAFF_CATEGORIES = table.freeze({
+	table.freeze({
+		id = "service",
+		icon = "💵",
+		roles = table.freeze({ "cashier", "boxoffice", "receptionist", "seller" }),
+	}),
+	table.freeze({ id = "stock", icon = "📦", roles = table.freeze({ "stocker", "restocker" }) }),
+	table.freeze({ id = "upkeep", icon = "🔧", roles = table.freeze({ "cleaner", "mechanic" }) }),
+})
 -- Box com mecânico anda MECHANIC_SPEED vezes mais rápido.
 Store.MECHANIC_SPEED = 1.5
 -- Cada recepcionista: hóspedes chegam 25% mais vezes.

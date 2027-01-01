@@ -136,5 +136,18 @@ return function(t)
 				t.truthy(hasSymbol, `{role} tem símbolo no crachá`)
 			end
 		end)
+		t.it("toda função está em exatamente uma categoria", function()
+			local seen: { [string]: number } = {}
+			for _, cat in Store.STAFF_CATEGORIES do
+				t.truthy(#cat.roles > 0, cat.id)
+				for _, role in cat.roles do
+					t.truthy(Store.STAFF[role] ~= nil, role)
+					seen[role] = (seen[role] or 0) + 1
+				end
+			end
+			for _, role in Store.STAFF_ROLES do
+				t.eq(seen[role], 1, role)
+			end
+		end)
 	end)
 end
