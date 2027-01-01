@@ -18,7 +18,7 @@ local function estateWithMall()
 end
 
 return function(t)
-	t.describe("Shopping demonstrativo, partes 1 e 2", function()
+	t.describe("Shopping demonstrativo, partes 1 a 3", function()
 		t.it("toda entrada passa nas regras do jogador, na ordem (zero puladas)", function()
 			local e = estateWithMall()
 			local ctx = {
@@ -89,7 +89,11 @@ return function(t)
 				function() end
 			)
 			t.eq(next(Access.inoperative(state)), nil)
-			t.truthy(state.arrives[1])
+			-- Parte 3: cliente e funcionário chegam a pé a todo andar (escadas do
+			-- saguão), não só de elevador.
+			for f = 1, DemoMall.FLOORS - 1 do
+				t.truthy(state.arrives[f], `andar {f} sem acesso a pé`)
+			end
 		end)
 
 		t.it("40 vagas, 4 caixas, uma só porta para a rua e folga de itens", function()
@@ -104,13 +108,34 @@ return function(t)
 					outside += 1
 				end
 			end
-			print(`    shopping partes 1 e 2: {items} itens`)
+			print(`    shopping partes 1 a 3: {items} itens`)
 			t.eq(spots, 40)
 			t.eq(checkouts, 4)
 			t.eq(outside, 1)
-			-- Planta inteira fecha em até 1.500 itens; partes 1 e 2 (com a
-			-- sinalização da garagem e as vitrines) deixam espaço para a parte 3.
-			t.truthy(items <= 1100, `{items} itens nas partes 1 e 2`)
+			-- Planta inteira (partes 1 a 3) dentro do teto de 1.500 do terreno,
+			-- com folga para ajustes.
+			t.truthy(items <= 1430, `{items} itens nas partes 1 a 3`)
 		end)
+
+		t.it(
+			"parte 3: praça de alimentação, restaurante, cinema, academia e escritório",
+			function()
+				local count: { [string]: number } = {}
+				for _, entry in DemoMall.entries() do
+					if entry.f >= 1 then
+						count[entry.i] = (count[entry.i] or 0) + 1
+					end
+				end
+				t.eq(count.table, 18) -- 6 na praça de alimentação + 12 no restaurante
+				t.eq(count.cinema_seats, 12) -- 6 fileiras de 6 lugares
+				t.eq(count.cinema_screen, 1)
+				t.truthy(
+					(count.treadmill or 0) + (count.exercise_bike or 0) + (count.weight_bench or 0)
+						>= 10
+				)
+				t.truthy((count.l_desk_top or 0) >= 4)
+				t.eq(count.griddle, 1)
+			end
+		)
 	end)
 end

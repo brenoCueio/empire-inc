@@ -7,7 +7,9 @@
 --   MA fachada e estacionamento de dia     MB fachada e estacionamento à noite
 --   MC supermercado por dentro (caixas)    MD supermercado (corredor das gôndolas)
 --   ME átrio                               MF café
---   MG banco
+--   MG banco                              MH praça de alimentação (2º piso)
+--   MI restaurante (3º)   MJ cinema (3º)   MK academia (4º)
+--   ML escritório (4º)    MM terraço à noite
 -- Câmera na altura de quem anda (olho a ~5,5 studs do chão), menos MA/MB.
 -- As pessoas são bonecos simples de peças (o Lune não cria personagem R15):
 -- servem para ler escala e ocupação, não como modelo final.
@@ -318,6 +320,14 @@ local SHOTS = {
 	-- do átrio, x 58).
 	{ "MF", 14, cellW(64.5, 20.6, EYE), cellW(59.5, 28, 3), 75 },
 	{ "MG", 14, cellW(64.5, 30.6, EYE), cellW(60, 38, 3.5), 75 },
+	-- Parte 3: praça de alimentação (2º piso), restaurante e cinema (3º),
+	-- academia e escritório (4º) e o terraço, do saguão de cada andar.
+	{ "MH", 14, cellW(57.5, 30, 12 + EYE), cellW(63, 36, 12 + 3), 75 },
+	{ "MI", 14, cellW(49, 31, 24 + EYE), cellW(38, 24, 24 + 3), 75 },
+	{ "MJ", 14, cellW(62, 22, 24 + EYE), cellW(62, 38, 24 + 4), 75 },
+	{ "MK", 14, cellW(49, 31, 36 + EYE), cellW(38, 24, 36 + 3), 75 },
+	{ "ML", 14, cellW(57.5, 30, 36 + EYE), cellW(62, 23, 36 + 3), 75 },
+	{ "MM", 20.5, cellW(54, 30, 48 + EYE), cellW(46, 22, 48 + 2), 75 },
 }
 for _, s in SHOTS do
 	fs.writeFile(`build/quadro_{s[1]}.rbxl`, roblox.serializePlace(make(s[2], s[3], s[4], s[5])))

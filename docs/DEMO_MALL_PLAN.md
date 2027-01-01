@@ -94,3 +94,13 @@ Terreno usado: 6 parcelas, x de 1 a 3 e z de 0 a 1, que dão 240 × 160 studs
   internos também contam como porta).
 - Falta: partes 2 e 3 (andares de cima), escada rolante, carros mirando a
   vaga livre e a configuração de teste com 40 vagas.
+- 2027-01-01, parte 3 (1.413 itens no total, zero recusados, todos os andares
+  com acesso a pé): praça de alimentação no 2º piso (lanches, açaí, sorvete e
+  6 mesas), 3º piso com restaurante (12 mesas, cozinha aberta com fornos,
+  adega) e cinema (tela e 6 fileiras, bilheteria no saguão), 4º piso com
+  academia (esteiras, bicicletas, supinos, armários) e escritório, terraço com
+  pergolados e varal de luzes. Escadas no saguão do 2º ao terraço. O cinema
+  ganha um bilheteiro na equipe do botão. Quadros MH a MM em docs/qa/v50-mall.
+- Falta: cozinha do restaurante vendendo (precisa de caixa próprio para o
+  cliente não descer ao supermercado para pagar) e peças de cozinha da frente
+  de loja (coifa, bancada de inox, pia, fritadeira).
