@@ -41,6 +41,10 @@ NpcStyle.HAIR = table.freeze({
 NpcStyle.HAIR_STYLES = 4
 -- 0 sem, 1 boné, 2 chapéu de aba
 NpcStyle.HATS = 3
+-- Idades (fração dos clientes) e cabelo branco dos mais velhos.
+NpcStyle.KID_CHANCE = 0.1
+NpcStyle.SENIOR_CHANCE = 0.12
+NpcStyle.WHITE_HAIR = table.freeze({ 235, 235, 230 })
 
 export type Style = {
 	skin: { number },
@@ -53,6 +57,9 @@ export type Style = {
 	bag: boolean,
 	height: number,
 	width: number,
+	-- Acabamento de personagens (rodada 15:40, item 3): idade e óculos.
+	age: "adult" | "kid" | "senior",
+	glasses: boolean,
 }
 
 -- Gerador simples e estável (mesmo resultado no Roblox e nos testes).
@@ -75,7 +82,7 @@ function NpcStyle.pick(seed: number): Style
 	if pants == shirt then
 		pants = NpcStyle.CLOTHES[6]
 	end
-	return {
+	local style: Style = {
 		skin = pick(NpcStyle.SKIN, rand()),
 		shirt = shirt,
 		pants = pants,
@@ -86,7 +93,26 @@ function NpcStyle.pick(seed: number): Style
 		bag = rand() < 0.35,
 		height = 0.9 + rand() * 0.2,
 		width = 0.9 + rand() * 0.2,
+		age = "adult",
+		glasses = false,
 	}
+	-- Sorteios novos no fim: os adultos de antes continuam iguais.
+	local age = rand()
+	if age < NpcStyle.KID_CHANCE then
+		-- Criança: menor, sem bolsa, às vezes de boné.
+		style.age = "kid"
+		style.height = 0.72 + rand() * 0.08
+		style.bag = false
+	elseif age < NpcStyle.KID_CHANCE + NpcStyle.SENIOR_CHANCE then
+		-- Mais velho: cabelo grisalho ou branco, um pouco mais baixo.
+		style.age = "senior"
+		style.hairColor = if rand() < 0.5 then NpcStyle.HAIR[5] else NpcStyle.WHITE_HAIR
+		style.hairStyle = if style.hairStyle == 2 then 1 else style.hairStyle
+		style.height = 0.92 + rand() * 0.06
+	end
+	style.glasses = rand()
+		< (if style.age == "senior" then 0.6 elseif style.age == "kid" then 0.08 else 0.2)
+	return style
 end
 
 return NpcStyle
