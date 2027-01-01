@@ -750,6 +750,608 @@ do
 	})
 end
 
+-- Cafeteria ---------------------------------------------------------------
+
+-- Balcão de café pronto para o barista: máquina, moedor e xícaras.
+local function coffeeBar(
+	id: string,
+	color: Rgb,
+	material: string,
+	top: Rgb,
+	topMat: string,
+	machine: Rgb,
+	trim: Rgb,
+	style: string,
+	words: string
+)
+	local pieces = {
+		box("Body", 7.6, 2.8, 2.8, 0, 1.6, 0),
+		box("Kick", 7.2, 0.2, 2.4, 0, 0.1, 0, DARK),
+		box("Top", 8, 0.22, 3.3, 0, 3.1, 0, top, topMat),
+		box("Machine", 2.8, 1.3, 1.6, -1.2, 4.1, -0.2, machine, "Metal"),
+		box("DripTray", 2.6, 0.2, 1, -1.2, 3.32, 0.7, STEEL_DARK, "Metal"),
+		box("MachineTop", 2.9, 0.12, 1.7, -1.2, 4.8, -0.2, trim, "Metal"),
+		box("GroupL", 0.35, 0.3, 0.5, -1.9, 3.85, 0.8, trim, "Metal"),
+		box("GroupR", 0.35, 0.3, 0.5, -0.5, 3.85, 0.8, trim, "Metal"),
+		box("GrinderBase", 0.8, 1, 0.9, 1.3, 3.7, -0.2, machine, "Metal"),
+		cyl("GrinderHopper", 0.75, 0.6, 1.3, 4.5, -0.2, { 92, 58, 36 }, "Glass"),
+		glow(box("PowerLight", 0.25, 0.12, 0.05, -1.2, 4.4, 0.63, { 255, 170, 80 })),
+	}
+	for i = 0, 2 do
+		local x = -2 + i * 0.8
+		table.insert(pieces, cyl(`CupTop{i}`, 0.45, 0.35, x, 5.03, -0.2, WHITE, "SmoothPlastic"))
+		table.insert(
+			pieces,
+			cyl(`CupStack{i}`, 0.42, 0.5 + i * 0.25, 2.4 + i * 0.5, 3.46 + i * 0.125, 0.4, WHITE)
+		)
+	end
+	add(id, "store", 2, 1, 4.4, 1_500, color, material, {
+		at = { "functional.production.food" },
+		seg = { "cafe" },
+		style = { style },
+		words = words,
+		family = "coffee_machine",
+	}, pieces)
+end
+coffeeBar(
+	"coffee_bar_classic",
+	{ 112, 70, 42 },
+	"WoodPlanks",
+	{ 236, 232, 224 },
+	"Marble",
+	{ 176, 54, 44 },
+	GOLD,
+	"classic",
+	"cafe espresso maquina barista classico retro coffee machine"
+)
+coffeeBar(
+	"coffee_bar_modern",
+	{ 52, 56, 64 },
+	"SmoothPlastic",
+	{ 196, 150, 100 },
+	"Wood",
+	{ 40, 42, 48 },
+	STEEL,
+	"modern",
+	"cafe espresso maquina barista moderno coffee machine"
+)
+
+add("coffee_grinder_station", "furniture", 1, 1, 5, 320, { 112, 70, 42 }, "WoodPlanks", {
+	at = { "functional.production.support" },
+	seg = { "cafe" },
+	style = { "rustic" },
+	words = "moedor graos cafe torrado silo coffee grinder beans",
+}, {
+	box("Cabinet", 3.4, 2.8, 2.8, 0, 1.5, 0),
+	box("Kick", 3, 0.2, 2.4, 0, 0.1, 0, DARK),
+	box("Top", 3.6, 0.2, 3.1, 0, 3, 0, { 236, 232, 224 }, "Marble"),
+	box("Grinder", 0.9, 1.1, 1, -0.9, 3.65, 0.1, DARK, "Metal"),
+	cyl("Hopper", 0.85, 0.7, -0.9, 4.55, 0.1, { 92, 58, 36 }, "Glass"),
+	cyl("SiloA", 0.8, 1.5, 0.35, 3.85, 0, { 78, 46, 28 }, "Glass"),
+	cyl("SiloB", 0.8, 1.5, 1.25, 3.85, 0, { 140, 92, 54 }, "Glass"),
+	cyl("LidA", 0.86, 0.14, 0.35, 4.67, 0, STEEL, "Metal"),
+	cyl("LidB", 0.86, 0.14, 1.25, 4.67, 0, STEEL, "Metal"),
+	box("DoorLine", 0.06, 2.4, 0.06, 0, 1.55, 1.42, DARK),
+})
+
+-- Açaí e sorveteria -------------------------------------------------------
+
+do
+	local pieces = {
+		box("Body", 7.6, 3.1, 2.8, 0, 1.75, 0),
+		box("Kick", 7.2, 0.2, 2.4, 0, 0.1, 0, DARK),
+		box("Band", 7.7, 0.5, 2.9, 0, 2.6, 0, { 96, 34, 122 }, "SmoothPlastic"),
+		box("Top", 8, 0.2, 3.3, 0, 3.4, 0, { 92, 58, 34 }, "Wood"),
+		box("TubAcai", 1.5, 0.3, 1.1, -1.4, 3.62, -0.2, { 64, 18, 70 }, "SmoothPlastic"),
+		box("TubCream", 1.5, 0.3, 1.1, 0.3, 3.62, -0.2, { 248, 244, 232 }, "SmoothPlastic"),
+		box("Sign", 6.5, 0.7, 0.16, 0, 5.75, -1.4, { 96, 34, 122 }, "SmoothPlastic"),
+		glow(box("SignLight", 6.3, 0.1, 0.1, 0, 5.3, -1.3, { 214, 150, 255 })),
+		cyl("Cups", 0.55, 1.1, 2.9, 4.05, -0.5, WHITE, "SmoothPlastic"),
+		cyl("CupsB", 0.55, 0.8, 3.5, 3.9, -0.5, WHITE, "SmoothPlastic"),
+	}
+	for _, sx in { -1, 1 } do
+		table.insert(
+			pieces,
+			cyl(
+				if sx < 0 then "PostL" else "PostR",
+				0.24,
+				2.6,
+				sx * 3.3,
+				4.8,
+				-1.4,
+				{ 150, 110, 66 },
+				"Wood"
+			)
+		)
+	end
+	local tones = { { 196, 150, 82 }, { 246, 220, 96 }, { 226, 60, 70 }, { 120, 74, 44 } }
+	for i, c in tones do
+		table.insert(
+			pieces,
+			cyl(`Topping{i}`, 0.6, 0.35, -3 + i * 0.85, 3.67, 1.1, c, "SmoothPlastic")
+		)
+	end
+	add("acai_station_wood", "store", 2, 1, 4.2, 1_600, { 168, 120, 76 }, "WoodPlanks", {
+		at = { "functional.production.food" },
+		seg = { "icecream" },
+		style = { "tropical" },
+		words = "acai balcao complementos montagem madeira acai bowl station",
+		family = "acai_station",
+	}, pieces)
+end
+
+do
+	local pieces = {
+		box("Base", 7.6, 2.3, 3, 0, 1.35, 0),
+		box("Kick", 7.2, 0.2, 2.6, 0, 0.1, 0, DARK),
+		box("Stripe", 7.7, 0.35, 3.1, 0, 1.9, 0, { 244, 140, 170 }, "SmoothPlastic"),
+		box("Deck", 7.6, 0.16, 3, 0, 2.58, 0, STEEL, "Metal"),
+		box("TopShelf", 7.7, 0.14, 1.2, 0, 4.2, -0.8, WHITE, "SmoothPlastic"),
+		glow(box("Light", 7.2, 0.08, 0.2, 0, 4.1, -0.3, { 255, 246, 230 })),
+		glass("EndL", 0.1, 1.5, 2.6, -3.75, 3.4, 0),
+		glass("EndR", 0.1, 1.5, 2.6, 3.75, 3.4, 0),
+		tilt(glass("FrontGlass", 7.4, 1.9, 0.1, 0, 3.4, 0.9), -0.55),
+		cyl("ConeHolder", 0.7, 0.5, -3, 4.5, -0.8, STEEL, "Metal"),
+		cyl("Cones", 0.5, 0.8, -3, 5, -0.8, { 214, 164, 96 }, "SmoothPlastic"),
+	}
+	local flavors = {
+		{ 250, 240, 214 },
+		{ 112, 68, 44 },
+		{ 244, 140, 160 },
+		{ 170, 220, 180 },
+		{ 250, 214, 110 },
+		{ 150, 190, 236 },
+	}
+	for i, c in flavors do
+		local x = -3.05 + (i - 1) * 1.22
+		table.insert(pieces, box(`Pan{i}`, 1.1, 0.14, 2, x, 2.72, -0.2, STEEL_DARK, "Metal"))
+		table.insert(pieces, {
+			n = `Scoop{i}`,
+			k = "ball",
+			s = { 0.95, 0.95, 0.95 },
+			p = { x, 2.95, 0.2 },
+			c = c,
+			m = "SmoothPlastic",
+		})
+		table.insert(pieces, {
+			n = `ScoopB{i}`,
+			k = "ball",
+			s = { 0.95, 0.95, 0.95 },
+			p = { x, 2.95, -0.6 },
+			c = c,
+			m = "SmoothPlastic",
+		})
+	end
+	add("icecream_display", "store", 2, 1, 3.8, 1_700, { 248, 246, 242 }, "SmoothPlastic", {
+		at = { "functional.production.food", "functional.cooling.all" },
+		seg = { "icecream" },
+		words = "sorvete vitrine cubas gelato sabores ice cream display tubs",
+		family = "icecream_freezer",
+	}, pieces)
+end
+
+do
+	local pieces = {
+		box("Cabinet", 7.4, 2.8, 2.8, 0, 1.5, 0),
+		box("Kick", 7, 0.2, 2.4, 0, 0.1, 0, DARK),
+		box("Top", 7.8, 0.2, 3.2, 0, 3, 0, { 236, 232, 224 }, "Marble"),
+		box("FruitBowl", 1.6, 0.3, 1.2, 2.6, 3.25, 0, { 150, 110, 66 }, "Wood"),
+	}
+	local drinks = { { 226, 70, 90 }, { 250, 200, 80 }, { 120, 60, 140 } }
+	for i, c in drinks do
+		local x = -4.1 + i * 1.5
+		table.insert(pieces, box(`BlenderBase{i}`, 0.9, 0.6, 0.9, x, 3.4, 0, DARK, "SmoothPlastic"))
+		table.insert(pieces, cyl(`Jar{i}`, 0.75, 1.1, x, 4.25, 0, c, "Glass"))
+		table.insert(pieces, cyl(`JarLid{i}`, 0.8, 0.15, x, 4.88, 0, DARK, "SmoothPlastic"))
+	end
+	for i, c in { { 226, 40, 50 }, { 250, 160, 40 }, { 120, 180, 60 } } do
+		table.insert(pieces, {
+			n = `Fruit{i}`,
+			k = "ball",
+			s = { 0.5, 0.5, 0.5 },
+			p = { 1.6 + i * 0.5, 3.6, 0 },
+			c = c,
+			m = "SmoothPlastic",
+		})
+	end
+	add("blender_station", "furniture", 2, 1, 5, 360, { 236, 226, 244 }, "SmoothPlastic", {
+		at = { "functional.production.support" },
+		seg = { "icecream", "cafe", "restaurant" },
+		words = "liquidificador vitamina suco batida blender smoothie",
+	}, pieces)
+end
+
+do
+	local pieces = {
+		box("Base", 2.8, 0.25, 2.4, 0, 0.13, 0, DARK, "Metal"),
+		box("Column", 2.4, 3, 2, 0, 1.7, 0),
+		box("Top", 2.8, 0.2, 2.4, 0, 3.3, 0, WHITE, "SmoothPlastic"),
+	}
+	for i, h in { 1.6, 1.25, 0.9 } do
+		local x = -1.6 + i * 0.8
+		table.insert(pieces, cyl(`Tube{i}`, 0.68, 0.3, x, 3.55, 0, STEEL, "Metal"))
+		table.insert(pieces, cyl(`Cups{i}`, 0.55, h, x, 3.7 + h / 2, 0, WHITE, "SmoothPlastic"))
+	end
+	table.insert(pieces, box("Napkins", 1, 0.5, 0.6, 0, 3.65, 0.8, { 120, 74, 44 }, "Wood"))
+	add("cup_dispenser", "furniture", 1, 1, 5.2, 180, { 244, 140, 170 }, "SmoothPlastic", {
+		at = { "functional.production.support" },
+		seg = { "icecream", "cafe", "restaurant" },
+		words = "porta copos guardanapo dispenser cup holder napkin",
+	}, pieces)
+end
+
+-- Loja de roupas ----------------------------------------------------------
+
+local CLOTH: { Rgb } = {
+	{ 60, 90, 160 },
+	{ 200, 84, 74 },
+	{ 236, 232, 222 },
+	{ 52, 54, 62 },
+	{ 104, 150, 112 },
+	{ 222, 178, 96 },
+	{ 150, 112, 170 },
+}
+
+do
+	local pieces = {
+		box("Back", 7.6, 5.6, 0.2, 0, 2.9, -1.7),
+		box("Plinth", 7.6, 0.4, 3, 0, 0.2, -0.3, { 92, 58, 34 }, "Wood"),
+		box("TopShelf", 7.6, 0.16, 1.8, 0, 5, -0.8, { 92, 58, 34 }, "Wood"),
+		box("Bar", 7.2, 0.12, 0.12, 0, 4.5, -0.5, DARK, "Metal"),
+		box("BagA", 1.3, 0.9, 0.7, -2.2, 5.55, -0.8, { 150, 84, 50 }, "Leather"),
+		box("BagB", 1.1, 0.8, 0.7, 1.9, 5.5, -0.8, { 40, 42, 48 }, "Leather"),
+	}
+	for i = 1, 7 do
+		table.insert(
+			pieces,
+			box(`Cloth{i}`, 0.3, 2.4, 1.5, -3.2 + (i - 1) * 1.07, 3.15, -0.5, CLOTH[i], "Fabric")
+		)
+	end
+	for i = 1, 4 do
+		table.insert(
+			pieces,
+			box(
+				`Folded{i}`,
+				1.3,
+				0.5,
+				1.4,
+				-2.7 + (i - 1) * 1.8,
+				0.66,
+				-0.2,
+				CLOTH[8 - i],
+				"Fabric"
+			)
+		)
+	end
+	add("clothes_wall", "store", 2, 1, 5, 700, { 204, 160, 108 }, "WoodPlanks", {
+		at = { "functional.displays.fashion" },
+		seg = { "fashion" },
+		style = { "rustic" },
+		words = "arara painel parede cabideiro roupa clothes wall rack",
+		family = "clothes_rack",
+	}, pieces)
+end
+
+do
+	local pieces = {
+		box("Top", 7.6, 0.25, 3.2, 0, 2.8, 0),
+		box("LowShelf", 6.8, 0.2, 2.6, 0, 1.1, 0),
+	}
+	for i, p in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+		table.insert(
+			pieces,
+			box(`Leg{i}`, 0.25, 2.7, 0.25, p[1] * 3.5, 1.35, p[2] * 1.35, DARK, "Metal")
+		)
+	end
+	for i = 1, 4 do
+		local x = -2.7 + (i - 1) * 1.8
+		for k = 0, 2 do
+			table.insert(
+				pieces,
+				box(
+					`Shirt{i}{k}`,
+					1.35,
+					0.22,
+					1.7,
+					x,
+					3.04 + k * 0.24,
+					0.2,
+					CLOTH[(i + k * 2 - 1) % 7 + 1],
+					"Fabric"
+				)
+			)
+		end
+		table.insert(
+			pieces,
+			box(`Pants{i}`, 1.3, 0.6, 1.8, x, 1.5, 0, CLOTH[(i + 2) % 7 + 1], "Fabric")
+		)
+	end
+	add("clothes_table", "store", 2, 1, 5, 700, { 232, 226, 216 }, "Wood", {
+		at = { "functional.displays.fashion", "functional.displays.tables" },
+		seg = { "fashion" },
+		style = { "minimal" },
+		words = "mesa roupa dobrada camiseta calca folded clothes table",
+		family = "clothes_rack",
+	}, pieces)
+end
+
+do
+	local pieces = {
+		box("Back", 7.6, 5, 0.2, 0, 2.5, -1.7),
+		box("SideL", 0.2, 5, 2.4, -3.7, 2.5, -0.5),
+		box("SideR", 0.2, 5, 2.4, 3.7, 2.5, -0.5),
+		box("Bench", 5, 0.9, 1, 0, 0.45, 1.3, { 150, 84, 50 }, "Leather"),
+	}
+	for n = 0, 2 do
+		local y = 1.3 + n * 1.25
+		table.insert(
+			pieces,
+			box(`Shelf{n}`, 7.2, 0.14, 2, 0, y, -0.6, { 240, 238, 232 }, "SmoothPlastic")
+		)
+		table.insert(
+			pieces,
+			glow(box(`ShelfLight{n}`, 7, 0.06, 0.08, 0, y - 0.1, 0.35, { 255, 232, 196 }))
+		)
+		for k = 0, 3 do
+			local c = CLOTH[(n * 3 + k) % 7 + 1]
+			local x = -2.7 + k * 1.8
+			table.insert(
+				pieces,
+				box(`ShoeL{n}{k}`, 0.4, 0.4, 1, x - 0.28, y + 0.27, -0.5, c, "Leather")
+			)
+			table.insert(
+				pieces,
+				box(`ShoeR{n}{k}`, 0.4, 0.4, 1, x + 0.28, y + 0.27, -0.5, c, "Leather")
+			)
+		end
+	end
+	add("shoe_wall", "store", 2, 1, 5, 650, { 62, 66, 76 }, "SmoothPlastic", {
+		at = { "functional.displays.fashion", "functional.displays.shelves" },
+		seg = { "fashion" },
+		style = { "modern" },
+		words = "sapatos tenis calcados parede iluminada shoe wall sneakers",
+		family = "shoe_shelf",
+	}, pieces)
+end
+
+add("fitting_room_modern", "store", 1, 1, 8, 900, { 226, 222, 214 }, "SmoothPlastic", {
+	at = { "functional.displays.fashion" },
+	seg = { "fashion" },
+	style = { "modern" },
+	words = "provador cabine cortina espelho fitting changing room",
+	family = "fitting_room",
+}, {
+	box("Back", 3.9, 7.6, 0.2, 0, 3.8, -1.85),
+	box("SideL", 0.2, 7.6, 3.7, -1.85, 3.8, 0, { 168, 120, 76 }, "WoodPlanks"),
+	box("SideR", 0.2, 7.6, 3.7, 1.85, 3.8, 0, { 168, 120, 76 }, "WoodPlanks"),
+	box("Header", 3.9, 0.4, 0.3, 0, 7.7, 1.75, DARK, "Metal"),
+	box("Curtain", 1.3, 6.8, 0.14, -1.1, 4, 1.7, { 62, 84, 120 }, "Fabric"),
+	box("MirrorFrame", 2, 4.2, 0.08, 0, 4, -1.7, DARK, "Metal"),
+	{
+		n = "Mirror",
+		k = "box",
+		s = { 1.8, 4, 0.05 },
+		p = { 0, 4, -1.63 },
+		c = { 210, 225, 235 },
+		m = "Glass",
+		Reflectance = 0.4,
+	},
+	glow(box("LightL", 0.1, 4, 0.06, -1.15, 4, -1.7, { 255, 240, 214 })),
+	glow(box("LightR", 0.1, 4, 0.06, 1.15, 4, -1.7, { 255, 240, 214 })),
+	box("Hook", 0.1, 0.2, 0.4, 1.6, 5.2, -0.8, STEEL, "Metal"),
+})
+
+-- Joalheria ---------------------------------------------------------------
+
+-- Vitrine baixa: almofada com anéis, um busto com colar e relógios.
+local function jewelCase(
+	id: string,
+	color: Rgb,
+	material: string,
+	trim: Rgb,
+	cushion: Rgb,
+	style: string,
+	words: string
+)
+	local pieces = {
+		box("Body", 7.5, 2.5, 3, 0, 1.45, 0),
+		box("Kick", 7.1, 0.2, 2.6, 0, 0.1, 0, trim, "Metal"),
+		box("Rim", 7.6, 0.14, 3.1, 0, 2.75, 0, trim, "Metal"),
+		box("Velvet", 7.2, 0.1, 2.7, 0, 2.87, 0, cushion, "Fabric"),
+		glass("GlassFront", 7.5, 1.1, 0.08, 0, 3.35, 1.48),
+		glass("GlassBack", 7.5, 1.1, 0.08, 0, 3.35, -1.48),
+		glass("GlassL", 0.08, 1.1, 2.9, -3.74, 3.35, 0),
+		glass("GlassR", 0.08, 1.1, 2.9, 3.74, 3.35, 0),
+		glass("GlassTop", 7.6, 0.08, 3.1, 0, 3.94, 0),
+		glow(box("Light", 7.2, 0.06, 0.12, 0, 3.85, -1.35, { 255, 244, 214 })),
+		box("Bust", 0.9, 0.7, 0.4, 0, 3.28, -0.4, { 236, 230, 220 }, "Fabric"),
+		box("Necklace", 0.5, 0.35, 0.08, 0, 3.35, -0.16, GOLD, "Foil"),
+		cyl("Pendant", 0.16, 0.2, 0, 3.12, -0.1, { 90, 180, 230 }, "Glass"),
+	}
+	for i = 0, 3 do
+		local x = -3 + i * 0.6
+		table.insert(pieces, cyl(`Ring{i}`, 0.3, 0.1, x, 2.98, 0.4, GOLD, "Foil"))
+		table.insert(pieces, {
+			n = `Gem{i}`,
+			k = "ball",
+			s = { 0.16, 0.16, 0.16 },
+			p = { x, 3.1, 0.4 },
+			c = ({ { 230, 240, 250 }, { 210, 40, 70 }, { 40, 120, 220 }, { 40, 170, 100 } })[i + 1],
+			m = "Glass",
+		})
+	end
+	for i = 0, 2 do
+		local x = 1.5 + i * 0.75
+		table.insert(
+			pieces,
+			box(`Strap{i}`, 0.24, 0.1, 1.1, x, 2.98, 0.3, { 84, 54, 36 }, "Leather")
+		)
+		table.insert(pieces, cyl(`Watch{i}`, 0.42, 0.14, x, 3.05, 0.3, STEEL, "Foil"))
+	end
+	add(id, "store", 2, 1, 3.6, 1_400, color, material, {
+		at = { "functional.displays.tables" },
+		seg = { "jewelry" },
+		style = { style },
+		words = words,
+		family = "jewel_case",
+	}, pieces)
+end
+jewelCase(
+	"jewel_case_marble",
+	{ 236, 233, 226 },
+	"Marble",
+	GOLD,
+	{ 44, 62, 96 },
+	"luxury",
+	"vitrine joias marmore aneis colares relogios jewelry case marble"
+)
+jewelCase(
+	"jewel_case_modern",
+	{ 40, 42, 50 },
+	"SmoothPlastic",
+	STEEL,
+	{ 232, 230, 226 },
+	"modern",
+	"vitrine joias moderna aneis colares relogios jewelry case modern"
+)
+
+add("jewel_tower", "store", 1, 1, 6.4, 700, { 52, 40, 36 }, "Wood", {
+	at = { "functional.displays.tables" },
+	seg = { "jewelry" },
+	style = { "luxury" },
+	words = "torre vitrine joias colar relogio vertical jewelry tower",
+}, {
+	box("Base", 3, 1.8, 3, 0, 0.9, 0),
+	box("BaseTrim", 3.1, 0.14, 3.1, 0, 1.85, 0, GOLD, "Metal"),
+	box("Roof", 3, 0.5, 3, 0, 6.15, 0),
+	box("RoofTrim", 3.1, 0.12, 3.1, 0, 5.85, 0, GOLD, "Metal"),
+	glass("GlassFront", 2.8, 3.9, 0.08, 0, 3.85, 1.4),
+	glass("GlassBack", 2.8, 3.9, 0.08, 0, 3.85, -1.4),
+	glass("GlassL", 0.08, 3.9, 2.8, -1.4, 3.85, 0),
+	glass("GlassR", 0.08, 3.9, 2.8, 1.4, 3.85, 0),
+	box("CushionLow", 2.5, 0.16, 2.5, 0, 2, 0, { 120, 20, 40 }, "Fabric"),
+	box("ShelfHigh", 2.6, 0.1, 2.6, 0, 3.9, 0, GLASS, "Glass"),
+	box("Bust", 0.9, 1.1, 0.5, 0, 2.65, 0, { 236, 230, 220 }, "Fabric"),
+	box("Necklace", 0.55, 0.5, 0.08, 0, 2.8, 0.3, GOLD, "Foil"),
+	cyl("WatchStand", 0.5, 0.5, -0.5, 4.2, 0, { 236, 230, 220 }, "Fabric"),
+	cyl("Watch", 0.6, 0.16, -0.5, 4.5, 0, STEEL, "Foil"),
+	cyl("CrownStand", 0.5, 0.4, 0.6, 4.15, 0, { 236, 230, 220 }, "Fabric"),
+	cyl("Bracelet", 0.7, 0.16, 0.6, 4.4, 0, GOLD, "Foil"),
+	glow(box("Light", 2.2, 0.06, 2.2, 0, 5.76, 0, { 255, 244, 214 })),
+})
+
+-- Eletrônicos -------------------------------------------------------------
+
+do
+	local pieces = {
+		box("Top", 7.8, 0.3, 3.3, 0, 2.9, 0),
+		box("LegL", 0.4, 2.75, 2.8, -3.4, 1.38, 0),
+		box("LegR", 0.4, 2.75, 2.8, 3.4, 1.38, 0),
+		box("Beam", 6.4, 0.5, 0.3, 0, 2.4, 0),
+	}
+	for i = 0, 3 do
+		local x = -2.85 + i * 1.9
+		table.insert(pieces, cyl(`Stand{i}`, 0.45, 0.35, x, 3.2, 0.5, STEEL, "Metal"))
+		table.insert(
+			pieces,
+			tilt(box(`Phone{i}`, 0.55, 1, 0.08, x, 3.8, 0.5, DARK, "SmoothPlastic"), -0.3)
+		)
+		table.insert(
+			pieces,
+			glow(tilt(box(`PhoneView{i}`, 0.47, 0.88, 0.04, x, 3.81, 0.55, SCREEN), -0.3))
+		)
+		table.insert(
+			pieces,
+			box(`SpecCard{i}`, 0.6, 0.06, 0.4, x, 3.08, 1.3, WHITE, "SmoothPlastic")
+		)
+	end
+	add("demo_table_wood", "store", 2, 1, 3.4, 1_100, { 206, 160, 106 }, "Wood", {
+		at = { "functional.displays.tables" },
+		seg = { "electronics" },
+		style = { "minimal" },
+		words = "mesa celular demonstracao smartphone madeira phone demo table",
+		family = "demo_table",
+	}, pieces)
+end
+
+do
+	local pieces = {
+		box("Top", 7.8, 0.25, 3.3, 0, 2.85, 0),
+		box("Body", 7, 2.6, 1.6, 0, 1.4, -0.5, { 60, 64, 74 }, "Metal"),
+		glow(box("Strip", 7.6, 0.08, 0.08, 0, 2.68, 1.5, { 90, 200, 255 })),
+	}
+	for i = 0, 2 do
+		local x = -2.5 + i * 2.5
+		table.insert(pieces, box(`MonitorBase{i}`, 0.8, 0.08, 0.6, x, 3.02, -0.5, STEEL, "Metal"))
+		table.insert(pieces, box(`MonitorStem{i}`, 0.16, 0.5, 0.16, x, 3.25, -0.55, STEEL, "Metal"))
+		table.insert(
+			pieces,
+			box(`Monitor{i}`, 1.9, 1.15, 0.12, x, 4.05, -0.5, DARK, "SmoothPlastic")
+		)
+		table.insert(pieces, glow(box(`MonitorView{i}`, 1.75, 1, 0.04, x, 4.05, -0.42, SCREEN)))
+		table.insert(pieces, box(`Keyboard{i}`, 1.3, 0.08, 0.45, x - 0.15, 3.02, 0.5, WHITE))
+		table.insert(pieces, box(`Mouse{i}`, 0.22, 0.1, 0.35, x + 0.8, 3.03, 0.5, WHITE))
+	end
+	add("demo_table_computers", "store", 2, 1, 3.4, 1_100, { 236, 238, 242 }, "SmoothPlastic", {
+		at = { "functional.displays.tables" },
+		seg = { "electronics" },
+		style = { "modern" },
+		words = "mesa computador demonstracao monitor teclado computer demo table",
+		family = "demo_table",
+	}, pieces)
+end
+
+do
+	local pieces = {
+		box("Back", 7.6, 5.6, 0.2, 0, 2.8, -1.6),
+		box("SideL", 0.2, 5.6, 3, -3.7, 2.8, -0.1),
+		box("SideR", 0.2, 5.6, 3, 3.7, 2.8, -0.1),
+		box("Header", 7.6, 0.7, 0.3, 0, 5.3, 1.2, { 30, 120, 220 }, "SmoothPlastic"),
+		glow(box("HeaderLight", 7.2, 0.1, 0.1, 0, 4.9, 1.2, { 170, 220, 255 })),
+		box("Kick", 7.2, 0.3, 2.8, 0, 0.15, -0.1, DARK, "Metal"),
+	}
+	for i, y in { 0.6, 1.75, 2.9, 4 } do
+		table.insert(
+			pieces,
+			box(`Board{i}`, 7.2, 0.12, 2.5, 0, y, -0.2, { 226, 230, 236 }, "Metal")
+		)
+		table.insert(
+			pieces,
+			box(`PriceRail{i}`, 7.2, 0.2, 0.06, 0, y, 1.1, { 30, 120, 220 }, "SmoothPlastic")
+		)
+	end
+	add("accessory_shelf", "store", 2, 1, 5.6, 230, { 62, 66, 76 }, "Metal", {
+		at = { "functional.displays.shelves" },
+		seg = { "electronics" },
+		style = { "modern" },
+		words = "acessorios eletronicos prateleira capa cabo fone accessory shelf",
+	}, pieces)
+end
+
+add("repair_bench", "furniture", 2, 1, 5.4, 480, { 84, 92, 106 }, "Metal", {
+	at = { "functional.counters.all" },
+	seg = { "electronics" },
+	style = { "industrial" },
+	words = "assistencia tecnica conserto bancada solda celular repair bench",
+}, {
+	box("Top", 7.8, 0.2, 3.2, 0, 2.9, 0, { 206, 160, 106 }, "Wood"),
+	box("DrawersL", 1.8, 2.7, 2.8, -2.8, 1.4, 0),
+	box("DrawersR", 1.8, 2.7, 2.8, 2.8, 1.4, 0),
+	box("ToolBoard", 7.6, 2.2, 0.14, 0, 4.2, -1.5, { 56, 62, 74 }, "Metal"),
+	box("Mat", 2.8, 0.05, 1.8, 0, 3.03, 0.2, { 40, 110, 170 }, "Fabric"),
+	box("OpenPhone", 0.6, 0.08, 1.1, -0.4, 3.1, 0.2, DARK, "SmoothPlastic"),
+	box("PhoneBoard", 0.5, 0.08, 1, 0.5, 3.1, 0.2, { 50, 140, 80 }, "SmoothPlastic"),
+	box("IronBase", 0.8, 0.5, 0.7, 2.2, 3.25, 0, { 40, 42, 48 }, "SmoothPlastic"),
+	box("LampArm", 0.12, 1.5, 0.12, -2.4, 3.75, -0.4, STEEL, "Metal"),
+	cyl("LampHead", 0.9, 0.2, -1.9, 4.5, -0.1, WHITE, "SmoothPlastic"),
+	glow(cyl("LampRing", 0.7, 0.05, -1.9, 4.38, -0.1, { 255, 250, 236 })),
+	box("DriverA", 0.12, 0.9, 0.1, -0.2, 4.3, -1.4, { 220, 60, 50 }, "SmoothPlastic"),
+	box("DriverB", 0.12, 0.9, 0.1, 0.3, 4.3, -1.4, { 250, 200, 60 }, "SmoothPlastic"),
+	box("Pliers", 0.3, 1, 0.1, 0.9, 4.3, -1.4, { 60, 130, 210 }, "SmoothPlastic"),
+	box("PartsBin", 1.4, 0.5, 0.5, 2.8, 4, -1.2, { 60, 130, 210 }, "SmoothPlastic"),
+	box("PartsBinB", 1.4, 0.5, 0.5, 2.8, 4.7, -1.2, { 220, 60, 50 }, "SmoothPlastic"),
+})
+
 local SegmentKits = { LIST = LIST }
 
 local byId: { [string]: Kit } = {}

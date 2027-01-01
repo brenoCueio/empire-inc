@@ -53,5 +53,11 @@ Foto de cada tela em PC e no emulador de celular (deitado).
 - Trocar o balcão da loja pelo de mármore e o guichê pelo moderno: o cliente para na frente, o funcionário fica atrás e a venda fecha.
 - Forno, fritadeira e buffet abastecidos com kits: o cliente compra o prato. Coifa no teto sobre o forno, sem impedir a colocação.
 
+**0sl. Equipamentos novos, leva 2**
+- As setinhas mostram: três cartões de café, dois de açaí, dois de sorvete, três de roupa, dois de calçado, dois provadores, três vitrines de joias e três mesas de demonstração.
+- Abastecer um balcão de café novo, a estação de açaí de madeira e a vitrine de sorvetes: o cliente pede, recebe e paga.
+- Roupa no painel e na mesa de dobrados, com o provador moderno: o cliente entra, prova e sai sem ficar preso.
+- Torre de joias: vende pela frente. Nenhum vidro parece opaco e nenhuma luz estoura de dia.
+
 **C. Conferir ao sair**
 11. Saldo, diamantes e território iguais aos de antes do Modo de teste.

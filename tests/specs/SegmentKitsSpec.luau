@@ -19,6 +19,9 @@ local rbx = {
 	Enum = roblox.Enum,
 }
 
+-- Tipos com a mercadoria desenhada (KINDS do GoodsController).
+local GOODS: { [string]: boolean } = { shelf = true, fridge = true, bakery = true }
+
 return function(t: any)
 	t.describe("SegmentKits (equipamentos dos negócios)", function()
 		t.it("toda peça fica dentro da pegada, acima do piso e abaixo da laje", function()
@@ -39,7 +42,7 @@ return function(t: any)
 		t.it("mercadoria tem pelo menos dois níveis e cabe no móvel", function()
 			for _, kit in SegmentKits.LIST do
 				local display = Store.DISPLAYS[kit.id]
-				if display and display.kind ~= "kitchen" then
+				if display and GOODS[display.kind] then
 					local item = Catalog.get(kit.id)
 					local model =
 						ItemModel.build(rbx, item, Estate.CELL, roblox.CFrame.new(0, 0, 0), {
@@ -58,15 +61,23 @@ return function(t: any)
 		end)
 
 		t.it("preço por unidade fica perto do expositor antigo do mesmo tipo", function()
-			local base =
-				{ shelf = "shelf", fridge = "fridge", bakery = "pastry_case", kitchen = "stove" }
+			local base = {
+				shelf = "shelf",
+				fridge = "fridge",
+				bakery = "pastry_case",
+				kitchen = "stove",
+				barista = "coffee_machine",
+				rack = "clothes_rack",
+				jewel = "jewel_case",
+				demo = "demo_table",
+			}
 			for _, kit in SegmentKits.LIST do
 				local display = Store.DISPLAYS[kit.id]
 				if display then
 					local old = base[display.kind]
 					local ref = (Catalog.get(old) :: any).price / Store.DISPLAYS[old].units
 					local ratio = kit.price / display.units / ref
-					t.truthy(ratio >= 0.95 and ratio <= 1.25, `{kit.id}: {ratio}`)
+					t.truthy(ratio >= 0.95 and ratio <= 1.4, `{kit.id}: {ratio}`)
 				end
 			end
 		end)

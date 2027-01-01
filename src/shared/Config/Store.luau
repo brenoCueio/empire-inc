@@ -36,6 +36,17 @@ Store.DISPLAYS = table.freeze({
 	oven_industrial = { kind = "kitchen", units = 30 },
 	fryer = { kind = "kitchen", units = 15 },
 	buffet_counter = { kind = "kitchen", units = 45 },
+	coffee_bar_classic = { kind = "barista", units = 40 },
+	coffee_bar_modern = { kind = "barista", units = 40 },
+	clothes_wall = { kind = "rack", units = 36 },
+	clothes_table = { kind = "rack", units = 36 },
+	shoe_wall = { kind = "rack", units = 24 },
+	jewel_case_marble = { kind = "jewel", units = 20 },
+	jewel_case_modern = { kind = "jewel", units = 20 },
+	jewel_tower = { kind = "jewel", units = 10 },
+	accessory_shelf = { kind = "shelf", units = 48 },
+	demo_table_wood = { kind = "demo", units = 1 },
+	demo_table_computers = { kind = "demo", units = 1 },
 	-- Mesa de demonstração: um aparelho exposto (não é vendido).
 	demo_table = { kind = "demo", units = 1 },
 } :: { [string]: { kind: string, units: number, sections: number? } })
@@ -66,6 +77,8 @@ Store.ACCEPTS = table.freeze({
 Store.STATIONS = table.freeze({
 	acai_station = table.freeze({ menu = "acai" }),
 	icecream_freezer = table.freeze({ menu = "icecream" }),
+	acai_station_wood = table.freeze({ menu = "acai" }),
+	icecream_display = table.freeze({ menu = "icecream" }),
 	griddle = table.freeze({ menu = "snack" }),
 })
 -- Quanto cabe de cada ingrediente numa estação (ml, g ou copos).
@@ -108,7 +121,7 @@ Store.TABLES = table.freeze({ table = 4 })
 Store.EAT_TIME = 20
 -- Moda: provadores (um cliente por vez), tempo experimentando e chance de
 -- levar cada peça provada (a devolvida volta à arara).
-Store.FITTING = table.freeze({ fitting_room = true })
+Store.FITTING = table.freeze({ fitting_room = true, fitting_room_modern = true })
 Store.FIT_TIME = 15
 Store.FIT_KEEP_CHANCE = 0.7
 -- Eletrônicos: chance de levar cada acessório junto (película, capa).
