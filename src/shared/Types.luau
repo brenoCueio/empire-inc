@@ -49,7 +49,23 @@ export type ClientState = {
 		pendingBoxes: number,
 		capacity: number,
 		hasDock: boolean,
-		pending: { { lot: string, p: string, b: number, eta: number } },
+		-- u unidades, o nº do pedido, s segundos de viagem, d veículo do motorista.
+		pending: {
+			{
+				lot: string,
+				p: string,
+				b: number,
+				eta: number,
+				u: number?,
+				o: number?,
+				s: number?,
+				d: string?,
+			}
+		},
+		free: number?,
+		dockOpen: { [string]: number }?,
+		orders: { { o: number, l: { { p: string, u: number, g: number, c: number } } } }?,
+		deliverySeconds: number?,
 		pickup: { p: string, n: number, got: number, state: string? }?,
 		level: number,
 	}?,
@@ -61,6 +77,8 @@ export type ClientState = {
 		capacity: number,
 		nearDC: boolean,
 		nearDock: boolean,
+		cargoOpen: { [string]: number }?,
+		dock: { x: number, y: number, z: number }?,
 	}?,
 	-- Recompensas: quantas esperam hoje, presentes guardados e impulsos.
 	rewards: {

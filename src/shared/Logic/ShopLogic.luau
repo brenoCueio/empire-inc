@@ -1456,9 +1456,14 @@ local function checkout(
 	shop: any,
 	c: Customer,
 	products: any
-): (number, number, { [string]: number })
+): (number, number, { [string]: number }, { [string]: number })
 	release(sim, c)
 	local units, amount = 0, 0
+	-- Unidades por produto (vendas recentes no fornecedor).
+	local unitsSold: { [string]: number } = {}
+	local function note(id: string, n: number)
+		unitsSold[id] = (unitsSold[id] or 0) + n
+	end
 	-- Valor por produto: o serviço separa o relatório de cada negócio
 	-- (varejo, cafeteria...) no mesmo saldo.
 	local byProduct: { [string]: number } = {}
@@ -1468,6 +1473,7 @@ local function checkout(
 			-- Lacrado: sai do depósito; o aparelho da mesa não muda.
 			if takeFromDepot(shop, line.p, line.u, products) then
 				units += line.u
+				note(line.p, line.u)
 				amount += line.u * line.price
 				byProduct[line.p] = (byProduct[line.p] or 0) + line.u * line.price
 			else
@@ -1485,6 +1491,7 @@ local function checkout(
 			if ok then
 				for _, part in line.parts do
 					shop.shelves[part.shelf].u -= part.u
+					note(part.p, part.u)
 				end
 				units += 1
 				amount += line.price
@@ -1521,12 +1528,13 @@ local function checkout(
 			local u = math.min(line.u, s.u)
 			s.u -= u
 			units += u
+			note(line.p, u)
 			amount += u * line.price
 			byProduct[line.p] = (byProduct[line.p] or 0) + u * line.price
 		end
 	end
 	c.basket = {}
-	return units, amount, byProduct
+	return units, amount, byProduct, unitsSold
 end
 
 local function basketUnits(c: Customer): (number, number)
@@ -1973,7 +1981,7 @@ function ShopLogic.step(
 						dines = true
 					end
 				end
-				local units, amount, byProduct = checkout(sim, shop, c, products)
+				local units, amount, byProduct, sold = checkout(sim, shop, c, products)
 				local started = sim.payStart and sim.payStart[c.id]
 				if started then
 					(sim.payStart :: { [number]: number })[c.id] = nil
@@ -2008,6 +2016,7 @@ function ShopLogic.step(
 					amount = amount,
 					units = units,
 					byProduct = byProduct,
+					sold = sold,
 					stars = c.stars,
 				})
 				if seat then

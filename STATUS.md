@@ -19,6 +19,13 @@ Atualizado em 2027-01-01.
 - Falta nesta frente: ver na tela o carro saindo pela rampa de descida (já implementado), caminhões nas rampas, funcionário com carrinho usando a rede sem degraus, subsolo. O shopping demonstrativo já tem 40 vagas, 9 delas no segundo piso (x 20..31, z 4..39); falta ver na tela.
 - Já dá para usar: `Parking.find` (rota com `f`), `Parking.survey` (estado e motivo de cada vaga).
 
+## Fornecedor e compras (frente própria, 2027-01-01)
+
+- Implementado e com testes automáticos: categorias (Config/SupplyTree), busca e filtros (Logic/SupplyIndex), compra por unidade e três modos (Logic/OrderLogic, SupplyService), caderno de compras no perfil (Logic/SupplyBook, chave opcional `supply`, sem versão nova), caixas abertas na doca e no veículo (`shop.dockOpen`, `shop.cargoOpen`), pedidos esperando no centro (`shop.orders`), rota pelas ruas (Logic/RoadRoute) e passos da retirada (Logic/PickupGuide).
+- Telas em client/Supply, conferidas só na prévia de layout (PC, celular e tablet). Falta ver tudo no Roblox: docs/qa/v50-fornecedor/ROTEIRO.md.
+- O caminhão de entrega é desenhado no aparelho de quem comprou: os outros jogadores não o veem, e ele não desvia de obstáculos.
+- Produto novo entra sozinho na árvore pelo nome; o que não casa cai em "Outros" e o SupplyIndexSpec acusa quando passa de 2%.
+
 ## O que falta para a V50 (lista curta, 2026-12-29)
 
 **Diretriz de qualidade do Breno (2026-12-29 11:26), na fila em rodadas pequenas publicadas na TESTE, com levas de decorações entre elas:**

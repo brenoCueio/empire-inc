@@ -100,4 +100,14 @@ return table.freeze({
 	-- Loja premium: pede uma oferta pelo id / oferta entregue (id, simulada)
 	PremiumBuy = "toServer" :: Direction,
 	PremiumGranted = "toClient" :: Direction,
+	-- Fornecedor (V50): pedido do carrinho (modo, { { p = produto, u = un. } }),
+	-- caderno de compras (favoritos, listas, filtros) e resposta do pedido.
+	PlaceOrder = "toServer" :: Direction,
+	RequestSupply = "toServer" :: Direction,
+	SupplyFavorite = "toServer" :: Direction,
+	SaveSupplyList = "toServer" :: Direction,
+	RemoveSupplyList = "toServer" :: Direction,
+	SaveSupplyView = "toServer" :: Direction,
+	SupplySync = "toClient" :: Direction,
+	OrderPlaced = "toClient" :: Direction,
 })

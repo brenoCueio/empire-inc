@@ -2532,6 +2532,23 @@ function BuildController.focusOn(pid: string)
 	end
 end
 
+-- Abre o Construir na peça pedida, já escolhida (ex.: "Onde posso vender?").
+function BuildController.openItem(itemId: string)
+	if not Catalog.get(itemId) then
+		return
+	end
+	Mode.set("build")
+	task.defer(function()
+		if Mode.get() ~= "build" then
+			return
+		end
+		selected = itemId
+		detailItem = itemId
+		catalog.reveal(itemId)
+		setTool("place")
+	end)
+end
+
 function BuildController.init()
 	buildGui(Players.LocalPlayer:WaitForChild("PlayerGui"))
 end

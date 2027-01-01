@@ -54,6 +54,8 @@ local RewardLogic = require(ReplicatedStorage.Shared.Logic.RewardLogic)
 local MallLogic = require(ReplicatedStorage.Shared.Logic.MallLogic)
 local UniformLogic = require(ReplicatedStorage.Shared.Logic.UniformLogic)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
+local OrderLogic = require(ReplicatedStorage.Shared.Logic.OrderLogic)
+local SupplyBook = require(ReplicatedStorage.Shared.Logic.SupplyBook)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
 local AccessService = require(script.Parent.AccessService)
 local BuildService = require(script.Parent.BuildService)
@@ -2074,6 +2076,7 @@ local function setDriver(player: Player, productId: string, on: boolean)
 			fleet.owned[v.id]
 			and fleet.active ~= v.id
 			and not (shop.drivers and shop.drivers[v.id])
+			and not DriverLogic.onTrip(shop, v.id)
 			and (best == nil or v.capacity > best.capacity)
 		then
 			best = v
@@ -3895,6 +3898,9 @@ local function simulate(player: Player, dt: number)
 						PaidAt = serverNow(),
 					})
 					shop.stats.units += e.units or 0
+					if e.sold and next(e.sold) then
+						SupplyBook.noteSold(SupplyBook.of(profile), e.sold, os.time())
+					end
 					local ups = ShopLogic.addXp(
 						shop,
 						Store.XP_PER_SALE + (e.units or 0) * Store.XP_PER_UNIT,
@@ -3972,11 +3978,24 @@ function ShopService.deliver(player: Player): number
 	if not profile then
 		return 0
 	end
-	local delivered = StockLogic.deliverDue(profile.shop, os.time())
+	local delivered = StockLogic.deliverDue(profile.shop, os.time(), Products)
+	-- Pedido com vários produtos: um aviso só, com o número dele.
+	local orders: { [number]: number } = {}
 	for _, d in delivered do
+		if d.o then
+			orders[d.o] = (orders[d.o] or 0) + d.b
+			continue
+		end
 		notify(player, "notify.supply.delivered", {
 			boxes = d.b,
 			name = productName(d.p),
+			point = receivingPoints(player, profile)[1],
+		})
+	end
+	for number, boxes in orders do
+		notify(player, "notify.order.arrived", {
+			n = OrderLogic.code(number),
+			boxes = boxes,
 			point = receivingPoints(player, profile)[1],
 		})
 	end
@@ -4001,6 +4020,15 @@ function ShopService.cinemaShowing(player: Player): boolean
 	local rt = runtimes[player]
 	local c = rt and (rt :: any).cinema
 	return c ~= nil and CinemaLogic.showing(c) ~= nil
+end
+
+-- Testes e modo de teste: tudo que está a caminho chega agora.
+function ShopService.devRush(player: Player)
+	local profile = DataService.getProfile(player)
+	if profile then
+		StockLogic.rushAll(profile.shop, os.time())
+		ShopService.deliver(player)
+	end
 end
 
 function ShopService.devStock(player: Player)
@@ -4032,6 +4060,12 @@ end
 -- Atualiza o visual do depósito e dos expositores (ex.: depois da picape descarregar).
 function ShopService.refresh(player: Player)
 	refreshVisual(player)
+end
+
+-- Área de recebimento da primeira doca (orientação de onde descarregar).
+function ShopService.receivingPoint(player: Player): Vector3?
+	local profile = DataService.getProfile(player)
+	return if profile then receivingPoints(player, profile)[1] else nil
 end
 
 -- Testes de integração: pontos da área de recebimento.
@@ -4182,7 +4216,16 @@ function ShopService.init()
 		local now = os.time()
 		local pending = {}
 		for lot, d in shop.deliveries do
-			table.insert(pending, { lot = lot, p = d.p, b = d.b, eta = math.max(0, d.due - now) })
+			table.insert(pending, {
+				lot = lot,
+				p = d.p,
+				b = d.b,
+				eta = math.max(0, d.due - now),
+				u = d.u,
+				o = d.o,
+				s = d.s,
+				d = d.d,
+			})
 		end
 		table.sort(pending, function(a, b)
 			return a.eta < b.eta
@@ -4195,6 +4238,7 @@ function ShopService.init()
 			local s = shop.shelves[d.pid]
 			table.insert(shelves, {
 				pid = d.pid,
+				i = layout[d.pid] and layout[d.pid].i, -- item do catálogo
 				kind = d.kind,
 				capacity = d.units,
 				p = if s and s.u > 0 then s.p else nil,
@@ -4285,7 +4329,12 @@ function ShopService.init()
 			partial = table.clone(shop.partial or {}),
 			hand = if shop.hand then table.clone(shop.hand) else nil,
 			stored = StockLogic.stored(shop),
-			pendingBoxes = pendingBoxes + StockLogic.cargoBoxes(shop.cargo),
+			pendingBoxes = pendingBoxes + StockLogic.cargoCount(shop),
+			-- Espaço livre de verdade: já desconta tudo que foi pago.
+			free = math.max(0, capacity - StockLogic.reserved(shop) - pendingBoxes),
+			dockOpen = table.clone(shop.dockOpen or {}),
+			orders = shop.orders,
+			deliverySeconds = StockLogic.deliverySeconds(layout, Products),
 			capacity = capacity,
 			hasDock = dock,
 			pending = pending,

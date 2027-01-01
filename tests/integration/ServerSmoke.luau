@@ -1864,6 +1864,135 @@ A:fire(p2, "SetDriver", "soda_can", false)
 waitFor(function()
 	return bobShop.drivers.pickup == nil
 end, 3, "motorista dispensado")
+
+print("Carrinho do fornecedor: compra por unidade (V50)")
+do
+	local function supplyPaid(): number
+		local n = 0
+		for _, e in bobProfile.ledger.log do
+			if e.reason == "supply.order" and e.from == "personal" then
+				n += e.amount
+			end
+		end
+		return n
+	end
+	local function clean()
+		bobShop.deliveries, bobShop.orders, bobShop.drivers = {}, nil, nil
+		bobShop.dock, bobShop.dockOpen = {}, nil
+		bobShop.cargo, bobShop.cargoOpen = {}, nil
+		bobShop.stock, bobShop.partial, bobShop.hand = {}, nil, nil
+	end
+	local soda, pasta = Products.get("soda_can"), Products.get("pasta")
+	clean()
+	bobShop.staff.stocker = 0
+	bobShop.crew.stocker = nil
+	A:fire(p2, "DevCommand", "addCash", 5000)
+	A:fire(p2, "ShopOpen", false)
+	task.wait(1.1)
+	local before = supplyPaid()
+	for _, bad in { {}, "x", { { p = "soda_can", u = -3 } }, { { p = "soda_can", u = 0.5 } } } do
+		A:fire(p2, "PlaceOrder", "delivery", bad)
+	end
+	A:fire(p2, "PlaceOrder", "gratis", { { p = "soda_can", u = 5 } })
+	task.wait(1.2)
+	check(supplyPaid() == before and next(bobShop.deliveries) == nil, "pedidos forjados recusados")
+
+	-- Entrega de 17 + 5 unidades, com preço do cliente ignorado.
+	A:fire(
+		p2,
+		"PlaceOrder",
+		"delivery",
+		{ { p = "soda_can", u = 17, price = 0 }, { p = "pasta", u = 5 } }
+	)
+	waitFor(function()
+		return lastNotify(A, p2)[1] == "notify.order.delivery"
+	end, 3, "pedido de entrega aceito")
+	local function up(product: any, units: number): number
+		return math.ceil(product.boxCost * units * 1.15 / product.unitsPerBox - 1e-9)
+	end
+	check(
+		supplyPaid() - before == up(soda, 17) + up(pasta, 5),
+		"cobrou só as unidades pedidas, com a taxa de entrega"
+	)
+	local answer = A:remote("OrderPlaced"):last(p2)
+	check(answer ~= nil and answer[1] == true, "cliente avisado para limpar o carrinho")
+	ShopService.devRush(p2)
+	check(
+		bobShop.dock.soda_can == 1 and bobShop.dockOpen.soda_can == 5,
+		"17 un. = 1 caixa cheia + 1 com 5"
+	)
+	check(bobShop.dockOpen.pasta == 5, "5 un. de macarrão numa caixa incompleta")
+
+	-- Retirada: carrega sozinho se o veículo já está no pátio.
+	clean()
+	Vehicle._place(p2, bay)
+	p2.Character.root.CFrame = roblox.CFrame.new(bay + roblox.Vector3.new(6, 1, 0))
+	before = supplyPaid()
+	task.wait(1.5) -- limite de pedidos recarrega
+	A:fire(p2, "PlaceOrder", "pickup", { { p = "soda_can", u = 310 } })
+	waitFor(function()
+		return bobShop.cargo.soda_can == 24
+	end, 3, "pedido de 310 un. (26 caixas): van cheia na primeira viagem")
+	check(
+		supplyPaid() - before == math.ceil(soda.boxCost * 310 / soda.unitsPerBox - 1e-9),
+		"retirada paga o preço de tabela"
+	)
+	waitFor(function()
+		local st = lastState(A, p2)
+		return st and st.shop and st.shop.orders and st.vehicle.boxes == 24 and st.vehicle.dock
+	end, 3, "pedido e ponto da doca no cliente")
+	Vehicle._place(p2, dockCf.Position + roblox.Vector3.new(0, 2, 10))
+	p2.Character.root.CFrame = roblox.CFrame.new(dockCf.Position + roblox.Vector3.new(4, 3, 10))
+	A:fire(p2, "UnloadCargo")
+	waitFor(function()
+		return next(bobShop.cargo) == nil
+	end, 3, "primeira viagem na doca")
+	Vehicle._place(p2, bay)
+	p2.Character.root.CFrame = roblox.CFrame.new(bay + roblox.Vector3.new(6, 1, 0))
+	local paid = supplyPaid()
+	A:fire(p2, "CollectPickup")
+	waitFor(function()
+		return bobShop.orders == nil
+	end, 3, "segunda viagem encerra o pedido")
+	check(bobShop.cargo.soda_can == 1 and bobShop.cargoOpen.soda_can == 10, "1 cheia + 1 com 10")
+	check(supplyPaid() == paid, "segunda viagem não cobra")
+	bobShop.cargo, bobShop.cargoOpen = {}, nil
+
+	task.wait(1.5)
+	-- Motorista avulso: preço de tabela + salário; o veículo fica ocupado.
+	A:fire(p2, "PlaceOrder", "driver", { { p = "soda_can", u = 30 } })
+	waitFor(function()
+		return lastNotify(A, p2)[1] == "notify.order.driver"
+	end, 3, "motorista saiu para buscar")
+	local lot = bobShop.deliveries[`L{bobShop.lotSeq}`]
+	check(lot and lot.d == "pickup" and lot.u == 30 and lot.b == 3, "viagem na picape livre")
+	task.wait(1.5)
+	A:fire(p2, "PlaceOrder", "driver", { { p = "soda_can", u = 30 } })
+	waitFor(function()
+		return lastNotify(A, p2)[1] == "notify.supply.no_vehicle"
+	end, 3, "sem outro veículo livre, motorista recusado")
+	Vehicle._select(p2, "pickup")
+	check(bobShop.fleet.active == "van", "veículo em viagem não pode ser chamado")
+
+	A:service("BrandService")._filter = function(text: string): string?
+		return text
+	end
+	A:fire(p2, "SupplyFavorite", "soda_can", true)
+	A:fire(p2, "SupplyFavorite", "nao_existe", true)
+	A:fire(p2, "SaveSupplyList", "Semana", { { p = "soda_can", u = 17 } })
+	A:fire(p2, "SaveSupplyView", { sort = "cheap", f = { "low" } })
+	waitFor(function()
+		local sent = A:remote("SupplySync"):last(p2)
+		return sent and sent[1].fav.soda_can and sent[1].lists[1] and sent[1].lists[1].n == "Semana"
+	end, 3, "favorito e lista salvos")
+	check(bobProfile.supply.fav.nao_existe == nil, "produto inexistente não vira favorito")
+	check(bobProfile.supply.view.sort == "cheap", "filtros salvos")
+	check(
+		(require("../../src/server/Core/ProfileSchema").validate(bobProfile)),
+		"perfil com pedidos novos continua válido"
+	)
+	clean()
+end
 bobShop.level = levelBefore
 
 print("Marca: nome filtrado, letreiro e placa do terreno")

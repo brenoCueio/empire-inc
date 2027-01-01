@@ -8,6 +8,7 @@
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
+local stdio = require("@lune/stdio")
 local roblox = require("@lune/roblox")
 local task = require("@lune/task")
 
@@ -164,6 +165,9 @@ function methods:FindFirstChild(name, deep)
 		end
 	end
 	return nil
+end
+function methods:IsFocused()
+	return false
 end
 function methods:WaitForChild(name)
 	local kid = self:FindFirstChild(name)
@@ -578,7 +582,7 @@ local function render()
 	end
 	fs.writeFile(
 		out,
-		`<!doctype html><meta charset=utf-8><style>*\{box-sizing:border-box}body\{margin:0;width:{W}px;height:{H}px;overflow:hidden;position:relative;background:linear-gradient(#86b7e8,#7fae76);font-family:Montserrat,'Noto Color Emoji',sans-serif}.screen\{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}.t\{display:flex;line-height:1.2}.v3\{position:absolute;inset:8%;border:2px dashed #8fa3d8;border-radius:8px;color:#8fa3d8;display:flex;align-items:center;justify-content:center;font-size:12px}::-webkit-scrollbar\{display:none}</style>{table.concat(
+		`<!doctype html><meta charset=utf-8><style>*\{box-sizing:border-box}body\{margin:0;width:{W}px;height:{H}px;overflow:hidden;position:relative;background:linear-gradient(#86b7e8,#7fae76);font-family:Montserrat,'Liberation Sans','DejaVu Sans','Noto Color Emoji',sans-serif}.screen\{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}.t\{display:flex;line-height:1.2}.v3\{position:absolute;inset:8%;border:2px dashed #8fa3d8;border-radius:8px;color:#8fa3d8;display:flex;align-items:center;justify-content:center;font-size:12px}::-webkit-scrollbar\{display:none}</style>{table.concat(
 			buffer
 		)}`
 	)
@@ -586,7 +590,8 @@ end
 
 local scene = require("./scenes")[sceneName]
 assert(scene, `cena desconhecida: {sceneName}`)
-scene({
+-- Telas com laço próprio seguram o processo: o erro da cena precisa encerrar.
+local ok, problem = xpcall(scene, debug.traceback, {
 	load = load,
 	locale = locale,
 	playerGui = playerGui,
@@ -618,5 +623,9 @@ scene({
 		error(`botão não encontrado: {name}`)
 	end,
 })
+if not ok then
+	stdio.ewrite(`{problem}\n`)
+	process.exit(1)
+end
 render()
 process.exit(0)

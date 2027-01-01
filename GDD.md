@@ -260,6 +260,7 @@ Viagens de NPCs motoristas são simuladas no servidor (tempo calculado pela dist
 
 ### Regras para não punir ninguém
 
+- **Compra por unidade (V50):** o jogador pede unidades (5, 17, 100...) e paga exatamente por elas. O pedido vira caixas físicas sozinho: 17 unidades de um produto com 12 por caixa são 1 caixa cheia e 1 com 5. Um pedido junta vários produtos e escolhe uma forma de receber: entrega do fornecedor (taxa), motorista da frota (custo por viagem) ou retirada pelo próprio jogador (sem custo extra, com rota guiada).
 - **Entrega do fornecedor** sempre existe como alternativa: custa 15% a mais e leva 5 minutos. Quem gosta de dirigir economiza; quem joga no celular não fica preso.
 - A carga é controlada pelo servidor: cada lote de mercadoria tem id único e estados Comprada → Carregada → Em trânsito → Entregue. Só entra no estoque uma vez, e só na doca do dono.
 - Veículo destruído ou jogador que sai do jogo: a carga volta ao fornecedor como “entrega pendente”, sem perda.

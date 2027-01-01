@@ -29,6 +29,9 @@ local ShopLogic = if script ~= nil
 local StockLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.StockLogic)
 	else (require :: any)("../../shared/Logic/StockLogic")
+local SupplyBook = if script ~= nil
+	then require(game:GetService("ReplicatedStorage").Shared.Logic.SupplyBook)
+	else (require :: any)("../../shared/Logic/SupplyBook")
 local StaffLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.StaffLogic)
 	else (require :: any)("../../shared/Logic/StaffLogic")
@@ -146,6 +149,7 @@ export type Profile = {
 	gems: any?, -- GemLogic: histórico de diamantes
 	store: any?, -- PremiumLogic: histórico da loja premium
 	rewards: any?, -- RewardLogic: calendário, sequência e presentes
+	supply: any?, -- SupplyBook: favoritos, listas e últimas compras
 	brand: { n: string, c: number }?, -- nome filtrado pelo Roblox + cor
 	ledger: {
 		recentTxIds: { string },
@@ -716,6 +720,21 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	end
 	if not StockLogic.isPickupValid(shop.pickup) then
 		return false, "shop.pickup"
+	end
+	-- Compra por unidade (opcional): caixas incompletas e pedidos do carrinho.
+	if not StockLogic.isOpenValid(shop.dockOpen) or not StockLogic.isOpenValid(shop.cargoOpen) then
+		return false, "shop.open boxes"
+	end
+	for _, d in shop.deliveries do
+		if not StockLogic.isLotExtraValid(d) then
+			return false, "shop.deliveries units"
+		end
+	end
+	if not StockLogic.isOrdersValid(shop.orders) then
+		return false, "shop.orders"
+	end
+	if not SupplyBook.isValid(p.supply) then
+		return false, "supply"
 	end
 	if shop.fleet ~= nil and not FleetLogic.isValid(shop.fleet, Vehicles) then
 		return false, "shop.fleet"

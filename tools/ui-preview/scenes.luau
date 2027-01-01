@@ -297,9 +297,23 @@ scenes.premiumLand = premium("expansions", "sim", "expansionI")
 scenes.premiumDiamonds = premium("diamonds", "off")
 scenes.premiumParty = premium("cash", "sim", nil, "cash_50k")
 
+-- A prévia não tem a câmera aérea do Construir.
+local function noCamera(ctx)
+	local nothing = function() end
+	ctx.stub(
+		"src/client/UI/BuildCamera",
+		setmetatable({}, {
+			__index = function()
+				return nothing
+			end,
+		})
+	)
+end
+
 -- Telas da empresa com o estado de um shopping montado pelo teste do servidor.
 local function company(controller, prepare)
 	return function(ctx)
+		noCamera(ctx)
 		local ClientState = ctx.load("src/client/ClientState")
 		local Hud = ctx.load("src/client/Controllers/HudController")
 		local C = ctx.load("src/client/Controllers/" .. controller)
@@ -341,15 +355,7 @@ end)
 local function edit(controller, prepare)
 	local scene = company(controller, prepare)
 	return function(ctx)
-		local nothing = function() end
-		ctx.stub(
-			"src/client/UI/BuildCamera",
-			setmetatable({}, {
-				__index = function()
-					return nothing
-				end,
-			})
-		)
+		noCamera(ctx)
 		scene(ctx)
 	end
 end
@@ -425,6 +431,54 @@ scenes.expandPass = edit("ExpandController", function(_, ctx)
 end)
 scenes.supply = company("SupplyController", function(C)
 	C.toggle()
+end)
+-- Fornecedor com caderno, carrinho e pedidos de exemplo.
+local function supply(prepare)
+	return company("SupplyController", function(C, ctx)
+		ctx.remote("SupplySync").OnClientEvent:Fire({
+			no = 451,
+			fav = { rice_bag = true },
+			got = { "soda_can", "pasta" },
+			sold = { rice_bag = 42, soda_can = 130 },
+			lists = { { n = "Reposição da semana", l = { { p = "pasta", u = 30 } } } },
+			last = { { p = "soda_can", u = 50 } },
+			view = { f = {} },
+		})
+		local store = ctx.load("src/client/Supply/SupplyStore")
+		for id, units in { rice_bag = 17, soda_can = 100, pasta = 50, cookies = 5 } do
+			store.setUnits(id, units)
+		end
+		C.toggle()
+		prepare(ctx, store)
+	end)
+end
+scenes.supplyCart = supply(function(ctx)
+	ctx.press("cart")
+	ctx.press("How")
+end)
+scenes.supplySheet = supply(function(ctx)
+	ctx.press("Open")
+end)
+local function waiting(ctx)
+	local state = ctx.load("src/client/ClientState").get()
+	state.shop.orders = { { o = 452, l = { { p = "rice_bag", u = 17, g = 0, c = 12 } } } }
+	state.shop.pending = {
+		{ lot = "a", p = "soda_can", b = 9, u = 100, eta = 120, s = 300, o = 451 },
+		{ lot = "b", p = "pasta", b = 1, eta = 30, s = 300 },
+	}
+	state.vehicle.spawned = true
+	return state
+end
+scenes.supplyOrders = supply(function(ctx)
+	waiting(ctx)
+	ctx.press("orders")
+end)
+scenes.supplyFleet = supply(function(ctx)
+	ctx.press("fleet")
+end)
+scenes.guide = company("OrderGuideController", function(C, ctx)
+	waiting(ctx)
+	C.begin()
 end)
 scenes.map = company("MapController", function(C)
 	C.toggle()

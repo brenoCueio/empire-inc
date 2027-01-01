@@ -68,10 +68,7 @@ function ManagerLogic.analyze(
 	end
 
 	-- Caixas acumulando na doca.
-	local docked = 0
-	for _, n in shop.dock or {} do
-		docked += n
-	end
+	local docked = StockLogic.dockBoxes(shop)
 	local capacity = StockLogic.capacity(layout, products)
 	local stored = StockLogic.stored(shop)
 	if docked > 0 and stored >= capacity then

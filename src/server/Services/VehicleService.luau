@@ -35,6 +35,7 @@ local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local ShopLogic = require(ReplicatedStorage.Shared.Logic.ShopLogic)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
+local DriverLogic = require(ReplicatedStorage.Shared.Logic.DriverLogic)
 local FleetLogic = require(ReplicatedStorage.Shared.Logic.FleetLogic)
 local BuildService = require(script.Parent.BuildService)
 local DataService = require(script.Parent.DataService)
@@ -372,7 +373,7 @@ local function refreshCrates(player: Player)
 	if not ride or not profile then
 		return
 	end
-	local boxes = StockLogic.cargoBoxes(profile.shop.cargo)
+	local boxes = StockLogic.cargoCount(profile.shop)
 	for n = 1, activeVehicle(profile).capacity do
 		local crate = ride.model:FindFirstChild(`Crate{n}`) :: BasePart?
 		if crate then
@@ -456,6 +457,36 @@ local function atDC(player: Player, ride: Ride): boolean
 		and flat(root.Position, ride.chassis.CFrame.Position) <= Vehicles.PLAYER_RADIUS
 end
 
+-- Onde parar para descarregar: do lado de FORA da primeira doca.
+local function dockPoint(player: Player, profile: any): { [string]: number }?
+	local territory = EstateService.territoryOf(player)
+	if not territory then
+		return nil
+	end
+	local pids = {}
+	for pid, entry in profile.estate.layout do
+		if (Products.DOCK_ITEMS :: any)[entry.i] then
+			table.insert(pids, pid)
+		end
+	end
+	table.sort(pids)
+	for _, pid in pids do
+		local cf = BuildService.itemCFrame(territory, profile.estate.layout[pid])
+		if cf then
+			-- Dentro é onde fica o recebimento; fora é o lado oposto.
+			local inside = ShopService.receivingPoint(player) or cf.Position
+			local away = cf.Position - inside
+			local flatAway = Vector3.new(away.X, 0, away.Z)
+			local p = cf.Position
+			if flatAway.Magnitude > 1 then
+				p += flatAway.Unit * 14
+			end
+			return { x = math.floor(p.X), y = math.floor(p.Y), z = math.floor(p.Z) }
+		end
+	end
+	return nil
+end
+
 -- Doca da loja mais perto da picape (dentro do raio), ou nil.
 local function nearDock(player: Player, ride: Ride, profile: any): boolean
 	local territory = EstateService.territoryOf(player)
@@ -537,7 +568,7 @@ local function loadCargo(player: Player, productId: string, boxes: number)
 	StateService.markDirty(player)
 end
 
--- Retira o restante de um pedido já pago (12.2). Nunca cobra.
+-- Retira pedidos já pagos (12.2 e carrinho), até encher o veículo. Nunca cobra.
 local function collectPickup(player: Player)
 	local profile = DataService.getProfile(player)
 	local ride = rides[player]
@@ -545,27 +576,31 @@ local function collectPickup(player: Player)
 		notify(player, "notify.vehicle.none")
 		return
 	end
-	local order = profile.shop.pickup
-	if not order then
+	local shop = profile.shop
+	if not shop.pickup and not shop.orders then
 		return
 	end
 	if not atDC(player, ride) then
 		notify(player, "notify.vehicle.notAtDC")
 		return
 	end
-	local productId = order.p
-	local now = StockLogic.collectPickup(profile.shop, activeVehicle(profile).capacity)
+	local now = StockLogic.collectOrders(shop, activeVehicle(profile).capacity)
 	if now == 0 then
 		notify(player, "notify.vehicle.full")
 		return
 	end
 	refreshCrates(player)
-	notify(player, "notify.vehicle.collected", {
-		boxes = now,
-		left = StockLogic.pickupLeft(profile.shop),
-		name = `@product.{productId}`,
-	})
+	local left = StockLogic.pickupLeft(shop) + StockLogic.ordersLeft(shop)
+	notify(player, "notify.vehicle.collected", { boxes = now, left = left })
 	StateService.markDirty(player)
+end
+
+-- Pedido feito com o veículo já no pátio: carrega sem pedir outro toque.
+function VehicleService.collectIfThere(player: Player)
+	local ride = rides[player]
+	if ride and atDC(player, ride) then
+		collectPickup(player)
+	end
 end
 
 local function unloadCargo(player: Player)
@@ -576,7 +611,7 @@ local function unloadCargo(player: Player)
 		return
 	end
 	local shop = profile.shop
-	if StockLogic.cargoBoxes(shop.cargo) == 0 then
+	if StockLogic.cargoCount(shop) == 0 then
 		notify(player, "notify.vehicle.empty")
 		return
 	end
@@ -602,7 +637,7 @@ local function unloadCargo(player: Player)
 	ShopService.refresh(player)
 	notify(player, "notify.vehicle.unloaded", {
 		boxes = total,
-		left = StockLogic.cargoBoxes(shop.cargo),
+		left = StockLogic.cargoCount(shop),
 	})
 	StateService.markDirty(player)
 end
@@ -655,11 +690,11 @@ local function selectVehicle(player: Player, id: string)
 	local shop = profile.shop
 	shop.fleet = shop.fleet or FleetLogic.new()
 	-- Veículo com motorista contratado está na rota: dispense o motorista antes.
-	if shop.drivers and shop.drivers[id] then
+	if (shop.drivers and shop.drivers[id]) or DriverLogic.onTrip(shop, id) then
 		notify(player, "notify.fleet.driving")
 		return
 	end
-	local ok, err = FleetLogic.select(shop.fleet, id, StockLogic.cargoBoxes(shop.cargo), Vehicles)
+	local ok, err = FleetLogic.select(shop.fleet, id, StockLogic.cargoCount(shop), Vehicles)
 	if not ok then
 		notify(player, `notify.fleet.{err}`)
 		return
@@ -812,10 +847,12 @@ function VehicleService.init()
 			active = fleet.active,
 			owned = table.clone(fleet.owned),
 			cargo = table.clone(profile.shop.cargo),
-			boxes = StockLogic.cargoBoxes(profile.shop.cargo),
+			cargoOpen = table.clone(profile.shop.cargoOpen or {}),
+			boxes = StockLogic.cargoCount(profile.shop),
 			capacity = activeVehicle(profile).capacity,
 			nearDC = ride ~= nil and ride.nearDC,
 			nearDock = ride ~= nil and ride.nearDock,
+			dock = dockPoint(player, profile),
 		}
 	end)
 end

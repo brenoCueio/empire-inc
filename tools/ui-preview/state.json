@@ -299,7 +299,11 @@
    "soda_can": 5,
    "water_bottle": 5
   },
-  "stored": 32
+  "stored": 32,
+  "free": 40,
+  "orders": {},
+  "dockOpen": {},
+  "deliverySeconds": 300
  },
  "store": {
   "arrivals": 15.48,
@@ -1030,6 +1034,12 @@
   "owned": {
    "pickup": true
   },
-  "spawned": false
+  "spawned": false,
+  "cargoOpen": {},
+  "dock": {
+   "x": 900,
+   "y": 0,
+   "z": 900
+  }
  }
 }

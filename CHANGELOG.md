@@ -6,6 +6,8 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-01
+- Fornecedor refeito (ainda não visto no Roblox; roteiro docs/qa/v50-fornecedor). Lista vertical por categorias e subcategorias, com busca, ordem e filtros guardados no perfil; compra por unidade (5, 50, 100 ou o número digitado) com caixas montadas sozinhas e pagamento só do que foi pedido; carrinho com listas salvas, repetir pedido e completar estoque; ficha com "Onde posso vender?" que abre a peça no Construir.
+- Três formas de receber no mesmo pedido: entrega do fornecedor, motorista da frota e "Eu busco". Pedido numerado, com andamento na aba Pedidos. A retirada tem guia passo a passo com rota pelas ruas no minimapa, destaque do veículo, da área de carga e da doca. O caminhão do pedido anda pela cidade e no mapa de quem comprou.
 - Ficha da peça: o modelo que gira cabe inteiro na janela (saía cortado) e a categoria mostra o nome, sem a chave interna "cat.functional.cooling.all".
 - Cliente que sai satisfeito (5 estrelas) acena para o caixa (animação de tchau do próprio Roblox).
 - Fila lenta (maior motivo de desistência no teste de tela): o caixa agora mede quanto tempo leva cada atendimento, com a caminhada até o balcão, e a fila de cada caixa aceita só quem ele atende dentro da paciência do cliente (Store.QUEUE_WAIT_SHARE). Quem não caberia nem entra.
