@@ -29,6 +29,7 @@ local RBX =
 	{ Instance = Instance, Vector3 = Vector3, CFrame = CFrame, Color3 = Color3, Enum = Enum }
 local City = require(ReplicatedStorage.Shared.Config.City)
 local ProfileSchema = require(script.Parent.Parent.Core.ProfileSchema)
+local Infra = require(ReplicatedStorage.Shared.Config.Infra)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
@@ -159,6 +160,11 @@ local function buildPickup(owner: Player, base: CFrame, PICKUP: Vehicles.Vehicle
 		pcall(function()
 			skid.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0, 0, 100, 1)
 		end)
+		if PICKUP.size.h > Infra.HEIGHT_BAR then
+			pcall(function()
+				skid.CollisionGroup = Infra.TRUCK_GROUP
+			end)
+		end
 		weld(chassis, skid)
 		local wheel = part(
 			model,
@@ -774,7 +780,21 @@ function VehicleService._ride(player: Player): Model?
 	return ride and ride.model
 end
 
+-- A barra de altura das rampas só segura caminhão: jogador, picape, van e NPC
+-- passam por ela.
+local function registerGroups()
+	pcall(function()
+		local physics = game:GetService("PhysicsService")
+		physics:RegisterCollisionGroup(Infra.BAR_GROUP)
+		physics:RegisterCollisionGroup(Infra.TRUCK_GROUP)
+		physics:CollisionGroupSetCollidable(Infra.BAR_GROUP, "Default", false)
+		physics:CollisionGroupSetCollidable(Infra.BAR_GROUP, Infra.BAR_GROUP, false)
+		physics:CollisionGroupSetCollidable(Infra.BAR_GROUP, Infra.TRUCK_GROUP, true)
+	end)
+end
+
 function VehicleService.init()
+	registerGroups()
 	folder = Instance.new("Folder")
 	folder.Name = "Vehicles"
 	folder.Parent = Workspace

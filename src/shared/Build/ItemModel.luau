@@ -25,6 +25,9 @@ local Dims = if script ~= nil
 	then require(script.Parent.Parent.Config.Dimensions)
 	else (require :: any)("../Config/Dimensions")
 
+local Infra = if script ~= nil
+	then require(script.Parent.Parent.Config.Infra)
+	else (require :: any)("../Config/Infra")
 local Ramps = if script ~= nil
 	then require(script.Parent.Parent.Config.Ramps)
 	else (require :: any)("../Config/Ramps")
@@ -443,6 +446,37 @@ function ItemModel.build(
 							* rbx.CFrame.new(side * 0.8, 0.04, 0)
 							* rbx.CFrame.Angles(0, side * math.rad(40), 0)
 					end
+				end
+			end
+			-- Boca de rampa de carro: barra de altura e bloqueio do caminhão.
+			if not ramp.truck then
+				for e, s in { all[2], all[#all - 1] } do
+					local to = point(s)
+					local mouth = base * rbx.CFrame.lookAt(to, to + rbx.Vector3.new(s.dx, 0, s.dz))
+					local bar = Infra.HEIGHT_BAR
+					for _, side in { -1, 1 } do
+						if not (wide and side == (if k == 1 then -1 else 1)) then
+							local post =
+								part(`BarPost{side}_{k}_{e}`, 0.4, bar + 0.4, 0.4, 0, 0, 0, yellow)
+							post.CFrame = mouth
+								* rbx.CFrame.new(side * (across / 2 - 0.2), (bar + 0.4) / 2, 0)
+						end
+						local stripe =
+							part(`BarStripe{side}_{k}_{e}`, 1.2, 0.64, 0.44, 0, 0, 0, dark)
+						stripe.CFrame = mouth * rbx.CFrame.new(side * across / 4, bar + 0.3, 0)
+						stripe.CanCollide = false
+					end
+					local beam = part(`Bar{k}_{e}`, across, 0.6, 0.4, 0, 0, 0, yellow, nil, flat)
+					beam.CFrame = mouth * rbx.CFrame.new(0, bar + 0.3, 0)
+					beam:AddTag("EmpireHeightBar")
+					local stop = part(`BarStop{k}_{e}`, across, 5, 0.6, 0, 0, 0, yellow, nil, {
+						Transparency = 1,
+						CanQuery = false,
+						CanTouch = false,
+						CastShadow = false,
+						CollisionGroup = Infra.BAR_GROUP,
+					})
+					stop.CFrame = mouth * rbx.CFrame.new(0, 2.5, 0)
 				end
 			end
 			-- Apoios embaixo da laje (na espiral, só a coluna do centro).
@@ -12375,21 +12409,28 @@ function ItemModel.build(
 		local slope = math.sqrt(run * run + h * h)
 		local tilt = math.atan2(h, run)
 		local tread = W - 3.2
-		local body = rbx.Instance.new("WedgePart")
-		body.Name = "Truss"
-		body.Anchored = true
-		body.Size = rbx.Vector3.new(W - 1.4, h, run)
-		-- Quadro ME: o bloco cinza escuro da base dominava o átrio. Revestimento
-		-- de aço claro escovado, com friso de luz ao longo da subida.
+		-- Quadro ME (duas vezes): a cunha maciça do chão até o andar de cima
+		-- tomava o átrio. Agora é só a viga inclinada debaixo dos degraus, de
+		-- aço claro escovado, com um pilar fino no terço de cima; o vão de baixo
+		-- fica aberto, como numa escada rolante de shopping.
 		local clad = shade(c, 1.25)
-		body.Color = rbx.Color3.fromRGB(clad[1], clad[2], clad[3])
-		body.Material = rbx.Enum.Material.Metal
-		body.Reflectance = 0.12
-		body.TopSurface = rbx.Enum.SurfaceType.Smooth
-		body.BottomSurface = rbx.Enum.SurfaceType.Smooth
-		-- Lado alto em -Z (topo da subida).
-		body.CFrame = base * rbx.CFrame.new(0, h / 2, 0) * rbx.CFrame.Angles(0, math.pi, 0)
-		body.Parent = model
+		local trussDepth = 1.6
+		local body = part("Truss", W - 1.4, trussDepth, slope + 0.6, 0, 0, 0, clad, "Metal", {
+			Reflectance = 0.12,
+		})
+		body.CFrame = base
+			* rbx.CFrame.new(0, h / 2 - 0.35 - trussDepth / 2, 0)
+			* rbx.CFrame.Angles(tilt, 0, 0)
+		local pz = -run / 4
+		local under = h / 2
+			- pz * (h / run)
+			- 0.35
+			- trussDepth / 2
+			- trussDepth / (2 * math.cos(tilt))
+			+ 0.1
+		if under > 1 then
+			part("Pillar", 1.2, under, 1.2, 0, under / 2, pz, clad, "Metal", { Reflectance = 0.12 })
+		end
 		for _, sx in { -1, 1 } do
 			part(`Trim{sx}`, 0.08, 0.18, slope - 0.4, 0, 0, 0, { 170, 215, 255 }, "Neon", {
 				CanCollide = false,

@@ -96,4 +96,36 @@ function Theme.button(parent: Instance, name: string, color: Color3?): TextButto
 	return b
 end
 
+-- Botão de fechar ou sair: age assim que o mouse aperta. Activated espera
+-- soltar em cima do mesmo botão, e se a tela muda nesse meio tempo o clique
+-- se perde (o X das Finanças ignorava cliques). Toque e controle seguem no
+-- Activated; o par aperta e solta conta uma vez só.
+function Theme.onPress(button: GuiButton, act: () -> ())
+	local pressed = false
+	button.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			pressed = true
+			task.delay(0.6, function()
+				pressed = false
+			end)
+			act()
+		end
+	end)
+	button.Activated:Connect(function()
+		if not pressed then
+			act()
+		end
+	end)
+end
+
+-- Campo de texto: recebe o teclado ao apertar o mouse, não ao soltar, para
+-- não perder as primeiras letras de quem digita logo depois de clicar.
+function Theme.quickFocus(box: TextBox)
+	box.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 and not box:IsFocused() then
+			box:CaptureFocus()
+		end
+	end)
+end
+
 return Theme

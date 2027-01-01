@@ -277,6 +277,7 @@ local function buildCodes(codes: Frame)
 	codeLabel = Theme.label(codes, "Hint", 15, Theme.fonts.body, Theme.colors.textMuted)
 	codeLabel.Size = UDim2.new(1, 0, 0, 40)
 	codeBox = Instance.new("TextBox")
+	Theme.quickFocus(codeBox)
 	codeBox.Name = "Code"
 	codeBox.Position = UDim2.fromOffset(0, 48)
 	codeBox.Size = UDim2.new(1, -170, 0, 46)

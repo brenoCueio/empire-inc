@@ -95,6 +95,13 @@ Infra.VEHICLES = {
 	truck = { l = 30, w = 9, wheelbase = 18, steer = 45 },
 }
 
+-- Barra de altura nas bocas das rampas de carro (studs acima da pista): picape e
+-- van passam, caminhão não. O bloqueio é físico, por grupo de colisão: a peça
+-- invisível da barra só encosta em veículo do grupo TRUCK_GROUP.
+Infra.HEIGHT_BAR = 9
+Infra.BAR_GROUP = "EmpireHeightBar"
+Infra.TRUCK_GROUP = "EmpireTruck"
+
 -- Acesso autorizado à rua pública: rampa do meio-fio no centro da frente.
 -- Células contadas a partir do meio do terreno.
 Infra.STREET_FROM, Infra.STREET_TO = -3, 2

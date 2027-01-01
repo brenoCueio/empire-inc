@@ -31,6 +31,15 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   4. Parcela cinza: explica que é preciso comprar uma vizinha antes.
   5. No celular a confirmação não cobre o painel da direita nem o Sair.
 
+0cr. Veículos na rampa (Studio, Play, Modo de teste com o shopping; uns 6 minutos; precisa de teclado para dirigir).
+  1. Picape: chamar, dirigir até a rampa do segundo piso (abrir a cancela no caminho) e subir. Conferir: a picape inclina junto com a rampa, as quatro rodas perto do chão, sobe devagar, não salta no topo, volta a ficar reta em cima. Descer de frente e de ré.
+  2. Meio-fio e rua: dirigir em volta do quarteirão. A direção continua como antes, sem tremer nem tombar.
+  3. Descer do banco no meio da rampa: a picape fica parada, sem escorregar.
+  4. Caminhão (comprar ou liberar no Modo de teste): na mesma rampa ele para na barra amarela e aparece "Altura máxima". O jogador a pé e a picape passam pela barra.
+  5. Num canto vazio, montar ramp_truck com asfalto nas pontas: o caminhão sobe e desce.
+  6. Quadro da barra: { "RF", false, { "ramp_straight", "ramp_wide", "ramp_truck" } }.
+  Se a direção piorar em 2, avisar: a correção de inclinação pode ser desligada com TiltLogic.GAIN = 0.
+
 0rs. Sinalização de garagem (junto com o 0rv; uns 3 minutos).
   1. Quadros:
     { "RD", false, { "crosswalk", "road_arrow", "road_arrow_turn", "speed_bump" } },

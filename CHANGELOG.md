@@ -6,6 +6,9 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2026-12-29
+- Escada rolante: a base maciça do chão até o andar de cima virou uma viga inclinada com um pilar, e o vão embaixo fica aberto (quadro ME do átrio).
+- Correções do teste na tela (docs/qa/v50-tela-4de6fda): botões de fechar agem ao apertar (Theme.onPress) e o painel fecha pelo relógio, sem depender do aviso da animação; Finanças refaz as listas no máximo uma vez por segundo; campos de texto recebem o teclado ao apertar (Theme.quickFocus). Construir abre no andar em que o personagem está, avisa quando há andares transparentes acima e quando não há andar liberado para subir. Roteiro 0fx.
+- Veículos nas rampas: as sete rampas de carro ganharam barra de altura nas duas bocas, que segura só o caminhão (picape, van, jogador e clientes passam); a industrial continua livre. O veículo dirigido inclina com o chão e sobe devagar, em vez de ficar nivelado com a traseira no ar. O motorista do caminhão recebe um aviso perto da barra. Roteiro 0cr.
 - Depois do teste de 30 min no shopping (13% compravam, fila cheia dominava): só entra quem os caixas conseguem atender (Store.ENTRY_GATE), cada caixa tem a sua fila, a fila não entra mais na gôndola da frente, gôndolas do meio do mercado viradas para a entrada, manequins da moda nos cantos e a cena "compra de um cliente" devolve a multidão ao terminar.
 - Mapa: lista de destinos ao lado do desenho, com distância e donos dos terrenos; no celular dá para escolher sem acertar os prédios pequenos. Roteiro 0mp.
 - Pastas de favoritos no Construir: o jogador cria, renomeia e apaga até 12 pastas de 60 peças, salvas no perfil (chave opcional `settings.folders`, sem versão nova). O nome passa pelo filtro do Roblox no servidor (FolderService).

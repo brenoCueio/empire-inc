@@ -367,11 +367,21 @@ function FinancePanel.init(onOpen: () -> (), onHide: () -> ()): Panel.Panel
 		onHide = onHide,
 	})
 	build(panel.pages.main)
+	-- Loja cheia muda o estado várias vezes por segundo: refaz as listas no
+	-- máximo uma vez por segundo e não troca as peças da tela durante o clique.
+	local waiting = false
 	ClientState.subscribe(function()
-		if panel.isOpen() then
-			panel.refresh()
-			render()
+		if waiting or not panel.isOpen() then
+			return
 		end
+		waiting = true
+		task.delay(1, function()
+			waiting = false
+			if panel.isOpen() then
+				panel.refresh()
+				render()
+			end
+		end)
 	end)
 	return panel
 end

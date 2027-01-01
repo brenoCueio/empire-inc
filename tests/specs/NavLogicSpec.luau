@@ -88,6 +88,8 @@ return function(t)
 		-- entraram, 292 compraram (13%), 1.249 fila cheia, 261 fila lenta.
 		-- A simulação reproduz a lotação de teste (crowdCap 100, crowdBoost
 		-- 100/12*6) e o tempo que o boneco leva até a prateleira e o balcão.
+		-- Dinheiro dos últimos 30 min simulados: faturamento e custo da mercadoria.
+		local lastMoney = { revenue = 0, goods = 0 }
 		local function mall30(open: any, payHold: number): NavLogic.Report
 			local layout = mallLayout()
 			local shop: any = {
@@ -109,6 +111,8 @@ return function(t)
 			sim.crowdCap, sim.crowdBoost = 100, 100 / Store.MAX_CUSTOMERS * 6
 			local rng = rngFrom(4242)
 			local report = NavLogic.newReport(0)
+			local money = { revenue = 0, goods = 0 }
+			lastMoney = money
 			local holds: { [number]: number } = {}
 			local function hold(id: number, seconds: number)
 				for _, c in sim.customers do
@@ -140,6 +144,13 @@ return function(t)
 						report.entered += 1
 					elseif e.kind == "sale" then
 						report.bought += 1
+						money.revenue += e.amount or 0
+						for pid, value in (e.byProduct or {}) :: any do
+							local p = Products.get(pid)
+							if p and p.refPrice and p.refPrice > 0 then
+								money.goods += value * (p.boxCost / p.unitsPerBox) / p.refPrice
+							end
+						end
 					elseif e.kind == "abandon" then
 						NavLogic.noteLeft(report, e.cause)
 					elseif e.kind == "shop" then
@@ -173,6 +184,23 @@ return function(t)
 				`fila cheia {after.left.queueFull}`
 			)
 			t.truthy(after.bought > all, `compraram {after.bought}, desistiram {all}`)
+			-- Teste de tela: Varejo -$332 em Finanças. Salários (8 funcionários
+			-- do buildMall) e custo de funcionamento da planta inteira caem no
+			-- Varejo; com a fila andando, as vendas pagam isso e sobra lucro.
+			local staff = Store.STAFF
+			local payroll = 4 * staff.cashier.salary
+				+ 2 * staff.restocker.salary
+				+ staff.stocker.salary
+				+ staff.cleaner.salary
+			local upkeep = ShopLogic.openCostPerMinute(mallLayout(), Store)
+			local costs = 30 * (payroll + upkeep)
+			local profit = lastMoney.revenue - lastMoney.goods - costs
+			print(
+				`    dinheiro 30 min: faturamento {math.floor(lastMoney.revenue)} mercadoria {math.floor(
+					lastMoney.goods
+				)} salários+funcionamento {costs} lucro {math.floor(profit)}`
+			)
+			t.truthy(profit > 0, `lucro {profit}`)
 		end)
 	end)
 end

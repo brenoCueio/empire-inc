@@ -85,6 +85,7 @@ end
 
 local function box(parent: Instance, name: string, key: string): TextBox
 	local b = Instance.new("TextBox")
+	Theme.quickFocus(b)
 	b.Name = name
 	b.BackgroundColor3 = Theme.colors.panelLight
 	b.TextColor3 = Theme.colors.text

@@ -55,9 +55,10 @@ complexidade: 🟢 = 100%, 🟡 = 75%, 🔵 = 40%, 🔴 = 50%, ⚪ = 0%. Itens g
 
 ### 5. Construção profissional
 - 🟢 Câmera, grade, miniaturas, mover, girar, duplicar, vender, pintar, desfazer/refazer, janela sobre parede (QA r2, v50-a, relatório único).
-- 🟢 Elevador e escadas; 🟡 escada rolante (cena 10 corrigida, falta rever).
+- 🟢 Elevador e escadas; 🟡 escada rolante: no átrio (quadro ME) a base maciça tomava a cena duas vezes; agora é só a viga inclinada com um pilar e vão aberto embaixo (falta rever o quadro).
 - 🟡 54 módulos estruturais, pintura por detalhe, busca e favoritos.
-- ⚪ Reestruturação do modo Construir pedida pelo Breno em 2026-12-29: categorias em níveis, etiquetas, busca, filtros, ficha do item, pastas de favoritos, inventário e variações de mesmo preço num slot só com setas (frente "Criar recompensas, loja e menus"; etiquetas no Catalog, decorações novas já nascem com elas).
+- 🟢 Reestruturação do modo Construir, visto na tela (docs/qa/v50-tela-4de6fda): câmera livre com WASD e roda, catálogo em níveis com setinhas (o fantasma muda junto), ficha da peça com modelo que gira, filtros, favoritos com "+ Nova pasta", devolução integral ($30 de volta após 70 s).
+- 🔴 Busca do Construir perde as primeiras letras se digitar logo depois de clicar no campo (frente de interface). 🔵 Renomear/apagar pasta, inventário. 🔴 Segundo piso de vagas não aparece no Construir; PgUp não sobe de andar fora do próprio terreno.
 
 ### 6–8. Segmentos coexistindo
 - 🟢 Mercado, restaurante, açaí, sorvete, lanches, banco, concessionária, cinema, hotel, academia, moda, joalheria, eletrônicos, oficina (relatório único, uma volta cada).
@@ -114,23 +115,29 @@ Simulação de 30 min do shopping (NavLogicSpec): como era, 3.489 entraram, 321 
 ### 14. Cidade, veículos, vagas
 - 🟢 Trânsito com mão certa; estacionamento e manobra (tela f3213f5).
 - 🟡 Compra de vagas na curva (perfil v11), +10% após a 40ª (aprovado provisoriamente).
-- 🟡 Rampas (oito), segundo piso do shopping (40 vagas), saída pela rampa de descida, Diagnóstico de acesso. Estado detalhado: docs/qa/AUDITORIA_VAGAS.md (frente de ruas).
+- 🟢 Segundo piso de vagas do shopping: laje, colunas, mureta, guarda-corpo, rampa com placa SAÍDA; carros sobem, estacionam em cima e descem (tela 4de6fda, quadros 08 e 09).
+- 🟡 Rampas (oito), mão única, Diagnóstico de acesso com paredes, hotel e academia, celular (passos 4 a 7 do roteiro 0rv ainda não feitos). Estado detalhado: docs/qa/AUDITORIA_VAGAS.md (frente de ruas).
 - 🟡 Expansões territoriais: confirmação ao comprar andar, prévia 3D, medidas e saldo depois da compra (PR 15; detalhe em docs/EXPANSION_AUDIT.md).
 - 🔵 Subsolo (desligado, Estate.BASEMENT_FLOORS = 0; perfil v12 reservado). ⚪ Caminhões nas rampas.
 
 ### 15. Identidade visual
 - 🟢 Marca, letreiro, totem, outdoor, entardecer.
+- 🟢 Forro quadriculado com painéis de luz no supermercado (quadros MC e MD): ambiente claro. A linha azul-clara do MD não é peça do jogo (varredura do arquivo não acha peça fina azul); é o contorno de seleção do Studio.
 - 🔵 Fachadas imponentes, vitrines preenchidas, interiores, tetos e iluminação comercial (rodada 15:40, item 3).
 
 ### 16. Interface, efeitos, áudio
 - 🟢 Finanças e Marca, painéis com rolagem.
-- 🟡 Menu de gráficos e volumes, painel do presente, loja premium, eventos, painel administrativo (roteiros 0gx, 0rw, 0lj, 0ev, 0ad).
+- 🟢 Vistos na tela (4de6fda): prêmio do dia com notas voando e sequência, evento "Virada na Cidade" com presente resgatado, menu de gráficos (Econômico a Ultra), painel administrativo (código criado, resgatado uma vez, segundo resgate recusado), mapa com lista de destinos e minimapa.
+- 🔴 O X do Painel financeiro não fechou (nem Esc); na loja e no administrativo o X ignora o primeiro clique (frente de interface).
+- 🟡 Volumes, painel do presente no celular.
 - 🟡 Sons (0bk, 0bl). 🔵 Revisão completa de ícones e animações de abrir/fechar.
 - 🔵 Acessibilidade (rede sem degraus feita; ajustes de interface não).
 
 ### 17. Economia
 - 🟢 Saldo único, finanças, empréstimo, panfletos, contratos.
-- 🟡 Simulador de progressão (meses), salários, lucro por negócio.
+- 🟢 Salários (-$43/min com 8 funcionários), custo de funcionamento (-$34/min), carro-forte e tarifa do banco aparecem em Finanças (tela 4de6fda).
+- 🟡 Lucro por negócio: todos os salários e o custo de funcionamento do shopping inteiro caem no Varejo, por isso ele aparecia com -$332 enquanto Açaiteria e Sorveteria davam lucro. Na simulação de 30 min com a fila corrigida: faturamento $120.964, mercadoria $86.872, salários e funcionamento $2.310, lucro $31.781. Falta dividir os custos por negócio.
+- 🟡 Simulador de progressão (meses).
 - 🟡 Recompensas diárias e semanais (P1–P4 em código).
 
 ### 18. Multiplayer
@@ -138,7 +145,8 @@ Simulação de 30 min do shopping (NavLogicSpec): como era, 3.489 entraram, 321 
 - ⚪ Sociedades, permissões entre jogadores, mercado entre jogadores.
 
 ### 19. Monetização (simulação; cobrança real DESLIGADA)
-- 🟡 Loja premium, pacotes fixos ($5.000 a $1.000.000 por 99 a 1.490 Robux), passes e multiplicadores com teto. Premium.REAL_PURCHASES = false e ids 0.
+- 🟢 Pacotes fixos com os preços oficiais (99 a 1.490 Robux) na loja; clicar mostra "Compras fechadas" e não abre a janela da Roblox (tela 4de6fda). Premium.REAL_PURCHASES = false e ids 0.
+- 🟡 Passes e multiplicadores com teto.
 - 🟢 Recibos sem duplicação (não depende só dos últimos 200).
 
 ### 20. Engenharia e desempenho
@@ -146,5 +154,5 @@ Simulação de 30 min do shopping (NavLogicSpec): como era, 3.489 entraram, 321 
 - 🟡 C2 com 100 clientes: 50–51 fps no PC (tela f3213f5). 🔴 Pico de 13 fps na entrada (investigar). ⚪ Medição com 200 e no celular.
 
 ### 21–22. Validação e estreia
-- 🔵 Teste de 30 min do shopping no Studio (frente do PC; roteiro com o código de diagnóstico).
+- 🟡 Teste de 30 min do shopping no Studio feito (2.200 entraram, 292 compraram); correções na seção 13. Falta repetir com 485a3bd.
 - ⚪ Teste multiplayer com amigos no app, material de divulgação, abertura ao público (só com autorização do Breno).

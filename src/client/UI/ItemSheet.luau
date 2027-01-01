@@ -126,7 +126,7 @@ function ItemSheet.new(gui: Instance, o: Options)
 		close.Size = UDim2.fromOffset(84, bh)
 		close.TextSize = 13
 		close.Text = t("cat.sheet.close")
-		close.Activated:Connect(self.close)
+		Theme.onPress(close, self.close)
 		local price = Theme.label(f, "Price", 17, Theme.fonts.title, Theme.colors.positive)
 		price.Position = UDim2.fromOffset(left, 28)
 		price.Size = UDim2.new(1, -(left + 100), 0, 20)
