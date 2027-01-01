@@ -118,6 +118,27 @@ export type ClientState = {
 		},
 		stations: { { pid: string, menu: string, off: { string } } }?,
 	}?,
+	-- Máquinas que vendem sozinhas (MachineService).
+	machines: {
+		{
+			pid: string,
+			item: string,
+			num: number, -- nº entre as iguais
+			status: string, -- on, off, blocked, empty
+			level: number,
+			cap: number, -- unidades por espaço
+			seconds: number,
+			rate: number, -- clientes por minuto
+			slots: { { p: string?, u: number, f: string? } },
+			by: number?,
+			ask: boolean,
+			upgrade: number?, -- preço do próximo nível
+			today: { n: number, r: number, c: number },
+			week: { n: number, r: number, c: number },
+			total: { n: number, r: number, c: number },
+			days: { { d: number, n: number, r: number, c: number } },
+		}
+	}?,
 }
 
 return nil

@@ -241,6 +241,18 @@ Store.CHECKOUTS = table.freeze({
 	counter_wood = true,
 	counter_marble = true,
 	counter_glass = true,
+	self_checkout = true,
+	self_kiosk = true,
+})
+-- Autoatendimento: pista que funciona sem funcionário. O que pesa contra é o
+-- preço de compra, a demora e o que ela não aceita.
+--   units  máximo de unidades por cliente; pace x do tempo do caixa;
+--   goods  "packed" = só mercadoria de prateleira; "food" = só comida feita
+--          na hora; prep = parte do preparo que segura o totem (a cozinha
+--          adianta o pedido enquanto o cliente paga).
+Store.SELF_CHECKOUTS = table.freeze({
+	self_checkout = table.freeze({ units = 6, pace = 1.6, goods = "packed", prep = 1 }),
+	self_kiosk = table.freeze({ units = 12, pace = 1.3, goods = "food", prep = 0.5 }),
 })
 Store.DOORS = table.freeze({
 	wall_door = true,

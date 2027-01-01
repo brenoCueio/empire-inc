@@ -20,6 +20,7 @@ local ORDER = {
 	"SupplyController",
 	"HelpController",
 	"StoreController",
+	"MachineController",
 	"VehicleController",
 	"RewardsController",
 	"PremiumController",

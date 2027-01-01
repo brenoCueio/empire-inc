@@ -349,6 +349,86 @@ for scene, button in { storeStaff = "StaffTab", storeBrand = "BrandTab", storePr
 		ctx.press(button)
 	end)
 end
+-- Painel das máquinas: uma vendendo, uma vazia, uma desligada.
+local function machine(pid, item, num, status, level, cap, slots, n, extra)
+	local day = { n = n, r = n * 6, c = n * 3 }
+	local m = {
+		pid = pid,
+		item = item,
+		num = num,
+		status = status,
+		level = level,
+		cap = cap,
+		seconds = 8,
+		rate = 2.4,
+		slots = slots,
+		ask = false,
+		upgrade = 720,
+		today = day,
+		week = { n = n * 4, r = n * 24, c = n * 12 },
+		total = { n = n * 9, r = n * 54, c = n * 27 },
+		days = { { d = os.time() // 86400, n = n, r = n * 6, c = n * 3 } },
+	}
+	for k, v in extra or {} do
+		m[k] = v
+	end
+	return m
+end
+local function machines(tab, prepare)
+	return company("MachineController", function(C, ctx)
+		local ClientState = ctx.load("src/client/ClientState")
+		local s = ClientState.get()
+		s.machines = {
+			machine("p1", "vending_machine", 1, "on", 2, 18, {
+				{ p = "soda_can", u = 14 },
+				{ p = "soda_can", u = 3, f = "soda_can" },
+				{ u = 0, f = "soda_can" },
+				{ u = 0 },
+			}, 96, { by = 1 }),
+			machine("p2", "vending_machine", 2, "empty", 1, 12, {
+				{ u = 0 },
+				{ u = 0 },
+				{ u = 0 },
+				{ u = 0 },
+			}, 0),
+			machine("p3", "vending_coffee", 1, "on", 5, 80, {
+				{ p = "espresso", u = 40 },
+				{ p = "cappuccino", u = 22 },
+			}, 140, { upgrade = nil }),
+			machine(
+				"p4",
+				"vending_toys",
+				1,
+				"off",
+				1,
+				6,
+				{ { u = 0 }, { u = 0 }, { u = 0 }, { u = 0 } },
+				3
+			),
+			machine(
+				"p5",
+				"vending_chocolate",
+				1,
+				"blocked",
+				1,
+				12,
+				{ { u = 0 }, { u = 0 }, { u = 0 }, { u = 0 } },
+				20
+			),
+		}
+		ClientState.set(s)
+		C.open(tab)
+		if prepare then
+			prepare(C, ctx)
+		end
+	end)
+end
+scenes.machine = machines("p1")
+scenes.machineMax = machines("p3")
+scenes.machineList = machines(nil)
+scenes.machinePick = machines("p1", function(_, ctx)
+	ctx.press("Pick4")
+end)
 scenes.financePoint = company("HudController", function(C, ctx)
 	C.press("finance")
 	ctx.press("Col9")
