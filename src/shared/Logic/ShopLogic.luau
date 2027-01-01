@@ -736,7 +736,7 @@ function ShopLogic.restockPlan(
 	reserved: { [string]: boolean }?,
 	demand: { [string]: number }?,
 	keep: { [string]: number }?
-): (string?, string?)
+): (string?, string?, number)
 	-- keep: produtos que ordens abertas esperam (peças da oficina): ficam no
 	-- depósito, não vão para o expositor de venda.
 	-- reserved: expositores que outro repositor já está abastecendo (13.2/12.8:
@@ -803,7 +803,7 @@ function ShopLogic.restockPlan(
 			bestPid, bestProduct, bestFill = st.pid, productId, fill
 		end
 	end
-	return bestPid, bestProduct
+	return bestPid, bestProduct, bestFill
 end
 
 -- Põe uma caixa (a aberta primeiro) no expositor escolhido. Valida de novo:

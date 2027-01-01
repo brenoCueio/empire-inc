@@ -57,6 +57,7 @@ local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
 local AccessService = require(script.Parent.AccessService)
 local BuildService = require(script.Parent.BuildService)
+local MachineService = require(script.Parent.MachineService)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local DataService = require(script.Parent.DataService)
@@ -2940,6 +2941,17 @@ local function fillShelf(player: Player, pid: string)
 	end
 	local layout = layoutOf(profile)
 	local entry = layout[pid]
+	-- Máquina de venda: mesmo gesto, regra própria (MachineLogic).
+	if MachineService.isMachine(entry) then
+		local pos = itemPosition(player, profile, pid)
+		if not pos or not near(player, pos) then
+			notify(player, "notify.carry.far")
+		elseif MachineService.fill(player, profile, pid) then
+			refreshCarry(player)
+			refreshVisual(player)
+		end
+		return
+	end
 	-- Gôndola com seções: o aviso é da peça; vai para a seção do mesmo
 	-- produto da mão, senão para a primeira vazia que aceite.
 	local d = entry and Store.DISPLAYS[entry.i]
@@ -3199,6 +3211,14 @@ end
 local STAFF_BLOCKED_AFTER = 3
 local STAFF_BLOCKED_COOLDOWN = 120
 
+-- O repositor chegou: expositor, estação ou máquina de venda.
+local function restockApply(shop: any, layout: any, pid: string, productId: string): boolean
+	if MachineService.isSlot(layout, pid) then
+		return MachineService.restockApply(shop, layout, pid, productId)
+	end
+	return ShopLogic.restockApply(shop, layout, Products, Store, pid, productId)
+end
+
 local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 	local shop = profile.shop
 	StaffLogic.reconcile(shop, Store.STAFF_ROLES, Store.STAFF)
@@ -3328,14 +3348,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 								Products,
 								job.product
 							)
-							else ShopLogic.restockApply(
-								shop,
-								layout,
-								Products,
-								Store,
-								job.pid :: string,
-								job.product
-							)
+							else restockApply(shop, layout, job.pid :: string, job.product)
 						rt.fails[key] = nil
 						if ok then
 							changed = true
@@ -3436,7 +3449,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 									busy[other.pid] = true
 								end
 							end
-							local pid, id = ShopLogic.restockPlan(
+							local pid, id, fill = ShopLogic.restockPlan(
 								shop,
 								layout,
 								Products,
@@ -3445,7 +3458,13 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 								rt.sim.demand,
 								WorkshopLogic.reservedParts(shop.workshop)
 							)
-							if pid and id then
+							-- Máquina: pedido do dono na frente; senão, o mais vazio.
+							local vend, mid =
+								MachineService.restockPlan(profile, busy, i, count, fill)
+							if vend and mid then
+								plan = { role = role, product = mid, pid = vend }
+								from, to = storagePos, MachineService.front(player, profile, vend)
+							elseif pid and id then
 								plan = { role = role, product = id, pid = pid }
 								from, to = storagePos, points and points.shelves[pid]
 							end
@@ -3498,14 +3517,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 									Products,
 									plan.product
 								)
-								else ShopLogic.restockApply(
-									shop,
-									layout,
-									Products,
-									Store,
-									plan.pid,
-									plan.product
-								)
+								else restockApply(shop, layout, plan.pid, plan.product)
 							if ok then
 								changed = true
 							end
@@ -3622,6 +3634,7 @@ local function simulate(player: Player, dt: number)
 	cinemaTick(player, profile, rt, dt)
 	hotelTick(player, profile, rt, dt)
 	gymTick(player, profile, rt, dt)
+	MachineService.tick(player, profile, rt, dt)
 	contractTick(player, profile)
 	driverTick(player, profile)
 	local now = os.time()
@@ -4000,6 +4013,7 @@ function ShopService.devStock(player: Player)
 		StockLogic.stockerMove(profile.shop, layout, Products)
 	end
 	restockAll(player)
+	MachineService.devFill(profile)
 	StateService.markDirty(player)
 end
 

@@ -1715,7 +1715,7 @@ local ITEMS: { Item } = {
 		id = "vending_machine",
 		category = "decor",
 		layer = "object",
-		shape = "vendingMachine",
+		shape = "kit",
 		w = 1,
 		d = 1,
 		h = 7,
@@ -2053,7 +2053,7 @@ local ITEMS: { Item } = {
 		id = "gumball_machine",
 		category = "decor",
 		layer = "object",
-		shape = "gumballMachine",
+		shape = "kit",
 		w = 1,
 		d = 1,
 		h = 4,
@@ -2282,7 +2282,7 @@ local ITEMS: { Item } = {
 		id = "popcorn_cart",
 		category = "decor",
 		layer = "object",
-		shape = "popcornCart",
+		shape = "kit",
 		w = 1,
 		d = 1,
 		h = 6,
@@ -5987,6 +5987,32 @@ for _, k in SegmentKits.LIST do
 			tags = k.tags,
 		} :: any
 	)
+end
+
+-- Máquinas que vendem sozinhas (Config/VendingKits). As de tag `old` já estão
+-- na lista acima e só usam o modelo de lá.
+local VendingKits = if script ~= nil
+	then require(script.Parent.VendingKits)
+	else (require :: any)("./VendingKits")
+for _, k in VendingKits.LIST do
+	if not k.old then
+		table.insert(
+			ITEMS,
+			{
+				id = k.id,
+				category = "store",
+				layer = "object",
+				shape = "kit",
+				w = k.w,
+				d = k.d,
+				h = k.h,
+				price = k.price,
+				color = k.color,
+				material = k.material,
+				tags = k.tags,
+			} :: any
+		)
+	end
 end
 
 local byId: { [string]: Item } = {}
