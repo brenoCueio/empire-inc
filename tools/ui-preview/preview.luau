@@ -237,7 +237,7 @@ function methods:FireServer(...)
 end
 for name in
 	string.gmatch(
-		"SetCoreGuiEnabled SetCore BindAction UnbindAction BindToRenderStep UnbindFromRenderStep PreloadAsync Play Stop Pause AddTag RemoveTag CaptureFocus ReleaseFocus",
+		"SetCoreGuiEnabled SetCore BindAction BindActionAtPriority UnbindAction BindToRenderStep UnbindFromRenderStep PreloadAsync Play Stop Pause AddTag RemoveTag CaptureFocus ReleaseFocus",
 		"%S+"
 	)
 do
