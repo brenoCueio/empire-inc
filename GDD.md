@@ -1017,3 +1017,41 @@ Texto integral em docs/prompts/DIRETRIZ_2026-12-29_INFRA.md; divisão de trabalh
 - Regra universal: todo objeto funcional precisa de acesso e espaço de uso; construção incompleta é permitida e fica inoperante com aviso ⚠ até o acesso existir; Diagnóstico da empresa lista os problemas.
 - Recálculo regional de caminhos com cache.
 - Loja premium centralizada; pacotes fixos de dinheiro ($5 mil a $1 milhão) e expansões premium preparados em simulação. Cobrança real só com autorização do Breno.
+
+
+## Expansão empresarial, máquinas funcionais e fornecedor (diretrizes de 2027-01-01)
+
+Textos completos: `docs/prompts/DIRETRIZ_2027-01-01_EXPANSAO.md` e
+`docs/prompts/DIRETRIZ_2027-01-01_FORNECEDOR.md`. Princípio: equipamento que
+funciona na vida real funciona no jogo, e **tudo por categorias**
+(funcionários, produtos, máquinas, equipamentos). Antes de criar modelos,
+auditar o catálogo e dar função ao que já existe.
+
+- **Máquinas automáticas** (alimentos e conveniência): estoque próprio,
+  produtos compatíveis, preço tabelado, reposição física, histórico, estado e
+  manutenção; o cliente escolhe, paga, espera e retira.
+- **Autoatendimento**: caixa de supermercado, totens de pedido (restaurante,
+  café, sorvete, açaí), ingressos, check-in, estacionamento, informações,
+  senhas, consulta de preço; cada um com vantagem e custo (compra, capacidade,
+  manutenção).
+- **Entretenimento** por habilidade, sem aposta nem prêmio aleatório pago.
+- **Serviços independentes**: lavanderia, lava-rápido, barbearia e salão,
+  impressão, estúdio de fotografia. **Posto de combustível** com frentistas e
+  combustível comprado de fornecedor.
+- **Automotivo** (concessionária e oficina completas), **restaurantes e
+  açaiteria** com produção, **delivery**, **drive-thru**, novos segmentos,
+  **fábricas e produção própria**, atacado, aluguel de lojas, publicidade,
+  manutenção, energia e água, melhorias e painel por equipamento, novas
+  profissões e personalização dos funcionários.
+- **Fornecedor reformulado**: compra por unidades, categorias e subcategorias,
+  filtros, compatibilidade, carrinho, entrega e retirada autoexplicativas,
+  GPS do pedido; missões permanentes saem da tela; ajuda contextual.
+
+Ordem (das duas diretrizes): 1) experiência essencial (fornecedor, compras
+por unidade, carrinho, orientação, missões fora da tela, menus, NPCs e
+operação); 2) novas fontes de receita (máquinas, equipamentos existentes,
+produção, relatórios por equipamento, funcionários especializados);
+3) expansão (segmentos, delivery, drive-thru, serviços, entretenimento);
+4) acabamento e validação. Nada de despesa nova ou mudança econômica grande
+sem simulação; preços tabelados, saldo único, diamantes, curva das vagas e
+monetização desligada ficam como estão.
