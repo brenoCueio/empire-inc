@@ -3462,16 +3462,21 @@ check(s2 ~= nil and s2.data.personal.cash == marker, "saldo da saída salvo ante
 -- tinha na memória volta igual do DataStore, não só o saldo.
 do
 	local function diff(x: any, y: any, path: string): string?
-		-- Vendas dos lojistas do shopping correm em tempo contínuo e o relógio
-		-- da loja ainda pode andar entre o último salvamento e a saída.
-		if string.find(path, "%.mall%.contracts%.[%w_]+%.sales$") then
+		-- O JSON do DataStore de teste arredonda o último dígito de frações.
+		if
+			type(x) == "number"
+			and type(y) == "number"
+			and math.abs(x - y) <= 1e-9 * math.max(1, math.abs(x))
+		then
 			return nil
 		end
 		if type(x) ~= type(y) then
 			return path
 		end
 		if type(x) ~= "table" then
-			return if x == y or (x ~= x and y ~= y) then nil else `{path} {tostring(x)}~={tostring(y)}`
+			return if x == y or (x ~= x and y ~= y)
+				then nil
+				else `{path} {tostring(x)}~={tostring(y)}`
 		end
 		for k, v in x do
 			local d = diff(v, y[k], `{path}.{tostring(k)}`)
