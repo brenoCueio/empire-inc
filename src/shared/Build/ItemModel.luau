@@ -12375,21 +12375,28 @@ function ItemModel.build(
 		local slope = math.sqrt(run * run + h * h)
 		local tilt = math.atan2(h, run)
 		local tread = W - 3.2
-		local body = rbx.Instance.new("WedgePart")
-		body.Name = "Truss"
-		body.Anchored = true
-		body.Size = rbx.Vector3.new(W - 1.4, h, run)
-		-- Quadro ME: o bloco cinza escuro da base dominava o átrio. Revestimento
-		-- de aço claro escovado, com friso de luz ao longo da subida.
+		-- Quadro ME (duas vezes): a cunha maciça do chão até o andar de cima
+		-- tomava o átrio. Agora é só a viga inclinada debaixo dos degraus, de
+		-- aço claro escovado, com um pilar fino no terço de cima; o vão de baixo
+		-- fica aberto, como numa escada rolante de shopping.
 		local clad = shade(c, 1.25)
-		body.Color = rbx.Color3.fromRGB(clad[1], clad[2], clad[3])
-		body.Material = rbx.Enum.Material.Metal
-		body.Reflectance = 0.12
-		body.TopSurface = rbx.Enum.SurfaceType.Smooth
-		body.BottomSurface = rbx.Enum.SurfaceType.Smooth
-		-- Lado alto em -Z (topo da subida).
-		body.CFrame = base * rbx.CFrame.new(0, h / 2, 0) * rbx.CFrame.Angles(0, math.pi, 0)
-		body.Parent = model
+		local trussDepth = 1.6
+		local body = part("Truss", W - 1.4, trussDepth, slope + 0.6, 0, 0, 0, clad, "Metal", {
+			Reflectance = 0.12,
+		})
+		body.CFrame = base
+			* rbx.CFrame.new(0, h / 2 - 0.35 - trussDepth / 2, 0)
+			* rbx.CFrame.Angles(tilt, 0, 0)
+		local pz = -run / 4
+		local under = h / 2
+			- pz * (h / run)
+			- 0.35
+			- trussDepth / 2
+			- trussDepth / (2 * math.cos(tilt))
+			+ 0.1
+		if under > 1 then
+			part("Pillar", 1.2, under, 1.2, 0, under / 2, pz, clad, "Metal", { Reflectance = 0.12 })
+		end
 		for _, sx in { -1, 1 } do
 			part(`Trim{sx}`, 0.08, 0.18, slope - 0.4, 0, 0, 0, { 170, 215, 255 }, "Neon", {
 				CanCollide = false,

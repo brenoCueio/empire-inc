@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2026-12-29
+- Escada rolante: a base maciça do chão até o andar de cima virou uma viga inclinada com um pilar, e o vão embaixo fica aberto (quadro ME do átrio).
 - Depois do teste de 30 min no shopping (13% compravam, fila cheia dominava): só entra quem os caixas conseguem atender (Store.ENTRY_GATE), cada caixa tem a sua fila, a fila não entra mais na gôndola da frente, gôndolas do meio do mercado viradas para a entrada, manequins da moda nos cantos e a cena "compra de um cliente" devolve a multidão ao terminar.
 - Mapa: lista de destinos ao lado do desenho, com distância e donos dos terrenos; no celular dá para escolher sem acertar os prédios pequenos. Roteiro 0mp.
 - Pastas de favoritos no Construir: o jogador cria, renomeia e apaga até 12 pastas de 60 peças, salvas no perfil (chave opcional `settings.folders`, sem versão nova). O nome passa pelo filtro do Roblox no servidor (FolderService).
