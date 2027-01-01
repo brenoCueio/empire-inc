@@ -3,7 +3,7 @@
 	objetos de mentira e escreve HTML (shot.js tira as imagens).
 	Serve para achar texto cortado e sobreposição; NÃO substitui ver no Roblox
 	(fontes, 3D e emojis são aproximados).
-	Uso: lune run tools/ui-preview/preview <cena> <saida.html> [LxA] [touch] [en]
+	Uso: lune run tools/ui-preview/preview <cena> <saida.html> [LxA] [touch] [en] [buttons]
 ]]
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -618,5 +618,70 @@ scene({
 		error(`botão não encontrado: {name}`)
 	end,
 })
+-- `buttons`: em vez da imagem, aperta cada botão visível da cena e lista os que
+-- dão erro ou não têm ação nenhuma.
+local function visible(i)
+	while i and i ~= playerGui do
+		if i.ClassName == "ScreenGui" and not i.Enabled then
+			return false
+		elseif i.ClassName ~= "ScreenGui" and i.Visible == false then
+			return false
+		end
+		i = i._p.Parent
+	end
+	return i == playerGui
+end
+if table.find(process.args, "buttons") then
+	local seen, count, bad = {}, 0, 0
+	-- Fechar e sair ficam para o fim: antes deles, tudo o que o painel mostra.
+	local function leaves(b): boolean
+		for _, word in { "Close", "Exit", "Back", "Fold", "home", "build", "expand" } do
+			if string.find(b.Name, word, 1, true) then
+				return true
+			end
+		end
+		return false
+	end
+	local function crawl(limit, last)
+		for _, b in playerGui:GetDescendants() do
+			if
+				b.ClassName == "TextButton"
+				and not seen[b]
+				and count < limit
+				and leaves(b) == last
+				and visible(b)
+			then
+				seen[b] = true
+				count += 1
+				local where = `{b.Name} "{b.Text}"`
+				local wired = false
+				for _, event in { "Activated", "InputBegan", "MouseButton1Click" } do
+					wired = wired or (b._sig[event] and next(b._sig[event].list) ~= nil)
+				end
+				if not wired then
+					bad += 1
+					print(`SEM AÇÃO {sceneName}: {where}`)
+				elseif b._sig.Activated then
+					local ok, why = pcall(function()
+						b.Activated:Fire()
+						task.wait(0.02)
+					end)
+					if not ok then
+						bad += 1
+						print(`ERRO {sceneName}: {where}: {string.sub(tostring(why), 1, 200)}`)
+					end
+				end
+			end
+		end
+	end
+	for _ = 1, 3 do
+		for _ = 1, 4 do
+			crawl(600, false)
+		end
+		crawl(600, true)
+	end
+	print(`{sceneName}: {count} botões, {bad} com problema`)
+	process.exit(0)
+end
 render()
 process.exit(0)

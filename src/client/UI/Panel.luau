@@ -70,21 +70,6 @@ function Panel.autoScale(gui: ScreenGui): UIScale
 	return scale
 end
 
--- O X fecha mesmo com algo por cima dele que não se vê (de outra tela ou do
--- próprio Roblox): confere o lugar do clique em vez de esperar o botão. Uma
--- peça visível por cima, ou outra camada deste painel, continua valendo.
-function Panel.hits(close: GuiObject, gui: ScreenGui, under: { GuiObject }): boolean
-	for _, object in under do
-		if object == close or object:IsDescendantOf(close) then
-			return true
-		end
-		if object:IsDescendantOf(gui) or object.BackgroundTransparency < 1 then
-			return false
-		end
-	end
-	return false
-end
-
 function Panel.new(options: Options): Panel
 	local gui = Instance.new("ScreenGui")
 	gui.Name = options.name
@@ -248,17 +233,7 @@ function Panel.new(options: Options): Panel
 	}
 	Theme.onPress(close, self.close)
 	Modal.register(frame, options.onHide)
-	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui") :: PlayerGui
-	UserInputService.InputBegan:Connect(function(input)
-		if input.UserInputType ~= Enum.UserInputType.MouseButton1 or not self.isOpen() then
-			return
-		end
-		local at = input.Position
-		if Panel.hits(close, gui, playerGui:GetGuiObjectsAtPosition(at.X, at.Y) :: any) then
-			self.close()
-		end
-	end)
-	gui.Parent = playerGui
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	return self
 end
 
