@@ -58,6 +58,8 @@ local COPIED = {
 	"SayN",
 	"SayAt",
 	"Solo",
+	"Pose",
+	"PoseFace",
 }
 
 local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
@@ -74,6 +76,7 @@ type Body = {
 	dot: boolean?,
 	walkTrack: AnimationTrack?,
 	idleTrack: AnimationTrack?,
+	sitTrack: AnimationTrack?,
 }
 
 type Ghost = {
@@ -221,6 +224,7 @@ local function buildFull(g: Ghost): Body?
 		full = true,
 		walkTrack = track(animator, Sounds.ANIMATIONS.walk, Enum.AnimationPriority.Movement),
 		idleTrack = track(animator, Sounds.ANIMATIONS.idle, Enum.AnimationPriority.Idle),
+		sitTrack = track(animator, Sounds.ANIMATIONS.sit, Enum.AnimationPriority.Action),
 	}
 	if body.idleTrack then
 		body.idleTrack:Play(0)
@@ -427,6 +431,17 @@ local function step()
 		end
 		g.moving = moving
 		local body = g.body
+		-- Sentado à mesa: parado, virado para o meio da mesa.
+		local sitting = not moving and body ~= nil and body.model:GetAttribute("Pose") == "sit"
+		if sitting and body then
+			local face = body.model:GetAttribute("PoseFace")
+			if typeof(face) == "Vector3" then
+				local d = Vector3.new(face.X - g.pos.X, 0, face.Z - g.pos.Z)
+				if d.Magnitude > 0.1 then
+					g.heading = CFrame.lookAt(Vector3.zero, d)
+				end
+			end
+		end
 		if body then
 			local lift = body.lift
 			if not body.full and moving then
@@ -436,6 +451,14 @@ local function step()
 			table.insert(moveParts, body.root)
 			table.insert(moveFrames, g.heading + g.pos + Vector3.new(0, lift, 0))
 			if body.full then
+				local sitTrack = body.sitTrack
+				if sitTrack then
+					if sitting and not sitTrack.IsPlaying then
+						sitTrack:Play(0.25)
+					elseif not sitting and sitTrack.IsPlaying then
+						sitTrack:Stop(0.25)
+					end
+				end
 				local walkTrack, idleTrack = body.walkTrack, body.idleTrack
 				if walkTrack then
 					if moving and not walkTrack.IsPlaying then

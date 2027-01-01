@@ -67,6 +67,20 @@ local function animate(humanoid: Humanoid)
 	local idle = track(Sounds.ANIMATIONS.idle, Enum.AnimationPriority.Idle)
 	local stride = track(Sounds.ANIMATIONS.walk, Enum.AnimationPriority.Movement)
 	idle:Play(0.2)
+	-- Sentado à mesa (atributo Pose = "sit", animação de sentar do Roblox).
+	local body = humanoid.Parent
+	local seat = if Sounds.ANIMATIONS.sit ~= 0
+		then track(Sounds.ANIMATIONS.sit, Enum.AnimationPriority.Action)
+		else nil
+	if body and seat then
+		body:GetAttributeChangedSignal("Pose"):Connect(function()
+			if body:GetAttribute("Pose") == "sit" then
+				seat:Play(0.25)
+			else
+				seat:Stop(0.25)
+			end
+		end)
+	end
 	humanoid.Running:Connect(function(speed)
 		if speed > 0.6 then
 			if not stride.IsPlaying then
@@ -564,6 +578,10 @@ local function walkGhost(
 end
 
 local function walk(npc: Npc, targets: { Vector3 }, onDone: (() -> ())?, onEach: ((number) -> ())?)
+	-- Levantou: anda de pé (a pose sentada é só parado, ver CustomerVisuals.pose).
+	if npc.model:GetAttribute("Pose") ~= nil then
+		npc.model:SetAttribute("Pose", nil)
+	end
 	if npc.ghost then
 		walkGhost(npc, npc.ghost, targets, onDone, onEach)
 		return
@@ -1281,6 +1299,26 @@ function CustomerVisuals.gesture(ctx: Context, key: any, name: string)
 			npc.model:SetAttribute("GestureAt", workspace:GetServerTimeNow())
 		end)
 	end
+end
+
+-- Pose parada: "sit" senta virado para `face` (o meio da mesa); nil levanta.
+-- Andar de novo sempre levanta (walk limpa o atributo).
+function CustomerVisuals.pose(ctx: Context, key: any, name: string?, face: Vector3?)
+	local npc = ctx.npcs[key]
+	if not npc or not npc.model.Parent then
+		return
+	end
+	pcall(function()
+		npc.model:SetAttribute("PoseFace", face)
+		npc.model:SetAttribute("Pose", name)
+		local root = npc.model.PrimaryPart
+		if face and root and not npc.ghost then
+			local flat = Vector3.new(face.X, root.Position.Y, face.Z)
+			if (flat - root.Position).Magnitude > 0.1 then
+				root.CFrame = CFrame.lookAt(root.Position, flat)
+			end
+		end
+	end)
 end
 
 -- Fala curta sobre a cabeça (ex.: motivo de sair sem comprar). O texto é
