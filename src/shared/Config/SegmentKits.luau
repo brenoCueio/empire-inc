@@ -36,6 +36,8 @@ local STEEL_DARK: Rgb = { 120, 126, 135 }
 local DARK: Rgb = { 36, 38, 44 }
 local WHITE: Rgb = { 240, 241, 243 }
 local GLASS: Rgb = { 196, 226, 240 }
+-- Fundo dos congelados: escuro, para o vidro e a mercadoria aparecerem.
+local COLD: Rgb = { 84, 112, 138 }
 local GOLD: Rgb = { 212, 175, 90 }
 local GREEN: Rgb = { 70, 200, 120 }
 local SCREEN: Rgb = { 70, 150, 220 }
@@ -275,17 +277,19 @@ do
 	-- diferentes, para a mercadoria caber em dois níveis.
 	local pieces = {
 		box("Base", 11.4, 0.6, 7.4, 0, 0.3, 0, DARK, "Metal"),
-		box("TubFront", 10.8, 0.2, 3.5, 0, 0.95, 1.8, { 226, 240, 250 }, "SmoothPlastic"),
-		box("TubBack", 10.8, 0.2, 3.5, 0, 1.75, -1.8, { 226, 240, 250 }, "SmoothPlastic"),
-		box("Divider", 10.8, 1.6, 0.2, 0, 1.4, 0, WHITE, "SmoothPlastic"),
-		box("WallFront", 11.6, 1.9, 0.3, 0, 1.55, 3.65),
-		box("WallBack", 11.6, 2.3, 0.3, 0, 1.75, -3.65),
+		box("TubFront", 10.8, 0.2, 3.5, 0, 0.95, 1.8, COLD, "SmoothPlastic"),
+		box("TubBack", 10.8, 0.2, 3.5, 0, 1.75, -1.8, COLD, "SmoothPlastic"),
+		box("Divider", 10.8, 1.6, 0.2, 0, 1.4, 0, COLD, "SmoothPlastic"),
+		box("WallFront", 11.6, 1.2, 0.3, 0, 1.2, 3.65),
+		box("WallBack", 11.6, 1.5, 0.3, 0, 1.35, -3.65),
 		box("WallL", 0.3, 2.3, 7.5, -5.65, 1.75, 0),
 		box("WallR", 0.3, 2.3, 7.5, 5.65, 1.75, 0),
-		box("StripeFront", 11.62, 0.3, 0.32, 0, 1.5, 3.66, { 56, 148, 214 }, "SmoothPlastic"),
-		box("StripeBack", 11.62, 0.3, 0.32, 0, 1.5, -3.66, { 56, 148, 214 }, "SmoothPlastic"),
-		glass("GuardFront", 11.4, 0.5, 0.1, 0, 2.75, 3.65),
-		glass("GuardBack", 11.4, 0.3, 0.1, 0, 3.05, -3.65),
+		box("StripeFront", 11.62, 0.3, 0.32, 0, 1.2, 3.66, { 56, 148, 214 }, "SmoothPlastic"),
+		box("StripeBack", 11.62, 0.3, 0.32, 0, 1.2, -3.66, { 56, 148, 214 }, "SmoothPlastic"),
+		glass("GuardFront", 11, 1.05, 0.1, 0, 2.32, 3.65),
+		glass("GuardBack", 11, 0.95, 0.1, 0, 2.57, -3.65),
+		box("RimFront", 11.6, 0.12, 0.24, 0, 2.9, 3.65, STEEL_DARK, "Metal"),
+		box("RimBack", 11.6, 0.12, 0.24, 0, 3.1, -3.65, STEEL_DARK, "Metal"),
 		glow(box("LightL", 0.1, 0.1, 7, -5.45, 2.85, 0, { 205, 236, 255 })),
 		glow(box("LightR", 0.1, 0.1, 7, 5.45, 2.85, 0, { 205, 236, 255 })),
 	}
@@ -303,7 +307,8 @@ do
 		box("SideR", 0.25, 6.3, 3.3, 3.7, 3.15, 0),
 		box("Top", 7.6, 0.8, 3.3, 0, 6.1, 0, { 40, 92, 150 }, "SmoothPlastic"),
 		box("Kick", 7.4, 0.5, 3.1, 0, 0.25, 0, DARK, "Metal"),
-		box("Middle", 0.15, 5.1, 3, 0, 3.1, 0),
+		box("Middle", 0.15, 5.1, 3, 0, 3.1, 0, COLD),
+		box("Liner", 7.2, 5.2, 0.06, 0, 3.1, -1.44, COLD, "SmoothPlastic"),
 		glow(box("Light", 7, 0.1, 0.2, 0, 5.6, 1.2, { 205, 236, 255 })),
 	}
 	for i, y in { 0.95, 2.1, 3.25, 4.4 } do
@@ -327,6 +332,19 @@ do
 	for _, sx in { -1, 1 } do
 		local side = if sx < 0 then "L" else "R"
 		table.insert(pieces, glass("Door" .. side, 3.55, 5, 0.1, sx * 1.84, 3.1, 1.6))
+		-- Moldura escura em volta do vidro: a porta se lê de longe.
+		for i, y in { 0.66, 5.54 } do
+			table.insert(
+				pieces,
+				box(`Rail{i}{side}`, 3.55, 0.16, 0.16, sx * 1.84, y, 1.6, DARK, "Metal")
+			)
+		end
+		for i, x in { 0.12, 3.56 } do
+			table.insert(
+				pieces,
+				box(`Stile{i}{side}`, 0.14, 5, 0.16, sx * x, 3.1, 1.6, DARK, "Metal")
+			)
+		end
 		table.insert(
 			pieces,
 			box("Handle" .. side, 0.12, 1.8, 0.14, sx * 0.4, 3.1, 1.72, STEEL_DARK, "Metal")

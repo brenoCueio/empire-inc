@@ -63,6 +63,10 @@ function ItemView.show(
 	for _, d in model:GetDescendants() do
 		if d:IsA("Light") then
 			d:Destroy()
+		elseif d:IsA("BasePart") and d.Material == Enum.Material.Glass and d.Transparency > 0 then
+			-- Na miniatura o material Vidro pode sair branco e opaco (visto no
+			-- Studio): o plástico liso com a mesma transparência deixa ver dentro.
+			d.Material = Enum.Material.SmoothPlastic
 		end
 	end
 	model.Parent = viewport

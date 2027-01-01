@@ -469,6 +469,10 @@ function CatalogPanel.new(parent: Instance, o: Options)
 		count.Size = UDim2.fromOffset(40, 16)
 		count.TextXAlignment = Enum.TextXAlignment.Center
 		count.ZIndex = 4
+		-- Fundo escuro: letra clara sumia em peça clara (provador, freezer).
+		count.BackgroundColor3 = Theme.colors.background
+		count.BackgroundTransparency = 0.25
+		Theme.corner(count, 6)
 		-- "i": abre a ficha da peça.
 		local more = Instance.new("TextButton")
 		more.Name = "Info"
