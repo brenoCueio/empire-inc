@@ -7,6 +7,8 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ## 2027-01-01
 - Modo de teste: três cenas da rampa (carro de cliente, picape e caminhão). Picape e caminhão sobem e descem sozinhos pelo mesmo código da direção e o jogo avisa se passou ou qual foi o defeito. Roteiro 0ca.
+- Restaurante do shopping vendendo: forno industrial, bufê e fritadeira com pratos, e dois caixas próprios no salão. Quem comprou no andar paga no caixa do andar (não desce ao supermercado) e, como vai comer, aceita esperar mais na fila (Store.DINE_PATIENCE). Até 6 caixas por empresa (eram 4).
+- Shopping demonstrativo: café, moda, joalheria, eletrônicos e restaurante montados com produtos (antes ficavam vazios e só davam custo em Finanças).
 - Ficha da peça: o modelo que gira cabe inteiro na janela (saía cortado) e a categoria mostra o nome, sem a chave interna "cat.functional.cooling.all".
 - Cliente que sai satisfeito (5 estrelas) acena para o caixa (animação de tchau do próprio Roblox).
 - Fila lenta (maior motivo de desistência no teste de tela): o caixa agora mede quanto tempo leva cada atendimento, com a caminhada até o balcão, e a fila de cada caixa aceita só quem ele atende dentro da paciência do cliente (Store.QUEUE_WAIT_SHARE). Quem não caberia nem entra.
