@@ -275,7 +275,8 @@ return function(t)
 					end
 					local parts = countParts(model)
 					-- Rampa de veículos cobre até 64 células: vale por dezenas de pisos.
-					local most = if item.shape == "ramp" then 85 else 40
+					-- 12 delas são as duas barras de altura.
+					local most = if item.shape == "ramp" then 90 else 40
 					t.truthy(parts <= most, `{item.id} com {parts} peças`)
 				end
 			end
