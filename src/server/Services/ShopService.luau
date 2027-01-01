@@ -3906,6 +3906,10 @@ local function simulate(player: Player, dt: number)
 				end
 			end
 			ShopLogic.addRating(shop, e.stars or 5, Store)
+			-- Saiu satisfeito: acena para o caixa (animação do Roblox, só visual).
+			if (e.stars or 5) >= 5 then
+				CustomerVisuals.gesture(rt.visuals, e.id, "wave")
+			end
 			CustomerVisuals.bag(rt.visuals, e.id, true)
 			CustomerVisuals.leave(rt.visuals, e.id)
 			changed = true

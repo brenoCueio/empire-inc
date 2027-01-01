@@ -88,6 +88,11 @@ export type Sim = {
 	reserved: { [string]: number },
 	seq: number,
 	acc: number,
+	-- Tempo de atendimento medido no caixa (do chamado até pagar, com a
+	-- caminhada do boneco até o balcão): média móvel, em segundos.
+	clock: number?,
+	serviceAvg: number?,
+	payStart: { [number]: number }?,
 	-- Restaurante: lugares ocupados e mesas sujas (só nesta sessão).
 	seated: { [string]: number }?,
 	dirty: { [string]: boolean }?,
@@ -1650,6 +1655,9 @@ function ShopLogic.giveUp(sim: Sim, id: number, config: any, cause: string?): Ev
 			if c.state == "paying" and c.lane and sim.lanes[c.lane] == id then
 				sim.lanes[c.lane] = nil
 			end
+			if sim.payStart then
+				sim.payStart[id] = nil
+			end
 			if c.cabin and sim.cabins then
 				sim.cabins[c.cabin] = nil
 				c.cabin = nil
@@ -1691,6 +1699,7 @@ function ShopLogic.step(
 	staffedLanes: number?
 ): { Event }
 	local events: { Event } = {}
+	sim.clock = (sim.clock or 0) + dt
 	-- Clientes só usam o que alcançam a pé (andar sem escada fica de fora).
 	local reach = ShopLogic.reachableFloors(layout, config)
 	local cut = false
@@ -1720,7 +1729,20 @@ function ShopLogic.step(
 	-- cabe nem chega); a multidão que já está dentro continua.
 	-- Compradores a caminho do caixa (na fila ou ainda escolhendo) contra o
 	-- que os caixas atendem: fila cheia mais os que chegam enquanto ela anda.
-	local gate = math.max(1, serving) * config.QUEUE_PER_CHECKOUT * (config.ENTRY_GATE or 1)
+	-- Teste de tela (cd96aa0): o balcão levava ~15 s por cliente (a simulação
+	-- supunha ~6 s) e uma fila de 5 passava da paciência: "fila lenta" virou
+	-- o maior motivo. A fila de cada caixa agora é a que anda dentro da
+	-- paciência no ritmo MEDIDO do balcão.
+	local perLane = config.QUEUE_PER_CHECKOUT
+	local share = config.QUEUE_WAIT_SHARE
+	if share and sim.serviceAvg and sim.serviceAvg > 0 then
+		perLane = math.clamp(
+			math.floor(config.QUEUE_PATIENCE * share / sim.serviceAvg),
+			1,
+			config.QUEUE_PER_CHECKOUT
+		)
+	end
+	local gate = math.max(1, serving) * perLane * (config.ENTRY_GATE or 1)
 	local pipeline = #sim.queue
 	for _, c in sim.customers do
 		local st = c.state
@@ -1952,6 +1974,14 @@ function ShopLogic.step(
 					end
 				end
 				local units, amount, byProduct = checkout(sim, shop, c, products)
+				local started = sim.payStart and sim.payStart[c.id]
+				if started then
+					(sim.payStart :: { [number]: number })[c.id] = nil
+					local took = (sim.clock or 0) - started
+					sim.serviceAvg = if sim.serviceAvg
+						then sim.serviceAvg * 0.9 + took * 0.1
+						else took
+				end
 				c.stars = starsFor(c, config)
 				if c.lane then
 					sim.lanes[c.lane] = nil
@@ -2023,6 +2053,8 @@ function ShopLogic.step(
 				if c.id == id then
 					local units = basketUnits(c)
 					c.state, c.lane = "paying", lane
+					sim.payStart = sim.payStart or {}
+					(sim.payStart :: { [number]: number })[id] = sim.clock or 0
 					-- Itens preparados na hora (café) levam mais tempo no balcão.
 					local prepared = 0
 					for _, line in c.basket do
@@ -2086,6 +2118,7 @@ end
 function ShopLogic.closeAll(sim: Sim)
 	sim.customers, sim.queue, sim.lanes, sim.reserved = {}, {}, {}, {}
 	sim.seated, sim.dirty, sim.cabins, sim.depot = {}, {}, {}, {}
+	sim.payStart = {}
 end
 
 -- Unidades livres de uma prateleira (para a interface e os testes).

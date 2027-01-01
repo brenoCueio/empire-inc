@@ -77,6 +77,9 @@ type Body = {
 	walkTrack: AnimationTrack?,
 	idleTrack: AnimationTrack?,
 	sitTrack: AnimationTrack?,
+	-- Gestos com animação do Roblox (tchau, comemorar), carregados na 1ª vez.
+	gestures: { [string]: AnimationTrack }?,
+	gestureAt: number?,
 }
 
 type Ghost = {
@@ -451,6 +454,34 @@ local function step()
 			table.insert(moveParts, body.root)
 			table.insert(moveFrames, g.heading + g.pos + Vector3.new(0, lift, 0))
 			if body.full then
+				local gesture = body.model:GetAttribute("Gesture")
+				local at = body.model:GetAttribute("GestureAt")
+				local clipId = type(gesture) == "string" and (Sounds.ANIMATIONS :: any)[gesture]
+				if
+					clipId
+					and clipId ~= 0
+					and type(at) == "number"
+					and at ~= body.gestureAt
+					and now - at < 1
+				then
+					body.gestureAt = at
+					local list = body.gestures or {}
+					body.gestures = list
+					local clip = list[gesture :: string]
+					if not clip then
+						local animator = body.model:FindFirstChildWhichIsA("Animator", true)
+						clip = if animator
+							then track(animator :: Animator, clipId, Enum.AnimationPriority.Action)
+							else nil
+						if clip then
+							clip.Looped = false
+							list[gesture :: string] = clip
+						end
+					end
+					if clip then
+						clip:Play(0.15)
+					end
+				end
 				local sitTrack = body.sitTrack
 				if sitTrack then
 					if sitting and not sitTrack.IsPlaying then

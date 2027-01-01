@@ -254,6 +254,10 @@ Store.QUEUE_PER_CHECKOUT = 5 -- fila máxima por caixa
 -- Teste de 30 min: com tantos compradores a caminho do caixa (fila mais
 -- quem ainda escolhe) quanto ENTRY_GATE x fila máxima, ninguém novo entra.
 Store.ENTRY_GATE = 1.6
+-- Teste de tela (cd96aa0): fila lenta era o maior motivo. Cada caixa aceita
+-- na fila só quem ele atende em QUEUE_WAIT_SHARE da paciência, no ritmo
+-- medido do balcão (ShopLogic: serviceAvg).
+Store.QUEUE_WAIT_SHARE = 0.6
 Store.QUEUE_PATIENCE = 60 -- segundos na fila até desistir
 
 -- Tempos (segundos) de cada etapa do cliente.
