@@ -47,5 +47,11 @@ Foto de cada tela em PC e no emulador de celular (deitado).
 - Subir a pé no segundo piso de vagas e abrir o Construir: começa no andar 2, com o piso inteiro. Do térreo, o aviso explica os andares transparentes; PgUp sobe. No terreno próprio sem andar comprado, PgUp avisa que o andar não está liberado.
 - Pendentes: renomear e apagar pasta de favoritos.
 
+**0sk. Equipamentos novos, leva 1**
+- Funcionalidades, Por negócio: Supermercado, Restaurante e Banco mostram as peças novas. O cartão do balcão troca entre quatro modelos, o do guichê entre três, o da bancada entre três.
+- Colocar banca de hortifrúti, ilha de congelados, freezer vertical, balcão de açougue e estante de pães; abastecer pela caixa e conferir a mercadoria dentro do móvel, sem atravessar vidro nem flutuar. Banana amarela, tomate vermelho.
+- Trocar o balcão da loja pelo de mármore e o guichê pelo moderno: o cliente para na frente, o funcionário fica atrás e a venda fecha.
+- Forno, fritadeira e buffet abastecidos com kits: o cliente compra o prato. Coifa no teto sobre o forno, sem impedir a colocação.
+
 **C. Conferir ao sair**
 11. Saldo, diamantes e território iguais aos de antes do Modo de teste.
