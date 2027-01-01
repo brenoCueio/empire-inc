@@ -5953,6 +5953,29 @@ for _, k in DecorKits.LIST do
 	})
 end
 
+-- Equipamentos dos negócios por peças (Config/SegmentKits).
+local SegmentKits = if script ~= nil
+	then require(script.Parent.SegmentKits)
+	else (require :: any)("./SegmentKits")
+for _, k in SegmentKits.LIST do
+	table.insert(
+		ITEMS,
+		{
+			id = k.id,
+			category = k.category,
+			layer = k.layer,
+			shape = "kit",
+			w = k.w,
+			d = k.d,
+			h = k.h,
+			price = k.price,
+			color = k.color,
+			material = k.material,
+			tags = k.tags,
+		} :: any
+	)
+end
+
 local byId: { [string]: Item } = {}
 for _, item in ITEMS do
 	byId[item.id] = item

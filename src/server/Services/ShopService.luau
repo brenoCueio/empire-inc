@@ -3914,7 +3914,14 @@ local function simulate(player: Player, dt: number)
 			local seated = rt.sim.seated and rt.sim.seated[e.table] or 1
 			local point = tablePoint(player, layout, e.table, seated)
 			if point then
-				CustomerVisuals.walkTo(rt.visuals, e.id, { point })
+				-- Chegou: senta virado para a mesa (animação de sentar do Roblox).
+				local territory = territoryEntry(player)
+				local entry = layout[e.table]
+				local center = territory and entry and BuildService.itemCFrame(territory, entry)
+				local id = e.id
+				CustomerVisuals.walkTo(rt.visuals, id, { point }, function()
+					CustomerVisuals.pose(rt.visuals, id, "sit", center and center.Position)
+				end)
 			end
 		elseif e.kind == "dirty" then
 			CustomerVisuals.leave(rt.visuals, e.id)

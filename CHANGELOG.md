@@ -6,6 +6,10 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-01
+- Clientes sentam à mesa para comer (animação de sentar do Roblox), virados para o meio da mesa, e levantam ao ir embora. Restaurante do shopping com cozinha de inox (coifas, bancada, pia, lava-louças).
+- Equipamentos novos para negócios que já existem, leva 1 (Config/SegmentKits, 25 peças). Supermercado: ponta de gôndola, banca de hortifrúti (madeira e metal), ilha de congelados, freezer vertical, balcão de açougue, balcão de frios e estante de pães. Restaurante: forno, fritadeira e buffet que preparam pratos; bancada (inox, madeira e mármore), pia, lava-louças e coifa de cenário. Banco: guichês de mármore e moderno que atendem; mesa do gerente, contadora e totem de senhas de cenário. Balcão com caixa em madeira, mármore e vidro, no mesmo cartão do balcão. Roteiro 0sk.
+- Banana, maçã, tomate, ovo e outras seis mercadorias apareciam na prateleira com cor sorteada; agora têm a cor do alimento.
+- tools/model-preview: folha com a forma dos itens do Construir, sem abrir o Roblox.
 - Finanças: salários e custo de funcionamento divididos por negócio. Cada função paga para o negócio em que trabalha e cada expositor para o negócio do que ele expõe; antes tudo caía no Varejo (que aparecia com -$332 no teste). Ou paga tudo, ou nada.
 - Shopping demonstrativo, parte 3: praça de alimentação no 2º piso, restaurante e cinema no 3º, academia e escritório no 4º e terraço na cobertura. Escadas no saguão ligam todos os andares, e o cinema tem bilheteiro na equipe do botão.
 
