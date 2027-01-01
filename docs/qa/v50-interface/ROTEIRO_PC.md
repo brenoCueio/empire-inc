@@ -70,5 +70,10 @@ Foto de cada tela em PC e no emulador de celular (deitado).
 - Roupa no painel e na mesa de dobrados, com o provador moderno: o cliente entra, prova e sai sem ficar preso.
 - Torre de joias: vende pela frente. Nenhum vidro parece opaco e nenhuma luz estoura de dia.
 
+**0sn. Botões e categorias de função**
+- Fechar com um clique só: Finanças, Empresa, Loja, Prêmios, Ajustes, Mapa, elevador e faixa de acessos. Se algum pedir dois cliques, copiar as linhas "[Painel] clique" do Output.
+- Construir, Funcionalidades: aparecem Máquinas automáticas, Autoatendimento, Alimentação, Automotivo, Hotelaria, Logística e Publicidade, com nomes em português e peças dentro.
+- A concessionária aparece em Automotivo e os quartos em Hotelaria.
+
 **C. Conferir ao sair**
 11. Saldo, diamantes e território iguais aos de antes do Modo de teste.

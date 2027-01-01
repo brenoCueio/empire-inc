@@ -209,7 +209,7 @@ local function showDetail(offer: Premium.Offer)
 	back.Position = UDim2.fromScale(0, 1)
 	back.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
 	back.Text = t("premium.back")
-	back.Activated:Connect(closeDetail)
+	Theme.onPress(back, closeDetail)
 end
 
 local function card(parent: Instance, offer: Premium.Offer, order: number, best: boolean)
