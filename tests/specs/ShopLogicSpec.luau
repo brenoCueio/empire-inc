@@ -1229,6 +1229,33 @@ return function(t)
 			)
 		end)
 
+		t.it("custo por negócio soma o custo total; arara vazia é da moda", function()
+			local DemoMall = require("../../src/shared/Config/DemoMall")
+			local StaffLogic = require("../../src/shared/Logic/StaffLogic")
+			local layout = {}
+			for n, e in DemoMall.entries() do
+				layout[`p{n}`] = e
+			end
+			local parts = ShopLogic.openCostByBusiness(layout, Store, { shelves = {} }, Products)
+			local sum = 0
+			for _, v in parts do
+				sum += v
+			end
+			t.eq(sum, ShopLogic.openCostPerMinute(layout, Store))
+			t.truthy((parts.fashion or 0) > 0, "moda sem custo")
+			t.truthy((parts.jewelry or 0) > 0, "joalheria sem custo")
+			local shop = {
+				crew = {
+					cashier = { { w = 6 }, { w = 6 } },
+					boxoffice = { { w = 5 } },
+				},
+			}
+			local pay =
+				StaffLogic.salaryByBusiness(shop, Store.STAFF_BUSINESS, Products.BUSINESS_ID)
+			t.eq(pay[Products.BUSINESS_ID], 12)
+			t.eq(pay.cinema, 5)
+		end)
+
 		t.it("hortifrúti estraga 10% a cada 10 min; mercearia não", function()
 			local shop = newShop()
 			shop.shelves = { a = { p = "bananas", u = 40 }, b = { p = "pasta", u = 40 } }

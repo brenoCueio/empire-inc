@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-01
+- Finanças: salários e custo de funcionamento divididos por negócio. Cada função paga para o negócio em que trabalha e cada expositor para o negócio do que ele expõe; antes tudo caía no Varejo (que aparecia com -$332 no teste). Ou paga tudo, ou nada.
 - Shopping demonstrativo, parte 3: praça de alimentação no 2º piso, restaurante e cinema no 3º, academia e escritório no 4º e terraço na cobertura. Escadas no saguão ligam todos os andares, e o cinema tem bilheteiro na equipe do botão.
 
 ## 2026-12-29

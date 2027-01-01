@@ -3082,6 +3082,49 @@ local function hire(player: Player, role: string, delta: number, index: number?)
 	StateService.markDirty(player)
 end
 
+-- Uma despesa dividida por negócio (Finanças). Confere o saldo antes: ou paga
+-- tudo, ou nada (um salário pela metade não existe).
+local function payParts(
+	player: Player,
+	profile: any,
+	parts: { [string]: number },
+	reason: string
+): boolean
+	local total = 0
+	for _, amount in parts do
+		total += math.max(0, amount)
+	end
+	local have = EconomyService.balance(player, ACCOUNT)
+	if not have or have < total then
+		return false
+	end
+	local ids = {}
+	for id in parts do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	for _, id in ids do
+		local amount = parts[id]
+		if amount > 0 then
+			if not profile.businesses[id] then
+				profile.businesses[id] = ProfileSchema.defaultBusiness()
+			end
+			if
+				not EconomyService.transact(player, {
+					from = ACCOUNT,
+					business = id,
+					amount = amount,
+					reason = reason,
+					category = "expense",
+				})
+			then
+				return false
+			end
+		end
+	end
+	return true
+end
+
 local function salaryPerMinute(shop: any): number
 	StaffLogic.reconcile(shop, Store.STAFF_ROLES, Store.STAFF)
 	return StaffLogic.salaryPerMinute(shop) + DriverLogic.count(shop) * Vehicles.DRIVER.salary
@@ -3477,19 +3520,16 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 		-- Etiquetas dos expositores e da estação mostram o que o funcionário pôs.
 		refreshVisual(player)
 	end
-	-- Salários: a cada minuto no jogo.
+	-- Salários: a cada minuto no jogo, cada função para o seu negócio
+	-- (Finanças: antes tudo caía no Varejo).
 	local salary = salaryPerMinute(shop)
 	if salary > 0 then
 		rt.salaryAcc += dt
 		if rt.salaryAcc >= 60 then
 			rt.salaryAcc -= 60
-			local paid = EconomyService.transact(player, {
-				from = ACCOUNT,
-				business = BUSINESS,
-				amount = salary,
-				reason = "shop.salaries",
-				category = "expense",
-			})
+			local parts = StaffLogic.salaryByBusiness(shop, Store.STAFF_BUSINESS, BUSINESS)
+			parts[BUSINESS] = (parts[BUSINESS] or 0) + (salary - StaffLogic.salaryPerMinute(shop))
+			local paid = payParts(player, profile, parts, "shop.salaries")
 			if paid and rt.unpaid then
 				rt.unpaid = false
 			elseif not paid and not rt.unpaid then
@@ -3560,13 +3600,12 @@ local function simulate(player: Player, dt: number)
 		if rt.costAcc >= 60 then
 			rt.costAcc -= 60
 			local cost = ShopLogic.openCostPerMinute(layout, Store)
-			local paid = EconomyService.transact(player, {
-				from = ACCOUNT,
-				business = BUSINESS,
-				amount = cost,
-				reason = "shop.upkeep",
-				category = "expense",
-			})
+			local paid = payParts(
+				player,
+				profile,
+				ShopLogic.openCostByBusiness(layout, Store, shop, Products),
+				"shop.upkeep"
+			)
 			if not paid then
 				shop.open = false
 				notify(player, "notify.shop.noCashClosed", { amount = cost })

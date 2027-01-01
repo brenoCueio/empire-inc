@@ -137,7 +137,7 @@ Simulação de 30 min do shopping (NavLogicSpec): como era, 3.489 entraram, 321 
 ### 17. Economia
 - 🟢 Saldo único, finanças, empréstimo, panfletos, contratos.
 - 🟢 Salários (-$43/min com 8 funcionários), custo de funcionamento (-$34/min), carro-forte e tarifa do banco aparecem em Finanças (tela 4de6fda).
-- 🟡 Lucro por negócio: todos os salários e o custo de funcionamento do shopping inteiro caem no Varejo, por isso ele aparecia com -$332 enquanto Açaiteria e Sorveteria davam lucro. Na simulação de 30 min com a fila corrigida: faturamento $120.964, mercadoria $86.872, salários e funcionamento $2.310, lucro $31.781. Falta dividir os custos por negócio.
+- 🟡 Lucro por negócio: todos os salários e o custo de funcionamento do shopping inteiro caem no Varejo, por isso ele aparecia com -$332 enquanto Açaiteria e Sorveteria davam lucro. Na simulação de 30 min com a fila corrigida: faturamento $120.964, mercadoria $86.872, salários e funcionamento $2.310, lucro $31.781. Agora cada negócio paga a sua parte: salário pela função (bilheteiro = cinema, recepcionista = hotel...) e custo de funcionamento pela peça (arara = moda, vitrine = joalheria...); falta ver em Finanças.
 - 🟡 Simulador de progressão (meses).
 - 🟡 Recompensas diárias e semanais (P1–P4 em código).
 

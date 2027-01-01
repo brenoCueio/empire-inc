@@ -1025,6 +1025,35 @@ function ShopLogic.openCostPerMinute(layout: { [string]: any }, config: any): nu
 	return config.OPEN_COST_BASE_PER_MIN + n * config.OPEN_COST_PER_DISPLAY_PER_MIN
 end
 
+-- O mesmo custo de funcionamento dividido por negócio (Finanças). Cada peça
+-- paga a sua parte para o negócio do produto exposto nela (ou, vazia, do
+-- tipo de expositor: arara = moda, fogão = restaurante...); a base vai para
+-- o negócio principal. A soma é sempre openCostPerMinute.
+function ShopLogic.openCostByBusiness(
+	layout: { [string]: any },
+	config: any,
+	shop: any,
+	products: any
+): { [string]: number }
+	local out: { [string]: number } = {}
+	local main = products.BUSINESS_ID
+	out[main] = config.OPEN_COST_BASE_PER_MIN
+	local seen: { [string]: boolean } = {}
+	local kinds = config.KIND_BUSINESS or {}
+	for _, d in ShopLogic.displays(layout, config) do
+		local base = ShopLogic.splitPid(d.pid)
+		if not seen[base] then
+			seen[base] = true
+			local shelf = shop and shop.shelves and shop.shelves[d.pid]
+			local who = if shelf and shelf.p
+				then products.businessOf(shelf.p)
+				else kinds[d.kind] or main
+			out[who] = (out[who] or 0) + config.OPEN_COST_PER_DISPLAY_PER_MIN
+		end
+	end
+	return out
+end
+
 -- Hortifrúti exposto estraga aos poucos. Devolve { { p, lost } }.
 -- s.t marca o início da contagem (definido na primeira verificação).
 function ShopLogic.spoil(

@@ -146,6 +146,23 @@ function StaffLogic.salaryPerMinute(shop: any): number
 	return total
 end
 
+-- Salários por negócio (Finanças): cada função paga para o negócio em que
+-- trabalha (`where[role]`, senão `main`). A soma é salaryPerMinute.
+function StaffLogic.salaryByBusiness(
+	shop: any,
+	where: { [string]: string },
+	main: string
+): { [string]: number }
+	local out: { [string]: number } = {}
+	for role, list in shop.crew or {} do
+		local who = where[role] or main
+		for _, m in list do
+			out[who] = (out[who] or 0) + m.w
+		end
+	end
+	return out
+end
+
 -- Tempo de uma tarefa para o membro i (velocidade maior = mais rápido).
 function StaffLogic.taskSeconds(shop: any, role: string, i: number, base: number): number
 	local m = shop.crew and shop.crew[role] and shop.crew[role][i]
