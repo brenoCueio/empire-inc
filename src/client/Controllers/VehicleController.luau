@@ -5,6 +5,8 @@
 	Dirigir: enquanto o jogador está no banco do motorista da PRÓPRIA picape,
 	o cliente (dono da rede) lê acelerador e direção do VehicleSeat (teclado,
 	controle ou analógico do celular) e ajusta a velocidade no plano e o giro.
+	O chassi acompanha a inclinação do chão (TiltLogic) e sobe rampa devagar.
+	Caminhão perto de uma barra de altura recebe o aviso da rampa industrial.
 	O servidor só confere posições quando o jogador carrega ou descarrega.
 
 	Avisos (ProximityPrompt criados pelo servidor):
@@ -18,8 +20,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
+local Infra = require(ReplicatedStorage.Shared.Config.Infra)
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
+local TiltLogic = require(ReplicatedStorage.Shared.Logic.TiltLogic)
+local ClientState = require(script.Parent.Parent.ClientState)
+local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
+local HudController = require(script.Parent.HudController)
 local Net = require(script.Parent.Parent.Net)
 local SupplyController = require(script.Parent.SupplyController)
 local SoundController = require(script.Parent.SoundController)
@@ -83,6 +91,38 @@ local function approach(current: number, target: number, step: number): number
 	return math.max(current - step, target)
 end
 
+-- Altura do chão embaixo de um ponto do chassi (nil = nada em 9 studs).
+local ground = RaycastParams.new()
+ground.FilterType = Enum.RaycastFilterType.Exclude
+ground.RespectCanCollide = true
+local function groundAt(chassis: BasePart, z: number): number?
+	local from = (chassis.CFrame * CFrame.new(0, 2, z)).Position
+	local hit = Workspace:Raycast(from, Vector3.new(0, -9, 0), ground)
+	return if hit then hit.Position.Y else nil
+end
+
+-- Caminhão diante de uma rampa de carro: diz por que não entra.
+local BAR_GAP = 12
+local barCheck, barSaid = 0, -BAR_GAP
+local function warnBar(chassis: BasePart)
+	local now = os.clock()
+	if now - barCheck < 0.4 or now - barSaid < BAR_GAP then
+		return
+	end
+	barCheck = now
+	for _, bar in CollectionService:GetTagged("EmpireHeightBar") do
+		if
+			bar:IsA("BasePart")
+			and bar:FindFirstAncestor("Items")
+			and (bar.Position - chassis.Position).Magnitude < chassis.Size.Z / 2 + 12
+		then
+			barSaid = now
+			HudController.toast(Strings.get("vehicle.heightBar", ClientState.locale()))
+			return
+		end
+	end
+end
+
 local function drive(dt: number)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -97,6 +137,7 @@ local function drive(dt: number)
 	if seat ~= lastSeat then
 		lastSeat = seat
 		speed = 0
+		ground.FilterDescendantsInstances = { seat.Parent :: Instance, character :: Instance }
 	end
 	local chassis = seat.Parent and seat.Parent:FindFirstChild("Chassis") :: BasePart?
 	local move = chassis and chassis:FindFirstChild("Move") :: LinearVelocity?
@@ -112,6 +153,9 @@ local function drive(dt: number)
 		then PICKUP.maxSpeed * throttle
 		elseif throttle < 0 then PICKUP.reverseSpeed * throttle
 		else 0
+	local wheel = PICKUP.size.l / 2 - 2.5
+	local slope = TiltLogic.slope(groundAt(chassis, -wheel), groundAt(chassis, wheel), 2 * wheel)
+	target = TiltLogic.limit(target, slope)
 	-- Freia mais forte do que acelera (sentido contrário ou soltou o acelerador).
 	local braking = target == 0 or (speed > 0 and target < 0) or (speed < 0 and target > 0)
 	speed = approach(speed, target, PICKUP.accel * dt * (if braking then 2 else 1))
@@ -123,7 +167,12 @@ local function drive(dt: number)
 	move.PlaneVelocity = Vector2.new(forward.X * speed, forward.Z * speed)
 	-- Só gira andando; em ré o volante inverte, como num carro.
 	local factor = math.clamp(speed / (PICKUP.maxSpeed * 0.35), -1, 1)
-	turn.AngularVelocity = Vector3.new(0, -steer * PICKUP.turnRate * factor, 0)
+	local up = chassis.CFrame.UpVector
+	local tx, ty, tz = TiltLogic.rate(up.X, up.Y, up.Z, forward.X, forward.Z, slope)
+	turn.AngularVelocity = Vector3.new(tx, ty - steer * PICKUP.turnRate * factor, tz)
+	if PICKUP.size.h > Infra.HEIGHT_BAR and speed ~= 0 then
+		warnBar(chassis)
+	end
 	driveSounds(chassis, PICKUP.maxSpeed, braking and math.abs(speed) > 1)
 end
 

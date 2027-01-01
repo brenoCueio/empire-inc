@@ -25,6 +25,9 @@ local Dims = if script ~= nil
 	then require(script.Parent.Parent.Config.Dimensions)
 	else (require :: any)("../Config/Dimensions")
 
+local Infra = if script ~= nil
+	then require(script.Parent.Parent.Config.Infra)
+	else (require :: any)("../Config/Infra")
 local Ramps = if script ~= nil
 	then require(script.Parent.Parent.Config.Ramps)
 	else (require :: any)("../Config/Ramps")
@@ -443,6 +446,37 @@ function ItemModel.build(
 							* rbx.CFrame.new(side * 0.8, 0.04, 0)
 							* rbx.CFrame.Angles(0, side * math.rad(40), 0)
 					end
+				end
+			end
+			-- Boca de rampa de carro: barra de altura e bloqueio do caminhão.
+			if not ramp.truck then
+				for e, s in { all[2], all[#all - 1] } do
+					local to = point(s)
+					local mouth = base * rbx.CFrame.lookAt(to, to + rbx.Vector3.new(s.dx, 0, s.dz))
+					local bar = Infra.HEIGHT_BAR
+					for _, side in { -1, 1 } do
+						if not (wide and side == (if k == 1 then -1 else 1)) then
+							local post =
+								part(`BarPost{side}_{k}_{e}`, 0.4, bar + 0.4, 0.4, 0, 0, 0, yellow)
+							post.CFrame = mouth
+								* rbx.CFrame.new(side * (across / 2 - 0.2), (bar + 0.4) / 2, 0)
+						end
+						local stripe =
+							part(`BarStripe{side}_{k}_{e}`, 1.2, 0.64, 0.44, 0, 0, 0, dark)
+						stripe.CFrame = mouth * rbx.CFrame.new(side * across / 4, bar + 0.3, 0)
+						stripe.CanCollide = false
+					end
+					local beam = part(`Bar{k}_{e}`, across, 0.6, 0.4, 0, 0, 0, yellow, nil, flat)
+					beam.CFrame = mouth * rbx.CFrame.new(0, bar + 0.3, 0)
+					beam:AddTag("EmpireHeightBar")
+					local stop = part(`BarStop{k}_{e}`, across, 5, 0.6, 0, 0, 0, yellow, nil, {
+						Transparency = 1,
+						CanQuery = false,
+						CanTouch = false,
+						CastShadow = false,
+						CollisionGroup = Infra.BAR_GROUP,
+					})
+					stop.CFrame = mouth * rbx.CFrame.new(0, 2.5, 0)
 				end
 			end
 			-- Apoios embaixo da laje (na espiral, só a coluna do centro).
