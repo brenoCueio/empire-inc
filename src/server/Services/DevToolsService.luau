@@ -308,6 +308,8 @@ buildMall = function(player: Player, data: any)
 			end
 		end
 	end
+	-- Estacionamento pago: quem compra não paga.
+	data.shop.parking = { mode = "buyers" }
 	-- Estações de receita (açaí, sorvete) com insumos.
 	for pid, e in data.estate.layout do
 		local st = (Store.STATIONS :: any)[e.i]

@@ -55,6 +55,7 @@ local MallLogic = require(ReplicatedStorage.Shared.Logic.MallLogic)
 local UniformLogic = require(ReplicatedStorage.Shared.Logic.UniformLogic)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
+local PaidParkingService = require(script.Parent.PaidParkingService)
 local AccessService = require(script.Parent.AccessService)
 local BuildService = require(script.Parent.BuildService)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
@@ -426,7 +427,7 @@ local function demandBoost(profile: any, layout: { [string]: any }, now: number)
 		CampaignLogic.boost(profile.shop, layout, now)
 			+ RewardLogic.boostPct(profile.rewards) / 100
 			+ (if eventOf[profile] then eventOf[profile].pct else 0) / 100
-	)
+	) * PaidParkingService.demand(profile)
 end
 
 local function order(player: Player, productId: string, boxes: number)
@@ -3674,6 +3675,13 @@ local function simulate(player: Player, dt: number)
 						visitor.t += delayTime
 					end
 				end
+				PaidParkingService.arrived(profile, e.id)
+				local car = rt.visuals.cars[e.id]
+				if car then
+					car.payAt = function(from: Vector3): Vector3?
+						return PaidParkingService.payPoint(player, e.id, from)
+					end
+				end
 			end
 			CustomerVisuals.spawn(rt.visuals, e.id)
 		elseif e.kind == "shop" then
@@ -3812,6 +3820,7 @@ local function simulate(player: Player, dt: number)
 				release()
 			end
 		elseif e.kind == "sale" then
+			PaidParkingService.sold(profile, e.id)
 			local amount = e.amount or 0
 			if amount > 0 then
 				-- Um só pagamento, dividido por negócio no relatório (varejo,
@@ -3932,6 +3941,7 @@ local function simulate(player: Player, dt: number)
 			end
 		end
 	end
+	PaidParkingService.step(player, profile, rt.sim.customers, dt)
 	-- Fila por caixa: quem mudou de lugar anda para o novo (teste de 30 min).
 	relayQueue(rt)
 	if changed then

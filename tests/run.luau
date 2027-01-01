@@ -9,6 +9,7 @@ local SPECS = {
 	"./specs/ProfileSchemaSpec",
 	"./specs/ProfileSessionSpec",
 	"./specs/LedgerSpec",
+	"./specs/ParkingFeeSpec",
 	"./specs/ReceiptProcessorSpec",
 	"./specs/SharedSpec",
 	"./specs/GoodsLayoutSpec",

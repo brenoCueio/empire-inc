@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-01
+- Estacionamento pago: totem novo (40 carros) e o parquímetro (5 carros) cobram por tempo de parada, com cancela e acesso a pé. O dono escolhe entre grátis, só quem não compra, ou todos. Tarifa tabelada de $6 a $20; cobrar reduz o movimento em 3% ou 8%. O cliente passa no totem antes de voltar ao carro e a receita aparece em Finanças como "Estacionamento". Começa grátis para todos. Roteiro 0ep.
 - Modo de teste: três cenas da rampa (carro de cliente, picape e caminhão). Picape e caminhão sobem e descem sozinhos pelo mesmo código da direção e o jogo avisa se passou ou qual foi o defeito. Roteiro 0ca.
 - Restaurante do shopping vendendo: forno industrial, bufê e fritadeira com pratos, e dois caixas próprios no salão. Quem comprou no andar paga no caixa do andar (não desce ao supermercado) e, como vai comer, aceita esperar mais na fila (Store.DINE_PATIENCE). Até 6 caixas por empresa (eram 4).
 - Shopping demonstrativo: café, moda, joalheria, eletrônicos e restaurante montados com produtos (antes ficavam vazios e só davam custo em Finanças).

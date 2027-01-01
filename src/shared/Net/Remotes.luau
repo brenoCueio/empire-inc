@@ -66,6 +66,8 @@ return table.freeze({
 	DropBox = "toServer" :: Direction,
 	HireStaff = "toServer" :: Direction,
 	SetUniform = "toServer" :: Direction,
+	-- estacionamento pago: quem paga ("free" | "buyers" | "all")
+	SetParkingMode = "toServer" :: Direction,
 	ShopOpen = "toServer" :: Direction,
 	SetPrice = "toServer" :: Direction,
 	-- V0.3b picape: chamar, comprar carga no centro (produto, caixas), descarregar

@@ -5882,6 +5882,19 @@ local ITEMS: { Item } = {
 		material = "SmoothPlastic",
 	},
 	{
+		-- Estacionamento pago (Config/PaidParking).
+		id = "parking_kiosk",
+		category = "infra",
+		layer = "object",
+		shape = "parkingKiosk",
+		w = 1,
+		d = 1,
+		h = 6,
+		price = 3_900,
+		color = { 30, 100, 200 },
+		material = "SmoothPlastic",
+	},
+	{
 		id = "convex_mirror",
 		category = "infra",
 		layer = "object",

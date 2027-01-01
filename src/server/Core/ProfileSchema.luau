@@ -32,6 +32,9 @@ local StockLogic = if script ~= nil
 local StaffLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.StaffLogic)
 	else (require :: any)("../../shared/Logic/StaffLogic")
+local ParkingFee = if script ~= nil
+	then require(game:GetService("ReplicatedStorage").Shared.Logic.ParkingFee)
+	else (require :: any)("../../shared/Logic/ParkingFee")
 local UniformLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.UniformLogic)
 	else (require :: any)("../../shared/Logic/UniformLogic")
@@ -698,6 +701,9 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	end
 	if shop.hotel ~= nil and not HotelLogic.isValid(shop.hotel) then
 		return false, "shop.hotel"
+	end
+	if not ParkingFee.isValid(shop.parking) then
+		return false, "shop.parking"
 	end
 	if shop.contracts ~= nil and not ContractLogic.isValid(shop.contracts) then
 		return false, "shop.contracts"

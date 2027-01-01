@@ -4823,6 +4823,24 @@ function ItemModel.build(
 		part("Slot", 0.3, 0.06, 0.05, 0, h - 1, 0.37, { 20, 20, 22 }, "Metal")
 		part("Band", 1.02, 0.15, 0.72, 0, h - 1.25, 0, { 240, 190, 40 }, "SmoothPlastic")
 		part("Dome", 1, 0.2, 0.7, 0, h - 0.0, 0, dark, "Metal")
+	elseif shape == "parkingKiosk" then
+		-- Totem de pagamento do estacionamento: gabinete com "P", tela acesa,
+		-- teclado, leitor de cartão, saída do tíquete e cobertura.
+		part("Base", 2.6, 0.3, 2, 0, 0.15, 0, dark, "Metal")
+		part("Cabinet", 2.2, h - 1.3, 1.4, 0, 0.3 + (h - 1.3) / 2, 0, { 236, 238, 242 }, "Metal")
+		part("Band", 2.24, 0.9, 1.44, 0, h - 1.5, 0, c, "SmoothPlastic")
+		part("Roof", 2.8, 0.25, 2.4, 0, h - 0.8, 0.2, dark, "Metal")
+		part("SignPole", 0.3, 0.5, 0.3, 0, h - 0.5, 0, dark, "Metal")
+		part("SignLeg", 0.24, 0.9, 0.16, -0.3, h + 0.1, 0.13, { 255, 255, 255 }, "SmoothPlastic")
+		part("SignTop", 0.6, 0.18, 0.16, 0, h + 0.46, 0.13, { 255, 255, 255 }, "SmoothPlastic")
+		part("SignMid", 0.6, 0.18, 0.16, 0, h + 0.08, 0.13, { 255, 255, 255 }, "SmoothPlastic")
+		part("SignSide", 0.22, 0.5, 0.16, 0.34, h + 0.27, 0.13, { 255, 255, 255 }, "SmoothPlastic")
+		part("SignPanel", 1.5, 1.4, 0.2, 0, h + 0.15, 0, c, "SmoothPlastic")
+		local screen = part("Display", 1.4, 0.9, 0.06, 0, h - 2.5, 0.72, { 120, 210, 255 }, "Neon")
+		screen:SetAttribute("NightGlow", true)
+		part("Keys", 0.6, 0.5, 0.08, -0.5, h - 3.3, 0.72, dark, "Metal")
+		part("Card", 0.5, 0.14, 0.1, 0.45, h - 3.15, 0.73, { 40, 200, 110 }, "SmoothPlastic")
+		part("Ticket", 0.7, 0.16, 0.1, 0.4, h - 3.55, 0.73, { 20, 20, 22 }, "Metal")
 	elseif shape == "buntingFlags" then
 		-- Bandeirinhas (QA 0ap: quase não apareciam): postes com bola no topo e
 		-- duas fileiras em curva de bandeirinhas grandes em losango (pontas

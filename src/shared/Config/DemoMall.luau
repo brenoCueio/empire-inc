@@ -509,6 +509,8 @@ function DemoMall.entries(): { Entry }
 	end
 	add("parking_gate", 23, 19, 0)
 	add("convex_mirror", 22, 17, 2)
+	-- Totem de pagamento no corredor de pedestres, entre as vagas e a porta.
+	add("parking_kiosk", 50, 8, 3)
 	add("parking_sign", 20, 20)
 	add("parking_sign", 55, 5)
 	add("exit_sign", 20, 9, 0, F1)

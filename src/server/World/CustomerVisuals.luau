@@ -1123,7 +1123,14 @@ function CustomerVisuals.leave(ctx: Context, id: number)
 	end
 	local trip = ctx.cars[id]
 	local goal = if trip then trip.exit else points.street
-	walk(npc, { points.inside, points.outside, goal }, function()
+	local way = { points.inside, points.outside }
+	-- Estacionamento pago: passa no totem antes de voltar ao carro.
+	local meter = trip and trip.payAt and trip.payAt(points.outside)
+	if meter then
+		table.insert(way, meter)
+	end
+	table.insert(way, goal)
+	walk(npc, way, function()
 		CustomerVisuals.remove(ctx, id)
 		if trip and ctx.cars[id] == trip then
 			drive(trip, true)

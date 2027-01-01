@@ -84,6 +84,8 @@ for _, id in
 		"oven_industrial",
 		"fryer",
 		"buffet_counter",
+		"parking_meter",
+		"parking_kiosk",
 	}
 do
 	needs[id] = { customer }
