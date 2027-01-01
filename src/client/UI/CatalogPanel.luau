@@ -182,6 +182,7 @@ function CatalogPanel.new(parent: Instance, o: Options)
 	chipList.Parent = chips
 
 	local searchBox = Instance.new("TextBox")
+	Theme.quickFocus(searchBox)
 	searchBox.Name = "Search"
 	searchBox.BackgroundColor3 = Theme.colors.panel
 	searchBox.TextColor3 = Theme.colors.text
@@ -1029,6 +1030,7 @@ function CatalogPanel.new(parent: Instance, o: Options)
 		end
 		local function limit(field: string)
 			local box = Instance.new("TextBox")
+			Theme.quickFocus(box)
 			box.Name = "Box_" .. field
 			box.BackgroundColor3 = Theme.colors.panel
 			box.TextColor3 = Theme.colors.text
@@ -1122,6 +1124,7 @@ function CatalogPanel.new(parent: Instance, o: Options)
 	Theme.padding(naming, 10)
 	naming.Parent = parent
 	local nameBox = Instance.new("TextBox")
+	Theme.quickFocus(nameBox)
 	nameBox.Name = "FolderName"
 	nameBox.BackgroundColor3 = Theme.colors.panel
 	nameBox.TextColor3 = Theme.colors.text

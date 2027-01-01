@@ -1021,7 +1021,7 @@ local function buildGui(parent: Instance)
 	closeButton.AnchorPoint = Vector2.new(1, 0)
 	closeButton.Position = UDim2.fromScale(1, 0)
 	closeButton.Size = UDim2.fromOffset(120, 52)
-	closeButton.Activated:Connect(function()
+	Theme.onPress(closeButton, function()
 		panel.Visible = false
 		picker.Visible = false
 	end)
@@ -1126,6 +1126,7 @@ local function buildGui(parent: Instance)
 	brandCurrent.Position = UDim2.fromOffset(0, 26)
 	brandCurrent.Size = UDim2.new(1, 0, 0, 20)
 	brandBox = Instance.new("TextBox")
+	Theme.quickFocus(brandBox)
 	brandBox.Name = "Name"
 	brandBox.Position = UDim2.fromOffset(0, 52)
 	brandBox.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
@@ -1223,7 +1224,7 @@ local function buildGui(parent: Instance)
 	pickerClose = Theme.button(picker, "Close", Theme.colors.panelLight)
 	pickerClose.LayoutOrder = 3
 	pickerClose.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
-	pickerClose.Activated:Connect(function()
+	Theme.onPress(pickerClose, function()
 		picker.Visible = false
 	end)
 

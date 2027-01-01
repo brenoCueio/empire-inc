@@ -495,7 +495,7 @@ local function build()
 	closeButton.AnchorPoint = Vector2.new(1, 0)
 	closeButton.Position = UDim2.fromScale(1, 0)
 	closeButton.Size = UDim2.fromOffset(120, Theme.TOUCH_MIN)
-	closeButton.Activated:Connect(function()
+	Theme.onPress(closeButton, function()
 		panel.Visible = false
 		HudController.setFocus(false)
 	end)
@@ -513,6 +513,7 @@ local function build()
 
 	-- Coluna da esquerda: busca, categorias e mercadorias.
 	searchBox = Instance.new("TextBox")
+	Theme.quickFocus(searchBox)
 	searchBox.Name = "Search"
 	searchBox.Position = UDim2.fromOffset(0, 86)
 	searchBox.Size = UDim2.new(0.62, -8, 0, 32)

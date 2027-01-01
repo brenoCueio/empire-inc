@@ -39,6 +39,7 @@ local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local ItemModel = require(ReplicatedStorage.Shared.Build.ItemModel)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local ClientState = require(script.Parent.Parent.ClientState)
+local HudController = require(script.Parent.HudController)
 local SoundController = require(script.Parent.SoundController)
 local Mode = require(script.Parent.Parent.Mode)
 local Net = require(script.Parent.Parent.Net)
@@ -1501,6 +1502,9 @@ local function setFloor(newFloor: number)
 	local top = state and state.estate and state.estate.topFloor or 0
 	local before = floor
 	floor = math.clamp(newFloor, 0, top)
+	if newFloor > top then
+		HudController.toast(t("build.topFloor", { n = top + 1 }))
+	end
 	if floor == before then
 		return
 	end
@@ -1576,7 +1580,7 @@ local function buildTopBar()
 	exitButton.Position = UDim2.new(1, -6, 0.5, 0)
 	exitButton.Size = UDim2.fromOffset(64, 36)
 	exitButton.TextSize = 14
-	exitButton.Activated:Connect(function()
+	Theme.onPress(exitButton, function()
 		Mode.set("play")
 	end)
 end
@@ -1875,7 +1879,7 @@ function buildFinishPanel()
 	close.Position = UDim2.new(1, -6, 0, 6)
 	close.Size = if isTouch then UDim2.fromOffset(44, 40) else UDim2.fromOffset(28, 24)
 	close.Text = "X"
-	close.Activated:Connect(function()
+	Theme.onPress(close, function()
 		fp.Visible = false
 	end)
 	local channel = Theme.button(fp, "Channel", Theme.colors.panelLight)
@@ -2216,7 +2220,6 @@ local function enter()
 	ProximityPromptService.Enabled = false
 	local state = ClientState.get()
 	local top = state and state.estate and state.estate.topFloor or 0
-	floor = math.clamp(floor, 0, top)
 	gui.Enabled = true
 	rescale()
 	local half = City.TERRITORY / 2
@@ -2224,6 +2227,17 @@ local function enter()
 	local character = Players.LocalPlayer.Character
 	local at = character and character:GetPivot().Position
 	local inside = at and math.abs(at.X - spec.x) <= half and math.abs(at.Z - spec.z) <= half
+	-- E no andar em que ele está: no segundo piso, o piso aparece inteiro.
+	if at and inside then
+		floor = math.floor((at.Y - Territory.SURFACE_Y) / Estate.FLOOR_HEIGHT)
+	end
+	floor = math.clamp(floor, 0, top)
+	for _, entry in Territory.layout() do
+		if type(entry.f) == "number" and entry.f > floor then
+			HudController.toast(t(if isTouch then "build.above.touch" else "build.above"))
+			break
+		end
+	end
 	local start = if at and inside then at else Vector3.new(spec.x, 0, spec.z)
 	BuildCamera.enter(Vector3.new(start.X, floorY(), start.Z), {
 		minX = spec.x - half,

@@ -248,7 +248,7 @@ local function buildGui(parent: Instance)
 	exitButton.AnchorPoint = Vector2.new(0.5, 1)
 	exitButton.Position = UDim2.new(0.5, 0, 1, -8)
 	exitButton.Size = UDim2.new(1, -24, 0, Theme.TOUCH_MIN)
-	exitButton.Activated:Connect(function()
+	Theme.onPress(exitButton, function()
 		Mode.set("play")
 	end)
 
