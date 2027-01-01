@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-01
+- Fogão de pratos (kitchen_line): estação de receita do restaurante. Prato feito, frango grelhado e macarrão ao sugo montados com arroz, feijão, bife, frango, massa, molho e salada; farofa e parmesão como adicionais. Sem prato descartável não sai. Um no restaurante do shopping, abastecido.
 - Painel de funcionários por categoria: Atendimento (caixa, bilheteiro, recepcionista, vendedor), Estoque e reposição, Limpeza e manutenção (Store.STAFF_CATEGORIES).
 - Modo de teste: três cenas da rampa (carro de cliente, picape e caminhão). Picape e caminhão sobem e descem sozinhos pelo mesmo código da direção e o jogo avisa se passou ou qual foi o defeito. Roteiro 0ca.
 - Restaurante do shopping vendendo: forno industrial, bufê e fritadeira com pratos, e dois caixas próprios no salão. Quem comprou no andar paga no caixa do andar (não desce ao supermercado) e, como vai comer, aceita esperar mais na fila (Store.DINE_PATIENCE). Até 6 caixas por empresa (eram 4).

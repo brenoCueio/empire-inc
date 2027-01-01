@@ -80,6 +80,7 @@ Store.STATIONS = table.freeze({
 	acai_station_wood = table.freeze({ menu = "acai" }),
 	icecream_display = table.freeze({ menu = "icecream" }),
 	griddle = table.freeze({ menu = "snack" }),
+	kitchen_line = table.freeze({ menu = "dish" }),
 })
 -- Quanto cabe de cada ingrediente numa estação (ml, g ou copos).
 Store.STATION_CAP = table.freeze({
@@ -110,6 +111,17 @@ Store.STATION_CAP = table.freeze({
 	sauce = 3000,
 	bacon = 2000,
 	potato = 2000,
+	-- Restaurante
+	plate = 150,
+	rice = 20000,
+	beans = 10000,
+	beef = 60,
+	chicken = 60,
+	pasta = 10000,
+	sugo = 5000,
+	greens = 3000,
+	farofa = 2000,
+	parmesan = 1000,
 })
 -- Chance de o cliente pedir um adicional (20 g) no copo.
 Store.RECIPE_EXTRA_CHANCE = 0.6

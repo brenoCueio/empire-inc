@@ -2612,6 +2612,15 @@ do
 			kinds.rack and kinds.jewel and kinds.kitchen and kinds.barista,
 			"shopping: moda, joalheria, cozinha e café abastecidos"
 		)
+		-- Fogão de pratos do restaurante com ingredientes (receitas).
+		local line = 0
+		for pid, e in mall.estate.layout do
+			local st = mall.shop.station and mall.shop.station[pid]
+			if e.i == "kitchen_line" and st and (st.plate or 0) > 0 and (st.rice or 0) > 0 then
+				line += 1
+			end
+		end
+		check(line == 1, `shopping: fogão de pratos abastecido ({line})`)
 	end
 	local mallPts = ShopService._points(p2)
 	local doorAt: any = nil
