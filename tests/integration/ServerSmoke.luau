@@ -1639,22 +1639,32 @@ waitFor(function()
 	return bobShop.staff.cleaner == 0 and #bobShop.crew.cleaner == 0
 end, 3, "demitiu pelo nome (índice)")
 
-print("Missões de introdução")
+print("Objetivos")
 -- O laço de 2 s também confere missões: conta só o que esta chamada pagar.
 local cashBeforeMissions = bobProfile.personal.cash
-local indexBefore = bobProfile.missions.index
+local doneBefore = table.clone(bobProfile.missions.done or {})
 A:service("MissionService").check(p2)
 check(
 	bobProfile.missions.index >= 5,
-	`missões concluídas até a primeira venda (índice {bobProfile.missions.index})`
+	`objetivos concluídos até a primeira venda (índice {bobProfile.missions.index})`
 )
 local rewards = 0
-for n = indexBefore, bobProfile.missions.index - 1 do
-	rewards += MissionList[n].reward
+for _, m in MissionList do
+	if bobProfile.missions.done[m.id] and not doneBefore[m.id] then
+		rewards += m.reward
+	end
 end
 check(bobProfile.personal.cash == cashBeforeMissions + rewards, "recompensas pagas na carteira")
 A:service("MissionService").check(p2)
 check(bobProfile.personal.cash == cashBeforeMissions + rewards, "recompensa não paga duas vezes")
+A:fire(p2, "TrackGoal", "level_10")
+waitFor(function()
+	return bobProfile.missions.track == "level_10"
+end, 3, "jogador escolheu um objetivo para acompanhar")
+A:fire(p2, "TrackGoal", "")
+waitFor(function()
+	return bobProfile.missions.track == nil
+end, 3, "parou de acompanhar")
 
 print("Picape (V0.3b)")
 local Vehicle = A:service("VehicleService")

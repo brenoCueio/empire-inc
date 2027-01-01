@@ -6,6 +6,8 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-01
+- Missões fora da tela. Viraram Bônus e Conquistas, no botão Bônus, com as abas Diário, Sequência, Objetivos, Desafios, Conquistas, Eventos e Códigos. Os 28 objetivos são opcionais, contam ao mesmo tempo e pagam sozinhos, uma vez só; os 21 antigos mantêm progresso e prêmio já pago. O jogador pode escolher um para acompanhar na tela, e por padrão nenhum aparece. Prêmio só em dinheiro do jogo, nunca diamantes.
+- Mapa: o "Fechar" também aceita o clique até 16 pontos ao lado (vale para todo botão de fechar), e o log de cliques diz onde o botão está.
 - Botões: o clique que o Roblox perde (peça invisível de outra tela por cima, ou jogo lento) agora chega pelo lugar do mouse em todo botão de fechar e sair, não só nos painéis (Logic/ClickReach). A prévia ganhou um robô que aperta todos os botões visíveis das telas e acusa botão sem ação. Nas 44 telas, nenhum ficou sem ação.
 - Construir, Funcionalidades: categorias novas pela função do equipamento (Máquinas automáticas, Autoatendimento, Alimentação, Entretenimento, Serviços, Automotivo, Tecnologia, Administração, Logística, Publicidade, Utilidades, Hotelaria, Energia), além das que já existiam. Categoria sem peça não aparece.
 - Ficha da peça: o modelo que gira cabe inteiro na janela (saía cortado) e a categoria mostra o nome, sem a chave interna "cat.functional.cooling.all".

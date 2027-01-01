@@ -265,19 +265,26 @@ local function buildCard()
 	envPad.PaddingRight = UDim.new(0, 8)
 	envPad.Parent = envLabel
 
-	-- Missão atual: embaixo, no centro (livre do joystick e do botão de pular).
-	missionLabel = Theme.label(gui, "Mission", 15, Theme.fonts.bold, Theme.colors.text)
+	-- Objetivo que o jogador escolheu acompanhar: embaixo, no centro (livre do
+	-- joystick e do botão de pular). Sem escolha, nada aparece.
+	missionLabel = Theme.label(gui, "Goal", 14, Theme.fonts.bold, Theme.colors.text)
 	missionLabel.AnchorPoint = Vector2.new(0.5, 1)
 	missionLabel.Position = UDim2.new(0.5, 0, 1, -10)
-	missionLabel.Size = UDim2.fromOffset(380, 0)
-	missionLabel.AutomaticSize = Enum.AutomaticSize.Y
+	missionLabel.Size = UDim2.fromOffset(320, Theme.TOUCH_MIN)
 	missionLabel.TextXAlignment = Enum.TextXAlignment.Center
 	Theme.stroke(missionLabel)
 	missionLabel.BackgroundColor3 = Theme.colors.background
 	missionLabel.BackgroundTransparency = 0.1
 	missionLabel.Visible = false
 	Theme.corner(missionLabel, 8)
-	Theme.padding(missionLabel, 6)
+	local unpin = Theme.button(missionLabel, "Unpin", Theme.colors.panelLight)
+	unpin.Position = UDim2.new(1, 6, 0, 0)
+	unpin.Size = UDim2.fromOffset(Theme.TOUCH_MIN, Theme.TOUCH_MIN)
+	unpin.Text = "X"
+	Theme.onPress(unpin, function()
+		missionLabel.Visible = false
+		Net.fire("TrackGoal", "")
+	end)
 
 	-- Menu principal: trilho de ícones à esquerda, no meio da tela
 	local rail = Instance.new("Frame")
@@ -736,9 +743,6 @@ local function render(state: Types.ClientState)
 			name = t(`mission.{m.id}`),
 			progress = Format.integer(m.progress, locale),
 			target = Format.integer(m.target, locale),
-			reward = Format.money(m.reward, locale),
-			index = m.index,
-			total = m.total,
 		})
 	end
 	for _, name in BUTTONS do
@@ -1119,7 +1123,7 @@ function HudController.start()
 			HudController.toast(t(key, formatParams(params)))
 			SoundController.notify(key)
 			offerStore(key, params)
-			if key == "notify.shop.levelUp" or key == "notify.mission.done" then
+			if key == "notify.shop.levelUp" then
 				celebrate()
 			end
 			if

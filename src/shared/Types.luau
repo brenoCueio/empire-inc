@@ -81,15 +81,12 @@ export type ClientState = {
 		spots: number,
 		hist: { { id: string, o: string, a: number, r: number, t: number, s: boolean } },
 	}?,
-	-- Missão de introdução atual (nil quando todas acabaram).
+	-- Objetivo que o jogador escolheu acompanhar na tela (nil = nenhum).
 	mission: {
 		id: string,
 		icon: string,
 		progress: number,
 		target: number,
-		reward: number,
-		index: number,
-		total: number,
 	}?,
 	-- Operação da loja (V0.3): aberta, requisitos, nota, clientes, expositores.
 	store: {

@@ -50,6 +50,8 @@ return table.freeze({
 	-- cliente -> servidor: pular o tutorial / retomar de onde faltava
 	TutorialSkip = "toServer" :: Direction,
 	TutorialResume = "toServer" :: Direction,
+	-- cliente -> servidor: objetivo para acompanhar na tela ("" tira)
+	TrackGoal = "toServer" :: Direction,
 	-- cliente -> servidor: comandos de teste (só admins, nunca em produção)
 	DevCommand = "toServer" :: Direction,
 	-- servidor -> cliente (só DEV/TESTE): aponta a câmera para uma cena de teste

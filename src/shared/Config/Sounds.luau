@@ -99,6 +99,7 @@ Sounds.LIST = table.freeze({
 Sounds.NOTIFY = table.freeze({
 	["notify.shop.levelUp"] = "levelUp",
 	["notify.mission.done"] = "levelUp",
+	["notify.mission.many"] = "levelUp",
 	["notify.code.ok"] = "money",
 	["notify.loan.taken"] = "money",
 	["notify.dealer.sold"] = "money",

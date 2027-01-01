@@ -37,4 +37,34 @@ function ClickReach.find(under: { any }, buttons: { [any]: any }): any?
 	return target
 end
 
+-- Clique ao lado do botão, no fundo do próprio painel (o "Fechar" do Mapa, no
+-- teste na tela): vale até SLOP pontos de distância. Só quando embaixo do
+-- mouse está um fundo que contém o botão; outro botão nunca perde o clique.
+ClickReach.SLOP = 16
+function ClickReach.near(x: number, y: number, under: { any }, buttons: { [any]: any }): any?
+	local back = under[1]
+	if not back or back:IsA("GuiButton") or back:IsA("TextBox") then
+		return nil
+	end
+	local best, distance = nil, ClickReach.SLOP
+	for button in buttons do
+		if button:IsDescendantOf(back) then
+			local shown = true
+			local at = button
+			while shown and at ~= back do
+				shown = not at:IsA("GuiObject") or at.Visible
+				at = at.Parent
+			end
+			local p, s = button.AbsolutePosition, button.AbsoluteSize
+			local dx = math.max(p.X - x, 0, x - p.X - s.X)
+			local dy = math.max(p.Y - y, 0, y - p.Y - s.Y)
+			local d = math.max(dx, dy)
+			if shown and d <= distance then
+				best, distance = button, d
+			end
+		end
+	end
+	return best
+end
+
 return ClickReach

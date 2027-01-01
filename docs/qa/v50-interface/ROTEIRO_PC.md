@@ -75,5 +75,11 @@ Foto de cada tela em PC e no emulador de celular (deitado).
 - Construir, Funcionalidades: aparecem Máquinas automáticas, Autoatendimento, Alimentação, Automotivo, Hotelaria, Logística e Publicidade, com nomes em português e peças dentro.
 - A concessionária aparece em Automotivo e os quartos em Hotelaria.
 
+**0so. Bônus e Conquistas**
+- Ao entrar, nenhuma missão aparece na parte de baixo da tela.
+- Botão Bônus: sete abas. Em Objetivos, apertar Acompanhar num deles: a faixa aparece embaixo com o progresso. O X da faixa e o botão Parar tiram.
+- Concluir um objetivo (por exemplo, dar nome à empresa): aviso curto, som e dinheiro na carteira, uma vez só.
+- Mapa: fechar no botão com um clique, três vezes. Se falhar, copiar a linha "[Painel] clique" inteira.
+
 **C. Conferir ao sair**
 11. Saldo, diamantes e território iguais aos de antes do Modo de teste.

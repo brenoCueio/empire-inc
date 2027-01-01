@@ -181,8 +181,8 @@ export type Profile = {
 		staffSeq: number?,
 		drivers: any?, -- DriverLogic: { [vehicleId] = { p, b, on } }
 	},
-	-- Missões de introdução (v8): índice da próxima. Ver MissionLogic.
-	missions: { index: number },
+	-- Objetivos opcionais (v8; `done` e `track` são opcionais). Ver MissionLogic.
+	missions: { index: number, done: { [string]: boolean }?, track: string? },
 	receipts: {
 		-- Compras já entregues no perfil mas ainda não confirmadas no livro
 		-- permanente de compras (PurchaseLedger). Ver ReceiptProcessor.
@@ -629,6 +629,8 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 		or type(p.missions.index) ~= "number"
 		or p.missions.index < 1
 		or math.floor(p.missions.index) ~= p.missions.index
+		or (p.missions.done ~= nil and type(p.missions.done) ~= "table")
+		or (p.missions.track ~= nil and type(p.missions.track) ~= "string")
 	then
 		return false, "missions"
 	end

@@ -15,6 +15,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local ClientState = require(script.Parent.ClientState)
 local SoundController = require(script.Parent.Controllers.SoundController)
+local Theme = require(script.Parent.UI.Theme)
 
 -- Sempre uma função (nunca nil): painel sem onHide guardado como nil
 -- sumiria da tabela e ninguém o fecharia (falha do reteste 0g).
@@ -80,7 +81,9 @@ local function freeMouse()
 				"processed=",
 				processed,
 				UserInputService.MouseBehavior,
-				under[1] and under[1]:GetFullName() or "nada"
+				under[1] and under[1]:GetFullName() or "nada",
+				"fechar=",
+				Theme.pressRects(under[1] and under[1]:FindFirstAncestorWhichIsA("LayerCollector"))
 			)
 		end)
 	else

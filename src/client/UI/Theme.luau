@@ -123,13 +123,27 @@ local function watchClicks()
 		local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 		if playerGui then
 			local at = input.Position
-			local button =
-				ClickReach.find(playerGui:GetGuiObjectsAtPosition(at.X, at.Y) :: any, pressable)
+			local under = playerGui:GetGuiObjectsAtPosition(at.X, at.Y) :: any
+			local button = ClickReach.find(under, pressable)
+				or ClickReach.near(at.X, at.Y, under, pressable)
 			if button then
 				pressable[button]()
 			end
 		end
 	end)
+end
+
+-- Para o log de cliques de DEV e TESTE: onde estão os botões de fechar da tela
+-- `screen`.
+function Theme.pressRects(screen: Instance?): string
+	local out = {}
+	for button in pressable do
+		if screen and button:IsDescendantOf(screen) and button.AbsoluteSize.X > 0 then
+			local p, s = button.AbsolutePosition, button.AbsoluteSize
+			table.insert(out, string.format("%s %d,%d %dx%d", button.Name, p.X, p.Y, s.X, s.Y))
+		end
+	end
+	return table.concat(out, "; ")
 end
 
 function Theme.onPress(button: GuiButton, act: () -> ())
