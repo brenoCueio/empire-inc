@@ -333,8 +333,7 @@ function SupplyList.new(page: Frame, openSheet: (id: string) -> (), openCart: ()
 		p.info.Text = `{if e.brand then e.brand .. " · " else ""}{box} · {sub}`
 		p.buy.Text = Supply.unitMoney(e.cost)
 		p.sell.Text = Supply.unitMoney(e.product.refPrice)
-		p.profit.Text =
-			`{Supply.unitMoney(e.gain)}\n{math.floor(e.margin * 100 + 0.5)}%`
+		p.profit.Text = `{Supply.unitMoney(e.gain)}\n{math.floor(e.margin * 100 + 0.5)}%`
 		local h = Supply.have()[e.id]
 		p.stock.Text = if SupplyIndex.total(h) == 0
 			then t("supply.row.none")
@@ -424,7 +423,8 @@ function SupplyList.new(page: Frame, openSheet: (id: string) -> (), openCart: ()
 	type TreeButton = { button: TextButton, node: string?, level: number, parent: string? }
 	local treeButtons: { TreeButton } = {}
 	local function treeButton(id: string?, level: number, parent: string?, leaf: boolean)
-		local b = Kit.button(tree, `Node_{id or "all"}`, C.panelLight, if level == 1 then 14 else 13)
+		local b =
+			Kit.button(tree, `Node_{id or "all"}`, C.panelLight, if level == 1 then 14 else 13)
 		b.LayoutOrder = #treeButtons
 		b.Size = UDim2.new(1, -6, 0, if level == 3 then 36 else 40)
 		b.TextXAlignment = Enum.TextXAlignment.Left
@@ -493,14 +493,8 @@ function SupplyList.new(page: Frame, openSheet: (id: string) -> (), openCart: ()
 
 	-- ---------------------------------------------------------------- atualização
 	function self.select()
-		shown = SupplyIndex.select(
-			Supply.index(),
-			node,
-			Supply.view,
-			rank,
-			Supply.context(),
-			os.time()
-		)
+		shown =
+			SupplyIndex.select(Supply.index(), node, Supply.view, rank, Supply.context(), os.time())
 		scroll.CanvasSize = UDim2.fromOffset(0, #shown * ROW)
 		empty.Visible = #shown == 0
 		empty.Text = t("supply.list.empty")

@@ -151,11 +151,15 @@ function SupplyOrders.new(page: Frame, fleetPage: Frame, actions: Actions)
 			local f = card(scroll, n)
 			row(f, 1, t("supply.pickup.title"), C.gold, true)
 			if old then
-				row(f, 2, t(`supply.pickupState.{old.state or "paid"}`, {
-					name = nameOf(old.p),
-					got = old.got,
-					n = old.n,
-				}))
+				row(
+					f,
+					2,
+					t(`supply.pickupState.{old.state or "paid"}`, {
+						name = nameOf(old.p),
+						got = old.got,
+						n = old.n,
+					})
+				)
 			end
 			for k, order in waiting do
 				local boxes, units = StockLogic.orderLeft(order)
@@ -165,11 +169,15 @@ function SupplyOrders.new(page: Frame, fleetPage: Frame, actions: Actions)
 						left[line.p] = line.u - line.g
 					end
 				end
-				row(f, 2 + k, `{t("supply.pickup.line", {
-					n = OrderLogic.code(order.o),
-					boxes = boxes,
-					units = Supply.int(units),
-				})}\n{contents(left)}`)
+				row(
+					f,
+					2 + k,
+					`{t("supply.pickup.line", {
+						n = OrderLogic.code(order.o),
+						boxes = boxes,
+						units = Supply.int(units),
+					})}\n{contents(left)}`
+				)
 			end
 			row(
 				f,
@@ -312,11 +320,15 @@ function SupplyOrders.new(page: Frame, fleetPage: Frame, actions: Actions)
 		local k = 2
 		for id, c in shop.contracts or {} do
 			any = true
-			row(f, k, t("supply.contracts.line", {
-				name = nameOf(id),
-				boxes = c.b,
-				min = c.every // 60,
-			}))
+			row(
+				f,
+				k,
+				t("supply.contracts.line", {
+					name = nameOf(id),
+					boxes = c.b,
+					min = c.every // 60,
+				})
+			)
 			local b = buttons(f, k + 1)
 			action(b, 1, t("supply.contracts.cancel"), C.panelLight, function()
 				Net.fire("SetContract", id, 0, 600)

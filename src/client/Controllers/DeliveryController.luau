@@ -197,22 +197,15 @@ local function step()
 			if not goal then
 				continue
 			end
-			path =
-				MapController.path({ Vehicles.LOADING.x, Vehicles.LOADING.z }, goal :: any)
+			path = MapController.path({ Vehicles.LOADING.x, Vehicles.LOADING.z }, goal :: any)
 			trip.path = path
 		end
-		local x, z, dx, dz = RoadRoute.vehicleAt(
-			path :: any,
-			math.max(eta, 0),
-			trip.total,
-			trip.round,
-			SPEED
-		)
+		local x, z, dx, dz =
+			RoadRoute.vehicleAt(path :: any, math.max(eta, 0), trip.total, trip.round, SPEED)
 		MapController.setMark(trip.key, "🚚", x, z)
 		-- Perto da câmera tem modelo; longe, só a marca no mapa.
 		local camera = Workspace.CurrentCamera
-		local near = camera
-			and (camera.CFrame.Position - Vector3.new(x, 0, z)).Magnitude < 700
+		local near = camera and (camera.CFrame.Position - Vector3.new(x, 0, z)).Magnitude < 700
 		if near then
 			local model = trip.model or build(trip.vehicle)
 			trip.model = model

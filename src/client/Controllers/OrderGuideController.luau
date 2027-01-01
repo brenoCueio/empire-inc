@@ -203,11 +203,7 @@ local function enter(current: PickupGuide.Step)
 		end
 	elseif target == "supplier" then
 		local p = Vehicles.LOADING
-		showZone(
-			Vector3.new(p.x, City.GROUND_Y + 0.5, p.z),
-			p.radius * 0.5,
-			t("guide.zone.load")
-		)
+		showZone(Vector3.new(p.x, City.GROUND_Y + 0.5, p.z), p.radius * 0.5, t("guide.zone.load"))
 	elseif target == "dock" and at then
 		showZone(Vector3.new(at.X, at.Y + 0.3, at.Z), 9, t("guide.zone.dock"))
 	end

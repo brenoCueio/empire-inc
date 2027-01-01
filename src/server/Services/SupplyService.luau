@@ -263,9 +263,7 @@ function SupplyService.start()
 		capacity = 10,
 		perSecond = 5,
 		validate = function(id: any, on: any, ...)
-			return select("#", ...) == 0
-				and Validate.identifier(id, 64)
-				and Validate.boolean(on)
+			return select("#", ...) == 0 and Validate.identifier(id, 64) and Validate.boolean(on)
 		end,
 	}, function(player: Player, id: string, on: boolean)
 		local profile = DataService.getProfile(player)

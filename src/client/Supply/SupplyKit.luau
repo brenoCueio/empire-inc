@@ -99,12 +99,7 @@ function SupplyKit.paragraph(
 	return l
 end
 
-function SupplyKit.button(
-	parent: Instance,
-	name: string,
-	color: Color3?,
-	size: number?
-): TextButton
+function SupplyKit.button(parent: Instance, name: string, color: Color3?, size: number?): TextButton
 	local b = Theme.button(parent, name, color or Theme.colors.panelLight)
 	b.TextSize = size or 14
 	return b

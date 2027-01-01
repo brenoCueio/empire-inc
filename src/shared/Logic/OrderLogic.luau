@@ -337,10 +337,7 @@ end
 function OrderLogic.placePickup(shop: any, quote: Quote, number: number, products: any)
 	local lines = {}
 	for _, line in quote.lines do
-		table.insert(
-			lines,
-			{ p = line.p, u = line.u, g = 0, c = products.get(line.p).unitsPerBox }
-		)
+		table.insert(lines, { p = line.p, u = line.u, g = 0, c = products.get(line.p).unitsPerBox })
 	end
 	shop.orders = shop.orders or {}
 	table.insert(shop.orders, { o = number, l = lines })

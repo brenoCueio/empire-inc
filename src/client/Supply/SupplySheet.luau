@@ -178,10 +178,11 @@ function SupplySheet.new(frame: Frame, openItem: (itemId: string) -> ())
 			add.Text = t("supply.sheet.type")
 			add.BackgroundColor3 = C.panelLight
 		else
-			add.Text = `{t("supply.row.add")} · {Supply.money(OrderLogic.goods(e.product, units))}\n{self.boxes(
-				full,
-				rest
-			)}`
+			add.Text =
+				`{t("supply.row.add")} · {Supply.money(OrderLogic.goods(e.product, units))}\n{self.boxes(
+					full,
+					rest
+				)}`
 			add.BackgroundColor3 = C.action
 		end
 	end

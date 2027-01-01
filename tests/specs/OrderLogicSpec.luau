@@ -113,37 +113,40 @@ return function(t)
 			t.eq(good[1].price, nil, "campo extra não passa")
 		end)
 
-		t.it("três modos: entrega tem acréscimo, motorista tem salário, retirada não", function()
-			local lines = { { p = "soda_can", u = 100 }, { p = "water_bottle", u = 50 } }
-			local vehicle = { capacity = 12, maxSpeed = 60 }
-			local pickup = OrderLogic.quote(lines, "pickup", Products, { vehicle = vehicle })
-			t.eq(pickup.boxes, 14)
-			t.eq(pickup.trips, 2)
-			t.eq(pickup.freight, 0)
-			t.eq(pickup.units, 150)
-			t.eq(pickup.revenue, 100 * 6 + 50 * 3)
-			t.eq(pickup.profit, pickup.revenue - pickup.total)
-			local driver = OrderLogic.quote(lines, "driver", Products, {
-				vehicle = vehicle,
-				driver = { salary = 7 },
-				tripSeconds = 110,
-			})
-			t.eq(driver.seconds, 220)
-			t.eq(driver.freight, math.ceil(7 * 220 / 60))
-			local delivery = OrderLogic.quote(lines, "delivery", Products, {})
-			t.truthy(delivery.freight > 0)
-			t.eq(
-				OrderLogic.quote(lines, "delivery", Products, { freeDelivery = true }).freight,
-				0
-			)
-			for _, q in { pickup, driver, delivery } do
-				local sum = 0
-				for _, n in OrderLogic.byBusiness(q, Products, "minimarket") do
-					sum += n
+		t.it(
+			"três modos: entrega tem acréscimo, motorista tem salário, retirada não",
+			function()
+				local lines = { { p = "soda_can", u = 100 }, { p = "water_bottle", u = 50 } }
+				local vehicle = { capacity = 12, maxSpeed = 60 }
+				local pickup = OrderLogic.quote(lines, "pickup", Products, { vehicle = vehicle })
+				t.eq(pickup.boxes, 14)
+				t.eq(pickup.trips, 2)
+				t.eq(pickup.freight, 0)
+				t.eq(pickup.units, 150)
+				t.eq(pickup.revenue, 100 * 6 + 50 * 3)
+				t.eq(pickup.profit, pickup.revenue - pickup.total)
+				local driver = OrderLogic.quote(lines, "driver", Products, {
+					vehicle = vehicle,
+					driver = { salary = 7 },
+					tripSeconds = 110,
+				})
+				t.eq(driver.seconds, 220)
+				t.eq(driver.freight, math.ceil(7 * 220 / 60))
+				local delivery = OrderLogic.quote(lines, "delivery", Products, {})
+				t.truthy(delivery.freight > 0)
+				t.eq(
+					OrderLogic.quote(lines, "delivery", Products, { freeDelivery = true }).freight,
+					0
+				)
+				for _, q in { pickup, driver, delivery } do
+					local sum = 0
+					for _, n in OrderLogic.byBusiness(q, Products, "minimarket") do
+						sum += n
+					end
+					t.eq(sum, q.total, "a divisão por negócio fecha")
 				end
-				t.eq(sum, q.total, "a divisão por negócio fecha")
 			end
-		end)
+		)
 
 		t.it("valida nível, doca, espaço e limites", function()
 			local s = shop()

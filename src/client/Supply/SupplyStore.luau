@@ -232,9 +232,7 @@ function SupplyStore.quote(mode: string, lines: { Line }?): OrderLogic.Quote
 	}
 	local quote = OrderLogic.quote(lines or cart, mode, Products, opts)
 	local rewards = SupplyStore.state().rewards
-	if
-		mode == "delivery" and OrderLogic.freeApplies(quote, rewards and rewards.free, Products)
-	then
+	if mode == "delivery" and OrderLogic.freeApplies(quote, rewards and rewards.free, Products) then
 		opts.freeDelivery = true
 		quote = OrderLogic.quote(lines or cart, mode, Products, opts)
 	end

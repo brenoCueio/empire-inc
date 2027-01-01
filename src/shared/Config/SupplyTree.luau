@@ -192,7 +192,10 @@ local GROCERY: { Rule } = {
 		"market.grocery.spreads",
 		"mel|geleia|goiabada|doce de leite|creme de avela|pasta de amendoim|pasta de amendoa|pasta de castanha|xarope|nectar|melado|marmelada|bananada|doce de|=dulce",
 	},
-	{ "market.grocery.cereals", "cereal|aveia|granola|musli|flocos de milho|barra de cereal|caixa de barras|barra de proteina|farelo|quinoa|chia|linhaca|amaranto|painco|cevadinha|trigo-sarraceno|mingau|=corn_flakes" },
+	{
+		"market.grocery.cereals",
+		"cereal|aveia|granola|musli|flocos de milho|barra de cereal|caixa de barras|barra de proteina|farelo|quinoa|chia|linhaca|amaranto|painco|cevadinha|trigo-sarraceno|mingau|=corn_flakes",
+	},
 	{
 		"market.bakery.sweets",
 		"chocolate|barra de|bombons|bala|pirulito|chiclete|marshmallow|pacoca|pe de moleque|cocada|trufas|torrone|marzipa|alcacuz|brigadeiro|churros|ovinho|pastilha|gomas|frutas cristalizadas|rapadura|amendoim confeitado|amendoa com chocolate|uva-passa com iogurte",
@@ -282,7 +285,10 @@ local RULES: { [string]: { rules: { Rule }, rest: string } } = {
 			{ "market.frozen.pizza", "pizza|minipizza|calzone" },
 			{ "market.frozen.burger", "hamburguer" },
 			{ "market.frozen.potato", "batata|mandioca|polenta" },
-			{ "market.frozen.bakery", "pao|waffle|massa|croissant|bolo|churros|brownie|cheesecake" },
+			{
+				"market.frozen.bakery",
+				"pao|waffle|massa|croissant|bolo|churros|brownie|cheesecake",
+			},
 			{
 				"market.frozen.meat",
 				"file|camarao|asinha|salmao|tilapia|lula|peito|frango|carne|lombo|coxinha da asa|almondega|peixe|bacalhau|polvo|costela|linguica|coxa|peru|cordeiro|tiras de frango|costelinha|mexilhao",
@@ -320,7 +326,10 @@ local RULES: { [string]: { rules: { Rule }, rest: string } } = {
 				"market.personal.oral",
 				"creme dental|escova de dentes|escova interdental|fio dental|fitas clareadoras|limpador de lingua|pastilha para protese",
 			},
-			{ "market.personal.conditioner", "condicionador|mascara capilar|creme para pentear|creme de pentear" },
+			{
+				"market.personal.conditioner",
+				"condicionador|mascara capilar|creme para pentear|creme de pentear",
+			},
 			{ "market.personal.shampoo", "xampu" },
 			{ "market.personal.deodorant", "desodorante|colonia|body splash|talco" },
 			{
@@ -474,10 +483,11 @@ function SupplyTree.place(category: string, family: string, name: string): strin
 			elseif string.sub(name, 1, #pattern) == pattern then
 				-- Fim de palavra (ou plural): "sal" não pega "salsicha".
 				local after = string.sub(name, #pattern + 1, #pattern + 1)
-				if not string.match(after, "%a") or after == "s" and not string.match(
-					string.sub(name, #pattern + 2, #pattern + 2),
-					"%a"
-				) then
+				if
+					not string.match(after, "%a")
+					or after == "s"
+						and not string.match(string.sub(name, #pattern + 2, #pattern + 2), "%a")
+				then
 					return rule[1]
 				end
 			end

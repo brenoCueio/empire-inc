@@ -275,9 +275,8 @@ function SupplyCart.new(
 			local quote = Supply.quote(mode)
 			local on = Supply.mode == mode
 			card.button.BackgroundColor3 = if on then C.panelLight else C.panel
-			card.title.Text = `{if on then "● " else "○ "}{MODE_ICON[mode]} {t(
-				`supply.mode.{mode}`
-			)}`
+			card.title.Text =
+				`{if on then "● " else "○ "}{MODE_ICON[mode]} {t(`supply.mode.{mode}`)}`
 			card.title.TextColor3 = if on then C.gold else C.text
 			local vehicle = if mode == "driver"
 				then Supply.driverVehicle()
@@ -322,9 +321,8 @@ function SupplyCart.new(
 			profit = Supply.money(quote.profit),
 		}
 		for key, labels in sums do
-			labels[1].Text = t(
-				if key == "freight" then `supply.sum.freight.{mode}` else `supply.sum.{key}`
-			)
+			labels[1].Text =
+				t(if key == "freight" then `supply.sum.freight.{mode}` else `supply.sum.{key}`)
 			labels[2].Text = values[key]
 			local row = labels[1].Parent :: Frame
 			row.Visible = values[key] ~= ""
@@ -338,8 +336,10 @@ function SupplyCart.new(
 		local problem = Supply.problem(mode, quote)
 		confirm.Text = if Supply.sending
 			then t("supply.cart.sending")
-			else problem
-				or t(`supply.cart.confirm.{mode}`, { amount = Supply.money(quote.total) })
+			else problem or t(
+				`supply.cart.confirm.{mode}`,
+				{ amount = Supply.money(quote.total) }
+			)
 		confirm.BackgroundColor3 = if problem or Supply.sending then C.panelLight else C.action
 	end
 
