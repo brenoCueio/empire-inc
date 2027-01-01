@@ -349,6 +349,60 @@ return function(t)
 			t.truthy(gaveUp > 0 or sold == 1, "nenhuma disputa aconteceu")
 		end)
 
+		t.it("autoatendimento: vende sem funcionário só o que aceita", function()
+			local own = Store.SELF_CHECKOUTS
+			local function line(p: string, u: number): any
+				return { p = p, u = u, price = 1, shelf = "s1" }
+			end
+			local market, totem = own.self_checkout, own.self_kiosk
+			t.truthy(ShopLogic.laneTakes(market, { line("pasta", 6) }, Products))
+			t.falsy(ShopLogic.laneTakes(market, { line("pasta", 7) }, Products))
+			t.falsy(ShopLogic.laneTakes(market, { line("espresso", 1) }, Products))
+			t.truthy(ShopLogic.laneTakes(totem, { line("espresso", 1) }, Products))
+			t.falsy(ShopLogic.laneTakes(totem, { line("espresso", 1), line("pasta", 1) }, Products))
+			t.truthy(ShopLogic.laneTakes(nil, { line("pasta", 99) }, Products))
+
+			-- Ordem: autoatendimento primeiro, caixas depois.
+			local lanes, selfLanes = ShopLogic.lanePids({
+				a = { i = "checkout", x = 1, z = 1, r = 0 },
+				b = { i = "self_kiosk", x = 2, z = 1, r = 0 },
+				c = { i = "counter", x = 3, z = 1, r = 0 },
+				d = { i = "self_checkout", x = 4, z = 1, r = 0 },
+			}, Store)
+			t.eq(table.concat(lanes, ","), "b,d,a,c")
+			t.eq(selfLanes, 2)
+
+			-- Ninguém no balcão: só o autoatendimento vende; totem não passa macarrão.
+			for item, sells in { self_checkout = true, self_kiosk = false } do
+				local shop = newShop()
+				shop.open = true
+				shop.shelves.s1 = { p = "pasta", u = 48 }
+				local layout = store()
+				for _, e in layout do
+					if Store.CHECKOUTS[e.i] then
+						e.i = item
+					end
+				end
+				local sim, rng = ShopLogic.newSim(), rngFrom(11)
+				local sold, limited = 0, 0
+				for _ = 1, 600 do
+					for _, e in ShopLogic.step(sim, shop, layout, 0.5, rng, Products, Store, 0) do
+						if e.kind == "sale" then
+							sold += e.units or 0
+							t.truthy((e.units or 0) <= market.units, "passou do limite")
+						elseif e.cause == "selfLimit" then
+							limited += 1
+						end
+					end
+				end
+				t.eq(sold > 0, sells, item)
+				if not sells then
+					t.truthy(limited > 0, "recusa com motivo")
+					t.eq(shop.shelves.s1.u, 48)
+				end
+			end
+		end)
+
 		t.it("perfis de visitante e motivo verificável de quem sai sem comprar", function()
 			local kinds = {}
 			for id = 1, 80 do

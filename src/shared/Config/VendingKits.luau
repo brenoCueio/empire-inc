@@ -399,6 +399,48 @@ add(
 	tags("convenience", "vending_toys", "kids mall supermarket", "brinquedo bola carrinho toy")
 )
 
+-- Caixa de autoatendimento. Da direita para a esquerda do cliente: apoio da cesta
+-- (Belt), leitor (ScanGlass) e sacola (Bag), os nomes que o
+-- CheckoutController já anima no caixa comum.
+local blue: Rgb = { 70, 160, 230 }
+table.insert(LIST, {
+	id = "self_checkout",
+	w = 1,
+	d = 1,
+	h = 6,
+	price = 1800,
+	color = { 236, 239, 244 },
+	material = "SmoothPlastic",
+	tags = {
+		at = { "functional.selfservice.all", "functional.checkout.tills" },
+		seg = { "supermarket", "mall" },
+		words = "caixa rapido autoatendimento self checkout leitor sem funcionario",
+	},
+	pieces = {
+		box("Plinth", { 3.5, 0.3, 2.2 }, { 0, 0.15, -0.3 }, DARK, "Metal"),
+		box("Cabinet", { 1.5, 2.6, 1.9 }, { 0, 1.6, -0.3 }, nil, "SmoothPlastic"),
+		box("Accent", { 1.52, 0.2, 1.92 }, { 0, 2.5, -0.3 }, blue, "SmoothPlastic"),
+		box("Top", { 1.5, 0.14, 2 }, { 0, 2.97, -0.25 }, STEEL, "Metal"),
+		box("ScanGlass", { 0.9, 0.08, 0.9 }, { 0, 3.06, 0 }, { 16, 20, 26 }, "Glass"),
+		glow(box("ScanLine", { 0.8, 0.04, 0.06 }, { 0, 3.11, 0 }, { 255, 70, 60 })),
+		box("BasketStand", { 0.9, 2.4, 1.3 }, { 1.2, 1.5, -0.2 }, STEEL, "Metal"),
+		box("Belt", { 1.1, 0.12, 1.6 }, { 1.2, 2.78, -0.1 }, DARK, "SmoothPlastic"),
+		box("Scale", { 1.1, 0.16, 1.6 }, { -1.2, 1.3, -0.1 }, STEEL, "Metal"),
+		box("ScaleFoot", { 0.7, 0.9, 1 }, { -1.2, 0.75, -0.2 }, DARK, "Metal"),
+		box("BagRack", { 1.1, 0.1, 0.1 }, { -1.2, 3.1, -0.75 }, STEEL, "Metal"),
+		box("BagPost", { 0.1, 1.9, 0.1 }, { -1.2, 2.25, -0.85 }, STEEL, "Metal"),
+		box("Bag", { 0.8, 1.2, 0.6 }, { -1.2, 1.98, -0.2 }, WHITE, "Fabric"),
+		box("Neck", { 0.3, 0.9, 0.3 }, { 0, 3.4, -0.85 }, DARK, "Metal"),
+		box("Monitor", { 1.5, 1.2, 0.18 }, { 0, 4.35, -0.75 }, DARK, "SmoothPlastic"),
+		glow(box("Display", { 1.34, 1.02, 0.05 }, { 0, 4.35, -0.64 }, blue)),
+		box("CardReader", { 0.34, 0.5, 0.2 }, { 0.9, 3.6, -0.7 }, DARK, "SmoothPlastic"),
+		box("CardArm", { 0.5, 0.08, 0.08 }, { 0.6, 3.5, -0.8 }, STEEL, "Metal"),
+		box("Receipt", { 0.4, 0.06, 0.05 }, { -0.4, 2.1, 0.67 }, { 20, 20, 24 }, "Metal"),
+		cyl("Pole", 0.1, 1, { 0.55, 5.4, -0.85 }, STEEL, "Metal"),
+		glow(cyl("Beacon", 0.26, 0.24, { 0.55, 5.85, -0.85 }, GREEN)),
+	},
+})
+
 local VendingKits = { LIST = LIST }
 
 local byId: { [string]: Kit } = {}

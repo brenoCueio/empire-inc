@@ -2482,14 +2482,19 @@ local function computePoints(player: Player, profile: any, focus: Vector3?): Cus
 			return dist[a] < dist[b]
 		end)
 	end
+	-- Mesma ordem da simulação: autoatendimento primeiro.
+	local selfLanes
+	pids, selfLanes = ShopLogic.orderLanes(pids, layout, Store)
 	local lanePids = {}
 	local laneDirs = {}
-	for _, pid in pids do
+	for n, pid in pids do
 		local cf, depth = cframe(pid)
 		if cf then
 			table.insert(lanePids, pid)
 			table.insert(lanes, (cf * CFrame.new(0, 0, depth / 2 + 2)).Position)
-			table.insert(cashiers, (cf * CFrame.new(0, 0, -depth / 2 - 1.5)).Position)
+			if n > selfLanes then
+				table.insert(cashiers, (cf * CFrame.new(0, 0, -depth / 2 - 1.5)).Position)
+			end
 			-- Fila sai pela frente do caixa (para dentro da loja), não na
 			-- direção da porta: no shopping ela atravessava os outros caixas
 			-- e a parede até a entrada (QA de tela cb7785a).
@@ -2539,6 +2544,7 @@ local function computePoints(player: Player, profile: any, focus: Vector3?): Cus
 			lanes = lanes,
 			cashiers = cashiers,
 			lanePids = lanePids,
+			selfLanes = selfLanes,
 			laneDirs = laneDirs,
 			faces = faces,
 		}
@@ -2563,6 +2569,7 @@ local function computePoints(player: Player, profile: any, focus: Vector3?): Cus
 		lanes = lanes,
 		cashiers = cashiers,
 		lanePids = lanePids,
+		selfLanes = selfLanes,
 		laneDirs = laneDirs,
 	}
 end
@@ -3147,7 +3154,11 @@ local function staffedLanes(player: Player, profile: any): number
 	local rt = runtimes[player]
 	local n = if rt and rt.unpaid then 0 else profile.shop.staff.cashier or 0
 	for pid, entry in layoutOf(profile) do
-		if type(entry) == "table" and Store.CHECKOUTS[entry.i] then
+		if
+			type(entry) == "table"
+			and Store.CHECKOUTS[entry.i]
+			and not Store.SELF_CHECKOUTS[entry.i]
+		then
 			local pos = itemPosition(player, profile, pid)
 			local root = rootOf(player)
 			if pos and root and (root.Position - pos).Magnitude <= Store.CASHIER_REACH then
@@ -3876,7 +3887,13 @@ local function simulate(player: Player, dt: number)
 						extra = extra,
 					})
 					-- Funcionário do caixa passa o item (gesto curto).
-					CustomerVisuals.gesture(rt.visuals, `staff_cashier_{e.lane or 1}`, "scan")
+					-- No autoatendimento quem passa é o próprio cliente.
+					local cashier = (e.lane or 1) - (points and points.selfLanes or 0)
+					CustomerVisuals.gesture(
+						rt.visuals,
+						if cashier > 0 then `staff_cashier_{cashier}` else e.id,
+						if cashier > 0 then "scan" else "pick"
+					)
 					checkoutShow(player, rt, e.lane or 1, {
 						Paid = amount,
 						PaidAt = serverNow(),

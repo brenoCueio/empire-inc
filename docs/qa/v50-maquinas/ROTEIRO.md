@@ -23,3 +23,12 @@ Anotar print de cada passo e o texto exato de qualquer aviso vermelho do Output.
     leva a câmera até a máquina.
 11. Retirar a máquina: dinheiro e melhorias voltam, mercadoria no depósito.
 12. Sair e entrar: tudo igual. Repetir 6 e 10 no celular.
+13. Supermercado sem funcionário no caixa e com um Caixa de autoatendimento
+    (Funcionalidades, Autoatendimento): o cliente vai até ele, os produtos
+    passam no leitor com bipe, a tela mostra o total e ele sai com a sacola.
+14. Cliente com mais de 6 unidades e sem caixa com gente: sai falando que o
+    autoatendimento não aceita a compra.
+15. Contratar um caixa: o boneco fica atrás do caixa comum, nunca atrás do
+    autoatendimento, e faz o gesto só nas vendas dele.
+16. Cafeteria ou restaurante com Totem de pedidos: quem quer comida paga nele;
+    quem leva mercadoria de prateleira não usa o totem.
