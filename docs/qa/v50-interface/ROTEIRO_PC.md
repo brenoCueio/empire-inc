@@ -47,6 +47,13 @@ Foto de cada tela em PC e no emulador de celular (deitado).
 - Subir a pé no segundo piso de vagas e abrir o Construir: começa no andar 2, com o piso inteiro. Do térreo, o aviso explica os andares transparentes; PgUp sobe. No terreno próprio sem andar comprado, PgUp avisa que o andar não está liberado.
 - Pendentes: renomear e apagar pasta de favoritos.
 
+**0fy. Segundo reteste (mouse, campo de texto e andares)**
+- Com a câmera afastada, abrir Finanças pela tecla J e fechar no X. Depois aproximar com a roda até a primeira pessoa, apertar J e fechar no X. Os dois fecham com um clique.
+- Se algum clique falhar, copiar do Output as linhas "[Painel] clique": elas dizem a posição, o estado do mouse e a peça embaixo.
+- Clicar na busca do Construir e digitar "vaga" na hora: as quatro letras aparecem em até meio segundo.
+- Construir no shopping: PgUp e U sobem, PgDn e J descem. Se PgUp falhar e U funcionar, anotar.
+- Em primeira pessoa, abrir o elevador e escolher o andar com o mouse.
+
 **0sk. Equipamentos novos, leva 1**
 - Funcionalidades, Por negócio: Supermercado, Restaurante e Banco mostram as peças novas. O cartão do balcão troca entre quatro modelos, o do guichê entre três, o da bancada entre três.
 - Colocar banca de hortifrúti, ilha de congelados, freezer vertical, balcão de açougue e estante de pães; abastecer pela caixa e conferir a mercadoria dentro do móvel, sem atravessar vidro nem flutuar. Banana amarela, tomate vermelho.

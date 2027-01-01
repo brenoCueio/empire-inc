@@ -140,6 +140,9 @@ local function update(dt: number)
 		releaseMouse()
 	elseif rotating or sliding then
 		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCurrentPosition
+	elseif UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
+		-- Entrou no Construir em primeira pessoa: a trava do centro ficava.
+		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 	end
 	if UserInputService:GetFocusedTextBox() then
 		table.clear(keys)

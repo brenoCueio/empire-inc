@@ -2382,6 +2382,9 @@ do
 	task.wait(0.5)
 	check(ShopService.cinemaShowing(p2), "cena do cinema: sessão em exibição")
 	-- Cena de compra única: um cliente só, que procura a bebida da geladeira.
+	-- Quem já estava pagando termina de pagar (não dá para desistir no caixa);
+	-- a cena conta só os clientes que chegam depois dela.
+	local soloSeq = ShopService._sim(p2).seq
 	A:fire(p2, "DevCommand", "scene", 8)
 	task.wait(0.3)
 	-- QA de tela 0bo: entra pela porta da loja da geladeira e paga no caixa
@@ -2416,7 +2419,7 @@ do
 		end
 		local alive = 0
 		for _, c in ShopService._sim(p2).customers do
-			if c.state ~= "walkOut" then
+			if c.state ~= "walkOut" and c.id > soloSeq then
 				alive += 1
 			end
 		end

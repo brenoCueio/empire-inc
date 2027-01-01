@@ -8,8 +8,12 @@
 
 local Modal = {}
 
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
+local ClientState = require(script.Parent.ClientState)
 local SoundController = require(script.Parent.Controllers.SoundController)
 
 -- Sempre uma função (nunca nil): painel sem onHide guardado como nil
@@ -31,6 +35,67 @@ function Modal.anyOpen(): boolean
 		end
 	end
 	return false
+end
+
+-- Com a câmera em primeira pessoa, o Roblox prende o mouse no centro da tela e
+-- nenhum botão recebe o clique (reteste 0fx: o X das Finanças, abertas pela
+-- tecla J). Enquanto houver painel aberto, o mouse fica solto; ao fechar, a
+-- câmera volta a cuidar dele sozinha. Girar com o botão direito não muda.
+local FREE = "EmpireFreeMouse"
+local free = false
+local clicks: RBXScriptConnection? = nil
+local small: { GuiObject } = {} -- janelas pequenas que também precisam do mouse
+local function freeMouse()
+	local on = Modal.anyOpen()
+	for _, window in small do
+		on = on or window.Visible
+	end
+	if on == free then
+		return
+	end
+	free = on
+	if on then
+		RunService:BindToRenderStep(FREE, Enum.RenderPriority.Last.Value, function()
+			if UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
+				UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+			end
+		end)
+		-- Só DEV e TESTE: um clique perdido diz no log onde caiu e em quê.
+		clicks = UserInputService.InputBegan:Connect(function(input, processed)
+			local state = ClientState.get()
+			if
+				input.UserInputType ~= Enum.UserInputType.MouseButton1
+				or not (state and state.devTools)
+			then
+				return
+			end
+			local under = Players.LocalPlayer.PlayerGui:GetGuiObjectsAtPosition(
+				input.Position.X,
+				input.Position.Y
+			)
+			print(
+				"[Painel] clique",
+				math.floor(input.Position.X),
+				math.floor(input.Position.Y),
+				"processed=",
+				processed,
+				UserInputService.MouseBehavior,
+				under[1] and under[1]:GetFullName() or "nada"
+			)
+		end)
+	else
+		RunService:UnbindFromRenderStep(FREE)
+		if clicks then
+			clicks:Disconnect()
+			clicks = nil
+		end
+	end
+end
+
+-- Janela pequena (elevador): não fecha os painéis, mas precisa do mouse solto.
+function Modal.needsMouse(window: GuiObject)
+	table.insert(small, window)
+	window:GetPropertyChangedSignal("Visible"):Connect(freeMouse)
 end
 
 function Modal.register(panel: GuiObject, onHide: (() -> ())?)
@@ -62,6 +127,7 @@ function Modal.register(panel: GuiObject, onHide: (() -> ())?)
 				allClosed()
 			end
 		end
+		freeMouse()
 	end)
 end
 

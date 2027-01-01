@@ -7,6 +7,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ## 2027-01-01
 - Cliente que sai satisfeito (5 estrelas) acena para o caixa (animação de tchau do próprio Roblox).
+- Correções do reteste 0fx, ainda não confirmadas na tela. Com a câmera em primeira pessoa o Roblox prende o mouse no centro e nenhum botão de painel recebia clique: agora qualquer painel aberto (e o elevador) solta o mouse, e o Construir também. Campo de texto recupera as letras apertadas no mesmo instante do clique (Logic/LostKeys). Trocar de andar no Construir tem prioridade sobre outros scripts e ganhou as teclas U e J. Em DEV e TESTE, cada clique com painel aberto escreve no log onde caiu ("[Painel] clique").
 - Equipamentos novos, leva 2 (18 peças). Cafeteria: balcões de café clássico e moderno. Sorveteria: estação de açaí de madeira e vitrine de sorvetes. Roupas: painel de roupas, mesa de dobrados, parede de calçados e provador moderno. Joalheria: vitrines de mármore e moderna e torre de joias. Eletrônicos: mesas de celulares e de computadores e estante de acessórios. De cenário: moedor com silos, liquidificadores, porta-copos e bancada de assistência técnica. Roteiro 0sl.
 - Repositor faz barulho de caixa ao pôr a mercadoria na prateleira (só perto da câmera, sem somar quando vários trabalham juntos).
 - Clientes mais variados: crianças (cerca de 1 em 10, menores e sem bolsa), pessoas mais velhas (cabelo grisalho ou branco) e óculos. Os adultos de antes continuam com o mesmo visual.

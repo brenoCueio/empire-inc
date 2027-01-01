@@ -43,20 +43,51 @@ end
 local function loadModal()
 	local played = {}
 	local tweens = {}
+	local mouse: any = { step = nil, MouseBehavior = "Default", clicks = 0 }
+	mouse.signal = {
+		Connect = function()
+			mouse.clicks += 1
+			return {
+				Disconnect = function()
+					mouse.clicks -= 1
+				end,
+			}
+		end,
+	}
 	local env = setmetatable({
-		script = { Parent = { Controllers = { SoundController = "SoundController" } } },
+		script = {
+			Parent = {
+				ClientState = "ClientState",
+				Controllers = { SoundController = "SoundController" },
+			},
+		},
 		game = {
-			GetService = function()
+			GetService = function(_, name)
+				if name == "UserInputService" then
+					mouse.InputBegan = mouse.signal
+					return mouse
+				end
 				return {
 					Create = function(_, target, _, goal)
 						table.insert(tweens, { target = target, goal = goal, from = target.Scale })
 						return { Play = function() end }
 					end,
+					BindToRenderStep = function(_, _, _, fn)
+						mouse.step = fn
+					end,
+					UnbindFromRenderStep = function()
+						mouse.step = nil
+					end,
 				}
 			end,
 		},
 		TweenInfo = { new = function() end },
-		Enum = { EasingStyle = {}, EasingDirection = {} },
+		Enum = {
+			EasingStyle = {},
+			EasingDirection = {},
+			RenderPriority = { Last = { Value = 2000 } },
+			MouseBehavior = { LockCenter = "LockCenter", Default = "Default" },
+		},
 		Instance = {
 			new = function()
 				return setmetatable({}, {
@@ -79,11 +110,34 @@ local function loadModal()
 	}, { __index = _G })
 	local source = fs.readFile("src/client/Modal.luau")
 	local chunk = luau.load(source, { debugName = "Modal", environment = env })
-	return chunk(), played, tweens
+	return chunk(), played, tweens, mouse
 end
 
 return function(t)
 	t.describe("Painéis (Modal)", function()
+		t.it("painel aberto solta o mouse da primeira pessoa; fechado, não mexe", function()
+			local Modal, _, _, mouse = loadModal()
+			local finance, lift = fakePanel("Finance"), fakePanel("Lift")
+			Modal.register(finance)
+			Modal.needsMouse(lift)
+			t.eq(mouse.step, nil)
+			finance.Visible = true
+			mouse.MouseBehavior = "LockCenter"
+			mouse.step()
+			t.eq(mouse.MouseBehavior, "Default")
+			-- Girar com o botão direito continua preso onde está.
+			mouse.MouseBehavior = "LockCurrentPosition"
+			mouse.step()
+			t.eq(mouse.MouseBehavior, "LockCurrentPosition")
+			finance.Visible = false
+			t.eq(mouse.step, nil)
+			t.eq(mouse.clicks, 0)
+			lift.Visible = true
+			t.truthy(mouse.step, "elevador também solta o mouse")
+			lift.Visible = false
+			t.eq(mouse.step, nil)
+		end)
+
 		t.it("abrir um painel sem onHide fecha os outros e é fechado pelos outros", function()
 			local Modal, played = loadModal()
 			local hidden = 0
