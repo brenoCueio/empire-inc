@@ -29,7 +29,8 @@ ManagerLogic.DIRTY = 3 -- mesas/quartos/aparelhos sujos sem faxineiro
 ManagerLogic.EXITS = 3 -- saídas sem compra pelo mesmo motivo desde a última olhada
 -- Motivos que o dono resolve na loja (falta de produto já tem aviso próprio;
 -- quem só olhava não é problema).
-ManagerLogic.EXIT_CAUSES = { "noCheckout", "blocked", "queueFull", "slowQueue", "noCabin" }
+ManagerLogic.EXIT_CAUSES =
+	{ "noCheckout", "selfLimit", "blocked", "queueFull", "slowQueue", "noCabin" }
 
 function ManagerLogic.analyze(
 	shop: any,
@@ -90,8 +91,14 @@ function ManagerLogic.analyze(
 
 	-- Fila longa com balcão sobrando.
 	local checkouts = 0
+	local own = config.SELF_CHECKOUTS or {} -- funcionam sem caixa
 	for _, entry in layout do
-		if type(entry) == "table" and config.CHECKOUTS and config.CHECKOUTS[entry.i] then
+		if
+			type(entry) == "table"
+			and config.CHECKOUTS
+			and config.CHECKOUTS[entry.i]
+			and not own[entry.i]
+		then
 			checkouts += 1
 		end
 	end

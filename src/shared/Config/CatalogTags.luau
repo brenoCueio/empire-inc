@@ -248,7 +248,7 @@ CatalogTags.PLACES = {
 	{ "decor.outdoor.buildings", "garden_shed greenhouse tree_house playhouse garden_bridge" },
 
 	-- Funcionalidades de apoio (peças que hoje só enfeitam ficam por último)
-	{ "functional.vending.food", "vending_machine" },
+	{ "functional.vending.food", "vending_machine popcorn_cart" },
 	{ "functional.vending.convenience", "gumball_machine" },
 	{
 		"functional.food.carts",
@@ -482,6 +482,7 @@ CatalogTags.FAMILIES = {
 	"bank_teller",
 	"pastry_case",
 	"coffee_machine",
+	"vending_machine",
 	"acai_station",
 	"icecream_freezer",
 	"clothes_rack",
