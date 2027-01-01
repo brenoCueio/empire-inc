@@ -19,6 +19,7 @@
 	O cliente só mostra e pede; o servidor (BuildService) valida e cobra.
 ]]
 
+local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
@@ -149,6 +150,7 @@ local selected: string? = nil
 local detailItem: string? = nil
 local rotation = 0
 local floor = 0
+local FLOOR_ACTION = "EmpireBuildFloor"
 local tool: Tool = "place"
 local styleColor: number? = nil
 local styleMaterial: number? = nil
@@ -1642,7 +1644,7 @@ local function buildFloorRail()
 	label.LayoutOrder = 2
 	label.Size = UDim2.fromOffset(60, 28)
 	label.TextXAlignment = Enum.TextXAlignment.Center
-	label.Text = "PgUp\nPgDn"
+	label.Text = "PgUp U\nPgDn J"
 	label.Visible = not isTouch
 	floorDown = iconButton(rail, "Down", "⬇", 60, 56)
 	floorDown.LayoutOrder = 3
@@ -2250,6 +2252,29 @@ local function enter()
 	makeGhost()
 	applyFloorFade()
 
+	-- Trocar de andar: PgUp e PgDn com prioridade, porque outro script pode
+	-- ficar com a tecla antes do InputBegan (reteste 0fx), e U e J de reserva
+	-- (notebook sem PgUp).
+	ContextActionService:BindActionAtPriority(
+		FLOOR_ACTION,
+		function(_, phase: Enum.UserInputState, input: InputObject)
+			if UserInputService:GetFocusedTextBox() then
+				return Enum.ContextActionResult.Pass
+			end
+			if phase == Enum.UserInputState.Begin then
+				local up = input.KeyCode == Enum.KeyCode.PageUp or input.KeyCode == Enum.KeyCode.U
+				setFloor(floor + (if up then 1 else -1))
+			end
+			return Enum.ContextActionResult.Sink
+		end,
+		false,
+		Enum.ContextActionPriority.High.Value,
+		Enum.KeyCode.PageUp,
+		Enum.KeyCode.PageDown,
+		Enum.KeyCode.U,
+		Enum.KeyCode.J
+	)
+
 	-- Toque curto (celular): dedo que desceu, onde, e quantos estão na tela.
 	local TAP_SLOP = 14 -- pixels
 	local touches = 0
@@ -2392,10 +2417,6 @@ local function enter()
 				setTool(if tool == "sell" then "place" else "sell")
 			elseif input.KeyCode == Enum.KeyCode.C then
 				setTool(if tool == "paint" then "place" else "paint")
-			elseif input.KeyCode == Enum.KeyCode.PageUp then
-				setFloor(floor + 1)
-			elseif input.KeyCode == Enum.KeyCode.PageDown then
-				setFloor(floor - 1)
 			elseif input.KeyCode == Enum.KeyCode.Escape then
 				cancelCarry()
 				clearSelection()
@@ -2465,6 +2486,7 @@ end
 
 local function exit()
 	ProximityPromptService.Enabled = true
+	ContextActionService:UnbindAction(FLOOR_ACTION)
 	clearSelection()
 	boxStart = nil
 	if finishPanel then
