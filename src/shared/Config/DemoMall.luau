@@ -642,6 +642,15 @@ function DemoMall.entries(): { Entry }
 	add("pizza_oven", 36, 37, 2, F2)
 	add("spice_jars_shelf", 38, 38, 2, F2)
 	add("juice_dispenser", 39, 38, 2, F2)
+	-- Cozinha de inox (peças da leva 1 de equipamentos): coifas sobre os
+	-- fornos, bancada de preparo, pia e lava-louças. Fritadeira, forno
+	-- industrial e bufê ficam de fora até o restaurante ter caixa próprio
+	-- (são expositores e mandariam o cliente pagar no supermercado).
+	add("range_hood", 33, 38, 2, F2)
+	add("range_hood", 36, 38, 2, F2)
+	add("prep_table_steel", 34, 35, 2, F2)
+	add("sink_industrial", 41, 38, 2, F2)
+	add("dishwasher_industrial", 43, 38, 2, F2)
 	add("wine_rack", 47, 38, 2, F2)
 	add("wine_rack", 48, 38, 2, F2)
 	add("menu_easel", 48, 32, 3, F2)
