@@ -39,6 +39,16 @@ Store.DISPLAYS = table.freeze({
 	-- Mesa de demonstração: um aparelho exposto (não é vendido).
 	demo_table = { kind = "demo", units = 1 },
 } :: { [string]: { kind: string, units: number, sections: number? } })
+-- Finanças: de qual negócio é o custo de funcionamento de um expositor vazio
+-- (com produto, vale o negócio do produto). O resto é do negócio principal.
+Store.KIND_BUSINESS = table.freeze({
+	rack = "fashion",
+	jewel = "jewelry",
+	demo = "electronics",
+	barista = "cafe",
+	bakery = "cafe",
+	kitchen = "restaurant",
+} :: { [string]: string })
 Store.ACCEPTS = table.freeze({
 	shelf = { shelf = true },
 	fridge = { fridge = true, freezer = true },
@@ -124,6 +134,14 @@ Store.WORKSHOP_MAX_ORDERS = 6
 Store.DEALER_SPOTS = table.freeze({ car_showcase = true })
 -- Onde cada função trabalha: sem um desses itens no terreno, contratar é
 -- recusado (QA de tela 0as: o funcionário ficava parado na calçada).
+-- Finanças: para qual negócio vai o salário de cada função (as outras são
+-- do negócio principal: caixa, estoquista, repositor, faxineiro).
+Store.STAFF_BUSINESS = table.freeze({
+	receptionist = "hotel",
+	seller = "dealer",
+	boxoffice = "cinema",
+	mechanic = "workshop",
+} :: { [string]: string })
 Store.STAFF_NEEDS = table.freeze({
 	receptionist = Store.HOTEL_ROOMS,
 	seller = Store.DEALER_SPOTS,
