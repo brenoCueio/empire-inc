@@ -37,6 +37,7 @@ local SPECS = {
 	"./specs/IconSpec",
 	"./specs/SoundsSpec",
 	"./specs/ModalSpec",
+	"./specs/PanelSpec",
 	"./specs/OrbitCameraSpec",
 	"./specs/PromptTextSpec",
 	"./specs/ManagerLogicSpec",

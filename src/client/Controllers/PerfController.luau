@@ -16,6 +16,7 @@ local Stats = game:GetService("Stats")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Mode = require(script.Parent.Parent.Mode)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local Quality = require(script.Parent.Parent.Quality)
 local Territory = require(script.Parent.Parent.Territory)
@@ -154,15 +155,22 @@ function PerfController.toggle()
 	end
 end
 
+-- No Construir as setas de andar ficam na borda direita: o medidor vai para o
+-- lado delas (elas têm até 72 px vezes a escala máxima de 1,15, mais a margem).
+local function place()
+	panel.Position = UDim2.new(1, if Mode.get() == "build" then -104 else -10, 0, 60)
+end
+
 function PerfController.init()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "EmpirePerf"
 	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 20
+	gui.DisplayOrder = 1 -- acima do Construir (0), embaixo dos painéis (9)
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	panel = Instance.new("Frame")
 	panel.AnchorPoint = Vector2.new(1, 0)
-	panel.Position = UDim2.new(1, -10, 0, 60)
+	place()
+	Mode.subscribe(place)
 	panel.Size = UDim2.fromOffset(300, 0)
 	panel.AutomaticSize = Enum.AutomaticSize.Y
 	panel.BackgroundColor3 = Theme.colors.background
@@ -208,7 +216,8 @@ function PerfController.start()
 		end
 		if now - shownAt > 0.5 then
 			shownAt = now
-			label.Text = (string.gsub(report(), " ", "\n"))
+			-- Dois valores por linha: um por linha tomava a altura toda da tela.
+			label.Text = (string.gsub(report(), "(%S+ %S+) ", "%1\n"))
 		end
 	end)
 end
