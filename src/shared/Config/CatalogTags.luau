@@ -265,9 +265,10 @@ CatalogTags.PLACES = {
 	{ "functional.hotel.all", "reception_desk_small luggage_cart hotel_bag_cart" },
 	{
 		"functional.fun.games",
-		"arcade_cabinet claw_machine foosball strength_tester ping_pong jukebox",
+		"arcade_cabinet claw_machine foosball strength_tester ping_pong jukebox basketball_hoop",
 	},
 	{ "functional.fun.kids", "coin_ride rocket_rider fire_truck_ride mini_locomotive" },
+	{ "functional.fun.comfort", "massage_chair coin_binoculars" },
 	{ "functional.services.photo", "photo_booth" },
 	{ "functional.tech.all", "projector_screen video_wall printer_station phone_charger" },
 	{ "functional.admin.all", "desk filing_cabinet file_cabinet whiteboard key_cabinet podium" },

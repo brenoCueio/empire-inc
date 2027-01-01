@@ -11,6 +11,10 @@
 	seconds  espera entre pagar e o produto sair, no nível 1.
 	pull     clientes por minuto que ela atrai sozinha, no nível 1.
 	anim     como o produto sai: "drop" cai, "pour" serve no copo, "roll" rola.
+	         No uso pago: "blink" pisca as luzes, "rock" balança, "hoops"
+	         arremessa bolas, "flash" dispara o flash, "still" parada.
+	play     uso pago por ficha (ver playSpec). Nunca há sorteio: a pessoa paga
+	         pelo tempo de uso. A máquina de pelúcia vende a pelúcia escolhida.
 	energy   $ por minuto ligada e repair = $ por 100 vendas: só simulação
 	         (tools/machine_sim). Nada é cobrado (ver COSTS).
 ]]
@@ -26,7 +30,12 @@ export type Spec = {
 	sound: string,
 	energy: number,
 	repair: number,
+	play: Play?,
 }
+-- Uso pago (ficha): sem mercadoria e sem prêmio. price = ficha, tabelada;
+-- seats = pessoas ao mesmo tempo; back = usa por trás da peça; seat = lugar
+-- onde a pessoa senta (studs a partir do centro da peça, no chão).
+export type Play = { price: number, seats: number, back: boolean?, seat: { number }? }
 export type Level = { units: number, seconds: number, pull: number, cost: number }
 
 local Machines = {}
@@ -93,6 +102,34 @@ local function spec(
 	})
 end
 
+local function playSpec(
+	kind: string,
+	price: number,
+	seconds: number,
+	pull: number,
+	anim: string,
+	sound: string,
+	energy: number,
+	extra: { seats: number?, back: boolean?, seat: { number }? }?
+): Spec
+	local e = extra or {}
+	return table.freeze({
+		kind = kind,
+		goods = {},
+		slots = 0,
+		units = 0,
+		seconds = seconds,
+		pull = pull,
+		anim = anim,
+		sound = sound,
+		energy = energy,
+		repair = 20,
+		play = { price = price, seats = e.seats or 1, back = e.back, seat = e.seat },
+	})
+end
+
+local PLUSH = set("plush dinosaur action_figure bouncy_ball toy_car")
+
 -- vending_machine, gumball_machine e popcorn_cart já existiam como decoração:
 -- o id e o preço não mudam, então quem comprou ganha a função sem pagar nada.
 Machines.LIST = table.freeze({
@@ -107,6 +144,21 @@ Machines.LIST = table.freeze({
 	gumball_machine = spec("gum", GUM, 1, 48, 5, 1.6, "roll", "vendDrop", 0, 5),
 	popcorn_cart = spec("popcorn", POPCORN, 2, 12, 9, 2.2, "pour", "popcorn", 0.4, 20),
 	vending_toys = spec("toys", TOYS, 4, 6, 8, 1.2, "drop", "vendDrop", 0.2, 20),
+	claw_machine = spec("claw", PLUSH, 2, 8, 14, 1, "drop", "vendDrop", 0.4, 20),
+	-- Entretenimento por ficha: peças que já existiam como decoração.
+	arcade_cabinet = playSpec("arcade", 3, 25, 1.4, "blink", "scan", 0.4),
+	foosball = playSpec("table", 2, 40, 1.2, "still", "vendDrop", 0, { seats = 2 }),
+	ping_pong = playSpec("table", 2, 40, 1.4, "still", "vendDrop", 0, { seats = 2 }),
+	basketball_hoop = playSpec("sport", 2, 15, 1.5, "hoops", "vendDrop", 0),
+	strength_tester = playSpec("sport", 2, 10, 1.8, "blink", "bell", 0.1),
+	coin_ride = playSpec("ride", 3, 20, 1.3, "rock", "vendDrop", 0.2),
+	rocket_rider = playSpec("ride", 3, 20, 1.3, "rock", "vendDrop", 0),
+	fire_truck_ride = playSpec("ride", 5, 25, 1.8, "rock", "vendDrop", 0.4),
+	jukebox = playSpec("music", 2, 8, 2, "blink", "scan", 0.3),
+	photo_booth = playSpec("photo", 6, 20, 1, "flash", "scan", 0.3),
+	massage_chair = playSpec("relax", 8, 40, 1, "still", "scan", 0.4, { seat = { 0, 0.4 } }),
+	coin_binoculars = playSpec("view", 2, 15, 1.3, "still", "vendDrop", 0, { back = true }),
+	phone_charger = playSpec("charge", 1, 30, 1.6, "blink", "scan", 0.1, { seats = 3 }),
 }) :: { [string]: Spec }
 
 -- Níveis da diretriz: 30/45/60/90/120 unidades e 10/8/6/5/4 segundos viram
@@ -141,8 +193,14 @@ Machines.GROUPS = table.freeze({
 	{ id = "drinks", kinds = set("soda water juice energy") },
 	{ id = "snacks", kinds = set("snacks chocolate candy gum") },
 	{ id = "hot", kinds = set("coffee popcorn") },
-	{ id = "toys", kinds = set("toys") },
+	{ id = "toys", kinds = set("toys claw") },
+	{ id = "games", kinds = set("arcade table sport music") },
+	{ id = "rides", kinds = set("ride") },
+	{ id = "comfort", kinds = set("photo relax view charge") },
 })
+
+Machines.PLAY_BUSINESS = "fun" -- negócio das fichas no relatório
+Machines.PLAY_FASTEST = 0.6 -- o uso pago encurta no máximo até aqui
 
 -- Energia e manutenção ficam desligadas até o Breno aprovar a simulação
 -- (docs/MACHINES.md). Não há cobrança escrita: ligar exige esse código.

@@ -144,6 +144,7 @@ type Npc = {
 	pickPause: number?,
 	token: number,
 	walking: boolean,
+	stood: CFrame?, -- onde estava antes de sentar numa peça (sitOn)
 	lastWalk: number,
 	lastProgress: number?,
 	reached: boolean?,
@@ -1366,6 +1367,32 @@ function CustomerVisuals.pose(ctx: Context, key: any, name: string?, face: Vecto
 			end
 		end
 	end)
+end
+
+-- Senta na peça (poltrona de massagem), que fica a um passo de quem está em
+-- pé na frente dela. cf = chão do assento, olhando para -Z local.
+function CustomerVisuals.sitOn(ctx: Context, key: any, cf: CFrame)
+	local npc = ctx.npcs[key]
+	local root = npc and npc.model.PrimaryPart
+	if not npc or not root or npc.ghost then
+		return
+	end
+	npc.stood = root.CFrame
+	root.Anchored = true
+	root.CFrame = cf * CFrame.new(0, 3.2, 0)
+	npc.model:SetAttribute("Pose", "sit")
+end
+
+-- Levanta: volta ao lugar de antes de sentar.
+function CustomerVisuals.stand(ctx: Context, key: any)
+	local npc = ctx.npcs[key]
+	local root = npc and npc.model.PrimaryPart
+	if npc and root and npc.stood then
+		root.CFrame = npc.stood
+		root.Anchored = false
+		npc.stood = nil
+		npc.model:SetAttribute("Pose", nil)
+	end
 end
 
 -- Fala curta sobre a cabeça (ex.: motivo de sair sem comprar). O texto é

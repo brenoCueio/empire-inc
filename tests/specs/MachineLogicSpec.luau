@@ -57,12 +57,19 @@ return function(t)
 						t.truthy(p.refPrice * p.unitsPerBox > p.boxCost, `{p.id} dá prejuízo`)
 					end
 				end
+				if spec.play then
+					t.eq(goods, 0)
+					t.truthy(spec.play.price > 0 and spec.play.seats >= 1)
+				end
 				t.truthy(goods >= spec.slots, `{id} aceita só {goods} produtos`)
 				local groups = 0
 				for _, g in Machines.GROUPS do
 					groups += if g.kinds[spec.kind] then 1 else 0
 				end
 				t.eq(groups, 1, `{id} em um grupo`)
+				if spec.play then
+					continue -- modelo de decoração, sem vitrine
+				end
 				local names = {}
 				for _, piece in (VendingKits.get(id) :: any).pieces do
 					names[piece.n] = true
@@ -226,7 +233,7 @@ return function(t)
 				m.s[1] = { p = "soda_can", u = 1 }
 			end
 			local rates, total = MachineLogic.demand(shop, layout, Machines)
-			t.truthy(total > Machines.FULL_PER_MIN and total < 30, `{total} por minuto`)
+			t.truthy(total > Machines.FULL_PER_MIN and total < 45, `{total} por minuto`)
 			local sum = 0
 			for _, r in rates do
 				sum += r
@@ -243,6 +250,9 @@ return function(t)
 		t.it("paga o preço dela em 1 a 7 horas de estoque cheio", function()
 			for id, spec in Machines.LIST do
 				local margin, n = 0, 0
+				if spec.play then
+					margin, n = spec.play.price / (1 + Machines.SECOND_UNIT), 1
+				end
 				for _, p in Products.LIST :: any do
 					if Machines.accepts(id, p) then
 						margin += p.refPrice - p.boxCost / p.unitsPerBox
@@ -253,6 +263,34 @@ return function(t)
 				local minutes = (Catalog.get(id) :: any).price / perMin
 				t.truthy(minutes >= 60 and minutes <= 420, `{id}: {math.floor(minutes)} min`)
 			end
+		end)
+
+		t.it("ficha: paga ao entrar, usa pelo tempo, sem estoque nem prêmio", function()
+			local shop, layout = setup("foosball")
+			local m = shop.machines.list.p1
+			t.eq(#m.s, 0)
+			t.truthy(MachineLogic.isValid(shop.machines))
+			local sim, most, sales = MachineLogic.newSim(), 0, 0
+			for _ = 1, 1200 do
+				for _, e in run(shop, layout, sim, 1, fixed(0.5)) do
+					if e.kind == "sale" then
+						sales += 1
+						t.eq(e.amount, 2)
+						t.eq(e.p, nil)
+					end
+				end
+				local using = 0
+				for _, v in sim.visitors do
+					using += if v.state == "take" then 1 else 0
+				end
+				most = math.max(most, using)
+			end
+			t.truthy(sales > 10, `{sales} usos`)
+			t.eq(m.n, sales)
+			t.eq(m.r, sales * 2)
+			t.eq(m.c, 0)
+			t.truthy(most <= 2, "mais gente que lugares")
+			t.eq(next(shop.stock), nil)
 		end)
 
 		t.it("energia e manutenção seguem desligadas", function()

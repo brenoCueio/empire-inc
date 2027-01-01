@@ -19,20 +19,23 @@ quem já comprou ganha sem pagar de novo.
 | Autoatendimento | Totem de estacionamento | não existe | pagar a vaga | frente de ruas e vagas | com a outra frente |
 | Alimentação | Carrinho de café (`coffee_cart`), cachorro-quente (`hot_dog_cart`), milho (`corn_cart`), bicicleta de sorvete (`ice_cream_bike`), quiosque de bebidas (`drinks_kiosk`), limonada (`lemonade_stand`), food truck (`food_truck`) | decoração | ponto de venda com um atendente | máquina de venda com `staff` | etapa de alimentação |
 | Conveniência | Bebedouro (`water_cooler`) | decoração | conforto do cliente (nota), sem venda | nota da loja | avaliar |
-| Conveniência | Carregador de celular (`phone_charger`) | decoração | uso pago por tempo | máquina de uso | entretenimento |
-| Entretenimento | Fliperama (`arcade_cabinet`), pebolim (`foosball`), brinquedo de moeda (`coin_ride`), carro de bombeiro (`fire_truck_ride`), teste de força (`strength_tester`), jukebox (`jukebox`) | decoração | uso pago por ficha, tempo fixo | máquina de uso | entretenimento |
-| Entretenimento | Cabine de fotos (`photo_booth`), binóculo (`coin_binoculars`), cadeira de massagem (`massage_chair`) | decoração | uso pago por tempo | máquina de uso | entretenimento |
-| Entretenimento | Máquina de garra (`claw_machine`) | decoração | **só com resultado garantido**: paga, joga e sempre leva o prêmio mostrado. Sem sorteio e sem aposta | máquina de uso | entretenimento |
-| Parque | Roda-gigante (`ferris_wheel`), trampolim (`trampoline`) | decoração | ingresso com lotação | máquina de uso com vários lugares | entretenimento |
+| Conveniência | Carregador de celular (`phone_charger`) | **funciona** | uso pago, 3 pessoas | uso pago | feito |
+| Entretenimento | Fliperama (`arcade_cabinet`), pebolim (`foosball`), pingue-pongue (`ping_pong`), cesta (`basketball_hoop`), teste de força (`strength_tester`), jukebox (`jukebox`) | **funciona** | uso pago por ficha | uso pago | feito |
+| Entretenimento | Carrinho de moedinha (`coin_ride`), foguete de mola (`rocket_rider`), carro de bombeiro (`fire_truck_ride`) | **funciona** | uso pago por ficha | uso pago | feito |
+| Entretenimento | Cabine de fotos (`photo_booth`), binóculo (`coin_binoculars`), poltrona de massagem (`massage_chair`) | **funciona** | uso pago por tempo | uso pago | feito |
+| Entretenimento | Máquina de garra (`claw_machine`) | **funciona** | vende a pelúcia escolhida, entrega sempre. Sem sorteio e sem aposta | máquina de venda | feito |
+| Parque | Roda-gigante (`ferris_wheel`), trampolim (`trampoline`), trenzinho (`mini_locomotive`) | decoração | ingresso com lotação | uso pago com vários lugares | depois |
 | Posto | Bomba (`gas_pump`), carregador elétrico (`ev_charger`) | decoração | abastecer o carro do cliente | precisa do carro parado na peça | posto de combustível |
 | Finanças | Caixa eletrônico (`atm`) | funciona | já faz parte do banco | própria | pronto |
 
 O que fica como decoração: cabine telefônica, totens de informação, bancas e
 armários, até existir uma mecânica que dê sentido a eles.
 
-"Máquina de uso" é a mesma base com um campo a menos: não tem estoque, cobra
-pela partida. O ciclo (chegar, esperar, pagar, usar, sair), o painel, os níveis
-e o histórico são os mesmos.
+"Uso pago" é a mesma base sem mercadoria: o campo `play` em `Machines.LIST` diz
+o preço da ficha e quantas pessoas usam ao mesmo tempo. O ciclo (chegar,
+esperar, pagar, usar, sair), o painel, os níveis e o histórico são os mesmos.
+A pessoa paga ao começar e usa pelo tempo marcado; nada é sorteado e não há
+prêmio. Essas peças mantêm o modelo de antes, sem luz de estado nem de nível.
 
 ## 2. A base
 
@@ -67,8 +70,22 @@ mostram como ficaria com elas.
 
 | Máquina | Investido | Un./min | Lucro bruto/min | Retorno | Com energia e manutenção | Retorno | Desistências em 4 h |
 |---|---|---|---|---|---|---|---|
+| arcade_cabinet nível 1 | $900 | 1.4 | $4.2 | 214 min | $3.5 | 256 min | 0 |
+| basketball_hoop nível 1 | $760 | 1.5 | $3.0 | 254 min | $2.7 | 282 min | 0 |
+| claw_machine nível 1 | $1100 | 1.3 | $10.9 | 100 min | $10.3 | 107 min | 0 |
+| coin_binoculars nível 1 | $600 | 1.3 | $2.6 | 231 min | $2.3 | 257 min | 0 |
+| coin_ride nível 1 | $950 | 1.3 | $3.9 | 244 min | $3.4 | 277 min | 0 |
+| fire_truck_ride nível 1 | $3200 | 1.8 | $9.0 | 356 min | $8.2 | 389 min | 0 |
+| foosball nível 1 | $520 | 1.2 | $2.4 | 217 min | $2.2 | 241 min | 0 |
 | gumball_machine nível 1 | $150 | 2.1 | $2.1 | 72 min | $2.0 | 76 min | 0 |
+| jukebox nível 1 | $1500 | 2.0 | $4.0 | 375 min | $3.3 | 455 min | 0 |
+| massage_chair nível 1 | $2200 | 1.0 | $8.0 | 276 min | $7.4 | 298 min | 0 |
+| phone_charger nível 1 | $380 | 1.6 | $1.6 | 238 min | $1.2 | 322 min | 0 |
+| photo_booth nível 1 | $1200 | 1.0 | $6.0 | 200 min | $5.5 | 219 min | 0 |
+| ping_pong nível 1 | $620 | 1.4 | $2.8 | 222 min | $2.5 | 246 min | 0 |
 | popcorn_cart nível 1 | $700 | 2.8 | $4.6 | 152 min | $3.6 | 193 min | 0 |
+| rocket_rider nível 1 | $900 | 1.3 | $3.9 | 231 min | $3.6 | 248 min | 0 |
+| strength_tester nível 1 | $900 | 1.8 | $3.6 | 250 min | $3.1 | 287 min | 0 |
 | vending_candy nível 1 | $1300 | 3.1 | $4.1 | 318 min | $3.2 | 411 min | 0 |
 | vending_chocolate nível 1 | $1300 | 2.9 | $5.7 | 229 min | $4.8 | 270 min | 0 |
 | vending_coffee nível 1 | $1500 | 3.6 | $6.8 | 221 min | $5.1 | 293 min | 0 |
@@ -80,10 +97,12 @@ mostram como ficaria com elas.
 | vending_water nível 1 | $1200 | 3.1 | $3.9 | 305 min | $2.8 | 428 min | 0 |
 | vending_machine nível 5 | $4560 | 6.2 | $13.1 | 348 min | $11.3 | 402 min | 0 |
 | 4 iguais (refrigerante) | $4800 | 6.8 | $14.3 | 334 min | $11.0 | 437 min | 0 |
-| as 11 no mesmo terreno, nível 1 | $12450 | 20.7 | $38.9 | 320 min | $30.7 | 405 min | 13 |
-| as 11 no mesmo terreno, nível 5 | $47310 | 31.8 | $60.3 | 784 min | $49.8 | 949 min | 0 |
+| as 25 no mesmo terreno, nível 1 | $28180 | 22.8 | $54.6 | 516 min | $43.3 | 651 min | 40 |
+| as 25 no mesmo terreno, nível 5 | $107084 | 34.3 | $84.2 | 1271 min | $70.6 | 1515 min | 22 |
 
 Leitura:
+- As fichas se pagam em 3h20 a 6h15, mais devagar que as máquinas de venda,
+  porque não pedem mercadoria nem repositor.
 - Uma máquina se paga em 1 a 5 horas de jogo com estoque em dia. A de chicletes
   é a porta de entrada: $150 e pouco mais de uma hora.
 - Máquinas iguais dividem a procura: quatro iguais rendem pouco mais que o dobro

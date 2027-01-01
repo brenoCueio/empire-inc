@@ -85,6 +85,12 @@ function MachineLogic.capacity(spec: any, level: number, cfg: any): number
 	return math.floor(spec.units * cfg.LEVELS[level].units)
 end
 
+-- Segundos de cada atendimento (ou de uso, na ficha) neste nível.
+function MachineLogic.seconds(spec: any, level: number, cfg: any): number
+	local k = cfg.LEVELS[level].seconds
+	return spec.seconds * (if spec.play then math.max(cfg.PLAY_FASTEST, k) else k)
+end
+
 function MachineLogic.new(spec: any): Machine
 	local slots = {}
 	for k = 1, spec.slots do
@@ -441,11 +447,13 @@ local function free(sim: Sim, pid: string, k: number, slot: Slot): number
 end
 
 -- "on" vende; "off" desligada; "blocked" sem acesso; "empty" sem mercadoria.
-function MachineLogic.status(m: Machine, blocked: boolean?): string
+function MachineLogic.status(m: Machine, blocked: boolean?, spec: any?): string
 	if m.off then
 		return "off"
 	elseif blocked then
 		return "blocked"
+	elseif spec and spec.play then
+		return "on" -- uso pago não tem mercadoria para acabar
 	end
 	for _, slot in m.s do
 		if slot.u > 0 then
@@ -467,7 +475,7 @@ function MachineLogic.demand(
 	local byKind: { [string]: { { pid: string, pull: number } } } = {}
 	for pid, m in if shop.machines then shop.machines.list else {} do
 		local spec = specOf(layout, pid, cfg)
-		if spec and MachineLogic.status(m, blocked and blocked[pid]) == "on" then
+		if spec and MachineLogic.status(m, blocked and blocked[pid], spec) == "on" then
 			byKind[spec.kind] = byKind[spec.kind] or {}
 			table.insert(
 				byKind[spec.kind],
@@ -578,7 +586,8 @@ function MachineLogic.step(
 			end
 		end
 		-- Fila cheia: o cliente nem entra.
-		if line <= cfg.LINE then
+		local play = (specOf(layout, chosen, cfg) :: any).play
+		if line < cfg.LINE + (if play then play.seats else 1) then
 			sim.seq += 1
 			table.insert(
 				sim.visitors,
@@ -588,10 +597,10 @@ function MachineLogic.step(
 		end
 	end
 
-	local busy: { [string]: boolean } = {}
+	local busy: { [string]: number } = {}
 	for _, v in sim.visitors do
 		if v.state == "look" or v.state == "pay" or v.state == "serve" or v.state == "take" then
-			busy[v.pid] = true
+			busy[v.pid] = (busy[v.pid] or 0) + 1
 		end
 	end
 
@@ -603,7 +612,7 @@ function MachineLogic.step(
 		local done = false
 		v.t -= dt
 		if v.state == "take" then
-			done = v.t <= 0
+			done = v.t <= 0 or not m
 		elseif v.state == "lost" then
 			cause = "blocked"
 		elseif not m or not spec then
@@ -611,8 +620,8 @@ function MachineLogic.step(
 		elseif m.off or (blocked and blocked[v.pid]) then
 			cause = "off"
 		elseif v.state == "line" then
-			if not busy[v.pid] then
-				busy[v.pid] = true
+			if (busy[v.pid] or 0) < (if spec.play then spec.play.seats else 1) then
+				busy[v.pid] = (busy[v.pid] or 0) + 1
 				v.state, v.t = "look", cfg.LOOK_SECONDS
 				table.insert(events, { kind = "look", id = v.id, pid = v.pid })
 			else
@@ -621,6 +630,19 @@ function MachineLogic.step(
 					cause = "slowQueue"
 				end
 			end
+		elseif v.state == "look" and v.t <= 0 and spec.play then
+			v.state, v.t = "pay", cfg.PAY_SECONDS
+			table.insert(events, { kind = "pay", id = v.id, pid = v.pid })
+		elseif v.state == "pay" and v.t <= 0 and spec.play then
+			-- A ficha é cobrada ao entrar; o tempo de uso vem depois.
+			MachineLogic.record(m, 1, spec.play.price, 0, day, cfg)
+			shop.machines.seq += 1
+			v.state, v.t = "take", MachineLogic.seconds(spec, m.l, cfg)
+			table.insert(
+				events,
+				{ kind = "sale", id = v.id, pid = v.pid, u = 1, amount = spec.play.price }
+			)
+			table.insert(events, { kind = "serve", id = v.id, pid = v.pid })
 		elseif v.state == "look" and v.t <= 0 then
 			local options = {}
 			for k, slot in m.s do
@@ -642,7 +664,7 @@ function MachineLogic.step(
 				table.insert(events, { kind = "pay", id = v.id, pid = v.pid, p = v.p, u = v.u })
 			end
 		elseif v.state == "pay" and v.t <= 0 then
-			v.state, v.t = "serve", spec.seconds * cfg.LEVELS[m.l].seconds
+			v.state, v.t = "serve", MachineLogic.seconds(spec, m.l, cfg)
 			table.insert(events, { kind = "serve", id = v.id, pid = v.pid, p = v.p, u = v.u })
 		elseif v.state == "serve" and v.t <= 0 then
 			local slot = m.s[v.slot :: number]
@@ -702,7 +724,7 @@ function MachineLogic.isValid(saved: any): boolean
 		if not (whole(m.r, 0) and whole(m.c, 0) and (m.by == nil or whole(m.by, 1))) then
 			return false
 		end
-		if type(m.s) ~= "table" or type(m.h) ~= "table" or #m.s < 1 then
+		if type(m.s) ~= "table" or type(m.h) ~= "table" then
 			return false
 		end
 		for _, slot in m.s do

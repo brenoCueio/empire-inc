@@ -132,6 +132,7 @@ export type ClientState = {
 			seconds: number,
 			rate: number, -- clientes por minuto
 			slots: { { p: string?, u: number, f: string? } },
+			price: number?, -- ficha (uso pago, sem mercadoria)
 			by: number?,
 			ask: boolean,
 			upgrade: number?, -- preço do próximo nível

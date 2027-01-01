@@ -48,7 +48,9 @@ function ItemFacts.of(item: any, at: { string }, seg: { string }, models: number
 		add("boxes", { n = Products.STORAGE[item.id] })
 	end
 	local machine = Machines.LIST[item.id]
-	if machine then
+	if machine and machine.play then
+		add("play", { price = machine.play.price, s = machine.seconds, n = machine.play.seats })
+	elseif machine then
 		add("vending", { slots = machine.slots, n = machine.slots * machine.units })
 		add("vendingStock")
 	end

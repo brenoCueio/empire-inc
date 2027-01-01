@@ -396,6 +396,8 @@ local function machines(tab, prepare)
 				{ { u = 0 }, { u = 0 }, { u = 0 }, { u = 0 } },
 				20
 			),
+			machine("p6", "foosball", 1, "on", 2, 0, {}, 34, { price = 2, seconds = 32 }),
+			machine("p7", "massage_chair", 1, "on", 1, 0, {}, 12, { price = 8, seconds = 40 }),
 		}
 		ClientState.set(s)
 		C.open(tab)
@@ -405,6 +407,7 @@ local function machines(tab, prepare)
 	end)
 end
 scenes.machine = machines("p1")
+scenes.machinePlay = machines("p6")
 scenes.machineMax = machines("p3")
 scenes.machineList = machines(nil)
 scenes.machinePick = machines("p1", function(_, ctx)
