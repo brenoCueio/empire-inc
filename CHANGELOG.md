@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-01
+- Máquinas automáticas de venda, com base única (Config/Machines, Logic/MachineLogic, MachineService, MachineController). Funcionam 11: refrigerantes, água, sucos, energéticos, salgadinhos, chocolates, doces, café, chicletes, pipoca e brinquedos. A de bebidas, a de chicletes e o carrinho de pipoca já existiam como decoração: mesmo id e preço, modelo novo, e quem comprou ganha a função. Vendem sem caixa e com a empresa fechada; o cliente chega, olha, paga, espera e leva. Estoque por produto, caixa da mão ou repositor, 5 níveis, painel por máquina (E ou clique) e lista por categoria da mais lucrativa para a menos. Energia e manutenção só na simulação (docs/MACHINES.md).
 - Restaurante do shopping vendendo: forno industrial, bufê e fritadeira com pratos, e dois caixas próprios no salão. Quem comprou no andar paga no caixa do andar (não desce ao supermercado) e, como vai comer, aceita esperar mais na fila (Store.DINE_PATIENCE). Até 6 caixas por empresa (eram 4).
 - Shopping demonstrativo: café, moda, joalheria, eletrônicos e restaurante montados com produtos (antes ficavam vazios e só davam custo em Finanças).
 - Ficha da peça: o modelo que gira cabe inteiro na janela (saía cortado) e a categoria mostra o nome, sem a chave interna "cat.functional.cooling.all".

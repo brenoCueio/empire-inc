@@ -84,6 +84,17 @@ for _, id in
 		"oven_industrial",
 		"fryer",
 		"buffet_counter",
+		"vending_machine",
+		"vending_water",
+		"vending_juice",
+		"vending_energy",
+		"vending_snacks",
+		"vending_chocolate",
+		"vending_candy",
+		"vending_coffee",
+		"vending_toys",
+		"gumball_machine",
+		"popcorn_cart",
 	}
 do
 	needs[id] = { customer }

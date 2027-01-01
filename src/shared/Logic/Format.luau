@@ -25,6 +25,12 @@ function Format.integer(n: number, locale: string?): string
 	return if negative then "-" .. text else text
 end
 
+-- Até uma casa decimal: 8 -> "8", 7.25 -> "7,3" (pt-br) ou "7.3".
+function Format.decimal(n: number, locale: string?): string
+	local s = string.gsub(string.format("%.1f", n), "%.0$", "")
+	return if locale == "en" then s else (string.gsub(s, "%.", ","))
+end
+
 -- Valores do jogo são inteiros; os centavos aparecem sempre como ,00 / .00.
 function Format.money(n: number, locale: string?): string
 	local decimal = if locale == "pt-br" then "," else "."

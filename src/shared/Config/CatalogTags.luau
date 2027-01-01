@@ -133,6 +133,8 @@ CatalogTags.PLACES = {
 	{ "functional.cooling.all", "fridge fridge_drinks fridge_dairy icecream_freezer" },
 	{ "functional.production.food", "stove griddle acai_station icecream_freezer coffee_machine" },
 	{ "functional.production.workshop", "service_bay" },
+	-- As outras máquinas trazem o lugar no próprio item (Config/VendingKits).
+	{ "functional.vending.food", "vending_machine gumball_machine popcorn_cart" },
 	{ "functional.storage.all", "pallet_rack pallet" },
 	{ "functional.leisure.cinema", "cinema_screen cinema_seats" },
 	{ "functional.leisure.gym", "treadmill exercise_bike weight_bench locker_bank" },
@@ -448,6 +450,7 @@ CatalogTags.FAMILIES = {
 	"bank_teller",
 	"pastry_case",
 	"coffee_machine",
+	"vending_machine",
 	"acai_station",
 	"icecream_freezer",
 	"clothes_rack",
