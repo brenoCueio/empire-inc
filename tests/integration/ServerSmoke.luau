@@ -3413,6 +3413,11 @@ do
 			return path
 		end
 		if type(x) ~= "table" then
+			if type(x) == "number" and math.floor(x) ~= x then
+				-- O JSON do simulador arredonda o último dígito de algumas
+				-- frações (contagens de tempo). Inteiro, como dinheiro, é exato.
+				return if math.abs(x - y) <= 1e-9 * math.max(1, math.abs(x)) then nil else path
+			end
 			return if x == y or (x ~= x and y ~= y) then nil else path
 		end
 		for k, v in x do
