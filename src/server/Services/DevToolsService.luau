@@ -275,19 +275,26 @@ buildMall = function(player: Player, data: any)
 			local sections = d.sections or 1
 			for k = 1, sections do
 				-- Produtos diferentes em cada expositor (variedade traz clientes).
+				-- Auditoria V50: com "sem segmento" só, café, moda, joalheria,
+				-- eletrônicos e restaurante ficavam vazios (só custo, nenhuma
+				-- venda). Primeiro os produtos gerais; sem nenhum para o tipo de
+				-- peça, os do segmento dela.
 				local pick: string? = nil
-				local seen = 0
-				for _, p in Products.LIST do
-					if
-						p.display == d.kind
-						and (p.unlockLevel or 1) <= data.shop.level
-						and not p.segment
-					then
-						seen += 1
-						if seen > (used[d.kind] or 0) then
-							pick = p.id
-							break
+				for _, anySegment in { false, true } do
+					local options = {}
+					for _, p in Products.LIST do
+						if
+							p.display == d.kind
+							and (p.unlockLevel or 1) <= data.shop.level
+							and (anySegment or not p.segment)
+						then
+							table.insert(options, p.id)
 						end
+					end
+					if #options > 0 then
+						-- Produtos diferentes em cada peça; dá a volta se faltar.
+						pick = options[(used[d.kind] or 0) % #options + 1]
+						break
 					end
 				end
 				if pick then
@@ -313,7 +320,7 @@ buildMall = function(player: Player, data: any)
 	end
 	for role, n in
 		pairs(
-			{ cashier = 4, restocker = 2, stocker = 1, cleaner = 1, boxoffice = 1 } :: { [string]: number }
+			{ cashier = 6, restocker = 2, stocker = 1, cleaner = 1, boxoffice = 1 } :: { [string]: number }
 		)
 	do
 		local spec = (Store.STAFF :: any)[role]
