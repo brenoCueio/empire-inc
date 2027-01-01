@@ -6,6 +6,8 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-01
+- Ajuda: botão "?" em Empresa, Construir, Expandir, Mapa, Finanças, Bônus e Diagnóstico, com perguntas e respostas curtas do tema daquela tela, em português e inglês. São 10 temas (Config/Help), todos também em Ajustes, aba Geral. O tema Fornecedor está pronto; o botão entra com a reforma daquele painel.
+- Interface limpa: F2 (ou Ajustes, aba Geral) esconde tudo, inclusive os avisos de interação, para observar, fotografar e gravar; o menu da esquerda recolhe por uma seta; e o minimapa pode ser desligado, normal ou grande. As escolhas ficam salvas (chave opcional settings.ui).
 - Missões fora da tela. Viraram Bônus e Conquistas, no botão Bônus, com as abas Diário, Sequência, Objetivos, Desafios, Conquistas, Eventos e Códigos. Os 28 objetivos são opcionais, contam ao mesmo tempo e pagam sozinhos, uma vez só; os 21 antigos mantêm progresso e prêmio já pago. O jogador pode escolher um para acompanhar na tela, e por padrão nenhum aparece. Prêmio só em dinheiro do jogo, nunca diamantes.
 - Mapa completo com a largura do mapa e da lista: o "Fechar" saiu do canto direito da tela, onde o clique do teste não chegava ao jogo. No Construir, as setas de andar foram para o lado das ferramentas (o aviso de problemas cobria a de descer), respondem ao apertar o mouse, e o teclado numérico também troca de andar.
 - Todo botão de fechar também aceita o clique até 16 pontos ao lado. Em DEV e TESTE o log "[Painel] clique" vale para todo clique e diz onde o botão de fechar está.

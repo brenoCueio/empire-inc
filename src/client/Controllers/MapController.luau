@@ -24,6 +24,7 @@ local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local ClientState = require(script.Parent.Parent.ClientState)
 local Modal = require(script.Parent.Parent.Modal)
 local Mode = require(script.Parent.Parent.Mode)
+local HelpButton = require(script.Parent.Parent.UI.HelpButton)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local HudController = require(script.Parent.HudController)
 
@@ -502,6 +503,10 @@ local function buildGui(parent: Instance)
 		fullPanel.Visible = false
 	end)
 
+	local help = HelpButton.new(fullPanel, "map")
+	help.AnchorPoint = Vector2.new(1, 0)
+	help.Position = UDim2.new(1, -274, 0, 0)
+
 	local area = Instance.new("Frame")
 	area.Name = "Area"
 	area.BackgroundTransparency = 1
@@ -750,6 +755,21 @@ local function refreshLabels()
 	end
 end
 
+-- Minimapa como o jogador escolheu em Ajustes: desligado, normal ou grande.
+local focused = false
+local MINI_SIZE = { 0, 1, 1.45 }
+local function showMini()
+	local state = ClientState.get()
+	local k = MINI_SIZE[(state and state.ui and state.ui.map or 1) + 1] or 1
+	miniHolder.Visible = Mode.get() == "play" and not focused and k > 0
+	local touch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+	local side = math.floor((if touch then 130 else 170) * math.max(k, 1))
+	miniHolder.Size = UDim2.fromOffset(side, side)
+	destLabel.Size = UDim2.fromOffset(side, if touch then 24 else 26)
+	local away = if k > 0 then side + 20 else 12
+	destLabel.Position = UDim2.new(1, -12, if touch then 0 else 1, if touch then away else -away)
+end
+
 function MapController.init()
 	buildGui(player:WaitForChild("PlayerGui"))
 	Modal.register(fullPanel)
@@ -759,7 +779,7 @@ end
 function MapController.start()
 	-- Nos modos de edição o minimapa e o mapa grande saem da frente.
 	Mode.subscribe(function(mode)
-		miniHolder.Visible = mode == "play"
+		showMini()
 		if mode ~= "play" then
 			fullPanel.Visible = false
 		end
@@ -767,13 +787,15 @@ function MapController.start()
 	HudController.setMapToggle(MapController.toggle)
 	-- Painel da loja/fornecedor aberto: o minimapa sai da frente.
 	HudController.onFocus(function(on)
-		miniHolder.Visible = Mode.get() == "play" and not on
+		focused = on
+		showMini()
 	end)
 	status = ReplicatedStorage:WaitForChild("CityStatus", 30)
 	if status then
 		status.AttributeChanged:Connect(refreshLabels)
 	end
 	ClientState.subscribe(function()
+		showMini()
 		refreshLabels()
 	end)
 	refreshLabels()

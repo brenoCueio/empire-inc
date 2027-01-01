@@ -82,6 +82,7 @@ return table.freeze({
 	StartCampaign = "toServer" :: Direction,
 	TakeLoan = "toServer" :: Direction,
 	SetLocale = "toServer" :: Direction,
+	SetUi = "toServer" :: Direction, -- minimapa (0 a 2) e menu recolhido (só guarda)
 	SetGraphics = "toServer" :: Direction, -- nível, opções e volumes (só guarda)
 	RepayLoan = "toServer" :: Direction,
 	-- servidor -> cliente: objetos sem acesso (lista de Access.Issue, total)

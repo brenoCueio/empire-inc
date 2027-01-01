@@ -645,6 +645,7 @@ function RewardsController.init()
 		name = "EmpireRewards",
 		size = Vector2.new(960, 600),
 		title = "reward.title",
+		help = "bonus",
 		tabKey = "reward.tab.",
 		text = t,
 		tabs = {

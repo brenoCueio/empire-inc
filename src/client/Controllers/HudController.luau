@@ -43,6 +43,10 @@ local diamondLabel: TextLabel
 local rewardDot: TextLabel
 local envLabel: TextLabel
 local missionLabel: TextLabel
+local foldButton: TextButton
+local folded = false
+local uiSeen = false -- a escolha salva já foi lida
+local focused = false
 local buttons: { [string]: TextButton } = {}
 local devCash: TextButton
 local devPremium: TextButton
@@ -325,6 +329,18 @@ local function buildCard()
 		end)
 		buttons[name] = b
 	end
+	-- Recolher o menu: sobra só este botão na borda. A escolha fica salva.
+	foldButton = Theme.button(gui, "Fold", Theme.colors.background)
+	foldButton.AnchorPoint = Vector2.new(0, 0.5)
+	foldButton.Size = UDim2.fromOffset(30, 56)
+	Theme.stroke(foldButton)
+	foldButton.Activated:Connect(function()
+		local state = ClientState.get()
+		local ui = state and state.ui
+		folded = not folded
+		Net.fire("SetUi", ui and ui.map or 1, folded)
+		renderMode(Mode.get())
+	end)
 	-- Prêmio esperando: ponto discreto no botão do presente, sem piscar.
 	rewardDot = Theme.label(buttons.rewards, "Dot", 12, Theme.fonts.title)
 	rewardDot.AnchorPoint = Vector2.new(1, 0)
@@ -509,12 +525,78 @@ local SHORTCUTS: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.J] = "finance",
 }
 
+-- Esconder toda a interface, para olhar a empresa, tirar fotos e gravar. Volta
+-- pela tecla F2, por qualquer atalho ou pelo botão apagado do canto.
+local hidden: { [ScreenGui]: boolean }? = nil
+local showGui: ScreenGui? = nil
+function HudController.setHidden(on: boolean)
+	if on == (hidden ~= nil) then
+		return
+	end
+	local playerGui = player:WaitForChild("PlayerGui")
+	if on then
+		local was = {}
+		for _, g in playerGui:GetChildren() do
+			if g:IsA("ScreenGui") and string.sub(g.Name, 1, 6) == "Empire" and g.Enabled then
+				was[g] = true
+				g.Enabled = false
+			end
+		end
+		hidden = was
+		local back = Instance.new("ScreenGui")
+		back.Name = "ShowInterface"
+		back.ResetOnSpawn = false
+		back.DisplayOrder = 60
+		local b = Theme.button(back, "Show", Theme.colors.background)
+		b.AnchorPoint = Vector2.new(1, 0)
+		b.Position = UDim2.new(1, -12, 0, 12)
+		b.Size = UDim2.fromOffset(190, Theme.TOUCH_MIN)
+		b.TextSize = 13
+		b.Text = t("hud.show")
+		Theme.onPress(b, function()
+			HudController.setHidden(false)
+		end)
+		back.Parent = playerGui
+		showGui = back
+		-- Some da imagem depois de ser lido, mas continua valendo o toque ali.
+		task.delay(3, function()
+			if showGui == back then
+				b.BackgroundTransparency = 1
+				b.TextTransparency = 1
+			end
+		end)
+	else
+		for g in hidden or {} do
+			g.Enabled = true
+		end
+		hidden = nil
+		if showGui then
+			showGui:Destroy()
+			showGui = nil
+		end
+	end
+	game:GetService("ProximityPromptService").Enabled = not on
+	pcall(function()
+		game:GetService("StarterGui")
+			:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, not on and not focused)
+	end)
+end
+
 local function onKey(input: InputObject, processed: boolean)
 	if processed or input.UserInputType ~= Enum.UserInputType.Keyboard then
 		return
 	end
 	if game:GetService("UserInputService"):GetFocusedTextBox() then
 		return
+	end
+	if input.KeyCode == Enum.KeyCode.F2 then
+		if Mode.get() == "play" then
+			HudController.setHidden(hidden == nil)
+		end
+		return
+	end
+	if input.KeyCode == Enum.KeyCode.F1 or SHORTCUTS[input.KeyCode] then
+		HudController.setHidden(false)
 	end
 	if input.KeyCode == Enum.KeyCode.F1 then
 		if settingsToggle then
@@ -652,6 +734,8 @@ local function layoutRail()
 	local columns = if count > fits then 2 else 1
 	local rows = math.ceil(count / columns)
 	menuRail.Size = UDim2.fromOffset(columns * 80 + 4, rows * 62 + 4)
+	foldButton.Position = UDim2.new(0, if folded then 6 else columns * 80 + 20, 0.5, 0)
+	foldButton.Text = if folded then ">" else "<"
 end
 
 -- Saldo que corre até o valor novo em vez de pular.
@@ -724,6 +808,10 @@ local function render(state: Types.ClientState)
 		game:GetService("Debris"):AddItem(label, 1.5)
 	end
 	local locale = state.locale
+	if state.ui and not uiSeen then
+		uiSeen = true
+		folded = state.ui.fold
+	end
 	countCash(state.personalCash)
 	local waiting = (state.rewards and state.rewards.ready or 0)
 		+ (state.event and state.event.ready or 0)
@@ -770,8 +858,6 @@ local function render(state: Types.ClientState)
 	devCrowd.Text = t("dev.crowd", { n = crowdSizes[crowdIndex] })
 end
 
-local focused = false
-
 function renderMode(mode: Mode.Name)
 	-- No Construir a barra do topo usa o mesmo lugar da identificação.
 	if envLabel then
@@ -788,7 +874,9 @@ function renderMode(mode: Mode.Name)
 	end)
 	-- Construir tem barra própria (saldo, andar, sair): o HUD sai da frente.
 	-- Expandir mantém só o saldo, para ver quanto dá para gastar.
-	menuRail.Visible = mode == "play" and not focused
+	foldButton.Visible = mode == "play" and not focused
+	menuRail.Visible = foldButton.Visible and not folded
+	layoutRail()
 	local current = ClientState.get()
 	missionLabel.Visible = mode == "play"
 		and not focused

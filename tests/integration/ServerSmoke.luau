@@ -2020,6 +2020,11 @@ check(bobProfile.settings.locale == "en", "idioma sem suporte recusado")
 bobProfile.settings.locale = localeBefore
 
 print("Ajustes: gráficos e volumes só guardam a escolha")
+A:fire(p2, "SetUi", 2, true)
+waitFor(function()
+	local ui = bobProfile.settings.ui
+	return ui ~= nil and ui.map == 2 and ui.fold == true
+end, 3, "minimapa e menu recolhido guardados")
 A:fire(p2, "SetGraphics", { p = "low", o = { shadows = 2 }, v = { master = 5 } })
 waitFor(function()
 	return bobProfile.settings.gfx ~= nil and bobProfile.settings.gfx.p == "low"
