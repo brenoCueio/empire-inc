@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-01
+- Modo de teste: três cenas da rampa (carro de cliente, picape e caminhão). Picape e caminhão sobem e descem sozinhos pelo mesmo código da direção e o jogo avisa se passou ou qual foi o defeito. Roteiro 0ca.
 - Restaurante do shopping vendendo: forno industrial, bufê e fritadeira com pratos, e dois caixas próprios no salão. Quem comprou no andar paga no caixa do andar (não desce ao supermercado) e, como vai comer, aceita esperar mais na fila (Store.DINE_PATIENCE). Até 6 caixas por empresa (eram 4).
 - Shopping demonstrativo: café, moda, joalheria, eletrônicos e restaurante montados com produtos (antes ficavam vazios e só davam custo em Finanças).
 - Botões: o clique que o Roblox perde (peça invisível de outra tela por cima, ou jogo lento) agora chega pelo lugar do mouse em todo botão de fechar e sair, não só nos painéis (Logic/ClickReach). A prévia ganhou um robô que aperta todos os botões visíveis das telas e acusa botão sem ação. Nas 44 telas, nenhum ficou sem ação.

@@ -11,6 +11,12 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
 
 ## 1. Cena da loja de esquina ao entardecer (prioridade máxima)
 
+0ca. Cenas da rampa (Studio ou TESTE, Modo de teste com o shopping; uns 2 minutos; só cliques, ninguém dirige). Fazer ANTES do 0cr e do 0rv 3.
+  1. Botão de teste > "Cena: picape na rampa". O jogador vai para o volante e a picape sobe, para em cima e desce de ré sozinha (uns 12 s), com a câmera ao lado. No fim aparece "Rampa: passou" ou "Rampa: FALHOU" com o motivo, e o log escreve uma linha "[Rampa] pickup: ...". Copiar a linha e tirar um print no meio da subida.
+  2. "Cena: caminhão na rampa": esperado "passou, o caminhão parou na barra". Copiar a linha e tirar um print do caminhão na barra.
+  3. "Cena: carro de cliente na rampa": o carro vem da rua, sobe, estaciona em cima, espera 4 s e volta. Conferir: cancela abre, o carro inclina, não atravessa a laje nem flutua. Print na rampa e em cima.
+  Se 1 e 2 passarem, do 0cr só falta dirigir com o teclado em volta do quarteirão (passo 2).
+
 0rv. Rampas, vagas no 2º piso e Diagnóstico (Studio, Play, Modo de teste com o shopping montado; precisa de tela; uns 10 minutos). Tirar um print por passo.
   1. Quadros das 8 rampas, pelo script de quadros:
     { "RA", false, { "ramp_straight", "ramp_up", "ramp_down", "ramp_wide" } },
