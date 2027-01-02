@@ -3920,6 +3920,14 @@ local function simulate(player: Player, dt: number)
 				if sold then
 					shop.stats.sales += 1
 					noteVisit(rt, "bought")
+					for productId, value in e.costs or {} do
+						local product = Products.get(productId)
+						local seg = product and product.segment or "retail"
+						local b = profile.businesses[Products.SEGMENTS[seg] or BUSINESS] :: any
+						if b and value > 0 then
+							b.cogs = (b.cogs or 0) + value
+						end
+					end
 					local points = rt.visuals.points
 					local extra = nil
 					for businessId in bySegment do

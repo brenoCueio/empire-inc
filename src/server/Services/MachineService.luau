@@ -236,6 +236,11 @@ local function sell(player: Player, profile: any, e: MachineLogic.Event)
 	if not profile.businesses[business] then
 		profile.businesses[business] = ProfileSchema.defaultBusiness()
 	end
+	if e.p then
+		-- Lucro sobre o vendido: custo de tabela do que a máquina vendeu.
+		local b = profile.businesses[business] :: any
+		b.cogs = (b.cogs or 0) + (e.u or 1) * ShopLogic.unitCost(e.p, Products)
+	end
 	local shop = profile.shop
 	EconomyService.transact(player, {
 		id = `vend_{player.UserId}_{shop.machines.seq}`,

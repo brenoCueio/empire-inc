@@ -204,6 +204,10 @@ function FuelService.tick(player: Player, profile: any, rt: any, dt: number, car
 				reason = "fuel.sale",
 				category = "revenue",
 			})
+			local b = profile.businesses[Fuel.BUSINESS] :: any
+			if b and e.l then
+				b.cogs = (b.cogs or 0) + FuelLogic.cost(e.l :: number, Fuel)
+			end
 			local car = CustomerVisuals.carAt(visuals, id)
 			notify(player, "fx.sale", { amount = e.amount, point = car and car.Position })
 			StateService.markDirty(player)

@@ -108,6 +108,7 @@ function SupplyController.init()
 		title = "supply.title",
 		back = "supply.back",
 		tabKey = "supply.tab.",
+		help = "supplier",
 		tabs = {
 			{ id = "catalog", icon = "📋" },
 			{ id = "cart", icon = "🛒" },
