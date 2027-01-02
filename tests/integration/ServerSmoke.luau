@@ -2577,6 +2577,7 @@ do
 	end, 5, "modo de teste ligado")
 	local sb = DataService.getProfile(p2)
 	check(sb ~= real, "perfil do modo de teste é outro")
+	check((sb.shop.staff.cashier or 0) == 1, "modo de teste já começa com um caixa contratado")
 	local have = {}
 	for _, e in sb.estate.layout do
 		have[e.i] = (have[e.i] or 0) + 1
@@ -2695,11 +2696,19 @@ do
 		for _ in sb.shop.dealer and sb.shop.dealer.lot or {} do
 			lot += 1
 		end
+		-- Peças da oficina também vendem na prateleira, pelo caixa da loja (que
+		-- o modo de teste já contrata): fora desta conta, só os serviços.
+		local keepCashier = sb.shop.staff.cashier
+		sb.shop.staff.cashier = 0
+		for _ = 1, 30 do
+			ShopService._simulate(p2, 1)
+		end
 		local closed = revenue()
 		for _ = 1, 150 do
 			ShopService._simulate(p2, 1)
 		end
 		local after = revenue()
+		sb.shop.staff.cashier = keepCashier
 		for _, n in names do
 			check(
 				after[n] == closed[n],
@@ -3056,6 +3065,31 @@ do
 		stocked += 1
 	end
 	check(stocked >= 20, `shopping: {stocked} expositores abastecidos`)
+	-- Teste da noite ef2467b: o depósito esvaziou e o movimento parou. No modo
+	-- de teste ele se repõe sozinho, pago a preço de tabela.
+	do
+		local pick: string? = nil
+		for id, boxes in mall.shop.stock do
+			if boxes > 1 and (pick == nil or id < pick) then
+				pick = id
+			end
+		end
+		local want = mall.shop.stock[pick :: string]
+		for _ = 1, 61 do
+			ShopService._simulate(p2, 1)
+		end
+		want = math.max(want, mall.shop.stock[pick :: string])
+		mall.shop.stock[pick :: string] = 0
+		local cashBefore = mall.personal.cash
+		for _ = 1, 122 do
+			ShopService._simulate(p2, 1)
+		end
+		check(
+			mall.shop.stock[pick :: string] >= math.floor(want / 2)
+				and mall.personal.cash < cashBefore,
+			`modo de teste: depósito se repõe e paga ({pick} {mall.shop.stock[pick :: string]}/{want})`
+		)
+	end
 	-- Botão "Abastecer móveis colocados": enche a peça vazia e não monta nada.
 	do
 		local target: string? = nil

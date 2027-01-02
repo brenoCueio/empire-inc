@@ -171,6 +171,10 @@ local COUNTER_REACH = 5
 -- (só fora da produção), e o medidor mostra. Ex.: "caixa p12 (34,3,96)
 -- longe=9.8 chegou=false | 3 caixa, 1 prateleira".
 local blockCounts: { [string]: number } = {}
+-- Relógio de parede do servidor para o medidor. os.clock não serve: no teste
+-- da noite ef2467b (9 h de Play) o medidor marcou 61 min.
+local SERVER_START = os.time()
+
 local function noteBlock(kind: string, pid: string?, at: Vector3?, far: number?, reached: boolean?)
 	if DataService.environment == "production" then
 		return
@@ -194,7 +198,7 @@ local function noteBlock(kind: string, pid: string?, at: Vector3?, far: number?,
 				where,
 				if far then string.format("%.1f", far) else "?",
 				tostring(reached),
-				math.floor(os.clock() / 60),
+				math.floor((os.time() - SERVER_START) / 60),
 				table.concat(totals, ", ")
 			)
 		)
@@ -205,7 +209,7 @@ end
 -- da produção vai para o atributo EmpireVisits do ReplicatedStorage, que o
 -- medidor mostra e a barra de comandos do Studio lê.
 local function noteVisit(rt: Runtime, what: string, cause: string?)
-	local now = os.clock()
+	local now = os.time()
 	local report = rt.report or NavLogic.newReport(now)
 	rt.report = report
 	if what == "entered" then
@@ -3270,6 +3274,51 @@ local function staffLabel(role: string, n: number): string
 	return `{names[role] or role} {n}`
 end
 
+-- Modo de teste (perfil em memória): o depósito se repõe sozinho, pago a
+-- preço de tabela como "supply.order". Teste da noite ef2467b: em horas de
+-- Play o depósito esvaziou e 2.283 clientes desistiram por falta de produto.
+-- A meta de cada produto é o que havia no depósito na primeira olhada.
+local SANDBOX_RESTOCK_EVERY = 60
+local function sandboxRestock(player: Player, profile: any, rt: any, dt: number)
+	if not DataService.inSandbox(player) or DataService.environment == "production" then
+		return
+	end
+	rt.sandboxAcc = (rt.sandboxAcc or SANDBOX_RESTOCK_EVERY) + dt
+	if rt.sandboxAcc < SANDBOX_RESTOCK_EVERY then
+		return
+	end
+	rt.sandboxAcc = 0
+	local shop = profile.shop
+	local target = rt.sandboxTarget
+	if not target then
+		target = {}
+		for id, boxes in shop.stock do
+			if type(boxes) == "number" and boxes > 0 then
+				target[id] = boxes
+			end
+		end
+		rt.sandboxTarget = target
+		return
+	end
+	local ids = {}
+	for id in target do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	for _, id in ids do
+		local have = shop.stock[id] or 0
+		local product = Products.get(id)
+		if product and have * 2 < target[id] then
+			local boxes = target[id] - have
+			local parts = { [Products.businessOf(id)] = boxes * product.boxCost }
+			if payParts(player, profile, parts, "supply.order") then
+				shop.stock[id] = have + boxes
+				StateService.markDirty(player)
+			end
+		end
+	end
+end
+
 -- Faz o trabalho dos funcionários (regra) e mexe os bonecos (visual).
 -- Gerente: a cada 45 s olha a empresa e avisa o gargalo mais urgente em
 -- linguagem simples. O mesmo aviso só se repete depois de 5 min.
@@ -3776,6 +3825,7 @@ local function simulate(player: Player, dt: number)
 			end
 		end
 	end
+	sandboxRestock(player, profile, rt, dt)
 	workStaff(player, profile, rt, dt)
 	managerTick(player, profile, rt, dt)
 	bankTick(player, profile, rt, dt)
@@ -4934,7 +4984,13 @@ function ShopService.start()
 			perfAcc += dt
 			if perfAcc >= 10 and DataService.environment ~= "production" then
 				local c = CustomerVisuals.perfTake()
-				local models = 0
+				local models, openShops = 0, 0
+				for who in runtimes do
+					local pr = DataService.getProfile(who)
+					if pr and pr.shop and pr.shop.open then
+						openShops += 1
+					end
+				end
 				for _, rt in runtimes do
 					local folder = rt.visuals and (rt.visuals :: any).folder
 					if folder then
@@ -4945,7 +5001,9 @@ function ShopService.start()
 					ReplicatedStorage:SetAttribute(
 						"EmpirePerf",
 						string.format(
-							"volta=%dms rotas/10s=%d reaproveitadas=%d esperas=%d bonecos_novos=%d modelos=%d",
+							"servidor=%dmin lojas_abertas=%d volta=%dms rotas/10s=%d reaproveitadas=%d esperas=%d bonecos_novos=%d modelos=%d",
+							math.floor((os.time() - SERVER_START) / 60),
+							openShops,
 							math.floor(perfSpent / math.max(1, perfLoops) * 1000),
 							c.paths,
 							c.hits,

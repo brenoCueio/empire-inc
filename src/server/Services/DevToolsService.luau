@@ -134,6 +134,9 @@ local function enterSandbox(player: Player, variant: string?, fill: number?)
 	(data.estate :: any).home = real.estate.home
 	data.shop.level = 12
 	data.shop.open = true
+	-- Teste de tela a1621de: a loja demo começava com Caixa 0/6 e em 7 min
+	-- ninguém comprou (fila sem atendimento). Um caixa já contratado.
+	data.shop.staff.cashier = 1
 	DataService.setSandbox(player, data)
 	EstateService.reload(player)
 	if variant == "mall" then
