@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local DemoMall = require(ReplicatedStorage.Shared.Config.DemoMall)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
@@ -64,6 +65,8 @@ local fillIndex = 0
 local devDusk: TextButton
 local devPlayers: TextButton
 local devScenes: { TextButton } = {}
+local devSpot: TextButton
+local spotIndex = 0
 local devCrowd: TextButton
 local crowdSizes = { 12, 20, 30, 40, 60, 100, 150, 200 }
 local crowdIndex = 1
@@ -550,6 +553,18 @@ local function buildCard()
 		end)
 		table.insert(devScenes, b)
 	end
+
+	-- Ir ao ponto: cada clique leva ao próximo lugar do shopping de teste.
+	devSpot = Theme.button(dev, "DevSpot", Theme.colors.panelLight)
+	devSpot.LayoutOrder = 26
+	devSpot.Size = UDim2.new(1, 0, 0, 28)
+	devSpot.TextSize = 12
+	devSpot.Visible = false
+	devSpot.Activated:Connect(function()
+		spotIndex = spotIndex % #DemoMall.SPOTS + 1
+		Net.fire("DevCommand", "spot", spotIndex)
+		devSpot.Text = t("dev.spot", { name = t(`dev.spot.{DemoMall.SPOTS[spotIndex].key}`) })
+	end)
 end
 
 -- Lista de jogadores do Roblox. Suspeita de engolir cliques na faixa direita
@@ -935,6 +950,9 @@ local function render(state: Types.ClientState)
 		b.Text = t(`dev.scene.{n}`)
 	end
 	devCrowd.Text = t("dev.crowd", { n = crowdSizes[crowdIndex] })
+	devSpot.Text = if spotIndex == 0
+		then t("dev.spot.first")
+		else t("dev.spot", { name = t(`dev.spot.{DemoMall.SPOTS[spotIndex].key}`) })
 end
 
 function renderMode(mode: Mode.Name)
@@ -981,6 +999,7 @@ function renderMode(mode: Mode.Name)
 	end
 	devCrowd.Visible = devCash.Visible and state ~= nil and state.sandbox == true
 	devCrowdDevice.Visible = devCrowd.Visible
+	devSpot.Visible = devCrowd.Visible
 	for name, b in buttons do
 		local on = (name == "finance" and finance.isOpen())
 		b.BackgroundColor3 = if on then Theme.colors.gold else Theme.colors.panelLight

@@ -64,6 +64,7 @@ local COMMANDS = {
 	fill = true,
 	tour = true,
 	reward = true,
+	spot = true,
 }
 -- Lotação de teste que o painel oferece (medição de fps, roteiro 0bn).
 local CROWD_SIZES = {
@@ -272,6 +273,32 @@ local function firstOf(profile: any, territory: any, ids: { [string]: boolean })
 		end
 	end
 	return nil, nil
+end
+
+-- "Ir ao ponto" do Modo de teste: põe o jogador na frente da primeira peça
+-- daquele lugar do shopping, olhando para ela.
+local function goSpot(player: Player, n: number)
+	local spot = DemoMall.SPOTS[n]
+	local profile = DataService.getProfile(player)
+	local territory = EstateService.territoryOf(player)
+	if not spot or not profile or not territory or not DataService.inSandbox(player) then
+		NetService.get("Notify"):FireClient(player, "notify.dev.sceneSandbox")
+		return
+	end
+	local keys = {}
+	for pid, e in profile.estate.layout do
+		if e.i == spot.id and (e.f or 0) == spot.f then
+			table.insert(keys, pid)
+		end
+	end
+	table.sort(keys)
+	local cf = keys[1] and BuildService.itemCFrame(territory, profile.estate.layout[keys[1]])
+	if not cf then
+		NetService.get("Notify"):FireClient(player, "notify.dev.spotMissing")
+		return
+	end
+	local from = (cf * CFrame.new(0, 3, Estate.CELL * 1.5)).Position
+	look(player, from, cf.Position + Vector3.new(0, 2, 0))
 end
 
 -- Shopping demonstrativo (docs/DEMO_MALL_PLAN.md): só ele no terreno de
@@ -736,6 +763,9 @@ function DevToolsService.start()
 			if command == "scene" then
 				return Validate.integer(amount, 1, SCENE_COUNT)
 			end
+			if command == "spot" then
+				return Validate.integer(amount, 1, #DemoMall.SPOTS)
+			end
 			return amount == nil
 		end,
 	}, function(player: Player, command: string, amount: number?)
@@ -808,6 +838,8 @@ function DevToolsService.start()
 			RewardService.devSim(player, amount :: number)
 		elseif command == "scene" then
 			scene(player, amount :: number)
+		elseif command == "spot" then
+			goSpot(player, amount :: number)
 		elseif command == "crowd" then
 			if DataService.inSandbox(player) then
 				ShopService.devCrowd(player, amount :: number)
