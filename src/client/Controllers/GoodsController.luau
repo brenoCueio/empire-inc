@@ -27,6 +27,7 @@ local GoodsBuild = require(ReplicatedStorage.Shared.Build.GoodsBuild)
 -- Alcance pelo menu de gráficos (nunca muito perto: a prateleira ao lado do
 -- jogador sempre mostra a mercadoria).
 local Quality = require(script.Parent.Parent.Quality)
+local PackLabel = require(script.Parent.Parent.UI.PackLabel)
 
 local GoodsController = {}
 
@@ -40,6 +41,8 @@ pcall(function()
 end)
 local NEAR = if touchOnly then 90 else 150
 local CHECK_EVERY = 0.5
+-- Rótulos escritos ao mesmo tempo (cada um é uma peça com texto).
+local LABELS = if touchOnly then 14 else 36
 -- Tipos de expositor com mercadoria desenhada aqui.
 local KINDS = { shelf = true, fridge = true, bakery = true }
 
@@ -321,6 +324,58 @@ function GoodsController.step(eye: Vector3)
 	end
 end
 
+-- Rótulo da marca nas unidades da frente, só nos expositores ao lado do olho.
+local labels: { [BasePart]: BasePart } = {}
+function GoodsController.labels(eye: Vector3): number
+	local units: { PackLabel.Unit } = {}
+	for model, disp in displays do
+		local root = model.PrimaryPart
+		local folder = disp.folder
+		if root and folder and (root.CFrame.Position - eye).Magnitude <= PackLabel.SEEN then
+			for s, sec in disp.sections do
+				local product = sec.product and Products.get(sec.product)
+				if not product then
+					continue
+				end
+				for _, unit in sec.parts do
+					if unit.Parent == folder then
+						local at = root.CFrame:PointToObjectSpace(unit.CFrame.Position)
+						table.insert(units, {
+							unit = unit,
+							product = product,
+							key = `{model:GetAttribute("Pid") or tostring(model)}|{s}`,
+							x = at.X,
+							y = at.Y,
+							z = at.Z,
+							d = (unit.CFrame.Position - eye).Magnitude,
+						})
+					end
+				end
+			end
+		end
+	end
+	local keep: { [BasePart]: boolean } = {}
+	local n = 0
+	for _, u in PackLabel.choose(units, LABELS) do
+		local now = labels[u.unit]
+		if not now or now.Parent ~= u.unit then
+			now = PackLabel.plate(u.unit, u.product) :: BasePart
+			labels[u.unit] = now
+		end
+		if now then
+			keep[u.unit] = true
+			n += 1
+		end
+	end
+	for unit, plate in labels do
+		if not keep[unit] then
+			plate:Destroy()
+			labels[unit] = nil
+		end
+	end
+	return n
+end
+
 -- Para o teste: o modelo tem mercadoria desenhada? (peças à mostra)
 function GoodsController.shown(model: Model): number
 	local disp = displays[model]
@@ -355,6 +410,7 @@ function GoodsController.start()
 		local camera = Workspace.CurrentCamera
 		if camera then
 			GoodsController.step(camera.CFrame.Position)
+			pcall(GoodsController.labels, camera.CFrame.Position)
 		end
 	end
 end

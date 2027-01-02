@@ -7,6 +7,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GoodsBuild = require(ReplicatedStorage.Shared.Build.GoodsBuild)
+local PackLabel = require(script.Parent.Parent.UI.PackLabel)
 local ItemView = require(script.Parent.Parent.UI.ItemView)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
@@ -164,7 +165,9 @@ function SupplyKit.goods(
 		)
 		body.Parent = model
 		model.PrimaryPart = body
-		return ItemView.show(parent, model, size, position, spin)
+		local shown = ItemView.show(parent, model, size, position, spin)
+		PackLabel.tag(shown, product)
+		return shown
 	end)
 	return if ok then view else nil
 end

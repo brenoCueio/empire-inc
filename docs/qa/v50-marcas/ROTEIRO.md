@@ -28,5 +28,12 @@ peça mostra "BIG" vermelho e "AÇAÍ" roxo.
 12. Entrega: no fim da montagem o copo passa do tampo para a mão do atendente, que o estende
     em pé. Cliente com dois ou mais copos sai com um na mão e a sacola da marca na outra,
     com os copos tampados aparecendo na boca.
-13. Medidor de desempenho com 60 clientes no shopping: fps com a açaiteria na tela e fora
+13. Mercado: chegar perto de três prateleiras e uma geladeira. O nome da marca aparece de
+    frente em cada produto, na letra dela, sem cortar nem piscar, e some ao afastar. No
+    Fornecedor a mesma marca aparece embaixo da miniatura.
+14. Construir, buscar "marca acai": parede, fachada, moto, mochila, furgão e caminhão. A
+    parede encaixa com outra parede no canto, sem fresta, e a marca sai dos dois lados.
+15. Comprar polpa de açaí com entrega: o caminhão chega com a marca no baú. Comprar só
+    arroz: sem marca. Balde de festa: abastecer o freezer e ver o cliente levar um só.
+16. Medidor de desempenho com 60 clientes no shopping: fps com a açaiteria na tela e fora
     dela. Repetir no celular.

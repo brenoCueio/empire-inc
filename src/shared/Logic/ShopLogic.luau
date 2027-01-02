@@ -1490,9 +1490,10 @@ local function take(
 )
 	local s = shop.shelves[pid]
 	local want = config.MIN_UNITS + math.floor(rng() * (config.MAX_UNITS - config.MIN_UNITS + 1))
-	local u = math.min(want, available(sim, shop, pid))
-	sim.reserved[pid] = (sim.reserved[pid] or 0) + u
 	local product = products.get(s.p)
+	-- `most`: embalagem grande (balde de festa) sai uma por cliente.
+	local u = math.min(want, product.most or want, available(sim, shop, pid))
+	sim.reserved[pid] = (sim.reserved[pid] or 0) + u
 	table.insert(
 		c.basket,
 		{ p = s.p, u = u, price = ShopLogic.unitPrice(shop, product), shelf = pid }

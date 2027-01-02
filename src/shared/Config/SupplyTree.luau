@@ -444,7 +444,7 @@ local RULES: { [string]: { rules: { Rule }, rest: string } } = {
 		rest = "food.bakery.ready",
 	},
 	acai = {
-		rules = { { "sweet.acai.cups", "copo" }, { "sweet.acai.base", "polpa|creme" } },
+		rules = { { "sweet.acai.cups", "copo" }, { "sweet.acai.base", "polpa|creme|balde" } },
 		rest = "sweet.acai.toppings",
 	},
 	icecream = {
