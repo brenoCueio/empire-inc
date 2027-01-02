@@ -734,6 +734,12 @@ function DemoMall.entries(): { Entry }
 	add("buffet_counter", 38, 33, 2, F2)
 	add("fryer", 42, 33, 2, F2)
 	add("kitchen_line", 38, 36, 2, F2)
+	-- Padaria: duas estantes para os pães (com uma vitrine só, no café do térreo,
+	-- o padeiro não se pagava) e um porta-paletes para a cozinha não depender
+	-- do depósito do térreo.
+	add("bread_rack", 46, 33, 2, F2)
+	add("bread_rack", 32, 27, 3, F2)
+	add("pallet_rack", 44, 36, 2, F2)
 	add("plant_big", 48, 36, 0, F2)
 	-- Cinema (x 58..66): tela no fundo e 6 fileiras (2 blocos de 6 lugares
 	-- por fileira, corredor no meio) viradas para ela.

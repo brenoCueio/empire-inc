@@ -3414,7 +3414,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 	local receiving = receivingPoints(player, profile)
 	local points = rt.visuals.points
 	local side = Vector3.new(-territory.faceZ, 0, territory.faceX)
-	local storagePos: Vector3? = nil
+	local storageSpots: { Vector3 } = {}
 	local storageIds = {}
 	for pid, entry in layout do
 		if type(entry) == "table" and Products.STORAGE[entry.i] then
@@ -3427,9 +3427,18 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 		local item = Catalog.get(entry.i)
 		local cf = BuildService.itemCFrame(territory, entry)
 		if item and cf then
-			storagePos = (cf * CFrame.new(0, 0, item.d * Estate.CELL / 2 + 3)).Position
-			break
+			table.insert(
+				storageSpots,
+				(cf * CFrame.new(0, 0, item.d * Estate.CELL / 2 + 3)).Position
+			)
 		end
+	end
+	local storagePos: Vector3? = storageSpots[1]
+	-- Depósito mais perto de onde a caixa vai, de preferência no mesmo andar.
+	-- Todos buscavam no primeiro: no 3º piso do shopping cada viagem passava
+	-- pelo térreo e três repositores não davam conta dos expositores.
+	local function storageNear(to: Vector3?): Vector3?
+		return if to then StaffLogic.nearest(storageSpots, to) else storagePos
 	end
 	-- O ponto de recebimento pode estar dentro da pilha de caixas. A equipe
 	-- usa a área de circulação ao lado, não o centro da doca.
@@ -3680,17 +3689,20 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 								MachineService.restockPlan(profile, busy, i, count, fill)
 							if vend and mid then
 								plan = { role = role, product = mid, pid = vend }
-								from, to = storagePos, MachineService.front(player, profile, vend)
+								to = MachineService.front(player, profile, vend)
+								from = storageNear(to)
 							elseif pid and id then
 								plan = { role = role, product = id, pid = pid }
-								from, to = storagePos, points and points.shelves[pid]
+								to = points and points.shelves[pid]
+								from = storageNear(to)
 							end
 							-- Forno mais vazio que o expositor: ingrediente primeiro.
 							if not vend then
 								local oven, needed = BakeryService.restockPlan(profile, busy, fill)
 								if oven and needed then
 									plan = { role = role, product = needed, pid = oven }
-									from, to = storagePos, tablePoint(player, layout, oven, 1)
+									to = tablePoint(player, layout, oven, 1)
+									from = storageNear(to)
 								end
 							end
 						elseif role == "baker" then
@@ -3707,7 +3719,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 								to = if plan.kind == "start"
 									then from
 									elseif plan.to then points and points.shelves[plan.to]
-									else storagePos
+									else storageNear(from)
 							end
 						end
 						if not plan then
@@ -4194,11 +4206,17 @@ local function simulate(player: Player, dt: number)
 				-- cafeteria...). O dinheiro vai todo para o mesmo saldo.
 				local bySegment: { [string]: number } = {}
 				local counted = 0
+				-- O que saiu do forno da casa é receita da padaria.
+				local own = BakeryService.ownSales(shop, e.byProduct, e.sold)
 				for productId, value in e.byProduct or {} do
-					local product = Products.get(productId)
-					local seg = product and product.segment or "retail"
-					local businessId = Products.SEGMENTS[seg] or BUSINESS
-					bySegment[businessId] = (bySegment[businessId] or 0) + value
+					local businessId = Products.businessOf(productId)
+					local baked = own[productId] or 0
+					if baked > 0 then
+						bySegment.bakery = (bySegment.bakery or 0) + baked
+					end
+					if value > baked then
+						bySegment[businessId] = (bySegment[businessId] or 0) + value - baked
+					end
 					counted += value
 				end
 				if counted ~= amount then
@@ -4228,14 +4246,17 @@ local function simulate(player: Player, dt: number)
 				if sold then
 					shop.stats.sales += 1
 					noteVisit(rt, "bought")
-					BakeryService.soldCosts(shop, e.costs, e.sold)
-					for productId, value in e.costs or {} do
-						local product = Products.get(productId)
-						local seg = product and product.segment or "retail"
-						local b = profile.businesses[Products.SEGMENTS[seg] or BUSINESS] :: any
+					local ownCosts = BakeryService.soldCosts(shop, e.costs, e.sold)
+					local function addCogs(businessId: string, value: number)
+						local b = profile.businesses[businessId] :: any
 						if b and value > 0 then
 							b.cogs = (b.cogs or 0) + value
 						end
+					end
+					for productId, value in e.costs or {} do
+						local baked = ownCosts[productId] or 0
+						addCogs("bakery", baked)
+						addCogs(Products.businessOf(productId), value - baked)
 					end
 					local points = rt.visuals.points
 					local extra = nil
