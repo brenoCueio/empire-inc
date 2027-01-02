@@ -104,11 +104,11 @@ function SupplySheet.new(frame: Frame, openItem: (itemId: string) -> ())
 	quick.Size = UDim2.new(1, 0, 0, 44)
 	for n, units in QUICK do
 		local b = Kit.button(quick, `Quick{units}`, C.panelLight, 15)
-		b.Text = tostring(units)
+		b.Text = `+{units}`
 		b.Position = UDim2.new((n - 1) / 3, if n > 1 then 3 else 0, 0, 0)
 		b.Size = UDim2.new(1 / 3, -4, 1, 0)
-		b.Activated:Connect(function()
-			field.Text = tostring(units)
+		Kit.press(b, function()
+			field.Text = tostring(math.min(Kit.number(field.Text) + units, OrderLogic.MAX_UNITS))
 		end)
 	end
 	local add = Kit.button(left, "Add", C.action, 14)
@@ -320,7 +320,7 @@ function SupplySheet.new(frame: Frame, openItem: (itemId: string) -> ())
 				status.Text = if owned[itemId]
 					then t("supply.sell.owned")
 					else Supply.money(item.price)
-				card.Activated:Connect(function()
+				Kit.press(card, function()
 					self.close()
 					openItem(itemId)
 				end)
@@ -364,7 +364,7 @@ function SupplySheet.new(frame: Frame, openItem: (itemId: string) -> ())
 	end
 
 	field:GetPropertyChangedSignal("Text"):Connect(renderBuy)
-	add.Activated:Connect(function()
+	Kit.press(add, function()
 		local units = Kit.number(field.Text)
 		if current and units > 0 then
 			Supply.setUnits(current, Supply.units(current) + units)
@@ -374,25 +374,26 @@ function SupplySheet.new(frame: Frame, openItem: (itemId: string) -> ())
 		end
 	end)
 	Theme.onPress(close, self.close)
+	-- O fundo contém a ficha inteira: com Kit.press, apertar nela fecharia.
 	shade.Activated:Connect(self.close)
-	star.Activated:Connect(function()
+	Kit.press(star, function()
 		if current then
 			Supply.toggleFavorite(current)
 			numbers()
 		end
 	end)
-	build.Activated:Connect(function()
+	Kit.press(build, function()
 		local item = firstSeller
 		if item then
 			self.close()
 			openItem(item)
 		end
 	end)
-	autoButtons[1].Activated:Connect(function()
+	Kit.press(autoButtons[1], function()
 		local active = current and (Supply.shop().contracts or {})[current]
 		Net.fire("SetContract", current, if active then 0 else 1, 600)
 	end)
-	autoButtons[2].Activated:Connect(function()
+	Kit.press(autoButtons[2], function()
 		local active = current and (Supply.shop().contracts or {})[current]
 		if active then
 			Net.fire("SetContract", current, 0, 600)
@@ -400,7 +401,7 @@ function SupplySheet.new(frame: Frame, openItem: (itemId: string) -> ())
 			Net.fire("SetContract", current, 1, 600, 12)
 		end
 	end)
-	autoButtons[3].Activated:Connect(function()
+	Kit.press(autoButtons[3], function()
 		if current then
 			Net.fire("SetDriver", current, not self.driving(current))
 		end

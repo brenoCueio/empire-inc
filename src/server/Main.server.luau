@@ -21,6 +21,8 @@ local ORDER = {
 	"EstateService",
 	"BuildService",
 	"AccessService",
+	"PaidParkingService",
+	"FuelService",
 	"MachineService",
 	"ShopService",
 	"VehicleService",

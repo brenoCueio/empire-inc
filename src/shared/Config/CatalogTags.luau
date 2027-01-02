@@ -111,12 +111,12 @@ CatalogTags.PLACES = {
 	},
 	{ "roads.marking.ground", "crosswalk road_arrow road_arrow_turn speed_bump floor_arrows_pack" },
 	{ "roads.marking.signs", "parking_sign exit_sign convex_mirror corner_mirror height_bar" },
-	{ "roads.gear.access", "parking_gate guard_booth security_gate parking_meter" },
+	{ "roads.gear.access", "parking_gate guard_booth security_gate parking_meter parking_kiosk" },
 	{
 		"roads.gear.barriers",
 		"parking_parapet bollard light_bollard traffic_cone road_barrier wheel_stop column_guard",
 	},
-	{ "roads.gear.service", "ev_charger gas_pump garage_light cart_corral" },
+	{ "roads.gear.service", "gas_pump fuel_bay fuel_tank ev_charger garage_light cart_corral" },
 	{ "roads.gear.bikes", "bike_rack bike_hoops bike_shelter bike_share_dock bike_repair" },
 
 	-- Funcionalidades, por tipo de equipamento

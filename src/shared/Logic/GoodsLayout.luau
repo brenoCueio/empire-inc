@@ -255,9 +255,11 @@ GoodsLayout.FRUIT = table.freeze({
 } :: { [string]: { number } })
 
 -- Grade de posições: `capacity` posições espalhadas pelos níveis, em
--- `sections` partes lado a lado (gôndola de 2 produtos). Ordem: de baixo
--- para cima, frente antes do fundo, da esquerda para a direita; a última
--- posição é a primeira a sumir.
+-- `sections` partes lado a lado (gôndola de 2 produtos). Ordem: a fila da
+-- frente de todos os níveis, depois as de trás; em cada fila, de baixo para
+-- cima e da esquerda para a direita. A última posição é a primeira a sumir:
+-- com pouco estoque, toda prateleira ainda mostra mercadoria na frente (antes
+-- a banca e a ilha enchiam só um lado).
 function GoodsLayout.slots(levels: { Level }, capacity: number, sections: number): { Slot }
 	local out: { Slot } = {}
 	if #levels == 0 or capacity <= 0 then
@@ -268,6 +270,7 @@ function GoodsLayout.slots(levels: { Level }, capacity: number, sections: number
 	for s = 1, sections do
 		local perLevel = math.ceil(perSection / #levels)
 		local placed = 0
+		local byRow: { { Slot } } = { {}, {}, {} }
 		for _, lv in levels do
 			local width = (lv.x1 - lv.x0) / sections
 			local x0 = lv.x0 + width * (s - 1)
@@ -283,7 +286,7 @@ function GoodsLayout.slots(levels: { Level }, capacity: number, sections: number
 					end
 					n += 1
 					placed += 1
-					table.insert(out, {
+					table.insert(byRow[row], {
 						x = x0 + (col - 0.5) * sw,
 						y = lv.y,
 						-- Frente (z maior) primeiro.
@@ -295,6 +298,9 @@ function GoodsLayout.slots(levels: { Level }, capacity: number, sections: number
 					})
 				end
 			end
+		end
+		for _, line in byRow do
+			table.move(line, 1, #line, #out + 1, out)
 		end
 	end
 	return out

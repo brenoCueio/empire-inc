@@ -49,7 +49,7 @@ return function(t)
 			for _ = 1, 3 do
 				local one = find(layout, busy)
 				local map = shared.map
-				local two = Parking.find(layout, Catalog, Build, N, busy, shared)
+				local two = Parking.find(layout, Catalog, Build, N, busy, nil, shared)
 				t.truthy(map == nil or shared.map == map, "refez as ruas")
 				t.eq(two and two.pid, one and one.pid)
 				if one then

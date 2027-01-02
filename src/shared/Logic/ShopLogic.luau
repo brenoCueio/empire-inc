@@ -2250,7 +2250,12 @@ function ShopLogic.step(
 				local seat: string? = nil
 				if dines and units > 0 then
 					local hadTables
-					seat, hadTables = ShopLogic.freeSeat(sim, layout, config)
+					seat, hadTables = ShopLogic.freeSeat(
+						sim,
+						layout,
+						config,
+						if c.lane then laneFloors[c.lane] else ShopLogic.shoppedFloor(c, layout)
+					)
 					if seat then
 						sim.seated = sim.seated or {}
 						local seated = sim.seated :: { [string]: number }
@@ -2369,22 +2374,34 @@ end
 
 -- Mesa limpa com lugar livre (a de menor pid). hadTables: o salão tem
 -- alguma mesa (para saber se o cliente ficou sem lugar ou se é só balcão).
-function ShopLogic.freeSeat(sim: Sim, layout: { [string]: any }, config: any): (string?, boolean)
+-- floor: andar onde o cliente pagou. Teste de tela adf62c0: quem comia no
+-- restaurante do 3º piso ia para as mesas da praça de alimentação (as
+-- primeiras da planta) e saía pela escada. Mesa do mesmo andar primeiro.
+function ShopLogic.freeSeat(
+	sim: Sim,
+	layout: { [string]: any },
+	config: any,
+	floor: number?
+): (string?, boolean)
 	local tables = config.TABLES or {}
 	local seated = sim.seated or {}
 	local dirty = sim.dirty or {}
 	local had = false
+	local other: string? = nil
 	for _, pid in sortedPids(layout) do
 		local entry = layout[pid]
 		local seats = type(entry) == "table" and tables[entry.i]
 		if seats then
 			had = true
 			if not dirty[pid] and (seated[pid] or 0) < seats then
-				return pid, true
+				if floor == nil or (entry.f or 0) == floor then
+					return pid, true
+				end
+				other = other or pid
 			end
 		end
 	end
-	return nil, had
+	return other, had
 end
 
 -- Limpa uma mesa suja; devolve true se estava suja.

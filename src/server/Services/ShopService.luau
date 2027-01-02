@@ -57,6 +57,8 @@ local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local OrderLogic = require(ReplicatedStorage.Shared.Logic.OrderLogic)
 local SupplyBook = require(ReplicatedStorage.Shared.Logic.SupplyBook)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
+local FuelService = require(script.Parent.FuelService)
+local PaidParkingService = require(script.Parent.PaidParkingService)
 local AccessService = require(script.Parent.AccessService)
 local BuildService = require(script.Parent.BuildService)
 local MachineService = require(script.Parent.MachineService)
@@ -444,7 +446,7 @@ local function demandBoost(profile: any, layout: { [string]: any }, now: number)
 		CampaignLogic.boost(profile.shop, layout, now)
 			+ RewardLogic.boostPct(profile.rewards) / 100
 			+ (if eventOf[profile] then eventOf[profile].pct else 0) / 100
-	)
+	) * PaidParkingService.demand(profile)
 end
 
 local function order(player: Player, productId: string, boxes: number)
@@ -3672,6 +3674,7 @@ local function simulate(player: Player, dt: number)
 	hotelTick(player, profile, rt, dt)
 	gymTick(player, profile, rt, dt)
 	MachineService.tick(player, profile, rt, dt)
+	FuelService.tick(player, profile, rt, dt, ShopService.carTrip)
 	contractTick(player, profile)
 	driverTick(player, profile)
 	local now = os.time()
@@ -3715,7 +3718,7 @@ local function simulate(player: Player, dt: number)
 			local territory = territoryEntry(player)
 			-- A cena de compra única começa na calçada (sem carro), perto da porta.
 			local trip = if territory and not rt.solo
-				then ShopService.carTrip(territory, layout, rt.visuals.busy, sharedRoads)
+				then ShopService.carTrip(territory, layout, rt.visuals.busy, nil, sharedRoads)
 				else nil
 			if trip then
 				local delayTime =
@@ -3723,6 +3726,13 @@ local function simulate(player: Player, dt: number)
 				for _, visitor in rt.sim.customers do
 					if visitor.id == e.id then
 						visitor.t += delayTime
+					end
+				end
+				PaidParkingService.arrived(profile, e.id)
+				local car = rt.visuals.cars[e.id]
+				if car then
+					car.payAt = function(from: Vector3): Vector3?
+						return PaidParkingService.payPoint(player, e.id, from)
 					end
 				end
 			end
@@ -3863,6 +3873,7 @@ local function simulate(player: Player, dt: number)
 				release()
 			end
 		elseif e.kind == "sale" then
+			PaidParkingService.sold(profile, e.id)
 			local amount = e.amount or 0
 			if amount > 0 then
 				-- Um só pagamento, dividido por negócio no relatório (varejo,
@@ -3992,6 +4003,7 @@ local function simulate(player: Player, dt: number)
 			end
 		end
 	end
+	PaidParkingService.step(player, profile, rt.sim.customers, dt)
 	-- Fila por caixa: quem mudou de lugar anda para o novo (teste de 30 min).
 	relayQueue(rt)
 	if changed then
@@ -4073,6 +4085,10 @@ function ShopService.devStock(player: Player)
 	for _, id in { "soda_can", "water_bottle", "juice_box", "pasta", "cookies", "rice_bag" } do
 		order(player, id, 4)
 	end
+	-- Hortifrúti e congelados: a banca e os freezers também recebem no teste.
+	for _, id in { "bananas", "frozen_pizza" } do
+		order(player, id, 2)
+	end
 	StockLogic.rushAll(profile.shop, os.time())
 	ShopService.deliver(player)
 	-- Metade vai ao depósito e às prateleiras; o resto fica na doca para
@@ -4083,6 +4099,7 @@ function ShopService.devStock(player: Player)
 	end
 	restockAll(player)
 	MachineService.devFill(profile)
+	FuelService.devFill(profile)
 	StateService.markDirty(player)
 end
 
@@ -4183,13 +4200,14 @@ function ShopService.carTrip(
 	territory: any,
 	layout: any,
 	busy: { [string]: boolean },
+	only: string?, -- só esta vaga ou baia (pid)
 	shared: any? -- Parking.find: vários carros no mesmo passo
 ): {
 	pid: string,
 	route: { Vector3 },
 	out: { points: { Vector3 }, reverse: number }?,
 }?
-	local spot = Parking.find(layout, Catalog, BuildLogic, Estate.gridCells(), busy, shared)
+	local spot = Parking.find(layout, Catalog, BuildLogic, Estate.gridCells(), busy, only, shared)
 	if not spot then
 		return nil
 	end
@@ -4217,27 +4235,72 @@ function ShopService.carTrip(
 end
 
 -- Cena do Modo de teste: um carro de cliente sobe até uma vaga de cima, espera
--- e desce. Devolve o trajeto, ou nil se não há vaga livre com rampa.
-function ShopService.devUpperCar(player: Player): { Vector3 }?
+-- e desce. Devolve o trajeto e se o carro foi desenhado. Toda saída escreve uma
+-- linha "[Rampa] car" no log, com o resultado ou o motivo de não ter rodado.
+function ShopService.devUpperCar(player: Player): ({ Vector3 }?, boolean)
+	local function fail(why: string)
+		print(`[Rampa] car: não rodou, {why}`)
+	end
 	local rt = runtimeOf(player)
 	local profile = DataService.getProfile(player)
 	local territory = territoryEntry(player)
 	if not rt or not profile or not territory then
-		return nil
+		fail("empresa ou terreno ainda não carregou")
+		return nil, false
 	end
 	local layout = profile.estate.layout
 	local busy = table.clone(rt.visuals.busy)
+	local upper, taken = 0, 0
 	for pid, e in layout do
 		if (e.f or 0) == 0 then
 			busy[pid] = true
+		elseif SpotLogic.isSpot(e.i) then
+			upper += 1
+			if busy[pid] then
+				taken += 1
+			end
 		end
 	end
 	local trip = ShopService.carTrip(territory, layout, busy)
 	if not trip then
-		return nil
+		fail(`nenhuma vaga de cima livre com rua ({upper} vagas, {taken} ocupadas)`)
+		return nil, false
 	end
-	CustomerVisuals.demoCar(rt.visuals, trip.pid, trip.route, trip.out)
-	return trip.route
+	local low, high = math.huge, -math.huge
+	for _, p in trip.route do
+		low, high = math.min(low, p.Y), math.max(high, p.Y)
+	end
+	local height = high - low
+	local drawn, why = CustomerVisuals.demoCar(
+		rt.visuals,
+		trip.pid,
+		trip.route,
+		trip.out,
+		function(rise: number?, back: number?)
+			if not rise or not back then
+				print("[Rampa] car: interrompido, outra cena ou o fim da loja tirou o carro")
+				return
+			end
+			local ok = math.abs(rise - height) < 1 and math.abs(back) < 1
+			print(
+				string.format(
+					"[Rampa] car: %s subiu %.1f de %.1f, voltou a %.1f",
+					if ok then "ok" else "FALHOU",
+					rise,
+					height,
+					back
+				)
+			)
+		end
+	)
+	if drawn then
+		print(
+			`[Rampa] car: saiu da rua para a vaga {trip.pid} ({taken} de {upper} ocupadas em cima)`
+		)
+	else
+		fail(`carro não desenhado ({why})`)
+	end
+	return trip.route, drawn
 end
 
 function ShopService.devSolo(player: Player, productId: string, focusPid: string?)
@@ -4646,15 +4709,12 @@ function ShopService.start()
 							-- Clientes por vaga operante (3 / +5 por vaga / 200), atrás
 							-- da chave Store.SPOT_CAPACITY até a medição fechar.
 							if Store.SPOT_CAPACITY then
-								local survey = Parking.survey(
-									layoutOf(profile),
-									Catalog,
-									BuildLogic,
-									Estate.gridCells()
-								)
+								local plan = layoutOf(profile)
+								local survey =
+									Parking.survey(plan, Catalog, BuildLogic, Estate.gridCells())
 								local operating = 0
-								for _, st in survey do
-									if st.ok then
+								for pid, st in survey do
+									if st.ok and SpotLogic.isSpot(plan[pid].i) then
 										operating += 1
 									end
 								end

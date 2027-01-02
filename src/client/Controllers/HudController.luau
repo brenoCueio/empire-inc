@@ -526,7 +526,7 @@ local SHORTCUTS: { [Enum.KeyCode]: string } = {
 }
 
 -- Esconder toda a interface, para olhar a empresa, tirar fotos e gravar. Volta
--- pela tecla F2, por qualquer atalho ou pelo botão apagado do canto.
+-- pela tecla F2, por qualquer atalho ou pelo botão apagado de baixo.
 local hidden: { [ScreenGui]: boolean }? = nil
 local showGui: ScreenGui? = nil
 function HudController.setHidden(on: boolean)
@@ -548,8 +548,8 @@ function HudController.setHidden(on: boolean)
 		back.ResetOnSpawn = false
 		back.DisplayOrder = 60
 		local b = Theme.button(back, "Show", Theme.colors.background)
-		b.AnchorPoint = Vector2.new(1, 0)
-		b.Position = UDim2.new(1, -12, 0, 12)
+		b.AnchorPoint = Vector2.new(0.5, 1)
+		b.Position = UDim2.new(0.5, 0, 1, -12)
 		b.Size = UDim2.fromOffset(190, Theme.TOUCH_MIN)
 		b.TextSize = 13
 		b.Text = t("hud.show")
@@ -635,6 +635,26 @@ local function buildToasts()
 	toastHolder.Size = UDim2.new(0.9, 0, 0, 200)
 	toastHolder.BackgroundTransparency = 1
 	toastHolder.Parent = toastGui
+	-- Aviso não segura clique: o que está embaixo recebe, e o aviso tocado sai
+	-- da frente na hora (ele cobria os filtros do Fornecedor).
+	UserInputService.InputBegan:Connect(function(input)
+		if
+			input.UserInputType ~= Enum.UserInputType.MouseButton1
+			and input.UserInputType ~= Enum.UserInputType.Touch
+		then
+			return
+		end
+		local at = input.Position
+		for _, c in toastHolder:GetChildren() do
+			if c:IsA("TextLabel") then
+				local p, s = c.AbsolutePosition, c.AbsoluteSize
+				if at.X >= p.X and at.X <= p.X + s.X and at.Y >= p.Y and at.Y <= p.Y + s.Y then
+					c:Destroy()
+					return
+				end
+			end
+		end
+	end)
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(480, 200)
 	limit.Parent = toastHolder
@@ -649,6 +669,9 @@ function HudController.toast(text: string, onTap: (() -> ())?)
 	local toast: any = Instance.new(if onTap then "TextButton" else "TextLabel")
 	if onTap then
 		toast.Activated:Connect(onTap)
+	else
+		toast.Active = false
+		toast.Interactable = false
 	end
 	toast.Size = UDim2.new(1, 0, 0, 40)
 	toast.BackgroundColor3 = Theme.colors.background
@@ -927,6 +950,11 @@ function HudController.setFocus(on: boolean)
 	for _, listener in focusListeners do
 		task.spawn(listener, on)
 	end
+	-- Com painel aberto, os avisos ficam no cabeçalho dele, entre o título e o X:
+	-- no meio eles cobriam os filtros do fornecedor.
+	if toastHolder then
+		toastHolder.Position = UDim2.new(0.5, 0, 0, if focused then 16 else 120)
+	end
 end
 
 function HudController.init()
@@ -1148,7 +1176,7 @@ local function followSolo(from: Vector3, at: Vector3)
 	task.spawn(function()
 		local started = os.clock()
 		local target: BasePart? = nil
-		local seen = false
+		local seen, missed = false, false
 		local lastSeen = os.clock()
 		local nextSearch = 0
 		while token == followToken and os.clock() - started < 150 do
@@ -1162,8 +1190,15 @@ local function followSolo(from: Vector3, at: Vector3)
 				end
 			end
 			if target then
+				if not seen then
+					-- Para o teste de tela: a peça da cena chegou a este aparelho?
+					print(`[Cena] acompanhando {target.Name} em {target.Position}`)
+				end
 				seen, lastSeen = true, now
 				focus = focus:Lerp(target.Position, math.min(1, dt * 3))
+			elseif not seen and not missed and now - started > 5 then
+				missed = true
+				print("[Cena] nada para acompanhar chegou a este aparelho em 5 s")
 			elseif seen and now - lastSeen > 3 then
 				break -- o cliente foi embora
 			end
