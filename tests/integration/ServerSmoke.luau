@@ -2934,7 +2934,8 @@ do
 			s ~= nil
 				and s.u > 0
 				and items == mallItems
-				and lastNotify(A, p2)[1] == "notify.dev.stockPlaced",
+				-- Outro aviso (missão) pode chegar logo depois: procura entre os últimos.
+				and table.find(notifications(A, p2), "notify.dev.stockPlaced") ~= nil,
 			`móveis colocados abastecidos sem montar nada ({items}/{mallItems})`
 		)
 	end
