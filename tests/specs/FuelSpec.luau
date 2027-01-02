@@ -101,6 +101,20 @@ return function(t: any)
 			t.eq(saved.r, 0)
 			t.eq(#sim.cars, 0)
 		end)
+		t.it("tanque esvaziado por fora no meio: sai sem pagar, nada negativo", function()
+			local s = survey(station(23, 22))
+			local saved, sim = FuelLogic.new(), FuelLogic.newSim()
+			saved.l = 500
+			while #sim.cars == 0 or sim.cars[1].state ~= "fill" do
+				FuelLogic.step(sim, saved, s, 1, half, Fuel)
+			end
+			saved.l = 0
+			local seen = run(sim, saved, s, 60)
+			t.eq(seen.sale, nil)
+			t.eq(seen.leave, 1)
+			t.eq(saved.l, 0)
+			t.eq(saved.n, 0)
+		end)
 		t.it("pedido: cabe no tanque, chega na hora e tem lucro na venda", function()
 			local saved = FuelLogic.new()
 			t.eq(FuelLogic.refuse(nil, 123, 1000, Fuel), "size")

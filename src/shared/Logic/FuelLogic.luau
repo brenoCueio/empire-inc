@@ -258,16 +258,21 @@ function FuelLogic.step(
 				car.state, car.t = "pay", cfg.PAY_SECONDS
 				table.insert(events, { kind = "pay", id = car.id, bay = car.bay })
 			else
+				-- A reserva é só em memória: se o tanque mudou por fora (troca para
+				-- o perfil de teste), vende o que houver e nunca fica negativo.
+				car.l = math.min(car.l, saved.l)
 				local amount = car.l * cfg.PRICE
-				saved.l -= car.l
-				saved.n += 1
-				saved.r += amount
-				saved.c += FuelLogic.cost(car.l, cfg)
 				car.state, car.t = "out", car.drive
-				table.insert(
-					events,
-					{ kind = "sale", id = car.id, bay = car.bay, l = car.l, amount = amount }
-				)
+				if amount > 0 then
+					saved.l -= car.l
+					saved.n += 1
+					saved.r += amount
+					saved.c += FuelLogic.cost(car.l, cfg)
+					table.insert(
+						events,
+						{ kind = "sale", id = car.id, bay = car.bay, l = car.l, amount = amount }
+					)
+				end
 				table.insert(events, { kind = "leave", id = car.id, bay = car.bay })
 			end
 		end

@@ -3091,7 +3091,7 @@ do
 		run(240)
 		local sold = books() - sold0
 		check(
-			mall.shop.fuel.n > 0 and sold >= mall.shop.fuel.n * 10 * 6,
+			mall.shop.fuel.n > 0 and sold == mall.shop.fuel.r,
 			`posto: {mall.shop.fuel.n} carros pagaram {sold}`
 		)
 		check(
@@ -3109,9 +3109,13 @@ do
 		A:fire(p2, "BuyFuel", 1000)
 		task.wait(0.2)
 		check(#mall.shop.fuel.due == 1, "posto: recusa o que não cabe no tanque")
+		-- Sem carro no meio; a loja de verdade também atende este posto, então
+		-- compara só antes e depois deste passo.
+		rt.fuel = nil
+		local tank = mall.shop.fuel.l
 		mall.shop.fuel.due[1].at = 0
 		run(1)
-		check(mall.shop.fuel.l >= 500, "posto: caminhão descarregou no tanque")
+		check(mall.shop.fuel.l == tank + 500, "posto: caminhão descarregou no tanque")
 	end
 	-- Estacionamento pago: acesso ao totem, cobrança pelo livro-caixa e recusa
 	-- quando falta a cancela.
