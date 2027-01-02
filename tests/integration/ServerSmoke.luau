@@ -4138,6 +4138,15 @@ do
 			earned[id] = b ~= nil
 		end
 		check(earned.workshop and earned.hotel, "oficina e hotel da vitrine atendendo")
+		-- Carro vendido: a vaga fica vazia, e voltar ao ponto põe outro.
+		table.clear(data.shop.dealer.lot)
+		A:fire(p2, "DevCommand", "equip", 1)
+		task.wait(0.6)
+		local again = 0
+		for _ in data.shop.dealer.lot do
+			again += 1
+		end
+		check(again == 2, `vitrine repõe o carro vendido ({again})`)
 	end
 	-- Terreno cheio (limite de itens): monta aos poucos, a loja continua girando
 	-- e sair devolve o progresso de verdade.
