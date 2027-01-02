@@ -1443,6 +1443,26 @@ A:fire(p2, "SetMenuItem", acaiPid, "cream_milk", false)
 waitFor(function()
 	return (bobShop.menuOff[acaiPid] or {}).cream_milk == true
 end, 3, "sabor desligado no cardápio")
+A:fire(p2, "HireStaff", "cupmaker", 1)
+waitFor(function()
+	return (bobShop.staff.cupmaker or 0) == 1
+end, 3, "contratou atendente de açaí")
+do
+	local Post = A:world("AttendantPost")
+	local layout = ShopService.servableLayout(bobProfile)
+	local at = Post.of(p2, layout, 1)
+	local i, front = Post.at(p2, layout, acaiPid)
+	check(at ~= nil and i == 1 and front ~= nil, "atendente tem lugar no balcão")
+	check(Post.of(p2, layout, 2) == nil, "sem segundo balcão, sem segundo lugar")
+	local on = Post.attended(p2, layout, 1, function()
+		return at
+	end)
+	check(on ~= nil and on[acaiPid] == true, "no lugar: balcão atendido")
+	local off = Post.attended(p2, layout, 1, function()
+		return at + roblox.Vector3.new(40, 0, 0)
+	end)
+	check(off ~= nil and off[acaiPid] == nil, "a caminho: ainda não conta")
+end
 local acaiRevenueBefore = bobProfile.businesses.acai and bobProfile.businesses.acai.revenue or 0
 -- Primeiro o repositor abastece (a empresa pode estar fechada); depois abre.
 for _ = 1, 120 do

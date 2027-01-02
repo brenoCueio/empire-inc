@@ -58,6 +58,14 @@ local function gestureArms(gesture: string, age: number): (CFrame?, CFrame?)
 		-- Alcança a prateleira com os dois braços.
 		local lift = math.rad(110 + 15 * wave)
 		return CFrame.Angles(lift, 0, 0), CFrame.Angles(lift, 0, 0)
+	elseif gesture == "make" then
+		-- Atendente: uma mão segura o copo no balcão, a outra serve por cima.
+		return CFrame.Angles(math.rad(75 + 20 * wave), 0, math.rad(-12)),
+			CFrame.Angles(math.rad(55), 0, math.rad(14))
+	elseif gesture == "serve" then
+		-- Entrega: estende o copo ao cliente e volta.
+		local reach = math.sin(math.min(age / GESTURE_TIME, 1) * math.pi)
+		return CFrame.Angles(math.rad(40 + 50 * reach), 0, 0), nil
 	elseif gesture == "wipe" then
 		-- Pano em círculos sobre a mesa.
 		return CFrame.Angles(
@@ -88,6 +96,29 @@ local function gestureSound(character: Instance, gesture: string, at: number)
 			SoundController.play(key, root.Position)
 		end
 	end
+end
+
+-- Copo de açaí na mão direita: antebraço à frente; sentado, leva à boca de
+-- tempos em tempos. Chamado depois da cesta (o copo fica na outra mão).
+local SIP_EVERY = 3.2
+local function holdCup(character: Instance, now: number)
+	local arm = character:FindFirstChild("RightUpperArm")
+	local joint = arm and arm:FindFirstChild("RightShoulder") :: Motor6D?
+	local fore = character:FindFirstChild("RightLowerArm")
+	local elbow = fore and fore:FindFirstChild("RightElbow") :: Motor6D?
+	if not joint or not elbow then
+		return
+	end
+	local lift = 0
+	if character:GetAttribute("Pose") == "sit" then
+		local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		-- Cada cliente no próprio ritmo.
+		local seed = if root then (root.Position.X * 0.37 + root.Position.Z * 0.61) % 1 else 0
+		local age = (now / SIP_EVERY + seed) % 1
+		lift = if age < 0.4 then math.sin(age / 0.4 * math.pi) else 0
+	end
+	joint.Transform = CFrame.Angles(math.rad(20 + 30 * lift), 0, 0)
+	elbow.Transform = CFrame.Angles(math.rad(70 + 35 * lift), 0, 0)
 end
 
 local function pose()
@@ -153,6 +184,11 @@ local function pose()
 				if joint then
 					joint.Transform = ARMS
 				end
+			end
+		end
+		if gesture == nil or age >= GESTURE_TIME then
+			if type(character:GetAttribute("Cup")) == "string" then
+				holdCup(character, now)
 			end
 		end
 	end

@@ -23,6 +23,10 @@ export type Piece = {
 	glow: boolean?, -- brilha à noite (NightGlow)
 	light: number?, -- luz noturna com este alcance
 	Reflectance: number?,
+	-- Ponto de aplicação de marca (Config/BrandKits, BrandController).
+	brand: string?,
+	mark: string?,
+	both: boolean?,
 }
 export type Kit = {
 	id: string,

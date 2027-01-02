@@ -8,6 +8,7 @@ Diretrizes do dono em vigor: [docs/prompts/PROMPT_MESTRE_V50.txt](docs/prompts/P
 e [docs/prompts/DIRETRIZES_2026-12-29.md](docs/prompts/DIRETRIZES_2026-12-29.md)
 (qualidade, shopping demonstrativo, realismo e recompensas; planos em
 [docs/REALISM_PLAN.md](docs/REALISM_PLAN.md) e [docs/REWARDS_PLAN.md](docs/REWARDS_PLAN.md)).
+Marcas: [docs/BRANDS.md](docs/BRANDS.md).
 
 ## O projeto
 

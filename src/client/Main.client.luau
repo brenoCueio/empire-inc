@@ -8,6 +8,7 @@
 local Controllers = script.Parent:WaitForChild("Controllers")
 
 local ORDER = {
+	"BrandController",
 	"SoundController",
 	"PromptController",
 	"HudController",
@@ -39,6 +40,7 @@ local ORDER = {
 	"DecorAnimController",
 	"GoodsController",
 	"BasketController",
+	"CupController",
 	"CheckoutController",
 	"CrowdController",
 	"PerfController",

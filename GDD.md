@@ -1068,3 +1068,18 @@ produção, relatórios por equipamento, funcionários especializados);
 4) acabamento e validação. Nada de despesa nova ou mudança econômica grande
 sem simulação; preços tabelados, saldo único, diamantes, curva das vagas e
 monetização desligada ficam como estão.
+
+## Marcas próprias e identidade dos produtos (diretriz de 2027-01-02)
+
+Texto integral em docs/prompts/DIRETRIZ_2027-01-02_MARCAS.md; plano em docs/BRANDS.md.
+
+- O jogo tem um universo próprio de marcas. Marcas reais do Breno entram por um
+  registro central, com direitos confirmados; as outras são fictícias.
+- **Big Açaí** é a marca da açaiteria, com a logomarca original. Aparece só no
+  Studio. Na TESTE, quando o Breno liberar; na produção, só depois de cumprir as regras de
+  publicidade do Roblox. Até lá entra uma marca fictícia com as mesmas peças.
+- O copo mostra o pedido, em camadas reaproveitadas. O cliente o segura, senta se houver
+  mesa e consome.
+- A embalagem é a mesma no fornecedor, na prateleira, na cesta e na mão.
+- **Franquias** (futuro): marca própria ou franquia, sem perder a construção livre.
+  Custo em dinheiro do jogo só depois de simulado; nenhuma cobrança real.

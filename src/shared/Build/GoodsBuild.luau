@@ -17,6 +17,12 @@
 local GoodsLayout = if script ~= nil
 	then require(script.Parent.Parent.Logic.GoodsLayout)
 	else (require :: any)("../Logic/GoodsLayout")
+local Brands = if script ~= nil
+	then require(script.Parent.Parent.Config.Brands)
+	else (require :: any)("../Config/Brands")
+local CupBuild = if script ~= nil
+	then require(script.Parent.CupBuild)
+	else (require :: any)("./CupBuild")
 
 local GoodsBuild = {}
 
@@ -245,6 +251,18 @@ function GoodsBuild.unit(rbx: any, product: any, slot: GoodsLayout.Slot, cf: any
 	local key = product.family or product.id
 	local brand = GoodsLayout.colorOf((product.brand or "") .. key)
 	local accent = GoodsLayout.colorOf(key .. "#")
+	-- Embalagem da marca (Config/Brands): a cor principal é sempre a dela e a
+	-- faixa muda com o tipo do produto.
+	local main, second = Brands.packaging(product)
+	if main and second then
+		brand = main
+		local filling = product.ingredient and CupBuild.COLORS[product.ingredient.key]
+		if filling then
+			accent = filling
+		elseif product.segment == "acai" or accent == main then
+			accent = second
+		end
+	end
 	if form == "fruit" then
 		brand = GoodsLayout.FRUIT[key] or brand
 	elseif form == "loaf" then
