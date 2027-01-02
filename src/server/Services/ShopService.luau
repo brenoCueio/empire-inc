@@ -3905,7 +3905,8 @@ local function simulate(player: Player, dt: number)
 				if item and cup and pid == cupStation then
 					-- O copo é montado no balcão, camada por camada.
 					item:SetAttribute("Making", cup)
-					item:SetAttribute("MakingAt", serverNow())
+					local madeAt = serverNow()
+					item:SetAttribute("MakingAt", madeAt)
 					item:AddTag(Store.CUP_TAG)
 					local i, front = AttendantPost.at(player, layout, pid)
 					if i and rt.sim.attended and rt.sim.attended[pid] then
@@ -3919,6 +3920,12 @@ local function simulate(player: Player, dt: number)
 									key,
 									if k < 3 then "make" else "serve"
 								)
+								-- O copo pronto sai do tampo para a mão dele.
+								if k == 3 and item:GetAttribute("MakingAt") == madeAt then
+									item:SetAttribute("Making", nil)
+									CustomerVisuals.cup(rt.visuals, key, cup)
+									task.delay(1.1, CustomerVisuals.cup, rt.visuals, key, nil)
+								end
 							end)
 						end
 					end
@@ -4117,7 +4124,7 @@ local function simulate(player: Player, dt: number)
 			end
 			-- O copo que saiu de verdade (pode ter trocado por falta de estoque).
 			CustomerVisuals.cup(rt.visuals, e.id, e.cups and e.cups[1])
-			CustomerVisuals.bag(rt.visuals, e.id, true)
+			CustomerVisuals.bag(rt.visuals, e.id, true, e.cups)
 			CustomerVisuals.leave(rt.visuals, e.id)
 			changed = true
 		elseif e.kind == "dine" and e.table then

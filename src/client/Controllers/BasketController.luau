@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Products = require(ReplicatedStorage.Shared.Config.Products)
+local CupBuild = require(ReplicatedStorage.Shared.Build.CupBuild)
 local GoodsBuild = require(ReplicatedStorage.Shared.Build.GoodsBuild)
 
 local BasketController = {}
@@ -216,6 +217,26 @@ local function buildBag(folder: Folder, hand: BasePart, grip: CFrame, items: str
 	fill(folder, hand, center * CFrame.new(0, h / 2 - 0.45, 0), items)
 end
 
+-- Sacola da marca com copos para viagem (Build/CupBuild).
+local function buildCupBag(folder: Folder, hand: BasePart, grip: CFrame, codes: string)
+	local h = CupBuild.BAG[2]
+	local center = grip * CFrame.new(0, -0.4 - h / 2, 0)
+	for _, p in CupBuild.bag(RBX, codes, center) do
+		attachUnit(folder, hand, p)
+	end
+	for _, side in { -1, 1 } do
+		piece(
+			folder,
+			hand,
+			"Strap",
+			Vector3.new(0.06, 0.5, 0.06),
+			center * CFrame.new(side * 0.2, h / 2 + 0.22, 0) * CFrame.Angles(0, 0, side * 0.45),
+			HANDLE,
+			Enum.Material.Fabric
+		)
+	end
+end
+
 local function clear(model: Model)
 	local st = states[model]
 	if st then
@@ -228,9 +249,10 @@ local function update(model: Model, eye: Vector3)
 	local root = model.PrimaryPart
 	local basket = model:GetAttribute("Basket")
 	local bag = model:GetAttribute("Bag")
+	local cups = model:GetAttribute("BagCups")
 	local sig = if type(basket) == "string"
 		then "B" .. basket
-		elseif type(bag) == "string" then "S" .. bag
+		elseif type(bag) == "string" then `S{bag}|{cups or ""}`
 		else nil
 	if not root or not sig or (root.Position - eye).Magnitude > NEAR then
 		clear(model)
@@ -273,6 +295,8 @@ local function update(model: Model, eye: Vector3)
 	states[model] = { sig = sig, folder = folder }
 	if type(basket) == "string" then
 		buildBasket(folder, root, grip, basket)
+	elseif type(cups) == "string" then
+		buildCupBag(folder, root, grip, cups)
 	else
 		buildBag(folder, root, grip, bag :: string)
 	end

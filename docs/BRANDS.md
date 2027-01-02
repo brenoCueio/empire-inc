@@ -66,16 +66,17 @@ Implementado e com testes automáticos; falta ver na tela (docs/qa/v50-marcas/RO
 - Uniforme: a cor 9 da paleta é a da marca. Quem a veste (qualquer função) leva o logotipo
   no peito ou no avental e no boné. Peça nova: camiseta. A marca mostrada sai de
   `Config/Brands`, como em todo o resto.
+- Embalagens: quem compra mais de um copo leva um na mão e até dois tampados na sacola da
+  marca. Guardanapos e tampas no balcão; caixa de festa no quiosque (só decoração).
+- Entrega: o copo pronto sai do tampo para a mão do atendente, que o estende ao cliente.
 - Cor de embalagem fixa para as 19 marcas fictícias das mercadorias.
 
 Falta, nesta ordem:
 
-1. Sacola, tampa, guardanapo e caixa da marca.
-2. Copo na mão do atendente antes da entrega (hoje ele é montado sobre o balcão).
-3. Papel de parede e fachada; balde de 10 litros e Big na Festa (encomenda).
-4. Logotipo e rótulo das marcas fictícias, por família de produto.
-5. Moto, mochila térmica, van e caminhão (com a frente de delivery).
-6. Franquia: escolher entre marca própria e franquia. Custo em dinheiro do jogo só
+1. Papel de parede e fachada; balde de 10 litros e Big na Festa (encomenda).
+2. Logotipo e rótulo das marcas fictícias, por família de produto.
+3. Moto, mochila térmica, van e caminhão (com a frente de delivery).
+4. Franquia: escolher entre marca própria e franquia. Custo em dinheiro do jogo só
    depois de simular; nada de cobrança real.
-7. Vetorial Marketing e iTroca Prime: reservadas no registro, à espera da
+5. Vetorial Marketing e iTroca Prime: reservadas no registro, à espera da
    confirmação dos direitos e dos logotipos.

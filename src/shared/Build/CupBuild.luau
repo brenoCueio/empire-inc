@@ -131,7 +131,14 @@ function CupBuild.height(look: Look): number
 	return (CUPS[look.cup] or CUPS.cup_500)[1]
 end
 
-function CupBuild.parts(rbx: any, look: Look, cf: any, steps: number?, simple: boolean?): { any }
+function CupBuild.parts(
+	rbx: any,
+	look: Look,
+	cf: any,
+	steps: number?,
+	simple: boolean?,
+	lid: boolean? -- tampa para viagem, no lugar de complementos e colher
+): { any }
 	local upTo = steps or CupBuild.STEPS
 	local size = CUPS[look.cup] or CUPS.cup_500
 	local h, w = size[1], size[2]
@@ -198,6 +205,11 @@ function CupBuild.parts(rbx: any, look: Look, cf: any, steps: number?, simple: b
 		local c = CupBuild.COLORS[look.flavor]
 		add("Cream", "cyl", w * 0.66, 0.08, w * 0.66, at(0, h + 0.1, 0), c)
 	end
+	if lid then
+		add("Lid", "cyl", w * 1.08, 0.1, w * 1.08, at(0, h + 0.1, 0), brand.paper)
+		add("LidTop", "cyl", w * 0.7, 0.1, w * 0.7, at(0, h + 0.18, 0), brand.main)
+		return out
+	end
 	if simple then
 		return out
 	end
@@ -235,6 +247,61 @@ function CupBuild.parts(rbx: any, look: Look, cf: any, steps: number?, simple: b
 	if upTo >= 6 then
 		local lean = rbx.CFrame.Angles(0, 0, -0.35)
 		add("Spoon", "box", 0.07, h * 0.7, 0.05, at(w * 0.28, h + h * 0.22, 0) * lean, brand.accent)
+	end
+	return out
+end
+
+-- Sacola da marca para viagem, com os copos tampados aparecendo na boca.
+-- `cf` = centro da sacola; codes = pedidos separados por ";" (até BAG_CUPS).
+CupBuild.BAG_CUPS = 2
+CupBuild.BAG = table.freeze({ 1.3, 1.1, 0.7 })
+function CupBuild.bag(rbx: any, codes: string, cf: any): { any }
+	local brand = Brands.LIST[CupBuild.BRAND]
+	local W, H, D = CupBuild.BAG[1], CupBuild.BAG[2], CupBuild.BAG[3]
+	local out = {}
+	local function add(
+		name: string,
+		sx: number,
+		sy: number,
+		sz: number,
+		y: number,
+		rgb: Rgb,
+		mark: boolean?
+	)
+		local p = rbx.Instance.new("Part")
+		p.Name = name
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanTouch = false
+		p.CanQuery = false
+		p.CastShadow = false
+		p.Massless = true
+		p.Material = rbx.Enum.Material.SmoothPlastic
+		p.Size = rbx.Vector3.new(sx, sy, sz)
+		p.Color = rbx.Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+		p.CFrame = cf * rbx.CFrame.new(0, y, 0)
+		if mark then
+			p:SetAttribute("Brand", brand.id)
+			p:SetAttribute("BrandBoth", true)
+			p:AddTag("EmpireBrand")
+		end
+		table.insert(out, p)
+	end
+	add("BrandBag", W, H, D, 0, brand.main)
+	add("BrandBagTrim", W + 0.02, 0.1, D + 0.02, H / 2 - 0.03, brand.accent)
+	add("BrandBagLogo", 0.8, 0.8, D + 0.04, -0.06, brand.paper, true)
+	local n = 0
+	for code in string.gmatch(codes, "[^;]+") do
+		local look = CupBuild.decode(code)
+		if look and n < CupBuild.BAG_CUPS then
+			n += 1
+			-- A tampa passa da boca; o resto do copo fica dentro.
+			local y = H / 2 + 0.12 - CupBuild.height(look)
+			local x = if n == 1 then -0.32 else 0.32
+			for _, p in CupBuild.parts(rbx, look, cf * rbx.CFrame.new(x, y, 0), nil, true, true) do
+				table.insert(out, p)
+			end
+		end
 	end
 	return out
 end

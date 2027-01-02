@@ -1,6 +1,7 @@
 -- Escreve as peças dos itens pedidos em JSON, para o render.py.
 -- Uso: lune run tools/model-preview/dump -- saida.json id1 id2 ...
 -- Com `@` antes, o resto é um pedido de açaí (RecipeLogic.code): desenha o copo.
+-- Com `#` antes, a sacola para viagem com os copos (pedidos separados por ";").
 -- Com `~` antes, uma função com uniforme: ~funcao:peca:cor:bone (boneco simples).
 -- Com `+` antes do id, desenha também a mercadoria do expositor cheio.
 local fs = require("@lune/fs")
@@ -155,6 +156,18 @@ for i = 2, #args do
 			w = 3,
 			d = 2,
 			parts = dumpParts(worker(role, spec)),
+		})
+		continue
+	end
+	if string.sub(id, 1, 1) == "#" then
+		local cf = roblox.CFrame.new(0, 0.6, 0)
+		table.insert(out, {
+			id = id,
+			name = "Sacola para viagem",
+			price = 0,
+			w = 1.5,
+			d = 1,
+			parts = dumpParts(CupBuild.bag(rbx, string.sub(id, 2), cf)),
 		})
 		continue
 	end
