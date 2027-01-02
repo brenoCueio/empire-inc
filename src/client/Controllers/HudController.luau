@@ -1171,7 +1171,7 @@ local function followSolo(from: Vector3, at: Vector3)
 	task.spawn(function()
 		local started = os.clock()
 		local target: BasePart? = nil
-		local seen = false
+		local seen, missed = false, false
 		local lastSeen = os.clock()
 		local nextSearch = 0
 		while token == followToken and os.clock() - started < 150 do
@@ -1185,8 +1185,15 @@ local function followSolo(from: Vector3, at: Vector3)
 				end
 			end
 			if target then
+				if not seen then
+					-- Para o teste de tela: a peça da cena chegou a este aparelho?
+					print(`[Cena] acompanhando {target.Name} em {target.Position}`)
+				end
 				seen, lastSeen = true, now
 				focus = focus:Lerp(target.Position, math.min(1, dt * 3))
+			elseif not seen and not missed and now - started > 5 then
+				missed = true
+				print("[Cena] nada para acompanhar chegou a este aparelho em 5 s")
 			elseif seen and now - lastSeen > 3 then
 				break -- o cliente foi embora
 			end

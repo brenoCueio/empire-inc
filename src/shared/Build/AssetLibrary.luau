@@ -98,18 +98,18 @@ function AssetLibrary.place(
 	height: number?,
 	parent: Instance,
 	fit: number?
-): boolean
+): (boolean, string?)
 	local copy = AssetLibrary.get(key)
 	if not copy or not copy:IsA("Model") then
 		if copy then
 			copy:Destroy()
 		end
-		return false
+		return false, "sem arquivo"
 	end
 	local model = copy :: Model
 	-- pcall: fora do Roblox (testes no Lune) GetBoundingBox/ScaleTo não existem;
 	-- aí o chamador usa o modelo procedural.
-	local ok = pcall(function()
+	local ok, err = pcall(function()
 		for _, d in model:GetDescendants() do
 			if d:IsA("BasePart") then
 				d.Anchored = true
@@ -120,10 +120,10 @@ function AssetLibrary.place(
 	end)
 	if not ok then
 		model:Destroy()
-		return false
+		return false, tostring(err)
 	end
 	model.Parent = parent
-	return true
+	return true, nil
 end
 
 return AssetLibrary

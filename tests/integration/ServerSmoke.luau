@@ -3369,6 +3369,9 @@ do
 			return if b then b.revenue else 0
 		end
 		-- Perfil à parte do movimento da loja: números grandes de cliente.
+		-- Antes, fecha a conta dos carros da loja viva: com 45 dentro, o totem
+		-- não atende mais ninguém.
+		Paid.step(p2, mall, {}, 0)
 		local before = earned()
 		Paid.arrived(mall, 900001)
 		Paid.step(p2, mall, { { id = 900001 } }, 90)
@@ -3387,7 +3390,8 @@ do
 	end
 	-- Cenas da rampa: o trajeto do carro sobe um andar; picape e caminhão ficam
 	-- no pé da rampa, de frente para ela, e saem quando começa outra cena.
-	local upRoute = ShopService.devUpperCar(p2)
+	local upRoute, upDrawn = ShopService.devUpperCar(p2)
+	check(not upDrawn, "cena 12: sem carro desenhado a cena diz que não rodou")
 	local lowY, highY = math.huge, -math.huge
 	for _, p in upRoute or {} do
 		lowY, highY = math.min(lowY, p.Y), math.max(highY, p.Y)

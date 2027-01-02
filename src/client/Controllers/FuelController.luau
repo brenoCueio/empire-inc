@@ -54,7 +54,7 @@ local function render()
 			cap = Format.integer(fuel.capacity or 0, locale),
 		}),
 		t("fuel.bays", { ok = fuel.working or 0, total = fuel.bays or 0 }),
-		t("fuel.price", { price = money(Fuel.PRICE), cost = Format.cents(Fuel.COST, locale) }),
+		t("fuel.price", { price = money(Fuel.PRICE), cost = Format.unitMoney(Fuel.COST, locale) }),
 	}
 	for _, o in fuel.way or {} do
 		table.insert(lines, t("fuel.way", { l = Format.integer(o.l, locale), s = o.eta }))
