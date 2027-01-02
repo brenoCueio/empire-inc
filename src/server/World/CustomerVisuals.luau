@@ -797,7 +797,9 @@ local function drive(trip, back: boolean)
 end
 
 -- out: saída própria (Parking exit), quando não é a entrada ao contrário.
--- truck: modelo do caminhão do fornecedor, no lugar do carro.
+-- truck: modelo do caminhão do fornecedor, no lugar do carro. Devolve os
+-- segundos até a vaga, ou 0 e o motivo de não ter desenhado o carro.
+local CAR_MODELS = { "vehicles.carB", "vehicles.carC", "vehicles.carD", "vehicles.carE" }
 function CustomerVisuals.arrival(
 	ctx: Context,
 	id: number,
@@ -805,15 +807,18 @@ function CustomerVisuals.arrival(
 	route: { Vector3 },
 	out: { points: { Vector3 }, reverse: number }?,
 	truck: any?
-): number
-	if not supported or not ctx.points or ctx.busy[pid] then
-		return 0
+): (number, string?)
+	if not supported then
+		return 0, "servidor sem bonecos"
+	elseif not ctx.points then
+		return 0, "loja sem pontos de parada"
+	elseif ctx.busy[pid] then
+		return 0, `vaga {pid} ocupada`
 	end
 	local assets = require(game:GetService("ReplicatedStorage").Shared.Build.AssetLibrary)
 	local pose = CFrame.lookAt(route[1], route[2])
 	local car = Instance.new("Model")
 	car.Name = `CustomerCar{id}`
-	local key = ({ "vehicles.carB", "vehicles.carC", "vehicles.carD", "vehicles.carE" })[id % 4 + 1]
 	if truck then
 		local ItemModel = require(game:GetService("ReplicatedStorage").Shared.Build.ItemModel)
 		-- A frente dos modelos é +Z; a do trajeto, -Z.
@@ -825,9 +830,22 @@ function CustomerVisuals.arrival(
 			Enum = Enum,
 		}, truck, 4, pose * CFrame.Angles(0, math.pi, 0)).Parent =
 			car
-	elseif not assets.place(key, pose, 4, car, 12) then
-		car:Destroy()
-		return 0
+	else
+		-- Um modelo que falhe não tira o carro da rua: tenta os outros.
+		local placed, why = false, {}
+		for n = 0, #CAR_MODELS - 1 do
+			local key = CAR_MODELS[(id + n) % #CAR_MODELS + 1]
+			local ok, err = assets.place(key, pose, 4, car, 12)
+			if ok then
+				placed = true
+				break
+			end
+			table.insert(why, `{key}: {err}`)
+		end
+		if not placed then
+			car:Destroy()
+			return 0, table.concat(why, "; ")
+		end
 	end
 	for _, p in car:GetDescendants() do
 		if p:IsA("BasePart") then
@@ -924,33 +942,45 @@ function CustomerVisuals.hose(ctx: Context, key: string, from: Vector3?, to: Vec
 end
 
 -- Cena do Modo de teste: um carro vai até a vaga, espera e volta, sem cliente.
+-- onEnd recebe quanto o carro subiu e a que altura da partida ele terminou, ou
+-- nil se foi interrompido.
 local DEMO_CAR = -1
 function CustomerVisuals.demoCar(
 	ctx: Context,
 	pid: string,
 	route: { Vector3 },
-	out: { points: { Vector3 }, reverse: number }?
-): boolean
+	out: { points: { Vector3 }, reverse: number }?,
+	onEnd: (number?, number?) -> ()
+): (boolean, string?)
 	release(ctx, DEMO_CAR)
-	if CustomerVisuals.arrival(ctx, DEMO_CAR, pid, route, out) == 0 then
-		return false
+	local seconds, why = CustomerVisuals.arrival(ctx, DEMO_CAR, pid, route, out)
+	if seconds == 0 then
+		return false, why or "trajeto vazio"
 	end
 	local trip = ctx.cars[DEMO_CAR]
 	local body = trip.model:FindFirstChildWhichIsA("BasePart", true)
 	if body then
 		body:SetAttribute("Solo", true) -- a câmera acompanha
 	end
+	-- Sempre no aparelho, mesmo longe do jogador.
+	trip.model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	task.spawn(function()
+		local y0 = trip.model:GetPivot().Position.Y
 		drive(trip, false)
+		local rise = trip.model:GetPivot().Position.Y - y0
 		task.wait(4)
 		if ctx.cars[DEMO_CAR] == trip then
 			drive(trip, true)
 			if ctx.cars[DEMO_CAR] == trip then
+				local back = trip.model:GetPivot().Position.Y - y0
 				release(ctx, DEMO_CAR)
+				onEnd(rise, back)
+				return
 			end
 		end
+		onEnd(nil, nil)
 	end)
-	return true
+	return true, nil
 end
 
 -- Rodada 15:40: todos entravam pelo mesmo ponto (amontoado na porta). Cada

@@ -4163,27 +4163,70 @@ function ShopService.carTrip(
 end
 
 -- Cena do Modo de teste: um carro de cliente sobe até uma vaga de cima, espera
--- e desce. Devolve o trajeto, ou nil se não há vaga livre com rampa.
-function ShopService.devUpperCar(player: Player): { Vector3 }?
+-- e desce. Devolve o trajeto e se o carro foi desenhado. Toda saída escreve uma
+-- linha "[Rampa] car" no log, com o resultado ou o motivo de não ter rodado.
+function ShopService.devUpperCar(player: Player): ({ Vector3 }?, boolean)
+	local function fail(why: string)
+		print(`[Rampa] car: não rodou, {why}`)
+	end
 	local rt = runtimeOf(player)
 	local profile = DataService.getProfile(player)
 	local territory = territoryEntry(player)
 	if not rt or not profile or not territory then
-		return nil
+		fail("empresa ou terreno ainda não carregou")
+		return nil, false
 	end
 	local layout = profile.estate.layout
 	local busy = table.clone(rt.visuals.busy)
+	local upper, taken = 0, 0
 	for pid, e in layout do
 		if (e.f or 0) == 0 then
 			busy[pid] = true
+		elseif SpotLogic.isSpot(e.i) then
+			upper += 1
+			if busy[pid] then
+				taken += 1
+			end
 		end
 	end
 	local trip = ShopService.carTrip(territory, layout, busy)
 	if not trip then
-		return nil
+		fail(`nenhuma vaga de cima livre com rua ({upper} vagas, {taken} ocupadas)`)
+		return nil, false
 	end
-	CustomerVisuals.demoCar(rt.visuals, trip.pid, trip.route, trip.out)
-	return trip.route
+	local low, high = math.huge, -math.huge
+	for _, p in trip.route do
+		low, high = math.min(low, p.Y), math.max(high, p.Y)
+	end
+	local height = high - low
+	local drawn, why = CustomerVisuals.demoCar(
+		rt.visuals,
+		trip.pid,
+		trip.route,
+		trip.out,
+		function(rise: number?, back: number?)
+			if not rise or not back then
+				print("[Rampa] car: interrompido, outra cena ou o fim da loja tirou o carro")
+				return
+			end
+			local ok = math.abs(rise - height) < 1 and math.abs(back) < 1
+			print(
+				string.format(
+					"[Rampa] car: %s subiu %.1f de %.1f, voltou a %.1f",
+					if ok then "ok" else "FALHOU",
+					rise,
+					height,
+					back
+				)
+			)
+		end
+	)
+	if drawn then
+		print(`[Rampa] car: saiu da rua para a vaga {trip.pid} ({taken} de {upper} ocupadas em cima)`)
+	else
+		fail(`carro não desenhado ({why})`)
+	end
+	return trip.route, drawn
 end
 
 function ShopService.devSolo(player: Player, productId: string, focusPid: string?)

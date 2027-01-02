@@ -3162,7 +3162,8 @@ do
 	end
 	-- Cenas da rampa: o trajeto do carro sobe um andar; picape e caminhão ficam
 	-- no pé da rampa, de frente para ela, e saem quando começa outra cena.
-	local upRoute = ShopService.devUpperCar(p2)
+	local upRoute, upDrawn = ShopService.devUpperCar(p2)
+	check(not upDrawn, "cena 12: sem carro desenhado a cena diz que não rodou")
 	local lowY, highY = math.huge, -math.huge
 	for _, p in upRoute or {} do
 		lowY, highY = math.min(lowY, p.Y), math.max(highY, p.Y)

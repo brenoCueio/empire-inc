@@ -551,8 +551,8 @@ local function scene(player: Player, n: number)
 			local run = ramp.d * Estate.CELL
 			local foot = (cf * CFrame.new(0, 3, run / 2)).Position
 			if n == 12 then
-				local route = ShopService.devUpperCar(player)
-				if route then
+				local _, drawn = ShopService.devUpperCar(player)
+				if drawn then
 					look(
 						player,
 						(cf * CFrame.new(16, 4, run / 2)).Position,
@@ -571,6 +571,9 @@ local function scene(player: Player, n: number)
 					ok = true
 				end
 			end
+		end
+		if not cf then
+			print(`[Rampa] cena {n}: não rodou, sem ramp_straight no terreno`)
 		end
 		if not ok then
 			NetService.get("Notify"):FireClient(player, "notify.dev.sceneMissing")

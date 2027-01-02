@@ -17,6 +17,8 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   3. "Cena: carro de cliente na rampa": o carro vem da rua, sobe, estaciona em cima, espera 4 s e volta. Conferir: cancela abre, o carro inclina, não atravessa a laje nem flutua. Print na rampa e em cima.
   Se 1 e 2 passarem, do 0cr só falta dirigir com o teclado em volta do quarteirão (passo 2).
 
+0cb. Carro de cliente na rampa, de novo (Modo de teste, botão da cena 12; 2 minutos). Na TESTE c4b61f1 nenhum carro apareceu. Agora copie do log todas as linhas "[Rampa] car" (servidor) e "[Cena]" (F9, aba do cliente). Certo: "saiu da rua", uns 40 s depois o carro em cima, e "ok subiu 13.0 de 13.0, voltou a 0.0" quando ele volta.
+
 0ps. Posto de combustível (Modo de teste com o shopping; uns 5 minutos; dá para fazer junto com o 0ep).
   1. Canto da frente do terreno, à direita: duas baias cinza com faixa amarela, uma bomba vermelha no fundo de cada uma e o tanque branco atrás. Print.
   2. Esperar um carro: entra pela rua da frente, para dentro da baia sem atravessar a bomba. O motorista aparece ao lado, a mangueira liga a bomba ao carro e o visor sobe litros e valor. Depois ele some, a mangueira some e o carro sai de ré. Print durante o abastecimento, de perto.
