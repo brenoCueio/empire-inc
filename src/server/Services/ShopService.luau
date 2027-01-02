@@ -3765,6 +3765,9 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 								)
 								else restockApply(shop, layout, plan.pid, plan.product)
 							if ok then
+								-- Conta também aqui (teste c9cbdf1: "repor/10s" em 0 com as
+								-- gôndolas sendo repostas por este caminho).
+								staffDone[role] = (staffDone[role] or 0) + 1
 								changed = true
 							end
 						end

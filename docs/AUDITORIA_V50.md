@@ -3,7 +3,7 @@
 Dona deste arquivo: a frente integradora ("Construir Empire Inc. no Roblox"). As outras
 frentes mandam o estado da parte delas no corpo do PR e a integradora copia aqui ao juntar.
 
-Atualizado em 2026-12-29, main 8b4ba71 (test bdea470).
+Atualizado em 2027-01-02 (test c9cbdf1 visto na tela; ver "Teste de tela de 02/01" no fim).
 
 ## Legenda
 
@@ -45,7 +45,7 @@ complexidade: 🟢 = 100%, 🟡 = 75%, 🔵 = 40%, 🔴 = 50%, ⚪ = 0%. Itens g
 - 🟢 Venda completa: cliente entra, pega, paga no balcão, sai (V0.3 aprovada no TESTE; QA v50-a).
 - 🟢 Dinheiro só no balcão, efeito de venda com valor (QA 0x/0ac).
 - 🟡 Compra unidade por unidade com cesta, esteira e sacola (R1; tela f3213f5 com ressalvas corrigidas, falta rever).
-- 🔴 Clientes e funcionários travados (relato do Breno desde as primeiras versões). Rodada 15:40: causas encontradas e corrigidas em 8b4ba71 (ver "Navegação" abaixo); volta a 🟡 quando a tela confirmar.
+- 🟢 Clientes e funcionários sem travar: 60 min de shopping com 100 clientes em c9cbdf1, 84% compraram, nenhum bloqueio (antes: 13% e travamentos; ver "Navegação" abaixo).
 - 🟡 Cena "loja de esquina ao entardecer" (entardecer OK em 629d94f; cena completa não revista).
 
 ### 4. Primeiros 30 minutos
@@ -79,12 +79,13 @@ complexidade: 🟢 = 100%, 🟡 = 75%, 🔵 = 40%, 🔴 = 50%, ⚪ = 0%. Itens g
 ### 12. Logística física
 - 🟢 Doca, caixas na mão, depósito, prateleira, estoquista em caminho longo (relatório único).
 - 🟢 Van e picape (carga, limite, descarga).
-- 🟡 Repositor com depósito do shopping (cena 9 corrigida, falta rever).
+- 🟢 Repositor com depósito do shopping: carrinho de até 4 caixas por viagem; em 60 min (c9cbdf1) as prateleiras vazias ficaram em 0–1 de 44 (antes zeravam no min 30 com o depósito cheio).
+- 🟢 Depósito do Modo de teste se repõe sozinho, pago a preço de tabela (e9eab85/c9cbdf1).
 - 🟡 Carrinho de carga e rede sem degraus para funcionários (frente de ruas).
 
 ### 13. NPCs
 - 🟡 Aparência variada, uniforme por função, cesta, sacola, gestos.
-- 🔴 Navegação (ver abaixo). 🟡 após a confirmação na tela.
+- 🟢 Navegação: confirmada na tela em c9cbdf1 (ver abaixo).
 - 🟡 Cliente sentado à mesa com a animação de sentar do Roblox (id 2506281703, do próprio Roblox).
 - 🟡 Cliente satisfeito acena ao sair (tchau do Roblox, 507770239); repositor com som de caixa perto da câmera.
 - 🔵 Animações próprias publicadas na conta do Breno (Sounds.ANIMATIONS em 0).
@@ -157,10 +158,10 @@ Simulação de 30 min do shopping (NavLogicSpec): como era, 3.489 entraram, 321 
 
 ### 20. Engenharia e desempenho
 - 🟢 Salvamento seguro, migrações (perfil v11), BindToClose.
-- 🟡 C2 com 100 clientes: 50–51 fps no PC (tela f3213f5). 🔴 Pico de 13 fps na entrada (investigar). ⚪ Medição com 200 e no celular.
+- 🟢 C2 com 100 clientes: 50–55 fps no PC em 30 e 60 min (a1621de, c9cbdf1); memória 4,0–4,07 GB estável. Os 13–15 fps vistos antes eram o Studio fora de foco. ⚪ Medição com 200 e no celular.
 
 ### 21–22. Validação e estreia
-- 🟡 Teste de 30 min do shopping no Studio feito (2.200 entraram, 292 compraram); correções na seção 13. Falta repetir com 485a3bd.
+- 🟢 Teste do shopping no Studio repetido: 30 min em a1621de (1.579 entraram, 79% compraram) e 60 min em c9cbdf1 (2.788 entraram, 84% compraram).
 - ⚪ Teste multiplayer com amigos no app, material de divulgação, abertura ao público (só com autorização do Breno).
 
 
@@ -169,3 +170,14 @@ Simulação de 30 min do shopping (NavLogicSpec): como era, 3.489 entraram, 321 
 - Banco -$54 no teste de tela cd96aa0: não é peça vazia. O banco não tem expositor; o resultado é taxa dos caixas eletrônicos menos o carro-forte ($150 a cada 3 min quando algum terminal está baixo). Com pouco movimento no banco, o carro-forte pesa mais que as taxas. É balanceamento, não defeito; fica anotado para a simulação econômica.
 - Funcionários por categoria no painel (Atendimento, Estoque e reposição, Limpeza e manutenção).
 - Restaurante: fogão de pratos com receitas e ingredientes (prato feito, frango grelhado, macarrão ao sugo).
+
+### Teste de tela de 02/01 (a1621de, e9eab85, c9cbdf1)
+- 🟢 60 min de shopping com 100 clientes (c9cbdf1): 2.788 entraram, 2.340 compraram (84%), 387 desistiram (olhar 209, faltou 99, fila lenta 66). Sem bloqueio, 50 fps.
+- Faltou produto sobe ~1,6 por minuto com as gôndolas cheias: é a parte fixa (15% dos pedidos procuram algo que a loja não expõe; com 1 a 3 pedidos por cliente dá ~6% das entradas sem nada na cesta). Não é defeito.
+- 🟢 Modo de teste começa com 1 caixa contratado; 🟢 "Ir ao ponto" leva aos 17 lugares do shopping.
+- 🟡 Forro sem furos (laje dos andares altos abaixo do nível), terraço mobiliado com guarda-corpo, câmeras MH/ML: regerar os quadros.
+- 🟡 Venda nos móveis novos da leva 3 (a venda vista em a1621de era de outra gôndola).
+- 🟡 Medidor: "repor/10s" não contava a reposição feita sem boneco; corrigido depois de c9cbdf1.
+- Banco: só taxas contra carro-forte ($150 por viagem, inclusive viagem que move $0); proposta de taxa de 2% do que move ($20–150) com o Breno, economia sem mudança (tools/bank_sim.luau).
+- Eletrônicos com o maior lucro em caixa: é o estoque inicial grátis do Modo de teste; margem sobre o vendido ~24%, parecida com moda e joalheria.
+- 🔴 Forno industrial em 0/30 no fim dos 60 min (não repõe ou não assa no shopping): a ver.
