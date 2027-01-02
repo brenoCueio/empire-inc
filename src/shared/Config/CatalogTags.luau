@@ -118,7 +118,7 @@ CatalogTags.PLACES = {
 	},
 	{
 		"roads.gear.fuel",
-		"gas_pump fuel_bay fuel_tank ethanol_tank diesel_tank ev_charger air_pump wash_bay fuel_canopy price_totem drive_menu drive_pay drive_window",
+		"gas_pump fuel_bay fuel_tank ethanol_tank diesel_tank ev_charger air_pump car_vacuum wash_bay fuel_canopy price_totem convenience_sign drive_menu drive_pay drive_window",
 	},
 	{
 		"roads.gear.service",

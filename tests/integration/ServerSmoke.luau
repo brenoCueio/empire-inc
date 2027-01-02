@@ -3696,6 +3696,7 @@ do
 			ev = { n = N, r = 0 },
 			air = { n = N, r = 0 },
 			wash = { n = N, r = 0 },
+			vacuum = { n = N, r = 0 },
 		}
 		mall.shop.fuel.t = {
 			ethanol = { l = 0, n = N, r = 0, c = 0 },
@@ -3705,10 +3706,10 @@ do
 		run(240, true)
 		local sold = books() - sold0
 		local services = mall.shop.fuel.s
-		local extra = services.ev.r + services.wash.r
+		local extra = services.ev.r + services.wash.r + services.vacuum.r
 		check(
-			services.ev.n > N and services.wash.n > N,
-			`posto: recarga e lavagem venderam {extra} sem combustível`
+			services.ev.n > N and services.wash.n > N and services.vacuum.n > N,
+			`posto: recarga, lavagem e aspirador venderam {extra} sem combustível`
 		)
 		check((mall.shop.staff.attendant or 0) == 1, "posto: shopping tem frentista")
 		check(
@@ -3868,6 +3869,20 @@ do
 			local b = mall.businesses.parking
 			return if b then b.revenue else 0
 		end
+		-- Conveniência: motorista do posto vira cliente da loja viva.
+		A:service("FuelService").devFill(mall)
+		mall.shop.fuel.v = nil
+		local seen = mall.shop.stats.customers
+		for _ = 1, 1200 do
+			ShopService._simulate(p2, 0.5)
+			if (mall.shop.fuel.v or 0) >= 2 then
+				break
+			end
+		end
+		check(
+			(mall.shop.fuel.v or 0) >= 2 and mall.shop.stats.customers > seen,
+			`conveniência: {mall.shop.fuel.v or 0} motoristas do posto entraram na loja`
+		)
 		-- Movimento de verdade: o cliente da loja chega de carro, estaciona e
 		-- paga na saída. Chamar o serviço direto não pegou a vaga procurada num
 		-- layout sem o asfalto (c03cb50).

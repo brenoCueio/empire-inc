@@ -59,6 +59,7 @@ local function station(layout: { [string]: any }): { [string]: any }
 				or Fuel.TANKS[e.i]
 				or Fuel.CANOPIES[e.i]
 				or Fuel.SIGNS[e.i]
+				or Fuel.STORE_SIGNS[e.i]
 			then
 				cache.list[pid] = e
 			end
@@ -229,7 +230,8 @@ function FuelService.tick(
 	rt: any,
 	dt: number,
 	carTrip: CarTrip,
-	attended: boolean?
+	attended: boolean?,
+	invite: ((number) -> boolean)? -- leva o carro para a loja (conveniência)
 )
 	local saved: FuelLogic.Saved? = profile.shop.fuel
 	if not saved and next(station(profile.estate.layout)) == nil then
@@ -255,6 +257,7 @@ function FuelService.tick(
 	rt.fuel = rt.fuel or FuelLogic.newSim()
 	local sim: FuelLogic.Sim = rt.fuel
 	local visuals = rt.visuals
+	local paid: { [number]: boolean } = {} -- atendidos neste passo
 	for _, e in FuelLogic.step(sim, saved, s, dt, rt.rng, Fuel, rt.sim.boost, attended) do
 		local id = carId(e.id)
 		if e.kind == "arrive" then
@@ -277,6 +280,7 @@ function FuelService.tick(
 		elseif e.kind == "sale" then
 			local kind = e.service :: string
 			local fuel = Fuel.TYPES[kind] ~= nil
+			paid[e.id] = Fuel.VISITORS[kind] == true
 			-- A gasolina mantém o número antigo das vendas.
 			local count = if fuel then FuelLogic.tank(saved, kind).n else (saved.s :: any)[kind].n
 			business(profile)
@@ -299,7 +303,17 @@ function FuelService.tick(
 			StateService.markDirty(player)
 		elseif e.kind == "leave" then
 			stopHose(rt, e.id)
-			CustomerVisuals.driveOut(visuals, id)
+			if
+				s.store
+				and paid[e.id]
+				and invite
+				and rt.rng() < Fuel.VISIT_CHANCE
+				and invite(id)
+			then
+				saved.v = (saved.v or 0) + 1
+			else
+				CustomerVisuals.driveOut(visuals, id)
+			end
 		elseif e.kind == "gone" then
 			stopHose(rt, e.id)
 			CustomerVisuals.releaseCar(visuals, id)
@@ -405,6 +419,8 @@ function FuelService.init()
 			way = way,
 			count = s.count,
 			sold = saved.s,
+			store = s.store,
+			visits = saved.v or 0,
 			lure = math.floor((s.lure - 1) * 100 + 0.5),
 		}
 	end)

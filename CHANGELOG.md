@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-02
+- Posto: aspirador de carro ($900, cobra $10 por carro) e placa de conveniência ($600). Com a placa, 35% de quem abastece ou recarrega estaciona o mesmo carro e entra na loja para uma compra rápida. Precisa da loja aberta e de vaga livre. Simulação em docs/FUEL.md, sem despesa fixa nova. Painel do posto mais baixo, para caber no celular.
 - Correção: nenhum cliente da loja chegava de carro desde a mudança do limite de itens (c03cb50), em qualquer terreno com vagas, e por isso o estacionamento pago nunca recebia. A loja procurava a vaga numa lista de peças sem o asfalto. Agora usa o terreno completo, com as ruas guardadas até a planta mudar. O painel também mostra quantos carros estão parados agora.
 - Correção vista no teste de tela: os avisos "Ver posto", "Ver drive-thru" e "Configurar" do estacionamento não apareciam. O modelo chega ao aparelho antes das partes, e o aviso só tentava uma vez. Agora tenta de novo a cada parte que chega (PiecePrompt), em todo terreno, e alcança 10 studs em vez de 8. O elevador tinha a mesma falha e recebeu a mesma correção. Roteiro 0ps passo 3, 0dt passo 4, 0ep passo 1.
 - Posto: etanol e diesel, cada um com tanque ($2.000 e $3.400), preço e pedido próprios, nas mesmas baias e bombas. Etanol vende a $4,00 e custa $3,50 o litro; diesel, $7,00 e $6,20, com menos carros e tanques maiores. O painel escolhe o combustível em abas. A gasolina guardada e os preços dela não mudaram. Simulação em docs/FUEL.md. Roteiro 0pd.

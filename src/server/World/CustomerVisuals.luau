@@ -19,6 +19,7 @@ local UniformLogic = require(ReplicatedStorage.Shared.Logic.UniformLogic)
 local Sounds = require(ReplicatedStorage.Shared.Config.Sounds)
 local NpcBody = require(ReplicatedStorage.Shared.Build.NpcBody)
 local CrowdPath = require(ReplicatedStorage.Shared.Logic.CrowdPath)
+local RouteJoin = require(ReplicatedStorage.Shared.Logic.RouteJoin)
 local NavLogic = require(ReplicatedStorage.Shared.Logic.NavLogic)
 
 local rgb = NpcBody.rgb
@@ -803,7 +804,7 @@ end
 
 local function drive(trip, back: boolean)
 	if not back then
-		follow(trip, trip.route, 0)
+		follow(trip, trip.route, trip.backing or 0)
 	elseif trip.out then
 		-- Rampa de mão única: a volta é por outro caminho.
 		follow(trip, trip.out.points, trip.out.reverse)
@@ -966,6 +967,49 @@ function CustomerVisuals.handBag(ctx: Context, from: Vector3, to: Vector3)
 		end
 		bag:Destroy()
 	end)
+end
+
+-- Do posto para a loja: o mesmo carro sai da baia e vai para a vaga, e passa a
+-- ser do cliente `to`. Devolve os segundos até a vaga (0 = sem carro).
+function CustomerVisuals.moveCar(
+	ctx: Context,
+	from: number,
+	to: number,
+	pid: string,
+	route: { Vector3 },
+	out: { points: { Vector3 }, reverse: number }?
+): number
+	local old = ctx.cars[from]
+	if not old or ctx.busy[pid] or ctx.cars[to] then
+		return 0
+	end
+	local function flipped(points: { Vector3 }): { Vector3 }
+		local list = {}
+		for i = #points, 1, -1 do
+			table.insert(list, points[i])
+		end
+		return list
+	end
+	local exit = if old.out then old.out.points else flipped(old.route)
+	local path, backing = RouteJoin.join(exit, route)
+	ctx.busy[old.pid] = nil
+	ctx.cars[from] = nil
+	ctx.busy[pid] = true
+	old.model.Name = `CustomerCar{to}`
+	ctx.cars[to] = {
+		model = old.model,
+		pid = pid,
+		route = path,
+		backing = backing,
+		out = out or { points = flipped(route), reverse = #route },
+		pose = old.pose,
+		offset = old.offset,
+	}
+	local seconds = 0
+	for i = 2, #path do
+		seconds += (path[i] - path[i - 1]).Magnitude / 16 + 0.06
+	end
+	return seconds
 end
 
 function CustomerVisuals.carAt(ctx: Context, id: number): CFrame?

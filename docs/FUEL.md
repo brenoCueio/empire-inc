@@ -12,6 +12,7 @@ quatro movimentos: 92% (o menor possível, cobrando estacionamento de todos),
 | 1 recarga elétrica | $7,0 | $7,6 | $9,8 | $15,1 |
 | 1 calibrador | $2,7 | $3,0 | $3,9 | $6,0 |
 | 1 lavagem | $13,7 | $15,0 | $19,5 | $30,0 |
+| 1 aspirador | $3,6 | $4,0 | $5,2 | $7,9 |
 
 ## Despesa nova: só o frentista, $4 por minuto
 
@@ -39,12 +40,29 @@ o lucro ficar perto do da gasolina.
 | Baia, bomba e tanque | $4.000 | 5 h |
 | Baia e carregador | $2.300 | 5 h |
 | Baia e calibrador | $1.800 | 10 h |
+| Baia e aspirador | $2.100 | 9 h |
 | Lavagem | $6.500 | 7 h |
 | Cobertura sobre 2 baias | $2.400 | 12 h |
 | Totem de preços, com 2 baias | $1.200 | 8 h |
 
 A rua não entra na conta. Cobertura e totem também valem para os outros
 serviços, então pagam antes num posto completo.
+
+## Conveniência
+
+A placa ($600) leva 35% de quem abastece ou recarrega para dentro da loja, como
+cliente de compra rápida (um item). O mesmo carro vai da baia para uma vaga.
+Precisa da loja aberta, de vaga livre ligada à rua e de lugar na fila. Não há
+despesa fixa. Lucro a mais por minuto, numa loja pequena sempre abastecida:
+
+| | 92% | 100% | 130% | 200% |
+|---|---|---|---|---|
+| 1 baia | $0,7 | $0,8 | $1,3 | $1,1 |
+| 2 baias | $1,4 | $1,4 | $2,1 | $2,6 |
+| 4 baias | $2,1 | $2,6 | $3,1 | $4,1 |
+
+Com 2 baias, a placa se paga em cerca de 7 h. Uma loja com produtos mais caros
+ganha mais.
 
 ## Etanol e diesel
 

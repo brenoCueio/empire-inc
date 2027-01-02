@@ -6007,6 +6007,32 @@ local ITEMS: { Item } = {
 		material = "SmoothPlastic",
 	},
 	{
+		-- Aspirador: encostado numa fuel_bay.
+		id = "car_vacuum",
+		category = "infra",
+		layer = "object",
+		shape = "carVacuum",
+		w = 1,
+		d = 1,
+		h = 7,
+		price = 900,
+		color = { 240, 150, 40 },
+		material = "SmoothPlastic",
+	},
+	{
+		-- Placa que leva motoristas do posto para a loja (Fuel.STORE_SIGNS).
+		id = "convenience_sign",
+		category = "infra",
+		layer = "object",
+		shape = "convenienceSign",
+		w = 1,
+		d = 1,
+		h = 11,
+		price = 600,
+		color = { 38, 148, 92 },
+		material = "SmoothPlastic",
+	},
+	{
 		-- Cobertura de duas baias, com pilares (camada teto: não ocupa o chão).
 		id = "fuel_canopy",
 		category = "infra",

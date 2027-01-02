@@ -147,6 +147,10 @@ function DemoMall.entries(): { Entry }
 	add("fuel_bay", 86, 3)
 	add("ev_charger", 89, 5, 3)
 	add("wash_bay", 95, 3)
+	add("road_3", 83, 3)
+	add("road_3", 83, 6)
+	add("fuel_bay", 83, 3)
+	add("car_vacuum", 83, 8, 2)
 	add("drive_pay", 88, 8)
 	add("drive_window", 84, 8)
 	-- Corredor de pedestres da rua até a entrada, e calçada da fachada.
@@ -175,6 +179,7 @@ function DemoMall.entries(): { Entry }
 	add("diesel_tank", 77, 12)
 	add("fuel_canopy", 74, 3)
 	add("price_totem", 79, 10, 2)
+	add("convenience_sign", 76, 16, 2)
 	add("palm_tree", 74, 14)
 	add("brand_pylon", 78, 16)
 	add("billboard", 74, 18)

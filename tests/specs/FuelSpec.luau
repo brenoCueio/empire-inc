@@ -144,12 +144,18 @@ return function(t: any)
 				b = { i = "fuel_bay", x = 30, z = 20, r = 0 },
 				air = { i = "air_pump", x = 33, z = 22, r = 0 },
 				w = { i = "wash_bay", x = 40, z = 20, r = 0 },
+				c = { i = "fuel_bay", x = 50, z = 20, r = 0 },
+				vac = { i = "car_vacuum", x = 51, z = 25, r = 0 },
 			}
 			local s = survey(layout)
 			t.eq(s.missing, nil)
 			t.eq(s.kinds.a, "ev")
 			t.eq(s.kinds.b, "air")
 			t.eq(s.kinds.w, "wash")
+			t.eq(s.kinds.c, "vacuum")
+			t.eq(s.store, false)
+			layout.sign = { i = "convenience_sign", x = 10, z = 10, r = 0 }
+			t.eq(survey(layout).store, true)
 			local saved, sim = FuelLogic.new(), FuelLogic.newSim()
 			run(sim, saved, s, 1200)
 			for kind, service in Fuel.SERVICES do
@@ -161,6 +167,10 @@ return function(t: any)
 				)
 			end
 			t.eq(saved.n, 0)
+			t.truthy(FuelLogic.isValid(saved))
+			saved.v = 1.5
+			t.truthy(not FuelLogic.isValid(saved))
+			saved.v = 3
 			t.truthy(FuelLogic.isValid(saved))
 			saved.s = { ev = { n = -1, r = 0 } }
 			t.truthy(not FuelLogic.isValid(saved))
