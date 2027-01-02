@@ -73,9 +73,20 @@ end
 
 -- Qualquer jogador usa o elevador do território onde está (o dono e quem
 -- visita); o servidor confere a distância e entra na fila da cabine do dono.
-local function addPrompts(territoryId: string, model: Instance)
+local followed: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local addPrompts: (string, Instance) -> ()
+function addPrompts(territoryId: string, model: Instance)
 	if model:GetAttribute("ItemId") ~= "elevator" then
 		return
+	end
+	-- Pelo streaming as paradas chegam depois do modelo, e podem sair e voltar.
+	if not followed[model] then
+		followed[model] = true
+		model.DescendantAdded:Connect(function(d)
+			if d:IsA("BasePart") then
+				task.defer(addPrompts, territoryId, model)
+			end
+		end)
 	end
 	local pid = model:GetAttribute("Pid")
 	if type(pid) ~= "string" then
