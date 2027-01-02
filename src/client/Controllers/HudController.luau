@@ -58,6 +58,7 @@ local devRush: TextButton
 local devPerf: TextButton
 local devSandbox: TextButton
 local devMall: TextButton
+local devEmpty: TextButton
 local devFill: TextButton
 -- Terreno cheio (medição do limite de itens): cada toque monta o próximo.
 local fillSizes = { 3_000, 6_000, Estate.MAX_ITEMS }
@@ -455,6 +456,16 @@ local function buildCard()
 	devMall.Visible = false
 	devMall.Activated:Connect(function()
 		Net.fire("DevCommand", "mall")
+	end)
+
+	-- Terreno vazio no Modo de teste: uma peça sozinha, sem lojas demo.
+	devEmpty = Theme.button(dev, "DevEmpty", Theme.colors.actionDark)
+	devEmpty.LayoutOrder = 8
+	devEmpty.Size = UDim2.new(1, 0, 0, 32)
+	devEmpty.TextSize = 13
+	devEmpty.Visible = false
+	devEmpty.Activated:Connect(function()
+		Net.fire("DevCommand", "emptyLot")
 	end)
 
 	devFill = Theme.button(dev, "DevFill", Theme.colors.panelLight)
@@ -943,6 +954,7 @@ local function render(state: Types.ClientState)
 	devPerf.Text = t("dev.perf")
 	devSandbox.Text = t(if state.sandbox then "dev.sandboxExit" else "dev.sandbox")
 	devMall.Text = t("dev.mall")
+	devEmpty.Text = t("dev.emptyLot")
 	devFill.Text = t("dev.fill", { n = fillSizes[fillIndex % #fillSizes + 1] })
 	devDusk.Text = t("dev.dusk")
 	devPlayers.Text = t(`dev.players.{LIST_MODES[listMode]}`)
@@ -991,6 +1003,7 @@ function renderMode(mode: Mode.Name)
 	devPerf.Visible = devCash.Visible
 	devSandbox.Visible = devCash.Visible
 	devMall.Visible = devCash.Visible
+	devEmpty.Visible = devCash.Visible
 	devFill.Visible = devCash.Visible
 	devDusk.Visible = devCash.Visible
 	devPlayers.Visible = devCash.Visible

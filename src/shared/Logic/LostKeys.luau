@@ -23,6 +23,13 @@ function LostKeys.missing(pressed: string, typed: string): string
 	return string.sub(pressed, 1, lost)
 end
 
+-- Letra ou número de um código de tecla (Enum.KeyCode segue o ASCII neles).
+-- Vazio para as outras teclas e para a tecla sem código (Unknown, 0).
+function LostKeys.fromCode(code: number): string
+	local digit, letter = code >= 48 and code <= 57, code >= 97 and code <= 122
+	return if digit or letter then string.char(code) else ""
+end
+
 export type Key = { char: string, at: number }
 
 -- Letras apertadas até `window` segundos antes de `now`, em ordem.
