@@ -112,7 +112,7 @@ Foto de cada tela em PC e no emulador de celular (deitado).
 - Busca do Construir: clicar na caixa e digitar "banca" na mesma hora; o texto sai inteiro.
 - Botão Dev de abastecer: a banca e os freezers recebem mercadoria nos dois níveis, e o interior das peças geladas aparece escuro.
 - Medidor de desempenho: ligar e desligar pelo painel Dev; some de verdade. Com ele ligado, abrir o Fornecedor: o medidor sai da tela e volta ao fechar. Ele agora fica embaixo, à esquerda.
-- Clicar na faixa direita da tela (os últimos 350 px) com um painel aberto: toda vez sai uma linha "[Painel] clique". Se vier "processed= engolido", copiar a linha.
+- Clicar na faixa direita da tela (os últimos 350 px) com um painel aberto: toda vez sai uma linha "[Painel] clique". Se vier "processed= engolido" ou "processed= só soltou", copiar a linha. Se não sair linha nenhuma, repetir segurando o botão do mouse por meio segundo: se assim funcionar, o clique da ferramenta era curto demais.
 - Retirada ("Eu busco"), sem painel aberto: "Chamar veículo" responde no meio do botão, com o medidor ligado e desligado.
 - Faixa direita, com o painel Dev em "Lista de jogadores": nos três modos (automática, sempre ligada, sempre desligada), abrir o Fornecedor e clicar 3 vezes no X (reabrindo) e no meio do Adicionar da linha 1, com quantidade 5. Anotar, por modo, se respondeu e a linha do log.
 - Com um aviso cobrindo um filtro do Fornecedor: clicar no aviso o dispensa e o filtro responde.

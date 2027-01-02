@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-02
+- Cliques na faixa direita: se só o soltar do mouse chega ao jogo, o botão de fechar ou de ação embaixo dele responde, e o log de DEV e TESTE mostra "só soltou". Causa ainda sem confirmação.
 - Vitrines do Modo de teste: bonecos entre a câmera e a peça somem só naquele aparelho, e o seu também, até você andar. Na vitrine dos equipamentos, o carro vendido volta quando a câmera vai às vagas. No jogo nada mudou: o dono compra cada carro.
 - Modo de teste: "Vitrine dos equipamentos" monta as 21 peças da concessionária, oficina, hotel e escritório, com carros, autopeças e equipe, e leva a câmera de frente a cada uma. Roteiro 0sm.
 - Finanças: o pão de queijo e o croissant assados na casa contam na Padaria, que pagou padeiro e ingredientes. Antes a receita ia para a Cafeteria e a Padaria mostrava só despesa.
