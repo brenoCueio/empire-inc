@@ -2504,7 +2504,10 @@ check(
 	t1:GetAttribute("OwnerUserId") == 0 and status:GetAttribute("T1") == "",
 	"T1 liberado no servidor A"
 )
-check(itemCount(items) == 0, "construções de Ana somem do servidor A")
+waitFor(function()
+	return t1:FindFirstChild("Leaving") == nil
+end, 5, "peças de Ana saem do mundo")
+check(itemCount(t1:FindFirstChild("Items")) == 0, "construções de Ana somem do servidor A")
 check(
 	t1.Parcels:FindFirstChild("P2_1"):GetAttribute("Owned") == false,
 	"parcelas voltam a ser gramado"
@@ -4076,12 +4079,13 @@ do
 	end
 	-- Studio, c9cbdf1: tirar 6.000 itens de uma vez estourou o tempo do servidor
 	-- e deixou o perfil real sem terreno. Agora sai em pedaços.
+	local Sweeper = A.require(A.place:GetService("ServerScriptService").Server.Core.Sweeper)
 	local sawCleaning, sawHalf = false, false
 	local DataA, EstateA = A:service("DataService"), A:service("EstateService")
 	local homeId = EstateA.territoryId(p2)
 	A:fire(p2, "DevCommand", "sandboxExit")
 	waitFor(function()
-		sawCleaning = sawCleaning or EstateA.isCleaning(homeId)
+		sawCleaning = sawCleaning or Sweeper.busy(homeId)
 		sawHalf = sawHalf or (not DataA.inSandbox(p2) and EstateA.territoryId(p2) == nil)
 		return not DataA.inSandbox(p2)
 	end, 30, "modo de teste desligado")
@@ -4093,15 +4097,15 @@ do
 		"progresso volta igual"
 	)
 	local _, homeModel = EstateA.territoryOf(p2)
-	local homeItems = homeModel:FindFirstChild("Items")
 	waitFor(function()
-		return #homeItems:GetChildren() == realItems
+		return #homeModel:FindFirstChild("Items"):GetChildren() == realItems
 	end, 10, "terreno real remontado, sem peça de teste")
 end
 print("Terreno grande de verdade: sair e voltar na hora")
 do
 	local EstateA, Build = A:service("EstateService"), A:service("BuildService")
 	local shared = A.place:GetService("ReplicatedStorage").Shared
+	local Sweeper = A.require(A.place:GetService("ServerScriptService").Server.Core.Sweeper)
 	local BIG = 2000
 	local big = A.players:add(909, "Gil", "pt-br")
 	waitFor(function()
@@ -4117,8 +4121,6 @@ do
 		BIG
 	)
 	check(Build.devFill(big, entries) == BIG, "Gil tem 2.000 itens no perfil real")
-	local _, model = EstateA.territoryOf(big)
-	local items = model:FindFirstChild("Items")
 	local function count(layout: any): number
 		local n = 0
 		for _ in layout do
@@ -4126,34 +4128,103 @@ do
 		end
 		return n
 	end
+	local function models(who: any): number
+		local _, model = EstateA.territoryOf(who)
+		return if model then #model:FindFirstChild("Items"):GetChildren() else 0
+	end
+	local _, old = EstateA.territoryOf(big)
 	A.players:remove(big)
-	check(EstateA.isCleaning(id), "ao sair, o terreno grande é limpo aos poucos")
+	check(Sweeper.busy(id), "ao sair, o terreno grande é limpo aos poucos")
 	check(EstateA.ownerOf(id) == nil, "o território fica sem dono na hora")
 	local back = A.players:add(909, "Gil", "pt-br")
 	waitFor(function()
 		return EstateA.territoryId(back) ~= nil
-	end, 30, "Gil volta com a limpeza em andamento")
-	check(EstateA.territoryId(back) == id, "Gil volta para o mesmo território")
+	end, 5, "Gil volta com a limpeza em andamento")
+	check(
+		EstateA.territoryId(back) ~= id and Sweeper.busy(id),
+		"Gil recebe outro território livre, sem esperar a limpeza"
+	)
 	local saved = DataService.getProfile(back)
 	check(saved ~= nil and count(saved.estate.layout) == BIG, "nenhum item se perde ao sair")
 	waitFor(function()
-		return #items:GetChildren() == BIG
+		return models(back) == BIG
 	end, 60, "terreno grande remontado inteiro")
-	-- Sai no meio da própria espera: o território não fica preso a ele.
-	A.players:remove(back)
-	local third = A.players:add(909, "Gil", "pt-br")
 	waitFor(function()
-		return DataService.getProfile(third) ~= nil
-	end, 5, "perfil de Gil carregado de novo")
-	A.players:remove(third)
-	waitFor(function()
-		return not EstateA.isCleaning(id)
+		return not Sweeper.busy(id)
 	end, 30, "limpeza termina")
-	task.wait(0.2)
-	check(
-		EstateA.ownerOf(id) == nil and #items:GetChildren() == 0,
-		"saiu durante a limpeza: território livre e vazio"
-	)
+	check(old:FindFirstChild("Leaving") == nil, "nada do terreno antigo fica para trás")
+
+	-- Servidor cheio: sai o dono do terreno grande e entra alguém novo, que só
+	-- tem o território em limpeza. Espera só o que está na parcela dele.
+	local crowd = {}
+	local userId = 920
+	while true do
+		local free = 0
+		for n = 1, 10 do
+			free += if EstateA.ownerOf(`T{n}`) == nil then 1 else 0
+		end
+		if free == 0 then
+			break
+		end
+		userId += 1
+		local guest = A.players:add(userId, `V{userId}`, "pt-br")
+		table.insert(crowd, guest)
+		waitFor(function()
+			return EstateA.territoryId(guest) ~= nil
+		end, 5, "visitante com território")
+	end
+	-- Peças lentas de tirar (2 ms cada, como no Studio): quem espera só depende
+	-- das que estão no caminho.
+	do
+		local gone = { way = 0, other = 0 }
+		local pieces = {}
+		for n = 1, 300 do
+			local kind = if n <= 30 then "way" else "other"
+			table.insert(pieces, {
+				kind = kind,
+				Destroy = function()
+					local t0 = os.clock()
+					while os.clock() - t0 < 0.002 do
+					end
+					gone[kind] += 1
+				end,
+			})
+		end
+		Sweeper.sweep("prova", {
+			GetChildren = function()
+				return pieces
+			end,
+			Destroy = function() end,
+		})
+		Sweeper.clear("prova", function(piece)
+			return piece.kind == "way"
+		end)
+		check(
+			gone.way == 30 and gone.other < 100 and Sweeper.busy("prova"),
+			`quem espera entra antes de a limpeza toda terminar ({gone.other} de 270 fora do caminho)`
+		)
+		Sweeper.clear("prova")
+		check(gone.other == 270 and not Sweeper.busy("prova"), "a limpeza vai até o fim")
+	end
+	local last = EstateA.territoryId(back)
+	A.players:remove(back)
+	local new = A.players:add(950, "Nina", "pt-br")
+	local began = os.clock()
+	waitFor(function()
+		return EstateA.territoryId(new) ~= nil
+	end, 30, "Nina com território no servidor cheio")
+	print(string.format("    Nina esperou %.2f s", os.clock() - began))
+	check(EstateA.territoryId(new) == last, "Nina fica com o território que vagou")
+	check(models(new) == 0, "peças antigas não contam como peças da Nina")
+	-- Sai durante a limpeza: o território não fica preso a ela.
+	A.players:remove(new)
+	check(EstateA.ownerOf(last) == nil, "território solto de novo")
+	waitFor(function()
+		return not Sweeper.busy(last)
+	end, 30, "segunda limpeza termina")
+	for _, guest in crowd do
+		A.players:remove(guest)
+	end
 end
 do
 	local cash = DataService.getProfile(p2).personal.cash

@@ -40,6 +40,7 @@ local PartCount = require(ReplicatedStorage.Shared.Build.PartCount)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local EstateService = require(script.Parent.EstateService)
+local Sweeper = require(script.Parent.Parent.Core.Sweeper)
 local NetService = require(script.Parent.NetService)
 local SecurityService = require(script.Parent.SecurityService)
 local StateService = require(script.Parent.StateService)
@@ -204,23 +205,6 @@ local RENDER_SLICE = 0.006
 -- peças de um terreno apareceriam no outro.
 local building: { [string]: number } = {}
 
--- Tira as peças da pasta em pedaços. Só as que estavam lá no começo: as que
--- entrarem durante a limpeza ficam. Para se outra montagem ou limpeza começar.
-local function clearItems(folder: Instance, id: string, mine: number): boolean
-	local since = os.clock()
-	for _, child in folder:GetChildren() do
-		if building[id] ~= mine then
-			return false
-		end
-		child:Destroy()
-		if os.clock() - since > RENDER_SLICE then
-			task.wait()
-			since = os.clock()
-		end
-	end
-	return building[id] == mine
-end
-
 local function renderAll(player: Player, estate: any, model: Model)
 	local territory = EstateService.territoryOf(player)
 	local folder = model:FindFirstChild("Items")
@@ -242,10 +226,6 @@ local function renderAll(player: Player, estate: any, model: Model)
 		end
 		return a < b
 	end)
-	-- Normalmente já está vazia (EstateService espera a limpeza).
-	if not clearItems(folder, territory.id, mine) then
-		return
-	end
 	local since = os.clock()
 	for _, pid in pids do
 		if building[territory.id] ~= mine or EstateService.territoryId(player) ~= territory.id then
@@ -1007,14 +987,18 @@ function BuildService.init()
 			end
 		end
 	end)
-	EstateService.setCleaner(function(model)
+	EstateService.onReleased(function(_, model)
 		local id = model.Name
 		modelsOf[id] = nil
-		local mine = (building[id] or 0) + 1
-		building[id] = mine
+		building[id] = (building[id] or 0) + 1 -- para a montagem em andamento
 		local folder = model:FindFirstChild("Items")
 		if folder then
-			clearItems(folder, id, mine)
+			-- Pasta nova na hora; a antiga some aos poucos.
+			folder.Name = "Leaving"
+			local fresh = Instance.new("Folder")
+			fresh.Name = "Items"
+			fresh.Parent = model
+			Sweeper.sweep(id, folder)
 		end
 	end)
 end

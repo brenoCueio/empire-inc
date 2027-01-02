@@ -29,6 +29,7 @@ Defeito visto na c9cbdf1: pedir 10.000 com 6.000 montados dava "Script timeout".
 2. Pedir 10.000 por cima. O terreno antigo some aos poucos e o novo sobe.
 3. Sair do Modo de teste com os 10.000 montados. O terreno real volta, com os
    botões Território e Construir.
-4. Conferir que o log não tem "Script timeout" nem `[EstateService] limpeza`.
+4. Conferir que o log não tem "Script timeout".
 
-Anotar quantos segundos o terreno levou para sumir em 2 e 3.
+Anotar as linhas `[Limpeza]` do log do servidor em 2 e 3 (segundos no total,
+segundos de servidor e quadros). Na 1f6d90e a limpeza de 10.000 levou ~5 min.
