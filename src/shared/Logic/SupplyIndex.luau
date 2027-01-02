@@ -15,11 +15,13 @@ local function load(name: string, folder: string?): any
 	return (require :: any)(if folder then `../{folder}/{name}` else `./{name}`)
 end
 
+local BakeryLogic = load("BakeryLogic")
 local CatalogFind = load("CatalogFind")
 local CatalogSearch = load("CatalogSearch")
 local OrderLogic = load("OrderLogic")
 local RecipeLogic = load("RecipeLogic")
 local ShopLogic = load("ShopLogic")
+local Bakery = load("Bakery", "Config")
 local Machines = load("Machines", "Config")
 local SupplyTree = load("SupplyTree", "Config")
 local SupplyWords = load("SupplyWords", "Config")
@@ -208,6 +210,13 @@ function SupplyIndex.sellers(product: any, store: any): { string }
 	if ingredient then
 		for id, s in store.STATIONS do
 			if RecipeLogic.MENUS[s.menu].cost[ingredient.key] ~= nil then
+				table.insert(out, id)
+			end
+		end
+	end
+	if ingredient then
+		for id, oven in Bakery.OVENS do
+			if BakeryLogic.uses(oven, ingredient.key, Bakery) then
 				table.insert(out, id)
 			end
 		end

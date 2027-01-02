@@ -1054,6 +1054,8 @@ auditar o catálogo e dar função ao que já existe.
   Açaiteria implementada em 2027-01-02: 6 tamanhos, 9 sabores, 16
   complementos, estoque em ml e g, cardápio ligado e desligado pelo jogador e
   preço oficial fixo.
+  Padaria implementada em 2027-01-02: 8 receitas em 3 categorias, fornadas com
+  tempo e rendimento conhecidos, padeiro ou operação manual (docs/BAKERY.md).
 - **Fornecedor reformulado**: compra por unidades, categorias e subcategorias,
   filtros, compatibilidade, carrinho, entrega e retirada autoexplicativas,
   GPS do pedido; missões permanentes saem da tela; ajuda contextual.

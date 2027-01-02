@@ -44,6 +44,8 @@ return table.freeze({
 	SetMenuItem = "toServer" :: Direction,
 	-- máquina de venda (pid, ação, espaço ou repositor?, produto?)
 	MachineAction = "toServer" :: Direction,
+	-- forno da padaria (pid, ação: start, take, on ou off, receita)
+	BakeryAction = "toServer" :: Direction,
 	PaintAccent = "toServer" :: Direction,
 	-- cliente -> servidor: usar elevador (pid, andar)
 	UseElevator = "toServer" :: Direction,

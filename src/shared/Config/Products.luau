@@ -33,6 +33,7 @@ export type Category =
 	| "stationery"
 	| "toys"
 	| "pharmacy"
+	| "bakery"
 export type Display =
 	"shelf"
 	| "fridge"
@@ -134,6 +135,7 @@ Products.CATEGORIES = table.freeze({
 	"stationery",
 	"toys",
 	"pharmacy",
+	"bakery",
 })
 
 -- Negócios que dividem o mesmo terreno e o mesmo saldo, cada um com seu
@@ -150,6 +152,7 @@ Products.SEGMENTS = table.freeze({
 	fashion = "fashion",
 	jewelry = "jewelry",
 	electronics = "electronics",
+	bakery = "bakery",
 })
 
 Products.LIST = table.freeze({
@@ -1047,6 +1050,68 @@ Products.KITS = table.freeze({
 		unlockLevel = 1,
 	},
 } :: { Product })
+
+-- Padaria própria (Config/Bakery): ingredientes do forno e o que sai dele. O
+-- pronto também vem do fornecedor, mais caro; assar em casa é a vantagem.
+do
+	local list = table.clone(Products.LIST) :: { Product }
+	for _, r in
+		{
+			-- id, ícone, unidades/caixa, custo da caixa, preço ref., por unidade (g/un.)
+			{ "bk_flour", "🌾", 4, 120, 39, 5000 },
+			{ "bk_yeast", "🍶", 10, 30, 4, 100 },
+			{ "bk_butter", "🧈", 10, 100, 13, 500 },
+			{ "bk_egg", "🍳", 6, 63, 14, 30 },
+			{ "bk_sugar", "🍚", 10, 40, 5, 500 },
+			{ "bk_starch", "🌾", 10, 80, 10, 1000 },
+			{ "bk_chocolate", "🍫", 10, 150, 20, 500 },
+		} :: { any }
+	do
+		table.insert(
+			list,
+			{
+				id = r[1],
+				category = "bakery",
+				icon = r[2],
+				unitsPerBox = r[3],
+				boxCost = r[4],
+				refPrice = r[5],
+				display = "station",
+				segment = "bakery",
+				ingredient = { key = r[1], per = r[6] },
+				unlockLevel = 1,
+			} :: any
+		)
+	end
+	for _, r in
+		{
+			-- id, ícone, unidades/caixa (= fornada), custo da caixa, preço, minutos
+			{ "bake_roll", "🍞", 24, 34, 2, 15 },
+			{ "bake_baguette", "🥖", 12, 50, 6, 15 },
+			{ "bake_sausage_roll", "🌭", 12, 50, 6, 15 },
+			{ "bake_sweet_roll", "🍩", 12, 42, 5, 15 },
+			{ "bake_cookie", "🍪", 24, 67, 4, 30 },
+			{ "bake_cake", "🎂", 6, 100, 24, 20 },
+		} :: { any }
+	do
+		table.insert(
+			list,
+			{
+				id = r[1],
+				category = "bakery",
+				icon = r[2],
+				unitsPerBox = r[3],
+				boxCost = r[4],
+				refPrice = r[5],
+				display = "bakery",
+				segment = "bakery",
+				perishMinutes = r[6],
+				unlockLevel = 1,
+			} :: any
+		)
+	end
+	Products.LIST = table.freeze(list)
+end
 
 -- Lotes de SKUs (família × tamanho × marca), depois dos produtos base.
 do

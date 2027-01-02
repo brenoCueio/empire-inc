@@ -36,6 +36,7 @@ local needs: { [string]: { Need } } = {
 	bank_teller_marble = { queue, operator },
 	bank_teller_modern = { queue, operator },
 	pallet_rack = { storage },
+	pizza_oven = { { side = "front", who = "staff", role = "staff", stop = false } },
 	pallet = { { side = "any", who = "staff", role = "staff", stop = true } },
 	dock_door = { dock },
 	elevator = { landing },

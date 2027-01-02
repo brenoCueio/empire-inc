@@ -44,6 +44,9 @@ local FuelLogic = if script ~= nil
 local ParkingFee = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.ParkingFee)
 	else (require :: any)("../../shared/Logic/ParkingFee")
+local BakeryLogic = if script ~= nil
+	then require(game:GetService("ReplicatedStorage").Shared.Logic.BakeryLogic)
+	else (require :: any)("../../shared/Logic/BakeryLogic")
 local MachineLogic = if script ~= nil
 	then require(game:GetService("ReplicatedStorage").Shared.Logic.MachineLogic)
 	else (require :: any)("../../shared/Logic/MachineLogic")
@@ -193,6 +196,8 @@ export type Profile = {
 		hand: { p: string, u: number }?,
 		staff: { [string]: number },
 		crew: any?, -- StaffLogic: { [role]: { Member } }
+		ovens: any?, -- BakeryLogic: { [pid] = { s, j } }
+		baked: any?, -- BakeryLogic: { n, lost }
 		machines: any?, -- MachineLogic: { seq, list = { [pid] = Machine } }
 		uniforms: any?, -- UniformLogic: { [role]: { p, c, h } }
 		staffSeq: number?,
@@ -765,6 +770,10 @@ function ProfileSchema.validate(p: any): (boolean, string?)
 	end
 	if shop.fleet ~= nil and not FleetLogic.isValid(shop.fleet, Vehicles) then
 		return false, "shop.fleet"
+	end
+	-- Padaria (opcional): fornos, fornadas e contagem do que foi assado.
+	if not BakeryLogic.isValid(shop.ovens, shop.baked) then
+		return false, "shop.ovens"
 	end
 	-- Estações de receita (opcional): pid -> ingrediente -> quantidade (ml/g/un.).
 	if shop.station ~= nil then

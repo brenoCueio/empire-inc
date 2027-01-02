@@ -28,6 +28,11 @@ Atualizado em 2027-01-01.
 - Falta enviar a imagem da logomarca ao Roblox e pôr o id em Config/Brands. Até lá o nome aparece escrito.
 - Marca real não aparece na produção. Regras, estado e próximos passos: docs/BRANDS.md.
 
+## Padaria (frente de máquinas, 2027-01-02)
+
+- Ingredientes, fornos, fornadas, padeiro, vitrine, venda e painel: implementados e com testes automáticos (regra, perfil e servidor). Falta ver na tela (docs/qa/v50-padaria/ROTEIRO.md).
+- Simulação (`lune run tools/bakery_sim`): até $50 por minuto depois do padeiro, na faixa da açaiteria. Ver docs/BAKERY.md, com o que falta.
+
 ## Ruas, vagas e rampas (frente própria, 2026-12-29)
 
 - Parte 1, asfalto e manobra: implementada e com testes automáticos. Falta ver na tela (holograma da vaga girando e mudando de andar, aba "Ruas" no celular, estacionamento novo do shopping).

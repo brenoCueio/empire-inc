@@ -88,6 +88,12 @@ local function lastBlock(): string
 	return if type(v) == "string" then v else "-"
 end
 
+-- Custo do servidor (EmpirePerf): volta da loja, rotas, bonecos, modelos.
+local function serverCost(): string
+	local v = game:GetService("ReplicatedStorage"):GetAttribute("EmpirePerf")
+	return if type(v) == "string" then v else "-"
+end
+
 -- Ritmo de cada caixa, tempo escolhendo e portão da entrada (EmpireLanes).
 local function lanes(): string
 	local v = game:GetService("ReplicatedStorage"):GetAttribute("EmpireLanes")
@@ -119,7 +125,7 @@ local function report(): string
 	local view = Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize or Vector2.zero
 	local device = if UserInputService.TouchEnabled then "touch" else "pc"
 	return string.format(
-		"device=%s gfx=%s view=%dx%d fps=%.0f med=%.1fms p95=%.1fms mem=%.0fMB in=%.0fKB/s out=%.0fKB/s territorio=%d pecas_ws=%d npcs=%d c2=%d/%d/%d srv=%s clientes: simulados=%s comercial=%s desenhados_aqui=%d (servidor=%s c2_completos=%d c2_simples=%d c2_longe=%d) bloqueio=%s visitas: %s filas: %s",
+		"device=%s gfx=%s view=%dx%d fps=%.0f med=%.1fms p95=%.1fms mem=%.0fMB in=%.0fKB/s out=%.0fKB/s territorio=%d pecas_ws=%d npcs=%d c2=%d/%d/%d srv=%s clientes: simulados=%s comercial=%s desenhados_aqui=%d (servidor=%s c2_completos=%d c2_simples=%d c2_longe=%d) bloqueio=%s visitas: %s filas: %s custo: %s",
 		device,
 		`{Quality.choice().p}/{Quality.autoLevel()}`,
 		view.X,
@@ -146,7 +152,8 @@ local function report(): string
 		crowdFar,
 		lastBlock(),
 		visits(),
-		lanes()
+		lanes(),
+		serverCost()
 	)
 end
 

@@ -136,6 +136,26 @@ return function(t)
 				t.truthy(hasSymbol, `{role} tem símbolo no crachá`)
 			end
 		end)
+		t.it("todo tipo de expositor e toda categoria de equipe têm texto pt e en", function()
+			-- Teste de tela bbb77d0: "store.kind.kitchen: vazio (0/30)" cru.
+			local Strings = require("../../src/shared/Localization/Strings")
+			local keys = {}
+			for _, d in Store.DISPLAYS do
+				keys[`store.kind.{d.kind}`] = true
+			end
+			for _, cat in Store.STAFF_CATEGORIES do
+				keys[`staff.cat.{cat.id}`] = true
+			end
+			for _, role in Store.STAFF_ROLES do
+				keys[`staff.{role}`] = true
+			end
+			for key in keys do
+				t.truthy(
+					Strings.TABLES["pt-br"][key] and Strings.TABLES.en[key],
+					`sem texto: {key}`
+				)
+			end
+		end)
 		t.it("toda função está em exatamente uma categoria", function()
 			local seen: { [string]: number } = {}
 			for _, cat in Store.STAFF_CATEGORIES do
