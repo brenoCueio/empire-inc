@@ -22,6 +22,7 @@ DevFill.CATEGORY = table.freeze({
 	freezer_upright = "frozen",
 	fridge_drinks = "drinks",
 	fridge_dairy = "dairy",
+	parts_shelf = "autoparts",
 } :: { [string]: string })
 
 -- Reposições que ficam no depósito, para ver o repositor trabalhar.

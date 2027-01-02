@@ -32,6 +32,18 @@ MallLogic.TENANTS = table.freeze({
 	{ key = "sabor", name = "Sabor de Quintal", segment = "food" },
 })
 
+-- Empresas fictícias que alugam salas de escritório (Store.OFFICE_UNITS).
+MallLogic.OFFICE_TENANTS = table.freeze({
+	{ key = "contabil", name = "Contábil Três Rios", segment = "office" },
+	{ key = "traco", name = "Traço Fino Arquitetura", segment = "office" },
+	{ key = "bitforte", name = "BitForte Sistemas", segment = "office" },
+	{ key = "viamar", name = "Viamar Turismo", segment = "office" },
+	{ key = "clarear", name = "Clarear Publicidade", segment = "office" },
+	{ key = "norteseg", name = "NorteSeg Corretora", segment = "office" },
+	{ key = "aprumo", name = "Aprumo Engenharia", segment = "office" },
+	{ key = "letraviva", name = "Letra Viva Traduções", segment = "office" },
+})
+
 export type Contract = {
 	tenant: string,
 	name: string,
@@ -51,7 +63,15 @@ end
 
 -- Propostas determinísticas para uma unidade (mesma unidade + seq = mesmas).
 -- comfort (0..1, áreas comuns): lojista paga de 90% a 110% do aluguel base.
-function MallLogic.offers(mall: Mall, pid: string, area: number, comfort: number?): { any }
+-- office: sala de escritório, que só recebe empresas; lojas só recebem lojistas.
+function MallLogic.offers(
+	mall: Mall,
+	pid: string,
+	area: number,
+	comfort: number?,
+	office: boolean?
+): { any }
+	local list: { any } = if office then MallLogic.OFFICE_TENANTS else MallLogic.TENANTS
 	local rentK = 0.9 + 0.2 * math.clamp(comfort or 0.5, 0, 1)
 	local used: { [string]: boolean } = {}
 	for _, c in mall.contracts do
@@ -62,9 +82,9 @@ function MallLogic.offers(mall: Mall, pid: string, area: number, comfort: number
 		h = (h * 31 + string.byte(pid, i)) % 1_000_003
 	end
 	local out = {}
-	local n = #MallLogic.TENANTS
+	local n = #list
 	for k = 0, n - 1 do
-		local t = MallLogic.TENANTS[1 + (h + k * 7) % n]
+		local t = list[1 + (h + k * 7) % n]
 		if not used[t.key] and #out < 3 then
 			local tier = 1 + (h + k) % 3
 			table.insert(out, {
