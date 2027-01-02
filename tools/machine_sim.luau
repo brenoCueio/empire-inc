@@ -108,5 +108,5 @@ line(
 	"4 iguais (refrigerante)",
 	play({ "vending_machine", "vending_machine", "vending_machine", "vending_machine" }, 1)
 )
-line("as 11 no mesmo terreno, nível 1", play(ids, 1))
-line("as 11 no mesmo terreno, nível 5", play(ids, 5))
+line(`as {#ids} no mesmo terreno, nível 1`, play(ids, 1))
+line(`as {#ids} no mesmo terreno, nível 5`, play(ids, 5))

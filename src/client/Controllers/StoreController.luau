@@ -33,6 +33,7 @@ local Modal = require(script.Parent.Parent.Modal)
 local Mode = require(script.Parent.Parent.Mode)
 local Net = require(script.Parent.Parent.Net)
 local Territory = require(script.Parent.Parent.Territory)
+local HelpButton = require(script.Parent.Parent.UI.HelpButton)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local Tile = require(script.Parent.Parent.UI.Tile)
 local HudController = require(script.Parent.HudController)
@@ -277,9 +278,16 @@ local function onDock()
 	if not shop then
 		return
 	end
+	-- Caixas abertas (compra por unidade) também esperam na doca.
+	local dock: { [string]: number } = table.clone(shop.dock)
+	for id, units in shop.dockOpen or {} do
+		if units > 0 then
+			dock[id] = (dock[id] or 0) + 1
+		end
+	end
 	local only: string? = nil
 	local kinds = 0
-	for id, n in shop.dock do
+	for id, n in dock do
 		if n > 0 then
 			kinds += 1
 			only = id
@@ -288,7 +296,7 @@ local function onDock()
 	if kinds == 1 and only then
 		Net.fire("TakeBox", "dock", only)
 	else
-		openPicker("store.pickDock", shop.dock, nil, function(productId)
+		openPicker("store.pickDock", dock, nil, function(productId)
 			Net.fire("TakeBox", "dock", productId)
 		end)
 	end
@@ -1044,6 +1052,9 @@ local function buildGui(parent: Instance)
 		picker.Visible = false
 	end)
 
+	local help = HelpButton.new(panel, "company")
+	help.AnchorPoint = Vector2.new(1, 0)
+	help.Position = UDim2.new(1, -320, 0, 4)
 	tiles = Tile.row(panel, 5, TILES_Y)
 	reqLabel = Theme.label(panel, "Requirements", 14, Theme.fonts.bold, Theme.colors.negative)
 	reqLabel.Position = UDim2.fromOffset(0, TILES_Y + Tile.HEIGHT + 4)

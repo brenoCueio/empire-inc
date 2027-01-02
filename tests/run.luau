@@ -40,6 +40,7 @@ local SPECS = {
 	"./specs/SoundsSpec",
 	"./specs/ModalSpec",
 	"./specs/ClickReachSpec",
+	"./specs/HelpSpec",
 	"./specs/OrbitCameraSpec",
 	"./specs/PromptTextSpec",
 	"./specs/ManagerLogicSpec",
@@ -79,6 +80,9 @@ local SPECS = {
 	"./specs/PremiumSpec",
 	"./specs/EventSpec",
 	"./specs/AdminSpec",
+	"./specs/OrderLogicSpec",
+	"./specs/SupplyIndexSpec",
+	"./specs/PickupGuideSpec",
 }
 
 local kit, results = TestKit.new()

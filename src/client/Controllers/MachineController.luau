@@ -23,6 +23,7 @@ local Workspace = game:GetService("Workspace")
 local Machines = require(ReplicatedStorage.Shared.Config.Machines)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
+local MachineLogic = require(ReplicatedStorage.Shared.Logic.MachineLogic)
 local PromptText = require(ReplicatedStorage.Shared.Logic.PromptText)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local ClientState = require(script.Parent.Parent.ClientState)
@@ -86,6 +87,7 @@ local function paint(model: Model)
 	local goods: { { part: BasePart, k: number, n: number } } = {}
 	local level = number(model, "VendLevel")
 	local state = model:GetAttribute("VendState")
+	local machine = Machines.LIST[model:GetAttribute("ItemId") :: any]
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			local k, n = string.match(d.Name, "^Goods_(%d+)_(%d+)$")
@@ -98,6 +100,8 @@ local function paint(model: Model)
 				local on = level >= (tonumber(lit) :: number)
 				d.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
 				d.Color = if on then Theme.colors.gold else LIGHT.off
+			elseif machine and machine.play then
+				continue -- modelo de decoração: as luzes são dele
 			elseif d.Name == "Screen" then
 				d.Color = LIGHT[if type(state) == "string" then state else "off"] or LIGHT.off
 			elseif d.Name == "Sign" then
@@ -138,10 +142,124 @@ local function slide(part: BasePart, goal: CFrame, seconds: number, style: Enum.
 	TweenService:Create(part, TweenInfo.new(seconds, style, out), { CFrame = goal }):Play()
 end
 
+-- Partes do brinquedo que ficam no chão enquanto o resto balança.
+local STILL = { Base = true, CoinBox = true, Coil = true, Wheel = true, Chassis = true }
+
+-- Bola da frente da cesta até o aro, em arco.
+local function hoop(model: Model)
+	local root, rim = model.PrimaryPart, model:FindFirstChild("Board")
+	if not root or not rim or not rim:IsA("BasePart") then
+		return
+	end
+	local goal = rim.Position - root.CFrame.LookVector * 0.85 - Vector3.new(0, 1, 0)
+	local from = root.Position - root.CFrame.LookVector * 5
+	from = Vector3.new(from.X, model:GetPivot().Position.Y + 4, from.Z)
+	local ball =
+		effectPart(CFrame.new(from), Vector3.one, Color3.fromRGB(226, 120, 50), Enum.PartType.Ball)
+	task.spawn(function()
+		local start = os.clock()
+		while os.clock() - start < 1.1 do
+			local k = (os.clock() - start) / 1.1
+			ball.CFrame =
+				CFrame.new(from:Lerp(goal, k) + Vector3.new(0, math.sin(k * math.pi) * 4, 0))
+			task.wait()
+		end
+		SoundController.play("vendDrop", goal)
+		slide(ball, CFrame.new(goal - Vector3.new(0, 5, 0)), 0.5, Enum.EasingStyle.Quad)
+		task.wait(0.5)
+		ball:Destroy()
+	end)
+end
+
+-- Uso pago em andamento, pelo tempo da ficha. Só desenho, neste aparelho.
+local playing: { [Model]: number } = {} -- até quando (os.clock)
+local function play(model: Model, anim: string, sound: string)
+	local camera = Workspace.CurrentCamera
+	local root = model.PrimaryPart
+	if not camera or not root then
+		return
+	end
+	if (root.Position - camera.CFrame.Position).Magnitude > VIEW then
+		return
+	end
+	SoundController.play(sound, root.Position)
+	local seconds = math.max(1, number(model, "VendDur"))
+	local already = playing[model] ~= nil
+	playing[model] = os.clock() + seconds
+	if already or anim == "still" then
+		return -- segunda pessoa na mesma peça: a animação só dura mais
+	end
+	local lit: { { part: BasePart, color: Color3 } } = {}
+	local moving: { { part: BasePart, rest: CFrame } } = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			if d.Material == Enum.Material.Neon then
+				table.insert(lit, { part = d, color = d.Color })
+			end
+			if anim == "rock" and d.Anchored and d ~= root and not STILL[d.Name] then
+				table.insert(moving, { part = d, rest = d.CFrame })
+			end
+		end
+	end
+	local pivot = root.CFrame
+	task.spawn(function()
+		local start, step = os.clock(), 0
+		while model.Parent and os.clock() < playing[model] do
+			local time = os.clock() - start
+			step += 1
+			if anim == "rock" then
+				-- Começa e termina parado.
+				local left = playing[model] - os.clock()
+				local ease = math.min(1, time, math.max(0, left))
+				local turn = pivot
+					* CFrame.Angles(
+						math.sin(time * 4) * 0.07 * ease,
+						0,
+						math.cos(time * 3) * 0.04 * ease
+					)
+					* pivot:Inverse()
+				for _, m in moving do
+					m.part.CFrame = turn * m.rest
+				end
+				task.wait()
+			elseif anim == "hoops" then
+				hoop(model)
+				task.wait(2.5)
+			elseif anim == "flash" then
+				task.wait(3)
+				for _, l in lit do
+					l.part.Color = Color3.new(1, 1, 1)
+				end
+				task.wait(0.15)
+				for _, l in lit do
+					l.part.Color = l.color
+				end
+			else
+				for i, l in lit do
+					l.part.Color =
+						l.color:Lerp(Color3.new(1, 1, 1), if (i + step) % 2 == 0 then 0.5 else 0)
+				end
+				task.wait(0.35)
+			end
+		end
+		for _, l in lit do
+			l.part.Color = l.color
+		end
+		for _, m in moving do
+			m.part.CFrame = m.rest
+		end
+		playing[model] = nil
+	end)
+end
+
 -- Venda em andamento: a espera dura o que a máquina leva de verdade e o
 -- produto aparece na saída no fim dela.
 local function serve(model: Model)
 	local spec = Machines.LIST[model:GetAttribute("ItemId") :: any]
+	if spec and spec.play then
+		play(model, spec.anim, spec.sound)
+		return
+	end
 	local camera = Workspace.CurrentCamera
 	local outlet = model:FindFirstChild("Outlet", true)
 	if not spec or not camera or not outlet or not outlet:IsA("BasePart") then
@@ -222,11 +340,12 @@ local function serve(model: Model)
 	end)
 end
 
-local function use(pid: string)
+local function use(model: Model, pid: string)
 	if Mode.get() ~= "play" then
 		return
 	end
-	if carrying() then
+	local spec = Machines.LIST[model:GetAttribute("ItemId") :: any]
+	if carrying() and not (spec and spec.play) then
 		Net.fire("FillShelf", pid)
 	else
 		MachineController.open(pid)
@@ -250,11 +369,14 @@ local function control(model: Model)
 		made.RequiresLineOfSight = false
 		made.Parent = anchor
 		made.Triggered:Connect(function()
-			use(pid)
+			use(model, pid)
 		end)
 		prompt = made
 	end
-	local action = if carrying() then "machine.restock" else "machine.manage"
+	local spec = Machines.LIST[model:GetAttribute("ItemId") :: any]
+	local action = if carrying() and not (spec and spec.play)
+		then "machine.restock"
+		else "machine.manage"
 	local p = prompt :: ProximityPrompt
 	if p:GetAttribute("ActionKey") ~= action then
 		PromptText.set(
@@ -271,7 +393,7 @@ local function control(model: Model)
 		click.MaxActivationDistance = 30
 		click.Parent = model
 		click.MouseClick:Connect(function()
-			use(pid)
+			use(model, pid)
 		end)
 	end
 end
@@ -526,7 +648,7 @@ local function renderOne()
 	title.Size = UDim2.new(0.68, 0, 0, 26)
 	local info = text(
 		head,
-		t("machine.info", {
+		t(if m.price then "machine.infoPlay" else "machine.info", {
 			level = m.level,
 			seconds = seconds(m.seconds),
 			rate = seconds(m.rate),
@@ -552,13 +674,18 @@ local function renderOne()
 
 	local units, cap = stockOf(m)
 	local tiles = Tile.row(row(one, Tile.HEIGHT), 5, 0)
-	tiles[1].set(
-		t("machine.stock"),
-		t("machine.units", { n = units }),
-		t("machine.ofCap", { n = cap }),
-		if units == 0 then Theme.colors.negative else nil
-	)
-	tiles[2].set(t("machine.soldToday"), t("machine.units", { n = m.today.n }))
+	if m.price then
+		tiles[1].set(t("machine.token"), money(m.price), t("machine.noStock"))
+		tiles[2].set(t("machine.usesToday"), t("machine.uses", { n = m.today.n }))
+	else
+		tiles[1].set(
+			t("machine.stock"),
+			t("machine.units", { n = units }),
+			t("machine.ofCap", { n = cap }),
+			if units == 0 then Theme.colors.negative else nil
+		)
+		tiles[2].set(t("machine.soldToday"), t("machine.units", { n = m.today.n }))
+	end
 	tiles[3].set(t("machine.revenueToday"), money(m.today.r))
 	tiles[4].set(t("machine.costToday"), money(m.today.c))
 	tiles[5].set(
@@ -571,25 +698,28 @@ local function renderOne()
 	local actions = row(one, Theme.TOUCH_MIN)
 	local function action(index: number, name: string, label: string, color: Color3, act: () -> ())
 		local b = Theme.button(actions, name, color)
-		b.Position = UDim2.new((index - 1) / 4, if index > 1 then 3 else 0, 0, 0)
-		b.Size = UDim2.new(1 / 4, if index > 1 and index < 4 then -6 else -3, 1, 0)
+		local total = if m.price then 2 else 4
+		b.Position = UDim2.new((index - 1) / total, if index > 1 then 3 else 0, 0, 0)
+		b.Size = UDim2.new(1 / total, if index > 1 and index < total then -6 else -3, 1, 0)
 		b.TextSize = 14
 		b.TextWrapped = true
 		b.Text = label
 		b.Activated:Connect(act)
 	end
 	local pid = m.pid
+	if not m.price then
+		action(
+			1,
+			"Ask",
+			t(if m.ask then "machine.asking" else "machine.ask"),
+			if m.ask then Theme.colors.panelLight else Theme.colors.action,
+			function()
+				Net.fire("MachineAction", pid, "restock")
+			end
+		)
+	end
 	action(
-		1,
-		"Ask",
-		t(if m.ask then "machine.asking" else "machine.ask"),
-		if m.ask then Theme.colors.panelLight else Theme.colors.action,
-		function()
-			Net.fire("MachineAction", pid, "restock")
-		end
-	)
-	action(
-		2,
+		if m.price then 1 else 2,
 		"Toggle",
 		t(if m.status == "off" then "machine.turnOn" else "machine.turnOff"),
 		if m.status == "off" then Theme.colors.action else Theme.colors.panelLight,
@@ -597,25 +727,33 @@ local function renderOne()
 			Net.fire("MachineAction", pid, "toggle")
 		end
 	)
-	local staff = ClientState.get() and (ClientState.get() :: any).store
-	local count = staff and staff.staff and staff.staff.restocker or 0
+	if not m.price then
+		local staff = ClientState.get() and (ClientState.get() :: any).store
+		local count = staff and staff.staff and staff.staff.restocker or 0
+		action(
+			3,
+			"Staff",
+			if m.by
+				then t("machine.staffOne", { name = restockerName(m.by) })
+				else t("machine.staffAny"),
+			Theme.colors.panelLight,
+			function()
+				-- Cada toque passa para o próximo da equipe e volta a "qualquer um".
+				local next = (m.by or 0) + 1
+				Net.fire("MachineAction", pid, "staff", if next > count then 0 else next)
+			end
+		)
+	end
 	action(
-		3,
-		"Staff",
-		if m.by
-			then t("machine.staffOne", { name = restockerName(m.by) })
-			else t("machine.staffAny"),
+		if m.price then 2 else 4,
+		"Locate",
+		t("machine.locate"),
 		Theme.colors.panelLight,
 		function()
-			-- Cada toque passa para o próximo da equipe e volta a "qualquer um".
-			local next = (m.by or 0) + 1
-			Net.fire("MachineAction", pid, "staff", if next > count then 0 else next)
+			panel.close()
+			BuildController.focusOn(pid)
 		end
 	)
-	action(4, "Locate", t("machine.locate"), Theme.colors.panelLight, function()
-		panel.close()
-		BuildController.focusOn(pid)
-	end)
 
 	local nextLevel = Machines.LEVELS[m.level + 1]
 	local up = row(one, 50, Theme.colors.panel)
@@ -623,10 +761,14 @@ local function renderOne()
 		local spec = Machines.LIST[m.item]
 		local hint = text(
 			up,
-			t("machine.upgradeHint", {
-				cap = math.floor(spec.units * nextLevel.units),
-				seconds = seconds(spec.seconds * nextLevel.seconds),
-			}),
+			if m.price
+				then t("machine.upgradePlay", {
+					seconds = seconds(MachineLogic.seconds(spec, m.level + 1, Machines)),
+				})
+				else t("machine.upgradeHint", {
+					cap = math.floor(spec.units * nextLevel.units),
+					seconds = seconds(MachineLogic.seconds(spec, m.level + 1, Machines)),
+				}),
 			13,
 			12,
 			UDim.new(0.56, -16),
@@ -647,7 +789,9 @@ local function renderOne()
 		text(up, t("machine.maxLevel"), 15, 12, UDim.new(1, -24), Theme.colors.gold, true)
 	end
 
-	heading(one, t("machine.products"))
+	if #m.slots > 0 then
+		heading(one, t("machine.products"))
+	end
 	for k, slot in m.slots do
 		local r = row(one, 46, Theme.colors.panel)
 		local label = if slot.p
@@ -702,7 +846,10 @@ local function renderOne()
 		text(r, name, 14, 12, UDim.new(0.35, -12))
 		local l = text(
 			r,
-			t("machine.histLine", { n = x.n, revenue = money(x.r), profit = money(profit(x)) }),
+			t(
+				if m.price then "machine.histPlay" else "machine.histLine",
+				{ n = x.n, revenue = money(x.r), profit = money(profit(x)) }
+			),
 			14,
 			0,
 			UDim.new(0.65, -12),
@@ -781,7 +928,16 @@ local function renderAll()
 			local units, cap = stockOf(m)
 			local detail = text(
 				b,
-				t("machine.row", { u = units, cap = cap, amount = money(profit(m.week)) }),
+				if m.price
+					then t("machine.rowPlay", {
+						price = money(m.price),
+						amount = money(profit(m.week)),
+					})
+					else t("machine.row", {
+						u = units,
+						cap = cap,
+						amount = money(profit(m.week)),
+					}),
 				13,
 				0,
 				UDim.new(0.46, 0),

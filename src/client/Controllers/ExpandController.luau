@@ -30,6 +30,7 @@ local Net = require(script.Parent.Parent.Net)
 local Territory = require(script.Parent.Parent.Territory)
 local PremiumController = require(script.Parent.PremiumController)
 local BuildCamera = require(script.Parent.Parent.UI.BuildCamera)
+local HelpButton = require(script.Parent.Parent.UI.HelpButton)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
 local ExpandController = {}
@@ -145,7 +146,10 @@ local function buildGui(parent: Instance)
 
 	titleLabel = Theme.label(scroll, "Title", 20, Theme.fonts.title, Theme.colors.gold)
 	titleLabel.LayoutOrder = 1
-	titleLabel.Size = UDim2.new(1, 0, 0, 26)
+	titleLabel.Size = UDim2.new(1, -50, 0, 26)
+	local help = HelpButton.new(panel, "land")
+	help.AnchorPoint = Vector2.new(1, 0)
+	help.Position = UDim2.new(1, -12, 0, 6)
 
 	hintLabel = Theme.label(scroll, "Hint", 14, Theme.fonts.body, Theme.colors.textMuted)
 	hintLabel.LayoutOrder = 2

@@ -52,6 +52,8 @@ return table.freeze({
 	-- cliente -> servidor: pular o tutorial / retomar de onde faltava
 	TutorialSkip = "toServer" :: Direction,
 	TutorialResume = "toServer" :: Direction,
+	-- cliente -> servidor: objetivo para acompanhar na tela ("" tira)
+	TrackGoal = "toServer" :: Direction,
 	-- cliente -> servidor: comandos de teste (só admins, nunca em produção)
 	DevCommand = "toServer" :: Direction,
 	-- servidor -> cliente (só DEV/TESTE): aponta a câmera para uma cena de teste
@@ -86,6 +88,7 @@ return table.freeze({
 	StartCampaign = "toServer" :: Direction,
 	TakeLoan = "toServer" :: Direction,
 	SetLocale = "toServer" :: Direction,
+	SetUi = "toServer" :: Direction, -- minimapa (0 a 2) e menu recolhido (só guarda)
 	SetGraphics = "toServer" :: Direction, -- nível, opções e volumes (só guarda)
 	RepayLoan = "toServer" :: Direction,
 	-- servidor -> cliente: objetos sem acesso (lista de Access.Issue, total)
@@ -106,4 +109,14 @@ return table.freeze({
 	-- Loja premium: pede uma oferta pelo id / oferta entregue (id, simulada)
 	PremiumBuy = "toServer" :: Direction,
 	PremiumGranted = "toClient" :: Direction,
+	-- Fornecedor (V50): pedido do carrinho (modo, { { p = produto, u = un. } }),
+	-- caderno de compras (favoritos, listas, filtros) e resposta do pedido.
+	PlaceOrder = "toServer" :: Direction,
+	RequestSupply = "toServer" :: Direction,
+	SupplyFavorite = "toServer" :: Direction,
+	SaveSupplyList = "toServer" :: Direction,
+	RemoveSupplyList = "toServer" :: Direction,
+	SaveSupplyView = "toServer" :: Direction,
+	SupplySync = "toClient" :: Direction,
+	OrderPlaced = "toClient" :: Direction,
 })

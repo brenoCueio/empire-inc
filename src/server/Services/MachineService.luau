@@ -23,6 +23,7 @@ local Store = require(ReplicatedStorage.Shared.Config.Store)
 local MachineLogic = require(ReplicatedStorage.Shared.Logic.MachineLogic)
 local NavLogic = require(ReplicatedStorage.Shared.Logic.NavLogic)
 local ShopLogic = require(ReplicatedStorage.Shared.Logic.ShopLogic)
+local SupplyBook = require(ReplicatedStorage.Shared.Logic.SupplyBook)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
 local ProfileSchema = require(script.Parent.Parent.Core.ProfileSchema)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
@@ -72,6 +73,10 @@ function MachineService.front(player: Player, profile: any, key: string, gap: nu
 	local territory = EstateService.territoryOf(player)
 	local item = entry and Catalog.get(entry.i)
 	local cf = territory and item and BuildService.itemCFrame(territory, entry)
+	local spec = item and Machines.LIST[item.id]
+	if cf and spec and spec.play and spec.play.back then
+		cf *= CFrame.Angles(0, math.pi, 0)
+	end
 	return if cf and item
 		then (cf * CFrame.new(0, 0, item.d * Estate.CELL / 2 + (gap or 1.5))).Position
 		else nil
@@ -167,7 +172,7 @@ local function syncModels(
 			for _, slot in m.s do
 				table.insert(fill, `{slot.u}/{cap}`)
 			end
-			put(model, "VendState", MachineLogic.status(m, off[pid]))
+			put(model, "VendState", MachineLogic.status(m, off[pid], spec))
 			put(model, "VendFill", table.concat(fill, ";"))
 			put(model, "VendLevel", m.l)
 			if not model:HasTag(Machines.TAG) then
@@ -228,7 +233,7 @@ local function sendHome(rt: any, key: string)
 end
 
 local function sell(player: Player, profile: any, e: MachineLogic.Event)
-	local business = Products.businessOf(e.p :: string)
+	local business = if e.p then Products.businessOf(e.p) else Machines.PLAY_BUSINESS
 	if not profile.businesses[business] then
 		profile.businesses[business] = ProfileSchema.defaultBusiness()
 	end
@@ -241,12 +246,32 @@ local function sell(player: Player, profile: any, e: MachineLogic.Event)
 		reason = "machine.sale",
 		category = "revenue",
 	})
+	-- Vendas recentes no fornecedor.
+	if e.p then
+		-- Uso pago (entretenimento) não tem produto.
+		SupplyBook.noteSold(SupplyBook.of(profile), { [e.p] = e.u or 1 }, os.time())
+	end
 	local ups = ShopLogic.addXp(shop, (e.u or 0) * Store.XP_PER_UNIT, Store)
 	if ups > 0 then
 		notify(player, "notify.shop.levelUp", { level = shop.level })
 	end
 	local front = MachineService.front(player, profile, e.pid)
 	notify(player, "fx.sale", { amount = e.amount, point = front })
+end
+
+-- Poltrona: a pessoa senta nela enquanto dura a ficha.
+local function seat(player: Player, profile: any, rt: any, key: string, pid: string)
+	local entry = layoutOf(profile)[pid]
+	local play = entry and Machines.LIST[entry.i].play
+	local territory = EstateService.territoryOf(player)
+	local cf = play and play.seat and territory and BuildService.itemCFrame(territory, entry)
+	if cf then
+		CustomerVisuals.sitOn(
+			rt.visuals,
+			key,
+			cf * CFrame.new(play.seat[1], 0, play.seat[2]) * CFrame.Angles(0, math.pi, 0)
+		)
+	end
 end
 
 -- rt: o que o ShopService guarda por loja (bonecos, sorteio, divulgação).
@@ -314,17 +339,22 @@ function MachineService.tick(player: Player, profile: any, rt: any, dt: number)
 						break
 					end
 				end
-				put(model, "VendDur", spec.seconds * Machines.LEVELS[m.l].seconds)
+				put(model, "VendDur", MachineLogic.seconds(spec, m.l, Machines))
 				-- Por último: é a mudança que o cliente escuta.
 				put(model, "VendAt", serverNow())
 			end
 		elseif e.kind == "sale" then
 			sell(player, profile, e)
 			CustomerVisuals.gesture(rt.visuals, key, "pick")
-			CustomerVisuals.basket(rt.visuals, key, `{e.p}:{e.u}`)
-			CustomerVisuals.bag(rt.visuals, key, true)
+			if e.p then
+				CustomerVisuals.basket(rt.visuals, key, `{e.p}:{e.u}`)
+				CustomerVisuals.bag(rt.visuals, key, true)
+			else
+				seat(player, profile, rt, key, e.pid)
+			end
 		elseif e.kind == "leave" then
 			rt.machineSince[e.id] = nil
+			CustomerVisuals.stand(rt.visuals, key)
 			if e.cause == "slowQueue" then
 				CustomerVisuals.say(rt.visuals, key, "exit.slowQueue")
 			elseif e.cause == "missing" then
@@ -480,12 +510,13 @@ function MachineService.init()
 				pid = pid,
 				item = itemId,
 				num = count[itemId],
-				status = MachineLogic.status(m, off[pid]),
+				status = MachineLogic.status(m, off[pid], spec),
 				level = m.l,
 				cap = MachineLogic.capacity(spec, m.l, Machines),
-				seconds = spec.seconds * Machines.LEVELS[m.l].seconds,
+				seconds = MachineLogic.seconds(spec, m.l, Machines),
 				rate = rates[pid] or 0,
 				slots = slots,
+				price = if spec.play then spec.play.price else nil,
 				by = m.by,
 				ask = m.ask == true,
 				upgrade = MachineLogic.upgradeCost(m, item.price, Machines),

@@ -46,5 +46,25 @@ return function(t)
 			t.eq(ClickReach.find({ object(other, 0), close }, buttons), nil)
 			t.eq(ClickReach.find({ object(gui, 1), close }, buttons), nil)
 		end)
+		t.it("clique no fundo ao lado do botão conta só até a folga", function()
+			local function part(parent: any, class: string, x: number, visible: boolean): any
+				local p = object(parent, 0)
+				p.Parent, p.Visible = parent, visible
+				p.AbsolutePosition, p.AbsoluteSize = { X = x, Y = 10 }, { X = 100, Y = 44 }
+				p.IsA = function(_, name)
+					return name == class or name == "GuiObject"
+				end
+				return p
+			end
+			local back = part({}, "Frame", 0, true)
+			local x = part(back, "TextButton", 200, true)
+			local hidden = part(back, "TextButton", 320, false)
+			local own = { [x] = true, [hidden] = true }
+			t.eq(ClickReach.near(250, 64, { back }, own), x)
+			t.eq(ClickReach.near(190, 30, { back }, own), x)
+			t.eq(ClickReach.near(250, 90, { back }, own), nil)
+			t.eq(ClickReach.near(330, 30, { back }, own), nil)
+			t.eq(ClickReach.near(190, 30, { part(back, "TextButton", 90, true), back }, own), nil)
+		end)
 	end)
 end

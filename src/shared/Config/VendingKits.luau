@@ -296,6 +296,50 @@ add(
 	"Metal",
 	cabinet("can", { { 214, 40, 48 }, { 46, 150, 70 }, { 245, 140, 40 }, { 120, 60, 170 } }, WHITE)
 )
+-- Máquina de pelúcia: a garra desce e sempre entrega a pelúcia comprada.
+local function claw(): { Piece }
+	local pink: Rgb = { 255, 170, 210 }
+	local out: { Piece } = {
+		box("Body", { 3.3, 2.4, 3 }, { 0, 1.2, 0 }, nil, "SmoothPlastic"),
+		box("Floor", { 3, 0.1, 2.7 }, { 0, 2.45, 0 }, WHITE, "Fabric"),
+		box("Back", { 3.2, 3.4, 0.12 }, { 0, 4.1, -1.4 }, pink, "SmoothPlastic"),
+		box("Glass", { 3.1, 3.4, 2.7 }, { 0, 4.1, 0 }, GLASS, "Glass", 0.78),
+		box("PostL", { 0.16, 3.4, 0.16 }, { -1.56, 4.1, 1.38 }, STEEL, "Metal"),
+		box("PostR", { 0.16, 3.4, 0.16 }, { 1.56, 4.1, 1.38 }, STEEL, "Metal"),
+		box("Top", { 3.3, 1, 3 }, { 0, 6.3, 0 }, nil, "SmoothPlastic"),
+		glow(box("Sign", { 2.8, 0.6, 0.08 }, { 0, 6.3, 1.52 }, { 255, 236, 150 })),
+		box("Rail", { 2.8, 0.1, 0.14 }, { 0, 5.72, 0.2 }, STEEL, "Metal"),
+		cyl("Cable", 0.07, 0.7, { 0.3, 5.35, 0.2 }, DARK, "Metal"),
+		cyl("Hub", 0.4, 0.24, { 0.3, 4.95, 0.2 }, STEEL, "Metal"),
+		box("Outlet", { 1, 0.9, 0.1 }, { -0.9, 1, 1.5 }, { 20, 20, 24 }, "Metal"),
+		box("Console", { 1.5, 0.3, 0.6 }, { 0.6, 2.3, 1.55 }, DARK, "SmoothPlastic"),
+		glow(box("Screen", { 0.5, 0.06, 0.3 }, { 0.95, 2.48, 1.6 }, GREEN)),
+		cyl("Stick", 0.1, 0.5, { 0.3, 2.65, 1.6 }, STEEL, "Metal"),
+		ball("Knob", 0.24, { 0.3, 2.95, 1.6 }, { 230, 50, 50 }, "SmoothPlastic"),
+	}
+	for k = -1, 1 do
+		local prong = box("Prong", { 0.08, 0.5, 0.1 }, { 0.3 + k * 0.2, 4.68, 0.2 }, STEEL, "Metal")
+		prong.r = { 0, 0, k * 0.4 }
+		table.insert(out, prong)
+	end
+	local colors: { Rgb } =
+		{ { 250, 200, 80 }, { 120, 200, 250 }, { 250, 150, 190 }, { 150, 230, 140 } }
+	for k = 1, 2 do
+		for n = 1, 6 do
+			table.insert(
+				out,
+				ball(`Goods_{k}_{n}`, 0.8, {
+					-1 + (n - 1) % 3 * 0.55 + (k - 1) * 0.95,
+					2.9 + (n - 1) // 3 * 0.45,
+					(n % 2 - 0.5) * 1.1,
+				}, colors[(k + n) % 4 + 1], "Fabric")
+			)
+		end
+	end
+	levels(out, 0.9, 1.6, 1.52)
+	return out
+end
+add("claw_machine", 7, 1100, { 240, 90, 160 }, "SmoothPlastic", claw())
 add("gumball_machine", 4, 150, { 200, 40, 40 }, "SmoothPlastic", gumball())
 add("popcorn_cart", 6, 700, { 210, 40, 40 }, "SmoothPlastic", popcorn())
 add(

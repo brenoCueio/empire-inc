@@ -2171,36 +2171,6 @@ function ItemModel.build(
 		part("Panel", W - 1.2, 0.3, 1, 0, 2.8, D / 2 - 0.6, dark, "SmoothPlastic")
 		part("Stick", 0.15, 0.5, 0.15, -0.6, 3.2, D / 2 - 0.5, { 220, 40, 40 }, "SmoothPlastic")
 		part("Marquee", W - 1, 0.6, 0.1, 0, h - 0.6, D / 2 - 0.95, { 250, 200, 60 }, "Neon")
-	elseif shape == "clawMachine" then
-		part("Base", W - 0.6, 2.4, D - 0.6, 0, 1.2, 0, c, "SmoothPlastic")
-		part(
-			"Glass",
-			W - 0.8,
-			h - 3.4,
-			D - 0.8,
-			0,
-			2.4 + (h - 3.4) / 2,
-			0,
-			{ 220, 235, 245 },
-			"Glass",
-			{ Transparency = 0.7 }
-		)
-		part("Top", W - 0.6, 1, D - 0.6, 0, h - 0.5, 0, c, "SmoothPlastic")
-		part("Claw", 0.4, 0.6, 0.4, 0.4, h - 1.6, 0, dark, "Metal")
-		for k, rgb in { { 250, 200, 80 }, { 120, 200, 250 }, { 250, 150, 190 }, { 150, 230, 140 } } do
-			part(
-				"Plush",
-				0.8,
-				0.8,
-				0.8,
-				(k - 2.5) * 0.7,
-				2.8,
-				((k % 2) - 0.5) * 0.8,
-				rgb,
-				"Fabric",
-				{ Shape = rbx.Enum.PartType.Ball }
-			)
-		end
 	elseif shape == "drinkingFountain" then
 		-- Bebedouro de coluna (QA 0k: a versão de parede parecia um caixote no
 		-- chão): base, coluna, cuba redonda com bico e botão na frente (+Z).

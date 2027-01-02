@@ -72,6 +72,7 @@ export type Customer = {
 	kind: string?, -- perfil do visitante (ShopLogic.visitorKind)
 	patience: number?, -- multiplica Store.QUEUE_PATIENCE
 	missedId: string?, -- primeiro produto procurado e não achado
+	born: number?, -- sim.clock na chegada (mede o tempo até a fila)
 }
 export type Sim = {
 	-- Só no Modo de teste (medição de desempenho): teto de clientes e
@@ -92,6 +93,14 @@ export type Sim = {
 	-- caminhada do boneco até o balcão): média móvel, em segundos.
 	clock: number?,
 	serviceAvg: number?,
+	-- Tempo medido da entrada até a fila (escolhendo), média móvel.
+	shopAvg: number?,
+	-- Último portão da entrada e quantos compradores contavam contra ele
+	-- (diagnóstico de tela: EmpireLanes).
+	gateNow: { gate: number, pipeline: number }?,
+	-- O mesmo por caixa: o balcão do restaurante (prato preparado) é bem mais
+	-- lento que o do supermercado e não pode baixar a fila dos outros.
+	laneAvg: { [number]: number }?,
 	payStart: { [number]: number }?,
 	-- Restaurante: lugares ocupados e mesas sujas (só nesta sessão).
 	seated: { [string]: number }?,
@@ -1537,9 +1546,14 @@ local function checkout(
 	shop: any,
 	c: Customer,
 	products: any
-): (number, number, { [string]: number })
+): (number, number, { [string]: number }, { [string]: number })
 	release(sim, c)
 	local units, amount = 0, 0
+	-- Unidades por produto (vendas recentes no fornecedor).
+	local unitsSold: { [string]: number } = {}
+	local function note(id: string, n: number)
+		unitsSold[id] = (unitsSold[id] or 0) + n
+	end
 	-- Valor por produto: o serviço separa o relatório de cada negócio
 	-- (varejo, cafeteria...) no mesmo saldo.
 	local byProduct: { [string]: number } = {}
@@ -1549,6 +1563,7 @@ local function checkout(
 			-- Lacrado: sai do depósito; o aparelho da mesa não muda.
 			if takeFromDepot(shop, line.p, line.u, products) then
 				units += line.u
+				note(line.p, line.u)
 				amount += line.u * line.price
 				byProduct[line.p] = (byProduct[line.p] or 0) + line.u * line.price
 			else
@@ -1566,6 +1581,7 @@ local function checkout(
 			if ok then
 				for _, part in line.parts do
 					shop.shelves[part.shelf].u -= part.u
+					note(part.p, part.u)
 				end
 				units += 1
 				amount += line.price
@@ -1602,12 +1618,13 @@ local function checkout(
 			local u = math.min(line.u, s.u)
 			s.u -= u
 			units += u
+			note(line.p, u)
 			amount += u * line.price
 			byProduct[line.p] = (byProduct[line.p] or 0) + u * line.price
 		end
 	end
 	c.basket = {}
-	return units, amount, byProduct
+	return units, amount, byProduct, unitsSold
 end
 
 local function basketUnits(c: Customer): (number, number)
@@ -1853,16 +1870,38 @@ function ShopLogic.step(
 	-- supunha ~6 s) e uma fila de 5 passava da paciência: "fila lenta" virou
 	-- o maior motivo. A fila de cada caixa agora é a que anda dentro da
 	-- paciência no ritmo MEDIDO do balcão.
-	local perLane = config.QUEUE_PER_CHECKOUT
+	-- Teste de tela adf62c0: com uma média só, o restaurante (balcão lento)
+	-- puxava a fila de todos para 1 por caixa e o shopping ficou com 12
+	-- clientes. Agora cada caixa conta pelo próprio ritmo.
 	local share = config.QUEUE_WAIT_SHARE
-	if share and sim.serviceAvg and sim.serviceAvg > 0 then
-		perLane = math.clamp(
-			math.floor(config.QUEUE_PATIENCE * share / sim.serviceAvg),
+	local function laneCap(lane: number): number
+		local avg = sim.laneAvg and sim.laneAvg[lane]
+		if not (share and avg and avg > 0) then
+			return config.QUEUE_PER_CHECKOUT
+		end
+		return math.clamp(
+			math.floor(config.QUEUE_PATIENCE * share / avg),
 			1,
 			config.QUEUE_PER_CHECKOUT
 		)
 	end
-	local gate = math.max(1, serving) * perLane * (config.ENTRY_GATE or 1)
+	local gate = 0
+	for lane = 1, math.max(1, serving) do
+		gate += laneCap(lane)
+	end
+	gate *= config.ENTRY_GATE or 1
+	-- Quem ainda escolhe nas prateleiras chega ao caixa aos poucos: com o
+	-- portão contando todos como fila, os caixas ficavam ociosos (manhã: 4
+	-- caixas, 464 compras em 30 min; adf62c0: 6 caixas, ~160). Folga de metade
+	-- do que os caixas escoam enquanto um comprador escolhe, sem passar do
+	-- portão de fila cheia (todos os caixas com a fila inteira).
+	if share and sim.shopAvg and sim.serviceAvg and sim.serviceAvg > 0 then
+		local full = math.max(1, serving) * config.QUEUE_PER_CHECKOUT * (config.ENTRY_GATE or 1)
+		gate = math.max(
+			gate,
+			math.min(full, gate + math.max(1, serving) * sim.shopAvg / sim.serviceAvg * 0.5)
+		)
+	end
 	local pipeline = #sim.queue
 	for _, c in sim.customers do
 		local st = c.state
@@ -1873,6 +1912,7 @@ function ShopLogic.step(
 			pipeline += 1
 		end
 	end
+	sim.gateNow = { gate = gate, pipeline = pipeline }
 	if shop.open then
 		sim.acc += ShopLogic.arrivalsPerMinute(shop, config) * (sim.boost or 1) * (sim.crowdBoost or 1) / 60 * dt
 		while
@@ -1901,6 +1941,7 @@ function ShopLogic.step(
 				expensive = 0,
 				kind = kind,
 				patience = if kind == "quick" then 0.5 elseif kind == "regular" then 1.5 else 1,
+				born = sim.clock,
 			})
 			table.insert(events, { kind = "arrive", id = sim.seq })
 		end
@@ -1948,6 +1989,10 @@ function ShopLogic.step(
 			end
 			c.state = "queue"
 			c.qlane = lane
+			if c.born then
+				local took = (sim.clock or 0) - c.born
+				sim.shopAvg = if sim.shopAvg then sim.shopAvg * 0.9 + took * 0.1 else took
+			end
 			table.insert(sim.queue, c.id)
 			table.insert(events, { kind = "queue", id = c.id })
 		end
@@ -2111,7 +2156,7 @@ function ShopLogic.step(
 						dines = true
 					end
 				end
-				local units, amount, byProduct = checkout(sim, shop, c, products)
+				local units, amount, byProduct, sold = checkout(sim, shop, c, products)
 				local started = sim.payStart and sim.payStart[c.id]
 				if started then
 					(sim.payStart :: { [number]: number })[c.id] = nil
@@ -2119,6 +2164,13 @@ function ShopLogic.step(
 					sim.serviceAvg = if sim.serviceAvg
 						then sim.serviceAvg * 0.9 + took * 0.1
 						else took
+					if c.lane then
+						sim.laneAvg = sim.laneAvg or {}
+						local avg = (sim.laneAvg :: { [number]: number })[c.lane];
+						(sim.laneAvg :: { [number]: number })[c.lane] = if avg
+							then avg * 0.9 + took * 0.1
+							else took
+					end
 				end
 				c.stars = starsFor(c, config)
 				if c.lane then
@@ -2146,6 +2198,7 @@ function ShopLogic.step(
 					amount = amount,
 					units = units,
 					byProduct = byProduct,
+					sold = sold,
 					stars = c.stars,
 				})
 				if seat then
