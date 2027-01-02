@@ -1523,7 +1523,9 @@ check(
 )
 check(not ShopService.dealerStock(p2, showPid, "sedan"), "vaga ocupada não compra outro")
 check(bobProfile.personal.cash == cashBeforeCar - 18_600, "segunda compra não cobrou")
-for _ = 1, 400 do
+-- Venda depende de sorteio (visita a cada 40 s, orçamento, 55%): com 400 s
+-- falhou 1 vez em 2 rodadas ao juntar o PR 55. Até 1.200 s, sai ao vender.
+for _ = 1, 1200 do
 	ShopService._simulate(p2, 1)
 	if bobShop.dealer.sold > 0 then
 		break
