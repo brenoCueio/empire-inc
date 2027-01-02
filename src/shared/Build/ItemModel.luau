@@ -10957,6 +10957,90 @@ function ItemModel.build(
 			"SmoothPlastic",
 			{ Transparency = 1 }
 		)
+	elseif shape == "driveMenu" then
+		-- Totem de pedidos do drive-thru: painel de cardápio aceso com três
+		-- colunas, interfone na altura do motorista e cobertura.
+		local white = { 245, 246, 250 }
+		part("Base", W - 0.6, 0.4, D - 0.8, 0, 0.2, 0, { 110, 114, 124 }, "Concrete")
+		for _, sx in { -1, 1 } do
+			part("Post", 0.35, h - 0.6, 0.5, sx * (W / 2 - 0.9), h / 2, -0.2, dark, "Metal")
+		end
+		part("Frame", W - 1.2, 4, 0.5, 0, h - 2.9, 0, dark, "Metal")
+		local board = part("Board", W - 1.6, 3.6, 0.06, 0, h - 2.9, 0.28, { 255, 244, 214 }, "Neon")
+		board:SetAttribute("NightGlow", true)
+		for col = -1, 1 do
+			local x = col * 2
+			part("Photo", 1.5, 1.1, 0.06, x, h - 1.85, 0.33, c, "SmoothPlastic")
+			part("Bun", 0.9, 0.3, 0.06, x, h - 1.65, 0.37, { 224, 160, 80 }, "SmoothPlastic")
+			part("Meat", 1, 0.16, 0.06, x, h - 1.9, 0.37, { 110, 60, 40 }, "SmoothPlastic")
+			part("Bread", 0.9, 0.2, 0.06, x, h - 2.1, 0.37, { 224, 160, 80 }, "SmoothPlastic")
+			for row = 0, 3 do
+				part(
+					"Line",
+					1.4,
+					0.12,
+					0.05,
+					x,
+					h - 2.85 - row * 0.42,
+					0.33,
+					{ 90, 70, 60 },
+					"SmoothPlastic"
+				)
+			end
+		end
+		part("Roof", W - 0.4, 0.3, 2.6, 0, h - 0.35, 0.5, c, "Metal")
+		part("Speaker", 1.4, 1.5, 0.7, 0, 2.5, 0.2, { 40, 42, 50 }, "Metal")
+		for row = 0, 2 do
+			part("Grill", 0.9, 0.08, 0.06, 0, 2.95 - row * 0.2, 0.57, white, "Metal")
+		end
+		part("Call", 0.3, 0.3, 0.1, 0, 2.15, 0.58, { 76, 201, 122 }, "Neon")
+		part("Leg", 0.5, 1.5, 0.5, 0, 1.05, 0.1, { 40, 42, 50 }, "Metal")
+	elseif shape == "driveWindow" then
+		-- Janela do drive-thru: parede com vidro aberto, balcão para o carro,
+		-- toldo listrado e placa. O símbolo diz a etapa: moeda ou saquinho.
+		local white = { 245, 246, 250 }
+		local wall = { 232, 226, 214 }
+		part("Foot", W - 0.1, 2.9, 1.6, 0, 1.45, -0.4, wall, "Brick")
+		part("Head", W - 0.1, h - 6.6, 1.6, 0, (h + 6.6) / 2, -0.4, wall, "Brick")
+		for _, sx in { -1, 1 } do
+			part("Side", 1.4, 3.7, 1.6, sx * (W / 2 - 0.75), 4.75, -0.4, wall, "Brick")
+		end
+		part("Glass", 2.5, 3.5, 0.12, -1.25, 4.75, -0.3, { 170, 210, 230 }, "Glass", {
+			Transparency = 0.5,
+		})
+		part("Rail", W - 2.6, 0.16, 0.3, 0, 6.5, -0.2, dark, "Metal")
+		part("Counter", W - 1.8, 0.25, 1.9, 0, 3, 0.6, { 70, 74, 84 }, "Metal")
+		for k = 0, 6 do
+			part(
+				"Awning",
+				(W - 0.2) / 7,
+				0.16,
+				2.2,
+				-W / 2 + 0.1 + (k + 0.5) * (W - 0.2) / 7,
+				0,
+				0,
+				if k % 2 == 0 then c else white,
+				"Fabric"
+			).CFrame = base
+				* rbx.CFrame.new(-W / 2 + 0.1 + (k + 0.5) * (W - 0.2) / 7, 6.7, 1.2)
+				* rbx.CFrame.Angles(0.3, 0, 0)
+		end
+		part("Sign", 2.6, 1.3, 0.2, 0, h - 0.85, 0.5, c, "SmoothPlastic")
+		if item.id == "drive_pay" then
+			part("Coin", 0.12, 0.95, 0.95, 0, 0, 0, { 255, 205, 70 }, "Metal", {
+				Shape = rbx.Enum.PartType.Cylinder,
+			}).CFrame = base
+				* rbx.CFrame.new(0, h - 0.85, 0.64)
+				* rbx.CFrame.Angles(0, math.pi / 2, 0)
+			part("CardReader", 0.5, 0.7, 0.3, 1.4, 3.45, 1.2, { 40, 42, 50 }, "SmoothPlastic")
+			part("Screen", 0.36, 0.26, 0.05, 1.4, 3.6, 1.37, { 120, 210, 255 }, "Neon")
+		else
+			part("Bag", 0.7, 0.8, 0.1, 0, h - 0.95, 0.64, { 196, 150, 96 }, "SmoothPlastic")
+			part("Handle", 0.4, 0.12, 0.1, 0, h - 0.45, 0.64, { 196, 150, 96 }, "SmoothPlastic")
+			part("Tray", 1.4, 0.1, 1, 1.2, 3.18, 0.7, { 200, 60, 50 }, "SmoothPlastic")
+			part("Cup", 0.45, 0.8, 0.45, 1.5, 3.6, 0.7, white, "SmoothPlastic")
+			part("Pack", 0.6, 0.7, 0.4, 0.9, 3.55, 0.7, { 196, 150, 96 }, "Cardboard")
+		end
 	elseif shape == "fuelBay" then
 		-- Baia de abastecimento: piso de concreto claro, faixas amarelas nas
 		-- laterais, entrada marcada e seta até a bomba.

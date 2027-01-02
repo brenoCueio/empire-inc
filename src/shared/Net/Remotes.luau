@@ -73,6 +73,7 @@ return table.freeze({
 	-- estacionamento pago: quem paga ("free" | "buyers" | "all")
 	SetParkingMode = "toServer" :: Direction,
 	-- posto: compra de gasolina do fornecedor (litros)
+	DriveThruOpen = "toServer" :: Direction, -- drive-thru: abre ou fecha
 	BuyFuel = "toServer" :: Direction,
 	ShopOpen = "toServer" :: Direction,
 	SetPrice = "toServer" :: Direction,
