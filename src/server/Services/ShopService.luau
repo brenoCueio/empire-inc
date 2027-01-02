@@ -4352,7 +4352,12 @@ function ShopService.init()
 				table.insert(off, id)
 			end
 			table.sort(off)
-			table.insert(stations, { pid = st.pid, menu = st.menu, off = off })
+			table.insert(stations, {
+				pid = st.pid,
+				menu = st.menu,
+				off = off,
+				stock = (shop.station and shop.station[st.pid]) or {},
+			})
 		end
 		-- Preços só do que o negócio tem (com centenas de SKUs, mandar todos
 		-- pesaria a sincronização): estoque, prateleiras e caixa aberta.

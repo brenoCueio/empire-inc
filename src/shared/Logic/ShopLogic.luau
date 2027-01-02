@@ -37,6 +37,7 @@ export type BasketLine = {
 	shelf: string?,
 	station: string?,
 	menu: string?,
+	flavor: string?,
 	extras: { [string]: number }?,
 	remove: { [string]: boolean }?,
 	-- Kit (joalheria): componentes reservados, cada um em sua vitrine.
@@ -285,7 +286,7 @@ function ShopLogic.menuOn(shop: any, pid: string, id: string): boolean
 	return not (off and off[id])
 end
 
-export type MenuError = "not_station" | "unknown_item" | "last_size"
+export type MenuError = "not_station" | "unknown_item" | "last_size" | "last_flavor"
 
 function ShopLogic.setMenu(
 	shop: any,
@@ -306,7 +307,8 @@ function ShopLogic.setMenu(
 			isSize = true
 		end
 	end
-	if not isSize and menu.extras[id] == nil then
+	local isFlavor = menu.flavors ~= nil and table.find(menu.flavors, id) ~= nil
+	if not isSize and not isFlavor and menu.extras[id] == nil then
 		return false, "unknown_item"
 	end
 	if not on and isSize then
@@ -319,6 +321,18 @@ function ShopLogic.setMenu(
 		end
 		if left == 0 then
 			return false, "last_size"
+		end
+	end
+	if not on and isFlavor then
+		-- E pelo menos um sabor.
+		local left = 0
+		for _, flavor in menu.flavors do
+			if flavor ~= id and ShopLogic.menuOn(shop, pid, flavor) then
+				left += 1
+			end
+		end
+		if left == 0 then
+			return false, "last_flavor"
 		end
 	end
 	shop.menuOff = shop.menuOff or {}
@@ -351,6 +365,25 @@ function ShopLogic.isMenuValid(menuOff: any): boolean
 	return true
 end
 
+-- Sabores ligados que ainda dão um copo deste tamanho. Cardápio sem sabores: nil.
+function ShopLogic.flavorsFor(shop: any, pid: string, menu: any, sizeId: string): { string }?
+	if not menu.flavors then
+		return nil
+	end
+	local out = {}
+	local stock = shop.station and shop.station[pid]
+	for _, flavor in menu.flavors do
+		if
+			stock
+			and ShopLogic.menuOn(shop, pid, flavor)
+			and RecipeLogic.check(stock, menu, { size = sizeId, flavor = flavor })
+		then
+			table.insert(out, flavor)
+		end
+	end
+	return out
+end
+
 -- Copos que a estação ainda monta, por tamanho do cardápio (ordem do cardápio).
 function ShopLogic.servable(shop: any, pid: string, menuId: string): { { id: string, n: number } }
 	local out = {}
@@ -360,10 +393,18 @@ function ShopLogic.servable(shop: any, pid: string, menuId: string): { { id: str
 		return out
 	end
 	for _, size in menu.sizes do
-		table.insert(
-			out,
-			{ id = size.id, n = if stock then RecipeLogic.servings(stock, menu, size.id) else 0 }
-		)
+		local n = 0
+		if stock and menu.flavors then
+			-- O sabor ligado que mais rende.
+			for _, flavor in menu.flavors do
+				if ShopLogic.menuOn(shop, pid, flavor) then
+					n = math.max(n, RecipeLogic.servings(stock, menu, size.id, flavor))
+				end
+			end
+		elseif stock then
+			n = RecipeLogic.servings(stock, menu, size.id)
+		end
+		table.insert(out, { id = size.id, n = n })
 	end
 	return out
 end
@@ -419,7 +460,15 @@ local function stationNeed(
 		table.insert(keys, k)
 	end
 	table.sort(keys)
-	local best, bestFill = nil, math.huge
+	-- Base e copos antes de sabores e complementos: sem eles nada sai.
+	local essential: { [string]: boolean } = {}
+	for _, size in menu.sizes do
+		essential[size.cup] = true
+		for k in size.base do
+			essential[k] = true
+		end
+	end
+	local best, bestFill, bestScore = nil, math.huge, math.huge
 	for _, k in keys do
 		local product = products.ingredientFor(k) :: any
 		local cap = config.STATION_CAP[k] or 0
@@ -427,8 +476,15 @@ local function stationNeed(
 			local have = (shop.stock[product.id] or 0) + (partial[product.id] or 0)
 			local room = (cap - (stock[k] or 0)) // product.ingredient.per
 			local fill = (stock[k] or 0) / cap
-			if have > 0 and room >= math.ceil(product.unitsPerBox / 2) and fill < bestFill then
-				best, bestFill = product.id, fill
+			-- Viagem vale a pena com meia caixa, ou com metade do pote quando ele
+			-- é menor que a caixa (antes a granola nunca era reposta).
+			local worth = math.min(
+				math.ceil(product.unitsPerBox / 2),
+				math.ceil(cap / product.ingredient.per / 2)
+			)
+			local score = fill + (if essential[k] then 0 else 0.3)
+			if have > 0 and room >= worth and score < bestScore then
+				best, bestFill, bestScore = product.id, fill, score
 			end
 		end
 	end
@@ -1456,8 +1512,9 @@ local function findStation(
 	return nil
 end
 
--- Pedido por receita: um copo, às vezes com um adicional (20 g). O estoque
--- da estação só baixa no pagamento (montagem atômica).
+-- Pedido por receita: um copo, com sabor quando o cardápio tem, e às vezes
+-- com complementos (20 g de cada). O cliente só pede o que a estação tem. O
+-- estoque só baixa no pagamento (montagem atômica).
 local function orderRecipe(
 	shop: any,
 	c: Customer,
@@ -1466,52 +1523,58 @@ local function orderRecipe(
 	rng: () -> number,
 	config: any
 )
-	local menu = RecipeLogic.MENUS[st.menu]
+	local menu = RecipeLogic.MENUS[st.menu] :: any
 	local stock = shop.station[st.pid]
-	local extras: { [string]: number }? = nil
-	if rng() < (config.RECIPE_EXTRA_CHANCE or 0) then
-		local keys = {}
-		for k in menu.extras do
-			if ShopLogic.menuOn(shop, st.pid, k) then
-				table.insert(keys, k)
-			end
-		end
-		table.sort(keys)
-		local k = keys[1 + math.floor(rng() * #keys)]
-		local try = if k then { [k] = 20 } else nil
-		if try and RecipeLogic.check(stock, menu, { size = sizeId, extras = try }) then
-			extras = try
+	local order: any = { size = sizeId }
+	local flavors = ShopLogic.flavorsFor(shop, st.pid, menu, sizeId)
+	if flavors and #flavors > 0 then
+		order.flavor = flavors[1 + math.floor(rng() * #flavors) % #flavors]
+	end
+	local grams = RecipeLogic.EXTRA_GRAMS
+	local keys = {}
+	for k in menu.extras do
+		if ShopLogic.menuOn(shop, st.pid, k) and (stock[k] or 0) >= grams then
+			table.insert(keys, k)
 		end
 	end
-	local base = 0
-	local remove: { [string]: boolean }? = nil
+	table.sort(keys)
+	for n = 1, menu.extraPicks or 1 do
+		local chance = if n == 1 then config.RECIPE_EXTRA_CHANCE else config.RECIPE_MORE_CHANCE
+		if #keys == 0 or rng() >= (chance or 0) then
+			break
+		end
+		local extras = table.clone(order.extras or {})
+		extras[table.remove(keys, 1 + math.floor(rng() * #keys) % #keys) :: string] = grams
+		local try = { size = sizeId, flavor = order.flavor, extras = extras }
+		if not RecipeLogic.check(stock, menu, try) then
+			break -- passou do limite do copo, ou a base usa o mesmo pote
+		end
+		order.extras = extras
+	end
 	for _, s in menu.sizes do
-		if s.id == sizeId then
-			base = s.price
-			-- "Sem tomate", "sem calda": só ingrediente removível da receita.
-			if menu.removable and rng() < (config.RECIPE_REMOVE_CHANCE or 0) then
-				local keys = {}
-				for k in s.base do
-					if menu.removable[k] then
-						table.insert(keys, k)
-					end
+		-- "Sem tomate", "sem calda": só ingrediente removível da receita.
+		if s.id == sizeId and menu.removable and rng() < (config.RECIPE_REMOVE_CHANCE or 0) then
+			local out = {}
+			for k in s.base do
+				if menu.removable[k] then
+					table.insert(out, k)
 				end
-				table.sort(keys)
-				if #keys > 0 then
-					remove = { [keys[1 + math.floor(rng() * #keys)]] = true }
-				end
+			end
+			table.sort(out)
+			if #out > 0 then
+				order.remove = { [out[1 + math.floor(rng() * #out)]] = true }
 			end
 		end
 	end
-	local price = base + (if extras then math.floor(20 * menu.extraPrice + 0.5) else 0)
 	table.insert(c.basket, {
 		p = sizeId,
 		u = 1,
-		price = price,
+		price = RecipeLogic.price(menu, order),
 		station = st.pid,
 		menu = st.menu,
-		extras = extras,
-		remove = remove,
+		flavor = order.flavor,
+		extras = order.extras,
+		remove = order.remove,
 	})
 end
 
@@ -1590,21 +1653,28 @@ local function checkout(
 				c.missing += 1
 			end
 		elseif line.station then
-			-- Montagem atômica na estação; sem ingrediente, oferece o tamanho
-			-- menor que ainda dá; sem nada, o pedido conta como "faltou".
+			-- Montagem atômica na estação; sem ingrediente, oferece o
+			-- pedido mais parecido que ainda dá; sem nada, o pedido conta como "faltou".
 			local stock = shop.station and shop.station[line.station]
 			local menu = RecipeLogic.MENUS[line.menu or ""]
 			local res, sold = nil, line.p
 			if stock and menu then
-				local alt
-				res, _, alt = RecipeLogic.assemble(
-					stock,
-					menu,
-					{ size = line.p, extras = line.extras, remove = line.remove }
-				)
-				if not res and alt then
-					res = RecipeLogic.assemble(stock, menu, { size = alt })
-					sold = alt
+				local order = {
+					size = line.p,
+					flavor = line.flavor,
+					extras = line.extras,
+					remove = line.remove,
+				}
+				res = RecipeLogic.assemble(stock, menu, order)
+				if not res then
+					local station = line.station :: string
+					local other = RecipeLogic.substitute(stock, menu, order, function(id)
+						return ShopLogic.menuOn(shop, station, id)
+					end)
+					if other then
+						res = RecipeLogic.assemble(stock, menu, other)
+						sold = other.size
+					end
 				end
 			end
 			if res then

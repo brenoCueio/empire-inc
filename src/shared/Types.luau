@@ -134,7 +134,7 @@ export type ClientState = {
 				assign: string?,
 			}
 		},
-		stations: { { pid: string, menu: string, off: { string } } }?,
+		stations: { { pid: string, menu: string, off: { string }, stock: { [string]: number } } }?,
 	}?,
 	-- Máquinas que vendem sozinhas (MachineService).
 	machines: {

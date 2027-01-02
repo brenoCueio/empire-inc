@@ -5,6 +5,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Versões publicadas na experiência pública só existem com autorização do dono.
 
 
+## 2027-01-02
+- Açaiteria completa, na estação de açaí que já existia: seis tamanhos (150 ml a 1 litro), nove sabores e dezesseis complementos, com 21 ingredientes novos no fornecedor. O sabor é um creme que entra no lugar do tradicional e soma no preço; cada copo aceita até três complementos. Preços dos tamanhos antigos não mudaram. Faltou ingrediente na hora: o cliente leva outro sabor antes de diminuir o copo.
+- Cardápio das estações de receita (açaí, sorvete, chapa e pratos) em painel próprio (RecipeMenuController), por categorias: preço, margem, quanto ainda sai e liga/desliga. Aba de estoque em litros, quilos e unidades, com o rendimento por caixa (10 L de polpa = 28 copos de 500 ml). Abre com E na estação, de mãos vazias.
+- Correção: o repositor nunca levava granola, banana, batata palha, parmesão e outros ingredientes cujo pote é menor que meia caixa. Agora leva, e põe base e embalagem antes de sabores e complementos.
+
 ## 2027-01-01
 - Ajuda: botão "?" em Empresa, Construir, Expandir, Mapa, Finanças, Bônus e Diagnóstico, com perguntas e respostas curtas do tema daquela tela, em português e inglês. São 10 temas (Config/Help), todos também em Ajustes, aba Geral. O tema Fornecedor está pronto; o botão entra com a reforma daquele painel.
 - Interface limpa: F2 (ou Ajustes, aba Geral) esconde tudo, inclusive os avisos de interação, para observar, fotografar e gravar; o menu da esquerda recolhe por uma seta; e o minimapa pode ser desligado, normal ou grande. As escolhas ficam salvas (chave opcional settings.ui).

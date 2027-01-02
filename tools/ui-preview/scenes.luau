@@ -439,6 +439,35 @@ local function machines(tab, prepare)
 		end
 	end)
 end
+local function recipe(tab)
+	return company("RecipeMenuController", function(C, ctx)
+		local ClientState = ctx.load("src/client/ClientState")
+		local s = ClientState.get()
+		s.store.stations = {
+			{
+				pid = "a1",
+				menu = "acai",
+				off = { "acai_150", "cream_special", "gummies" },
+				stock = {
+					acai = 6200,
+					cream = 1400,
+					cup_300 = 80,
+					cup_500 = 62,
+					cup_700 = 0,
+					cream_strawberry = 2400,
+					cream_choco = 300,
+					granola = 1500,
+					banana = 60,
+					hazelnut = 500,
+				},
+			},
+		}
+		ClientState.set(s)
+		C.open("a1", tab)
+	end)
+end
+scenes.recipeMenu = recipe("menu")
+scenes.recipeStock = recipe("stock")
 scenes.machine = machines("p1")
 scenes.machinePlay = machines("p6")
 scenes.machineMax = machines("p3")
