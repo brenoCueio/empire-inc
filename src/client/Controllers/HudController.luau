@@ -927,6 +927,11 @@ function HudController.setFocus(on: boolean)
 	for _, listener in focusListeners do
 		task.spawn(listener, on)
 	end
+	-- Com painel aberto, os avisos ficam no cabeçalho dele, entre o título e o X:
+	-- no meio eles cobriam os filtros do fornecedor.
+	if toastHolder then
+		toastHolder.Position = UDim2.new(0.5, 0, 0, if focused then 16 else 120)
+	end
 end
 
 function HudController.init()

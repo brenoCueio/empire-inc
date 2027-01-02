@@ -62,7 +62,7 @@ local function action(parent: Instance, order: number, text: string, color: Colo
 	b.LayoutOrder = order
 	b.Text = text
 	b.TextWrapped = true
-	b.Activated:Connect(act)
+	Kit.press(b, act)
 end
 
 local function nameOf(id: string): string

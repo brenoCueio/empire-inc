@@ -55,7 +55,7 @@ function SupplyCart.new(
 	local goShop = Kit.button(lines, "GoShop", C.action, 15)
 	goShop.LayoutOrder = 1
 	goShop.Size = UDim2.fromOffset(260, 44)
-	goShop.Activated:Connect(openCatalog)
+	Kit.press(goShop, openCatalog)
 
 	-- Atalhos: esvaziar, repetir, completar estoque, guardar lista.
 	local tools = Kit.scroll(left, "Tools", true)
@@ -66,7 +66,7 @@ function SupplyCart.new(
 	local function tool(name: string, order: number, act: () -> ()): TextButton
 		local b = Kit.chip(tools, name, 44)
 		b.LayoutOrder = order
-		b.Activated:Connect(act)
+		Kit.press(b, act)
 		return b
 	end
 	local clear = tool("Clear", 1, function()
@@ -90,7 +90,7 @@ function SupplyCart.new(
 	fillButton.Position = UDim2.fromOffset(76, 0)
 	fillButton.Size = UDim2.new(0.5, -80, 1, 0)
 	fillButton.TextWrapped = true
-	fillButton.Activated:Connect(function()
+	Kit.press(fillButton, function()
 		local n = Kit.number(target.Text)
 		if n > 0 then
 			Supply.addLines(SupplyIndex.topUp(entries("low"), Supply.context(), n))
@@ -105,7 +105,7 @@ function SupplyCart.new(
 	saveList.Position = UDim2.fromScale(1, 0)
 	saveList.Size = UDim2.new(0, 124, 1, 0)
 	saveList.TextWrapped = true
-	saveList.Activated:Connect(function()
+	Kit.press(saveList, function()
 		if string.match(listName.Text, "%S") and #Supply.cart() > 0 then
 			Net.fire("SaveSupplyList", string.sub(listName.Text, 1, 100), Supply.cart())
 			listName.Text = ""
@@ -165,10 +165,11 @@ function SupplyCart.new(
 		more.Size = UDim2.fromOffset(116, 36)
 		local steps = Kit.paragraph(b, "Steps", 13, false, C.text)
 		steps.LayoutOrder = 4
+		-- Contém o botão "Como funciona": com Kit.press, ele escolheria o modo.
 		b.Activated:Connect(function()
 			Supply.setMode(mode)
 		end)
-		more.Activated:Connect(function()
+		Kit.press(more, function()
 			how[mode] = not how[mode]
 			self.refresh()
 		end)
@@ -193,7 +194,7 @@ function SupplyCart.new(
 	confirm.Position = UDim2.fromScale(1, 1)
 	confirm.Size = UDim2.fromOffset(380, 50)
 	confirm.TextWrapped = true
-	confirm.Activated:Connect(function()
+	Kit.press(confirm, function()
 		if not Supply.problem(Supply.mode, Supply.quote(Supply.mode)) then
 			Supply.send()
 		end
@@ -236,7 +237,7 @@ function SupplyCart.new(
 				b.AnchorPoint = Vector2.new(1, 0.5)
 				b.Position = UDim2.new(1, x, 0.5, 0)
 				b.Size = UDim2.fromOffset(40, 44)
-				b.Activated:Connect(act)
+				Kit.press(b, act)
 				return b
 			end
 			small("−", -262, function()
@@ -352,14 +353,14 @@ function SupplyCart.new(
 			local b = Kit.chip(saved, `List{n}`, 42)
 			b.LayoutOrder = n * 2
 			b.Text = `{list.n} ({#list.l})`
-			b.Activated:Connect(function()
+			Kit.press(b, function()
 				Supply.addLines(list.l)
 			end)
 			local x = Kit.button(saved, `Remove{n}`, C.panelLight, 14)
 			x.LayoutOrder = n * 2 + 1
 			x.Text = "×"
 			x.Size = UDim2.fromOffset(36, 42)
-			x.Activated:Connect(function()
+			Kit.press(x, function()
 				Net.fire("RemoveSupplyList", list.n)
 			end)
 			table.insert(listMade, b)
