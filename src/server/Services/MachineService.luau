@@ -247,7 +247,10 @@ local function sell(player: Player, profile: any, e: MachineLogic.Event)
 		category = "revenue",
 	})
 	-- Vendas recentes no fornecedor.
-	SupplyBook.noteSold(SupplyBook.of(profile), { [e.p :: string] = e.u or 1 }, os.time())
+	if e.p then
+		-- Uso pago (entretenimento) não tem produto.
+		SupplyBook.noteSold(SupplyBook.of(profile), { [e.p] = e.u or 1 }, os.time())
+	end
 	local ups = ShopLogic.addXp(shop, (e.u or 0) * Store.XP_PER_UNIT, Store)
 	if ups > 0 then
 		notify(player, "notify.shop.levelUp", { level = shop.level })
