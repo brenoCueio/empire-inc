@@ -71,11 +71,6 @@ local devSpot: TextButton
 local spotIndex = 0
 local devBrands: TextButton
 local brandIndex = 0
-local function brandText(): string
-	return if brandIndex == 0
-		then t("dev.brands.first")
-		else t("dev.brands", { name = t(`dev.brands.{DemoBrands.SPOTS[brandIndex].key}`) })
-end
 local devCrowd: TextButton
 local crowdSizes = { 12, 20, 30, 40, 60, 100, 150, 200 }
 local crowdIndex = 1
@@ -99,6 +94,13 @@ local BUTTONS = { "home", "build", "expand", "store", "supply", "map", "finance"
 
 local function t(key: string, params: { [string]: any }?): string
 	return Strings.get(key, ClientState.locale(), params)
+end
+
+-- Texto do botão "Vitrine das marcas": o ponto em que a câmera está.
+local function brandText(): string
+	return if brandIndex == 0
+		then t("dev.brands.first")
+		else t("dev.brands", { name = t(`dev.brands.{DemoBrands.SPOTS[brandIndex].key}`) })
 end
 
 -- Parâmetros numéricos de dinheiro viram "$1.234,00" no idioma do jogador.
