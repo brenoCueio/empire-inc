@@ -233,6 +233,11 @@ local function renderBake(list: ScrollingFrame, oven: any)
 				status.Position = UDim2.fromOffset(12, 48)
 				status.Size = UDim2.new(1, -280, 0, 18)
 				local on = not off[recipe.id]
+				-- Padeiro ligado, mas sem onde pôr: diz por que ele não assa.
+				if on and not oven.homes[recipe.id] then
+					status.Text = `{status.Text} · {t("oven.noDisplay")}`
+					status.TextColor3 = Theme.colors.gold
+				end
 				action(
 					r,
 					`Auto_{recipe.id}`,
@@ -396,7 +401,7 @@ function OvenController.start()
 		end
 		local now = HttpService:JSONEncode({
 			state.locale,
-			if oven then { oven.pid, oven.stock, oven.off, oven.have } else {},
+			if oven then { oven.pid, oven.stock, oven.off, oven.have, oven.homes } else {},
 			jobs,
 			state.baked or {},
 			state.store and state.store.staff and state.store.staff.baker or 0,

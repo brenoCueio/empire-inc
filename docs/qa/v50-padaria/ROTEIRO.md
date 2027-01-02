@@ -31,3 +31,8 @@ de cada passo e o texto exato de qualquer aviso vermelho do Output.
 13. Forno industrial com kits de prato na mão: continua vendendo pratos.
 14. Vender um forno com ingredientes e uma fornada pronta: tudo volta ao depósito.
 15. Sair e entrar no meio de uma fornada: ela continua de onde parou.
+16. Shopping de teste com uma só vitrine: o padeiro assa apenas o produto dela.
+    Depois de 30 min as fornadas seguem saindo e a vitrine é reposta. As outras
+    receitas dizem "sem vitrine livre para o padeiro".
+17. Minha empresa, lista de expositores: forno sem kits diz "sem kits de pratos
+    (0/30)". Essa conta não é das fornadas, que ficam no painel Produção.

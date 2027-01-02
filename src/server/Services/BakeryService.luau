@@ -245,6 +245,7 @@ function BakeryService.init()
 		local count: { [string]: number } = {}
 		local out = {}
 		local have: { [string]: number }? = nil
+		local homes = BakeryLogic.homes(shop, layout, Products, Store, Bakery)
 		for _, pid in BakeryLogic.ovens(layout, Bakery) do
 			local itemId = layout[pid].i
 			local spec = Bakery.OVENS[itemId]
@@ -279,6 +280,7 @@ function BakeryService.init()
 				off = off,
 				jobs = jobs,
 				have = have,
+				homes = homes,
 			})
 		end
 		if #out > 0 then
