@@ -236,16 +236,18 @@ end
 -- Campo de texto: recebe o teclado ao apertar o mouse, não ao soltar. A tecla
 -- que chega no mesmo quadro do clique passa antes disso: as letras do primeiro
 -- segundo são conferidas e o começo perdido volta para o campo.
-local RESCUE = { 0.35, 1 }
+local RESCUE = { 0.35, 1, 2 }
 -- Letras e números desde o último clique. Escuta única e permanente: uma
 -- criada só depois do clique já não ouviria a tecla do mesmo quadro.
 local pressed = ""
 -- Apagou desde o clique: o texto menor é escolha de quem digita.
 local edited = false
--- Última tecla e quando: digitando muito rápido, a tecla do mesmo quadro chega
--- antes do próprio clique ("banca" virava "anca").
-local SAME_FRAME = 0.03
-local lastChar, lastAt = "", 0
+-- Digitando muito rápido, a tecla chega antes do próprio clique, às vezes em
+-- outro quadro ("banca" virava "anca"): as deste intervalo também contam.
+local EARLY = 0.15
+local keys: { LostKeys.Key } = {}
+-- Teclas do teclado desde o clique, com letra ou sem: só para o log.
+local heardKeys = 0
 local listening = false
 local function listen()
 	if listening then
@@ -254,17 +256,23 @@ local function listen()
 	listening = true
 	UserInputService.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			pressed = if os.clock() - lastAt < SAME_FRAME then lastChar else ""
-			edited = false
+			pressed = LostKeys.recent(keys, os.clock(), EARLY)
+			edited, heardKeys = false, 0
+			table.clear(keys)
 		elseif input.UserInputType == Enum.UserInputType.Keyboard and #pressed < 40 then
+			heardKeys += 1
 			if input.KeyCode == Enum.KeyCode.Backspace or input.KeyCode == Enum.KeyCode.Delete then
 				edited = true
 				return
 			end
 			local char = UserInputService:GetStringForKeyCode(input.KeyCode)
 			if string.match(char, "^%w$") then
-				lastChar, lastAt = string.lower(char), os.clock()
-				pressed ..= lastChar
+				char = string.lower(char)
+				pressed ..= char
+				table.insert(keys, { char = char, at = os.clock() })
+				if #keys > 8 then
+					table.remove(keys, 1)
+				end
 			end
 		end
 	end)
@@ -297,6 +305,13 @@ function Theme.quickFocus(box: TextBox)
 				end
 				local typed = string.sub(box.Text, #before + 1)
 				local missing = LostKeys.missing(pressed, typed)
+				-- Só DEV e TESTE: se uma letra sumir, o log diz o que chegou ao jogo.
+				local state = ClientState.get()
+				if state and state.devTools and (typed ~= "" or heardKeys > 0) then
+					print(
+						`[Campo] {box.Name} aos {wait}s: teclas={heardKeys} letras="{pressed}" campo="{typed}" devolve="{missing}"`
+					)
+				end
 				if missing ~= "" then
 					box.Text = before .. missing .. typed
 					box.CursorPosition = #box.Text + 1
