@@ -14,6 +14,7 @@ local SPECS = {
 	"./specs/ReceiptProcessorSpec",
 	"./specs/SharedSpec",
 	"./specs/GoodsLayoutSpec",
+	"./specs/DevFillSpec",
 	"./specs/CitySpec",
 	"./specs/EstateLogicSpec",
 	"./specs/BuildLogicSpec",

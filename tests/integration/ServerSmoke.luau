@@ -2913,6 +2913,31 @@ do
 		stocked += 1
 	end
 	check(stocked >= 20, `shopping: {stocked} expositores abastecidos`)
+	-- Botão "Abastecer móveis colocados": enche a peça vazia e não monta nada.
+	do
+		local target: string? = nil
+		for key in mall.shop.shelves do
+			if not string.find(key, "-s", 1, true) then
+				target = key
+				break
+			end
+		end
+		mall.shop.shelves[target :: string] = nil
+		A:fire(p2, "DevCommand", "stockPlaced")
+		task.wait(0.2)
+		local items = 0
+		for _ in mall.estate.layout do
+			items += 1
+		end
+		local s = mall.shop.shelves[target :: string]
+		check(
+			s ~= nil
+				and s.u > 0
+				and items == mallItems
+				and lastNotify(A, p2)[1] == "notify.dev.stockPlaced",
+			`móveis colocados abastecidos sem montar nada ({items}/{mallItems})`
+		)
+	end
 	-- Auditoria V50: café, moda, joalheria e restaurante também abastecidos
 	-- (antes só os produtos sem segmento entravam e essas peças ficavam vazias).
 	do

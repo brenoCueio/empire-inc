@@ -35,6 +35,7 @@ export type Options = {
 	onHide: (() -> ())?,
 	onTab: ((id: string) -> ())?,
 	help: string?, -- tema do botão "?"
+	back: string?, -- texto do botão de voltar à esquerda, segunda saída do painel
 	overlay: boolean?, -- abre por cima do painel atual, sem fechá-lo
 }
 
@@ -118,6 +119,16 @@ function Panel.new(options: Options): Panel
 		help.Position = UDim2.new(1, -Theme.TOUCH_MIN - 6, 0, 0)
 	end
 
+	local back: TextButton? = nil
+	if options.back then
+		local b = Theme.button(header, "Back", Theme.colors.panelLight)
+		b.Size = UDim2.fromOffset(96, Theme.TOUCH_MIN)
+		b.TextSize = 15
+		title.Position = UDim2.fromOffset(108, 0)
+		title.Size = UDim2.new(1, -212, 1, 0)
+		back = b
+	end
+
 	local tabs = options.tabs or {}
 	local top = HEADER + 6
 	local tabButtons: { [string]: TextButton } = {}
@@ -181,6 +192,9 @@ function Panel.new(options: Options): Panel
 		tab = if tabs[1] then tabs[1].id else "main",
 		refresh = function()
 			title.Text = options.text(options.title)
+			if back and options.back then
+				back.Text = options.text(options.back)
+			end
 			for _, tab in tabs do
 				local b = tabButtons[tab.id]
 				local on = tab.id == self.tab
@@ -252,6 +266,9 @@ function Panel.new(options: Options): Panel
 		end,
 	}
 	Theme.onPress(close, self.close)
+	if back then
+		Theme.onPress(back, self.close)
+	end
 	if options.overlay then
 		Modal.needsMouse(frame)
 	else
