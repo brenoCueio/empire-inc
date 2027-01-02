@@ -395,18 +395,29 @@ scenes.fuel = fuel({
 	capacity = 1000,
 	bays = 2,
 	working = 2,
+	count = { fuel = 2, ev = 1, wash = 1 },
+	sold = { ev = { n = 9, r = 228 }, wash = { n = 14, r = 350 } },
+	lure = 20,
 	n = 48,
 	r = 5760,
 	c = 5184,
 	way = { { l = 250, eta = 84 } },
 })
-scenes.fuelMissing = fuel({ missing = "bay" })
+scenes.fuelMissing = fuel({ missing = "bay", count = {} })
 scenes.parkingMissing = parking("meter")
 local function driveThru(missing)
 	return company("DriveThruController", function(C, ctx)
 		local ClientState = ctx.load("src/client/ClientState")
 		local s = ClientState.get()
-		s.drive = { missing = missing, off = false, queue = 3, menu = if missing then 1 else 6, full = 4, n = 48, r = 1250 }
+		s.drive = {
+			missing = missing,
+			off = false,
+			queue = 3,
+			menu = if missing then 1 else 6,
+			full = 4,
+			n = 48,
+			r = 1250,
+		}
 		ClientState.set(s)
 		C.open()
 	end)
@@ -669,16 +680,18 @@ end)
 scenes.supplyUse = company("SupplyController", function(C, ctx)
 	C.toggle()
 	local store = ctx.load("src/client/Supply/SupplyStore")
-	for _, name in {
-		"Node_market.drinks",
-		"Node_market.drinks.soda",
-		"Sort",
-		"Sort_cheap",
-		"Filter_afford",
-		"Quick50",
-		"More",
-		"Add",
-	} do
+	for _, name in
+		{
+			"Node_market.drinks",
+			"Node_market.drinks.soda",
+			"Sort",
+			"Sort_cheap",
+			"Filter_afford",
+			"Quick50",
+			"More",
+			"Add",
+		}
+	do
 		ctx.press(name)
 		ctx.wait(0.1)
 	end

@@ -16,6 +16,7 @@ local Fuel = require(ReplicatedStorage.Shared.Config.Fuel)
 local Infra = require(ReplicatedStorage.Shared.Config.Infra)
 local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
 local FuelLogic = require(ReplicatedStorage.Shared.Logic.FuelLogic)
+local LayoutView = require(ReplicatedStorage.Shared.Logic.LayoutView)
 local Parking = require(ReplicatedStorage.Shared.Logic.Parking)
 local ProfileSchema = require(script.Parent.Parent.Core.ProfileSchema)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
@@ -41,9 +42,35 @@ local function notify(player: Player, key: string, params: { [string]: any }?)
 	NetService.get("Notify"):FireClient(player, key, params)
 end
 
+-- Só as peças do posto, refeitas quando a planta muda.
+local pieces: { [any]: { revision: number, list: { [string]: any } } } = setmetatable(
+	{},
+	{ __mode = "k" }
+) :: any
+local function station(layout: { [string]: any }): { [string]: any }
+	local revision = LayoutView.revision(layout)
+	local cache = pieces[layout]
+	if not cache or cache.revision ~= revision then
+		cache = { revision = revision, list = {} }
+		for pid, e in layout do
+			if
+				Infra.BAYS[e.i]
+				or Fuel.EQUIPMENT[e.i]
+				or Fuel.TANKS[e.i]
+				or Fuel.CANOPIES[e.i]
+				or Fuel.SIGNS[e.i]
+			then
+				cache.list[pid] = e
+			end
+		end
+		pieces[layout] = cache
+	end
+	return cache.list
+end
+
 local function survey(profile: any): FuelLogic.Survey
 	return FuelLogic.survey(
-		profile.estate.layout,
+		station(profile.estate.layout),
 		Catalog,
 		BuildLogic,
 		Infra.BAYS,
@@ -82,12 +109,38 @@ local function driveSeconds(points: { Vector3 }): number
 end
 
 local function stopHose(rt: any, id: number)
+	rt.fuelStand = nil
 	CustomerVisuals.hose(rt.visuals, `hose_{id}`, nil, nil)
 	CustomerVisuals.remove(rt.visuals, `fuel_{id}`)
 end
 
--- O motorista desce, pega a mangueira e fica ao lado do carro.
-local function startHose(player: Player, rt: any, profile: any, e: FuelLogic.Event, pump: string)
+-- Lugar do frentista: no carro que está abastecendo, ou ao lado da bomba.
+function FuelService.post(player: Player, layout: any, rt: any): Vector3?
+	if rt.fuelStand then
+		return rt.fuelStand
+	end
+	local territory = EstateService.territoryOf(player)
+	local first = nil
+	for pid, e in station(layout) do
+		if Fuel.PUMPS[e.i] and (not first or pid < first) then
+			first = pid
+		end
+	end
+	local cf = territory and first and BuildService.itemCFrame(territory, layout[first])
+	return if cf then cf:PointToWorldSpace(Vector3.new(2.8, 0, 0)) else nil
+end
+
+-- O motorista desce (ou o frentista vem), pega a mangueira e fica ao lado do
+-- carro. Na lavagem ninguém desce.
+local function startHose(
+	player: Player,
+	rt: any,
+	profile: any,
+	e: FuelLogic.Event,
+	pump: string,
+	attended: boolean
+)
+	local service = Fuel.SERVICES[e.service :: string]
 	local territory = EstateService.territoryOf(player)
 	local entry = profile.estate.layout[pump]
 	local cf = territory and entry and BuildService.itemCFrame(territory, entry)
@@ -99,10 +152,11 @@ local function startHose(player: Player, rt: any, profile: any, e: FuelLogic.Eve
 		end
 		model:SetAttribute("FuelLiters", e.l)
 		model:SetAttribute("FuelDur", e.seconds)
+		model:SetAttribute("FuelKind", e.service)
 		-- Por último: é a mudança que o cliente escuta.
 		model:SetAttribute("FuelAt", serverNow())
 	end
-	if not cf or not car then
+	if not cf or not car or (service and not service.hose) then
 		return
 	end
 	local way = car.Position - cf.Position
@@ -118,8 +172,17 @@ local function startHose(player: Player, rt: any, profile: any, e: FuelLogic.Eve
 		cf:PointToWorldSpace(Vector3.new(0.95, 2.4, 0.2)),
 		filler
 	)
-	local key = `fuel_{e.id}`
 	local stand = cf.Position + way.Unit * 2.4 + Vector3.new(-way.Unit.Z, 0, way.Unit.X) * 1.4
+	local worker = `staff_{Fuel.ROLE}_1`
+	if attended and not service and CustomerVisuals.has(rt.visuals, worker) then
+		rt.fuelStand = stand
+		CustomerVisuals.walkTo(rt.visuals, worker, { stand }, function()
+			CustomerVisuals.pose(rt.visuals, worker, nil, filler)
+			CustomerVisuals.gesture(rt.visuals, worker, "pick")
+		end)
+		return
+	end
+	local key = `fuel_{e.id}`
 	CustomerVisuals.spawnWorker(rt.visuals, key, "visitor", "", stand)
 	CustomerVisuals.pose(rt.visuals, key, nil, filler)
 	CustomerVisuals.gesture(rt.visuals, key, "pick")
@@ -159,12 +222,29 @@ local function truck(player: Player, profile: any, rt: any, s: FuelLogic.Survey,
 end
 
 -- rt: o que o ShopService guarda por loja (desenho, sorteio, divulgação).
-function FuelService.tick(player: Player, profile: any, rt: any, dt: number, carTrip: CarTrip)
+-- attended: frentista trabalhando.
+function FuelService.tick(
+	player: Player,
+	profile: any,
+	rt: any,
+	dt: number,
+	carTrip: CarTrip,
+	attended: boolean?
+)
 	local saved: FuelLogic.Saved? = profile.shop.fuel
-	if not saved then
+	if not saved and next(station(profile.estate.layout)) == nil then
 		return
 	end
 	local s = survey(profile)
+	if not saved then
+		-- Serviços não dependem da primeira compra de combustível.
+		if next(s.bays) == nil then
+			return
+		end
+		saved = FuelLogic.new()
+		profile.shop.fuel = saved
+	end
+	assert(saved, "posto sem dados")
 	truck(player, profile, rt, s, carTrip)
 	local landed = FuelLogic.deliver(saved, os.time())
 	if landed > 0 then
@@ -175,7 +255,7 @@ function FuelService.tick(player: Player, profile: any, rt: any, dt: number, car
 	rt.fuel = rt.fuel or FuelLogic.newSim()
 	local sim: FuelLogic.Sim = rt.fuel
 	local visuals = rt.visuals
-	for _, e in FuelLogic.step(sim, saved, s, dt, rt.rng, Fuel, rt.sim.boost) do
+	for _, e in FuelLogic.step(sim, saved, s, dt, rt.rng, Fuel, rt.sim.boost, attended) do
 		local id = carId(e.id)
 		if e.kind == "arrive" then
 			local territory = EstateService.territoryOf(player)
@@ -191,21 +271,24 @@ function FuelService.tick(player: Player, profile: any, rt: any, dt: number, car
 				end
 			end
 		elseif e.kind == "fill" then
-			startHose(player, rt, profile, e, s.bays[e.bay])
+			startHose(player, rt, profile, e, s.bays[e.bay], attended == true)
 		elseif e.kind == "pay" then
 			CustomerVisuals.gesture(visuals, `fuel_{e.id}`, "pick")
 		elseif e.kind == "sale" then
+			local fuel = e.service == "fuel"
 			business(profile)
 			EconomyService.transact(player, {
-				id = `fuel_{player.UserId}_{saved.n}`,
+				id = if fuel
+					then `fuel_{player.UserId}_{saved.n}`
+					else `fuel_{e.service}_{player.UserId}_{(saved.s :: any)[e.service].n}`,
 				to = "personal",
 				business = Fuel.BUSINESS,
 				amount = e.amount :: number,
-				reason = "fuel.sale",
+				reason = if fuel then "fuel.sale" else `fuel.{e.service}`,
 				category = "revenue",
 			})
 			local b = profile.businesses[Fuel.BUSINESS] :: any
-			if b and e.l then
+			if fuel and b and e.l then
 				b.cogs = (b.cogs or 0) + FuelLogic.cost(e.l :: number, Fuel)
 			end
 			local car = CustomerVisuals.carAt(visuals, id)
@@ -221,7 +304,8 @@ function FuelService.tick(player: Player, profile: any, rt: any, dt: number, car
 	end
 	-- Acabou: avisa uma vez, até a próxima entrega.
 	if
-		not s.missing
+		s.count.fuel
+		and not s.missing
 		and saved.n > 0
 		and saved.l < Fuel.MIN_LITERS
 		and #saved.due == 0
@@ -277,7 +361,7 @@ function FuelService.init()
 		end
 		local s = survey(profile)
 		if s.total == 0 and s.capacity == 0 and not profile.shop.fuel then
-			state.fuel = { missing = s.missing }
+			state.fuel = { missing = s.missing, count = {} }
 			return
 		end
 		local saved: FuelLogic.Saved = profile.shop.fuel or FuelLogic.new()
@@ -298,6 +382,9 @@ function FuelService.init()
 			r = saved.r,
 			c = saved.c,
 			way = way,
+			count = s.count,
+			sold = saved.s,
+			lure = math.floor((s.lure - 1) * 100 + 0.5),
 		}
 	end)
 end

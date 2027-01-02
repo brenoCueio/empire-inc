@@ -3218,6 +3218,7 @@ local function staffLabel(role: string, n: number): string
 		seller = "Vendedor",
 		boxoffice = "Bilheteiro",
 		drivethru = "Atendente",
+		attendant = "Frentista",
 	}
 	return `{names[role] or role} {n}`
 end
@@ -3355,6 +3356,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 					elseif role == "seller" then spotAt(Store.DEALER_SPOTS, i)
 					elseif role == "boxoffice" then spotAt(Store.CINEMA_SCREENS, i)
 					elseif role == "drivethru" then DriveThruService.post(player, layout)
+					elseif role == "attendant" then FuelService.post(player, layout, rt)
 					else storagePos
 				if not CustomerVisuals.has(rt.visuals, key) then
 					local member = shop.crew[role] and shop.crew[role][i]
@@ -3685,7 +3687,14 @@ local function simulate(player: Player, dt: number)
 	hotelTick(player, profile, rt, dt)
 	gymTick(player, profile, rt, dt)
 	MachineService.tick(player, profile, rt, dt)
-	FuelService.tick(player, profile, rt, dt, ShopService.carTrip)
+	FuelService.tick(
+		player,
+		profile,
+		rt,
+		dt,
+		ShopService.carTrip,
+		working(shop, rt, "attendant") > 0
+	)
 	DriveThruService.tick(player, profile, rt, dt, working(shop, rt, DriveThru.ROLE))
 	contractTick(player, profile)
 	driverTick(player, profile)

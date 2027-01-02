@@ -88,7 +88,9 @@ local function play(items: { string }, limit: number, boost: number, workers: nu
 	return saved.n / MINUTES, saved.r / MINUTES, (saved.r - cost) / MINUTES, #choices
 end
 
-print("| Cardápio | Movimento | Atendentes | Carros/min | Faturamento/min | Lucro da comida/min | Salário/min | Sobra/min |")
+print(
+	"| Cardápio | Movimento | Atendentes | Carros/min | Faturamento/min | Lucro da comida/min | Salário/min | Sobra/min |"
+)
 print("|---|---|---|---|---|---|---|---|")
 local MENUS = {
 	{ "1 lanche", { "griddle" }, 1 },
@@ -102,19 +104,28 @@ local MENUS = {
 	{ "tudo", { "griddle", "icecream_freezer", "acai_station" }, 99 },
 }
 for _, m in MENUS do
-	for _, move in {
-		{ "mínimo (50%)", 0.5 },
-		{ "baixo (92%)", 0.92 }, -- todos pagam estacionamento, sem divulgação
-		{ "médio (130%)", 1.3 },
-		{ "alto (200%)", 2 }, -- teto da divulgação
-	} do
+	for _, move in
+		{
+			{ "mínimo (50%)", 0.5 },
+			{ "baixo (92%)", 0.92 }, -- todos pagam estacionamento, sem divulgação
+			{ "médio (130%)", 1.3 },
+			{ "alto (200%)", 2 }, -- teto da divulgação
+		}
+	do
 		for workers = 1, Store.STAFF.drivethru.max do
 			local cars, income, profit, n = play(m[2], m[3], move[2], workers)
 			print(
 				string.format(
 					"| %s (%d opções) | %s | %d | %.2f | $%.1f | $%.1f | $%d | $%.1f |",
-					m[1], n, move[1], workers, cars, income, profit,
-					SALARY * workers, profit - SALARY * workers
+					m[1],
+					n,
+					move[1],
+					workers,
+					cars,
+					income,
+					profit,
+					SALARY * workers,
+					profit - SALARY * workers
 				)
 			)
 		end

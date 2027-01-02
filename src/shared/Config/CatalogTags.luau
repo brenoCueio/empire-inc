@@ -117,8 +117,12 @@ CatalogTags.PLACES = {
 		"parking_parapet bollard light_bollard traffic_cone road_barrier wheel_stop column_guard",
 	},
 	{
+		"roads.gear.fuel",
+		"gas_pump fuel_bay fuel_tank ev_charger air_pump wash_bay fuel_canopy price_totem drive_menu drive_pay drive_window",
+	},
+	{
 		"roads.gear.service",
-		"gas_pump fuel_bay fuel_tank drive_menu drive_pay drive_window ev_charger garage_light cart_corral",
+		"garage_light cart_corral",
 	},
 	{ "roads.gear.bikes", "bike_rack bike_hoops bike_shelter bike_share_dock bike_repair" },
 
