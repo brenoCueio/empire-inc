@@ -14,6 +14,8 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ## 2027-01-01
 - Campos de texto: as letras digitadas logo depois do clique são devolvidas mesmo quando o campo demora a receber o teclado ("banca" virava "nca").
+- Cliques engolidos na faixa direita da tela: os botões de fechar e as setas de andar respondem mesmo quando o Roblox não entrega o clique ao jogo, e o log de teste registra "engolido". O medidor de desempenho some por inteiro ao ser desligado e sai da frente quando um painel ou o Construir abre; ele passou da direita para a esquerda da tela. O botão do guia da retirada (Chamar veículo) também responde ao clique engolido.
+- Painel Dev: botão que prende a lista de jogadores do Roblox ligada ou desligada, para achar quem engole os cliques da faixa direita.
 - Avisos no topo da tela: não seguram mais o clique do que está embaixo, e um toque no aviso o dispensa.
 - Mercadoria: com pouco estoque, a fila da frente de todas as prateleiras aparece primeiro; a banca e a ilha enchiam só um lado. O interior das peças geladas ficou mais escuro.
 - Ferramenta de teste: abastecer a empresa demo também pede bananas e pizza congelada.

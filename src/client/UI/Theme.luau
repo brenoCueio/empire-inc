@@ -4,6 +4,7 @@
 	Azul-noite com dourado. Toda tela usa estas cores e fontes, nunca valores soltos.
 ]]
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -141,13 +142,9 @@ local function watchClicks()
 		return
 	end
 	watching = true
-	UserInputService.InputBegan:Connect(function(input, processed)
-		if input.UserInputType ~= Enum.UserInputType.MouseButton1 then
-			return
-		end
+	local function clicked(at: Vector2, processed: any)
 		local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 		if playerGui then
-			local at = input.Position
 			local under = playerGui:GetGuiObjectsAtPosition(at.X, at.Y) :: any
 			local button = ClickReach.find(under, pressable)
 				or ClickReach.near(at.X, at.Y, under, pressable)
@@ -170,6 +167,31 @@ local function watchClicks()
 				clickOnce(pressable[button])
 			end
 		end
+	end
+	local heard = 0
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			heard += 1
+			clicked(Vector2.new(input.Position.X, input.Position.Y), processed)
+		end
+	end)
+	-- Clique engolido: o botão do mouse desceu e nenhum InputBegan chegou (faixa
+	-- direita da tela, reteste em c4b61f1). O estado do mouse ainda conta: o
+	-- botão registrado responde, e o log de DEV e TESTE mostra "engolido".
+	local down, before = false, 0
+	RunService.RenderStepped:Connect(function()
+		local now = UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)
+		if now and not down then
+			local at = UserInputService:GetMouseLocation() - GuiService:GetGuiInset()
+			local count = before
+			task.delay(0.1, function()
+				if heard == count and not GuiService.MenuIsOpen then
+					clicked(at, "engolido")
+				end
+			end)
+		end
+		down = now
+		before = heard
 	end)
 end
 
