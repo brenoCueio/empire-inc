@@ -797,12 +797,14 @@ local function drive(trip, back: boolean)
 end
 
 -- out: saída própria (Parking exit), quando não é a entrada ao contrário.
+-- truck: modelo do caminhão do fornecedor, no lugar do carro.
 function CustomerVisuals.arrival(
 	ctx: Context,
 	id: number,
 	pid: string,
 	route: { Vector3 },
-	out: { points: { Vector3 }, reverse: number }?
+	out: { points: { Vector3 }, reverse: number }?,
+	truck: any?
 ): number
 	if not supported or not ctx.points or ctx.busy[pid] then
 		return 0
@@ -812,7 +814,18 @@ function CustomerVisuals.arrival(
 	local car = Instance.new("Model")
 	car.Name = `CustomerCar{id}`
 	local key = ({ "vehicles.carB", "vehicles.carC", "vehicles.carD", "vehicles.carE" })[id % 4 + 1]
-	if not assets.place(key, pose, 4, car, 12) then
+	if truck then
+		local ItemModel = require(game:GetService("ReplicatedStorage").Shared.Build.ItemModel)
+		-- A frente dos modelos é +Z; a do trajeto, -Z.
+		ItemModel.build({
+			Instance = Instance,
+			CFrame = CFrame,
+			Vector3 = Vector3,
+			Color3 = Color3,
+			Enum = Enum,
+		}, truck, 4, pose * CFrame.Angles(0, math.pi, 0)).Parent =
+			car
+	elseif not assets.place(key, pose, 4, car, 12) then
 		car:Destroy()
 		return 0
 	end
@@ -844,6 +857,70 @@ function CustomerVisuals.arrival(
 		seconds += (route[i] - route[i - 1]).Magnitude / 16 + 0.06
 	end
 	return seconds
+end
+
+-- Posto: leva o carro até a bomba e de volta. A regra e os tempos são do
+-- FuelLogic; sem carro desenhado, nada acontece aqui.
+function CustomerVisuals.driveIn(ctx: Context, id: number)
+	local trip = ctx.cars[id]
+	if trip then
+		task.spawn(drive, trip, false)
+	end
+end
+
+function CustomerVisuals.driveOut(ctx: Context, id: number)
+	local trip = ctx.cars[id]
+	if trip then
+		task.spawn(function()
+			drive(trip, true)
+			if ctx.cars[id] == trip then
+				release(ctx, id)
+			end
+		end)
+	end
+end
+
+function CustomerVisuals.carAt(ctx: Context, id: number): CFrame?
+	local trip = ctx.cars[id]
+	return trip and trip.pose
+end
+
+-- Mangueira da bomba até o carro (nil tira).
+function CustomerVisuals.hose(ctx: Context, key: string, from: Vector3?, to: Vector3?)
+	if not supported then
+		return
+	end
+	local old = ctx.folder:FindFirstChild(key)
+	if old then
+		old:Destroy()
+	end
+	if not from or not to then
+		return
+	end
+	local anchor = Instance.new("Part")
+	anchor.Name = key
+	anchor.Anchored = true
+	anchor.CanCollide, anchor.CanTouch, anchor.CanQuery = false, false, false
+	anchor.Transparency = 1
+	anchor.Size = Vector3.one * 0.2
+	anchor.CFrame = CFrame.new(from)
+	-- A curva sai e chega por baixo: eixo X para o chão numa ponta, para cima
+	-- na outra.
+	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+	a.CFrame = CFrame.Angles(0, 0, -math.pi / 2)
+	b.CFrame = CFrame.new(to - from) * CFrame.Angles(0, 0, math.pi / 2)
+	a.Parent, b.Parent = anchor, anchor
+	local beam = Instance.new("Beam")
+	beam.Attachment0, beam.Attachment1 = a, b
+	beam.CurveSize0, beam.CurveSize1 = 2, 2
+	beam.Width0, beam.Width1 = 0.22, 0.22
+	beam.FaceCamera = true
+	beam.Color = ColorSequence.new(Color3.fromRGB(25, 25, 28))
+	beam.Transparency = NumberSequence.new(0)
+	beam.LightInfluence = 1
+	beam.Segments = 16
+	beam.Parent = anchor
+	anchor.Parent = ctx.folder
 end
 
 -- Cena do Modo de teste: um carro vai até a vaga, espera e volta, sem cliente.

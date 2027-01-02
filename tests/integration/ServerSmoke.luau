@@ -3062,6 +3062,57 @@ do
 			and (after11 - after10).Magnitude > 1,
 		"cenas 10 e 11: escada rolante e enfeites animados do shopping"
 	)
+	-- Posto: baias ligadas à rua, carro abastece e paga, compra do fornecedor.
+	do
+		local Station = A:service("FuelService")
+		local FuelLogicT = require("../../src/shared/Logic/FuelLogic")
+		local function books(): (number, number)
+			local b = mall.businesses.fuel
+			return if b then b.revenue else 0, if b then b.expenses else 0
+		end
+		local rt = {
+			visuals = { busy = {}, cars = {}, npcs = {} },
+			sim = {},
+			rng = function()
+				return 0.5
+			end,
+		}
+		-- Sem bonecos no teste: o desenho não faz nada e a regra anda sozinha.
+		local function run(seconds: number)
+			for _ = 1, seconds do
+				Station.tick(p2, mall, rt, 1, function()
+					return nil
+				end)
+			end
+		end
+		mall.shop.fuel = FuelLogicT.new()
+		mall.shop.fuel.l = 100
+		local sold0, spent0 = books()
+		run(240)
+		local sold = books() - sold0
+		check(
+			mall.shop.fuel.n > 0 and sold >= mall.shop.fuel.n * 10 * 6,
+			`posto: {mall.shop.fuel.n} carros pagaram {sold}`
+		)
+		check(
+			mall.shop.fuel.l >= 0 and mall.shop.fuel.l < 10,
+			`posto: para de vender com o tanque vazio ({mall.shop.fuel.l} L)`
+		)
+		A:fire(p2, "BuyFuel", 123)
+		A:fire(p2, "BuyFuel", 500)
+		task.wait(0.2)
+		local _, spent = books()
+		check(
+			#mall.shop.fuel.due == 1 and spent - spent0 == 2700,
+			`posto: pedido pago na hora ({spent - spent0})`
+		)
+		A:fire(p2, "BuyFuel", 1000)
+		task.wait(0.2)
+		check(#mall.shop.fuel.due == 1, "posto: recusa o que não cabe no tanque")
+		mall.shop.fuel.due[1].at = 0
+		run(1)
+		check(mall.shop.fuel.l >= 500, "posto: caminhão descarregou no tanque")
+	end
 	-- Estacionamento pago: acesso ao totem, cobrança pelo livro-caixa e recusa
 	-- quando falta a cancela.
 	do

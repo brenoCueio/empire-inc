@@ -5895,6 +5895,31 @@ local ITEMS: { Item } = {
 		material = "SmoothPlastic",
 	},
 	{
+		-- Posto (Config/Fuel): o carro para aqui, com uma gas_pump encostada.
+		id = "fuel_bay",
+		category = "infra",
+		layer = "object",
+		shape = "fuelBay",
+		w = 3,
+		d = 5,
+		h = 0.2,
+		price = 1_200,
+		color = { 176, 178, 184 },
+		material = "Concrete",
+	},
+	{
+		id = "fuel_tank",
+		category = "infra",
+		layer = "object",
+		shape = "fuelTank",
+		w = 3,
+		d = 2,
+		h = 7,
+		price = 2_000,
+		color = { 240, 241, 245 },
+		material = "Metal",
+	},
+	{
 		-- Estacionamento pago (Config/PaidParking).
 		id = "parking_kiosk",
 		category = "infra",

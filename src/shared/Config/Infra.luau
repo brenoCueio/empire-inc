@@ -77,6 +77,17 @@ Infra.SPOTS = {
 	parking_spot = { vehicle = "car" },
 } :: { [string]: { vehicle: string } }
 
+-- Baias de abastecimento: param um carro como a vaga, mas não são vagas (não
+-- entram na curva de preço nem na contagem; ver Config/Fuel).
+Infra.BAYS = {
+	fuel_bay = { vehicle = "car" },
+} :: { [string]: { vehicle: string } }
+
+-- Qualquer lugar onde um carro de cliente para.
+function Infra.stop(itemId: string): { vehicle: string }?
+	return Infra.SPOTS[itemId] or Infra.BAYS[itemId]
+end
+
 -- Faixa livre de asfalto na entrada da vaga, em células, na largura da vaga.
 Infra.MANEUVER_CELLS = 3
 -- Um carro ocupa um quadrado de 3 × 3 células para andar e virar.

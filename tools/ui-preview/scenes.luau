@@ -348,6 +348,26 @@ local function parking(missing)
 	end)
 end
 scenes.parking = parking(nil)
+local function fuel(state)
+	return company("FuelController", function(C, ctx)
+		local ClientState = ctx.load("src/client/ClientState")
+		local s = ClientState.get()
+		s.fuel = state
+		ClientState.set(s)
+		C.open()
+	end)
+end
+scenes.fuel = fuel({
+	l = 620,
+	capacity = 1000,
+	bays = 2,
+	working = 2,
+	n = 48,
+	r = 5760,
+	c = 5184,
+	way = { { l = 250, eta = 84 } },
+})
+scenes.fuelMissing = fuel({ missing = "bay" })
 scenes.parkingMissing = parking("meter")
 -- Painel das máquinas: uma vendendo, uma vazia, uma desligada.
 local function machine(pid, item, num, status, level, cap, slots, n, extra)

@@ -24,7 +24,7 @@ quem já comprou ganha sem pagar de novo.
 | Entretenimento | Cabine de fotos (`photo_booth`), binóculo (`coin_binoculars`), cadeira de massagem (`massage_chair`) | decoração | uso pago por tempo | máquina de uso | entretenimento |
 | Entretenimento | Máquina de garra (`claw_machine`) | decoração | **só com resultado garantido**: paga, joga e sempre leva o prêmio mostrado. Sem sorteio e sem aposta | máquina de uso | entretenimento |
 | Parque | Roda-gigante (`ferris_wheel`), trampolim (`trampoline`) | decoração | ingresso com lotação | máquina de uso com vários lugares | entretenimento |
-| Posto | Bomba (`gas_pump`), carregador elétrico (`ev_charger`) | decoração | abastecer o carro do cliente | precisa do carro parado na peça | posto de combustível |
+| Posto | Bomba (`gas_pump`), carregador elétrico (`ev_charger`) | bomba pronta (Config/Fuel), carregador é decoração | abastecer o carro do cliente | carregador: reusar a baia do posto | posto de combustível |
 | Finanças | Caixa eletrônico (`atm`) | funciona | já faz parte do banco | própria | pronto |
 
 O que fica como decoração: cabine telefônica, totens de informação, bancas e

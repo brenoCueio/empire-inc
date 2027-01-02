@@ -55,6 +55,7 @@ local MallLogic = require(ReplicatedStorage.Shared.Logic.MallLogic)
 local UniformLogic = require(ReplicatedStorage.Shared.Logic.UniformLogic)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
+local FuelService = require(script.Parent.FuelService)
 local PaidParkingService = require(script.Parent.PaidParkingService)
 local AccessService = require(script.Parent.AccessService)
 local BuildService = require(script.Parent.BuildService)
@@ -3647,6 +3648,7 @@ local function simulate(player: Player, dt: number)
 	hotelTick(player, profile, rt, dt)
 	gymTick(player, profile, rt, dt)
 	MachineService.tick(player, profile, rt, dt)
+	FuelService.tick(player, profile, rt, dt, ShopService.carTrip)
 	contractTick(player, profile)
 	driverTick(player, profile)
 	local now = os.time()
@@ -4041,6 +4043,7 @@ function ShopService.devStock(player: Player)
 	end
 	restockAll(player)
 	MachineService.devFill(profile)
+	FuelService.devFill(profile)
 	StateService.markDirty(player)
 end
 
@@ -4125,13 +4128,14 @@ end
 function ShopService.carTrip(
 	territory: any,
 	layout: any,
-	busy: { [string]: boolean }
+	busy: { [string]: boolean },
+	only: string?
 ): {
 	pid: string,
 	route: { Vector3 },
 	out: { points: { Vector3 }, reverse: number }?,
 }?
-	local spot = Parking.find(layout, Catalog, BuildLogic, Estate.gridCells(), busy)
+	local spot = Parking.find(layout, Catalog, BuildLogic, Estate.gridCells(), busy, only)
 	if not spot then
 		return nil
 	end
@@ -4565,15 +4569,12 @@ function ShopService.start()
 							-- Clientes por vaga operante (3 / +5 por vaga / 200), atrás
 							-- da chave Store.SPOT_CAPACITY até a medição fechar.
 							if Store.SPOT_CAPACITY then
-								local survey = Parking.survey(
-									layoutOf(profile),
-									Catalog,
-									BuildLogic,
-									Estate.gridCells()
-								)
+								local plan = layoutOf(profile)
+								local survey =
+									Parking.survey(plan, Catalog, BuildLogic, Estate.gridCells())
 								local operating = 0
-								for _, st in survey do
-									if st.ok then
+								for pid, st in survey do
+									if st.ok and SpotLogic.isSpot(plan[pid].i) then
 										operating += 1
 									end
 								end
