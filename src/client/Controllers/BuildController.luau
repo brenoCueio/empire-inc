@@ -29,6 +29,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Build = require(ReplicatedStorage.Shared.Config.Build)
+local Bakery = require(ReplicatedStorage.Shared.Config.Bakery)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
@@ -368,7 +369,7 @@ local function accessSpecs(
 	local D = item.d * Estate.CELL
 	if Store.DISPLAYS[item.id] or Store.STATIONS[item.id] then
 		return { { z = D / 2 + 2, depth = 4, color = GREEN, arrow = "▲", role = "customer" } }
-	elseif Products.STORAGE[item.id] then
+	elseif Products.STORAGE[item.id] or Bakery.OVENS[item.id] then
 		return { { z = D / 2 + 2, depth = 4, color = GREEN, arrow = "▲", role = "staff" } }
 	elseif Store.CHECKOUTS[item.id] then
 		return {

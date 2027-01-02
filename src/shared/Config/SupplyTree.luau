@@ -139,6 +139,7 @@ SupplyTree.SECTORS = table.freeze({
 			{ id = "snackbar", subs = { "snack" } },
 			{ id = "cafe", subs = { "counter" } },
 			{ id = "restaurant", subs = { "dishes" } },
+			{ id = "bakery", subs = { "ingredients", "ready" } },
 		},
 	},
 	{
@@ -433,6 +434,15 @@ local RULES: { [string]: { rules: { Rule }, rest: string } } = {
 	snack = { rules = {}, rest = "food.snackbar.snack" },
 	cafe = { rules = {}, rest = "food.cafe.counter" },
 	meals = { rules = {}, rest = "food.restaurant.dishes" },
+	bakery = {
+		rules = {
+			{
+				"food.bakery.ingredients",
+				"farinha|fermento|manteiga|ovos|acucar|polvilho|chocolate",
+			},
+		},
+		rest = "food.bakery.ready",
+	},
 	acai = {
 		rules = { { "sweet.acai.cups", "copo" }, { "sweet.acai.base", "polpa|creme" } },
 		rest = "sweet.acai.toppings",

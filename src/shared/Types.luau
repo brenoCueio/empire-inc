@@ -140,6 +140,19 @@ export type ClientState = {
 		},
 		stations: { { pid: string, menu: string, off: { string }, stock: { [string]: number } } }?,
 	}?,
+	-- Padaria (BakeryService): fornos, fornadas e o total assado e perdido.
+	ovens: {
+		{
+			pid: string,
+			item: string,
+			num: number, -- nº entre os iguais
+			stock: { [string]: number },
+			off: { string }, -- receitas desligadas para o padeiro
+			jobs: { { r: string, ends: number, seconds: number, ready: boolean } },
+			have: { [string]: number }, -- unidades de cada receita na empresa
+		}
+	}?,
+	baked: { n: { [string]: number }, lost: { [string]: number } }?,
 	-- Máquinas que vendem sozinhas (MachineService).
 	machines: {
 		{
