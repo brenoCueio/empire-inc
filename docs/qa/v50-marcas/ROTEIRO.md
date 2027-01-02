@@ -5,6 +5,12 @@ qualquer aviso vermelho do Output. Na TESTE a marca é a fictícia ("CASA" verde
 roxo) e os nomes são genéricos: em nenhum lugar pode aparecer Big Açaí. No Studio a mesma
 peça mostra "BIG" vermelho e "AÇAÍ" roxo.
 
+**Vitrine das marcas** (painel Dev, botão "Vitrine das marcas"): o primeiro clique monta a
+açaiteria abastecida e os expositores; cada clique leva a câmera, parada e de frente, ao
+próximo de 18 conjuntos. O botão diz onde está. Andar devolve a câmera; clicar de novo
+continua. Um print por ponto cobre os passos 2, 3, 10, 11, 13, 14, 17 e 18; nos pontos do
+balcão e do caixa, esperar clientes para os passos 4, 5, 7 e 12, e nas mesas para o 6.
+
 1. Construir, buscar "marca acai": 12 peças, com nome genérico (Quiosque de açaí...). Colocar balcão, quiosque,
    freezer, duas mesas, letreiro, totem e cardápio digital.
 2. A marca aparece de frente em cada peça (totem, banner e placa, dos dois lados) e some
@@ -18,8 +24,10 @@ peça mostra "BIG" vermelho e "AÇAÍ" roxo.
 6. Depois de pagar, com mesa livre, senta e leva o copo à boca. A mesa fica limpa.
 7. Sem mesa, sai com o copo na mão, sem sacola vazia.
 8. Cliente que desiste sai sem o copo.
-9. Fornecedor: copos e cremes de açaí em roxo, com a faixa na cor do conteúdo. O mesmo
-   produto na ficha e na prateleira tem a mesma cor. Repetir com três marcas do mercado.
+9. Fornecedor: copos, polpa de 1 L, cremes e complementos da açaiteria na cor da logomarca
+   (roxo puxado para o rosa), com a faixa na cor do conteúdo ou, sem conteúdo à mostra,
+   amarela. As polpas de açaí do mercado são de outras marcas e seguem a cor delas (Oca
+   Viva verde, Brisamar azul). O mesmo produto na ficha e na prateleira tem a mesma cor.
 10. Empresa > Equipe: contratar o Atendente de açaí. Ele para atrás do balcão (no quiosque,
     entra pela lateral aberta), vira para o cliente, monta e entrega. Balcão encostado na
     parede: fica ao lado. Conferir se não atravessa móvel nem fica andando sem parar.

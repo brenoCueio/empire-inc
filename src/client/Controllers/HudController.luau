@@ -18,6 +18,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local DemoMall = require(ReplicatedStorage.Shared.Config.DemoMall)
+local DemoBrands = require(ReplicatedStorage.Shared.Config.DemoBrands)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
@@ -68,6 +69,8 @@ local devPlayers: TextButton
 local devScenes: { TextButton } = {}
 local devSpot: TextButton
 local spotIndex = 0
+local devBrands: TextButton
+local brandIndex = 0
 local devCrowd: TextButton
 local crowdSizes = { 12, 20, 30, 40, 60, 100, 150, 200 }
 local crowdIndex = 1
@@ -91,6 +94,13 @@ local BUTTONS = { "home", "build", "expand", "store", "supply", "map", "finance"
 
 local function t(key: string, params: { [string]: any }?): string
 	return Strings.get(key, ClientState.locale(), params)
+end
+
+-- Texto do botão "Vitrine das marcas": o ponto em que a câmera está.
+local function brandText(): string
+	return if brandIndex == 0
+		then t("dev.brands.first")
+		else t("dev.brands", { name = t(`dev.brands.{DemoBrands.SPOTS[brandIndex].key}`) })
 end
 
 -- Parâmetros numéricos de dinheiro viram "$1.234,00" no idioma do jogador.
@@ -576,6 +586,19 @@ local function buildCard()
 		Net.fire("DevCommand", "spot", spotIndex)
 		devSpot.Text = t("dev.spot", { name = t(`dev.spot.{DemoMall.SPOTS[spotIndex].key}`) })
 	end)
+
+	-- Vitrine das marcas: o primeiro clique monta; cada clique leva a câmera ao
+	-- próximo conjunto. Andar devolve a câmera.
+	devBrands = Theme.button(dev, "DevBrands", Theme.colors.actionDark)
+	devBrands.LayoutOrder = 8
+	devBrands.Size = UDim2.new(1, 0, 0, 32)
+	devBrands.TextSize = 13
+	devBrands.Visible = false
+	devBrands.Activated:Connect(function()
+		brandIndex = brandIndex % #DemoBrands.SPOTS + 1
+		Net.fire("DevCommand", "brands", brandIndex)
+		devBrands.Text = brandText()
+	end)
 end
 
 -- Lista de jogadores do Roblox. Suspeita de engolir cliques na faixa direita
@@ -954,6 +977,7 @@ local function render(state: Types.ClientState)
 	devPerf.Text = t("dev.perf")
 	devSandbox.Text = t(if state.sandbox then "dev.sandboxExit" else "dev.sandbox")
 	devMall.Text = t("dev.mall")
+	devBrands.Text = brandText()
 	devEmpty.Text = t("dev.emptyLot")
 	devFill.Text = t("dev.fill", { n = fillSizes[fillIndex % #fillSizes + 1] })
 	devDusk.Text = t("dev.dusk")
@@ -1003,6 +1027,7 @@ function renderMode(mode: Mode.Name)
 	devPerf.Visible = devCash.Visible
 	devSandbox.Visible = devCash.Visible
 	devMall.Visible = devCash.Visible
+	devBrands.Visible = devCash.Visible
 	devEmpty.Visible = devCash.Visible
 	devFill.Visible = devCash.Visible
 	devDusk.Visible = devCash.Visible
@@ -1251,6 +1276,19 @@ local function soloPart(): BasePart?
 	return nil
 end
 
+local function freeCamera()
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	camera.CameraType = Enum.CameraType.Custom
+	local character = Players.LocalPlayer.Character
+	local own = character and character:FindFirstChildOfClass("Humanoid")
+	if own then
+		camera.CameraSubject = own
+	end
+end
+
 local function followSolo(from: Vector3, at: Vector3)
 	followToken += 1
 	local token = followToken
@@ -1301,12 +1339,38 @@ local function followSolo(from: Vector3, at: Vector3)
 			end
 		end
 		if token == followToken then
-			camera.CameraType = Enum.CameraType.Custom
+			freeCamera()
+		end
+	end)
+end
+
+-- Câmera parada num ponto do Modo de teste até o jogador andar ou sair dele.
+local function holdCamera(from: Vector3, at: Vector3)
+	followToken += 1
+	local token = followToken
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.CFrame = CFrame.lookAt(from, at)
+	task.spawn(function()
+		local started = os.clock()
+		while token == followToken do
+			task.wait(0.1)
 			local character = Players.LocalPlayer.Character
 			local own = character and character:FindFirstChildOfClass("Humanoid")
-			if own then
-				camera.CameraSubject = own
+			local state = ClientState.get()
+			local late = os.clock() - started > 1
+			if
+				late
+				and ((own and own.MoveDirection.Magnitude > 0.1) or (state and not state.sandbox))
+			then
+				break
 			end
+		end
+		if token == followToken then
+			freeCamera()
 		end
 	end)
 end
@@ -1318,7 +1382,15 @@ function HudController.start()
 	-- Cenas do Modo de teste: o servidor manda de onde olhar (só DEV/TESTE).
 	Net.remote("DevCamera").OnClientEvent:Connect(function(from: any, at: any, follow: any)
 		local camera = workspace.CurrentCamera
+		if follow == "hold" and typeof(from) == "Vector3" and typeof(at) == "Vector3" then
+			holdCamera(from, at)
+			return
+		end
 		if camera and typeof(from) == "Vector3" and typeof(at) == "Vector3" then
+			if camera.CameraType == Enum.CameraType.Scriptable then
+				followToken += 1 -- outra cena solta a câmera que estava presa
+				freeCamera()
+			end
 			camera.CFrame = CFrame.lookAt(from, at)
 		end
 		if follow == "solo" and typeof(from) == "Vector3" and typeof(at) == "Vector3" then

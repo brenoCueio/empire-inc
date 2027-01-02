@@ -151,6 +151,7 @@ export type ClientState = {
 			off: { string }, -- receitas desligadas para o padeiro
 			jobs: { { r: string, ends: number, seconds: number, ready: boolean } },
 			have: { [string]: number }, -- unidades de cada receita na empresa
+			homes: { [string]: boolean }, -- receitas com vitrine para o padeiro
 		}
 	}?,
 	baked: { n: { [string]: number }, lost: { [string]: number } }?,

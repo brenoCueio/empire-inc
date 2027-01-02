@@ -18,7 +18,9 @@ local Environment = require(ReplicatedStorage.Shared.Config.Environment)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
 local DemoStore = require(ReplicatedStorage.Shared.Config.DemoStore)
 local DemoMall = require(ReplicatedStorage.Shared.Config.DemoMall)
+local DemoBrands = require(ReplicatedStorage.Shared.Config.DemoBrands)
 local Store = require(ReplicatedStorage.Shared.Config.Store)
+local BakeryLogic = require(ReplicatedStorage.Shared.Logic.BakeryLogic)
 local RecipeLogic = require(ReplicatedStorage.Shared.Logic.RecipeLogic)
 local CornerShop = require(ReplicatedStorage.Shared.Config.CornerShop)
 local BuildService = require(script.Parent.BuildService)
@@ -32,6 +34,7 @@ local FuelService = require(script.Parent.FuelService)
 local ShopService = require(script.Parent.ShopService)
 local RewardService = require(script.Parent.RewardService)
 local VehicleService = require(script.Parent.VehicleService)
+local Bakery = require(ReplicatedStorage.Shared.Config.Bakery)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
@@ -65,6 +68,7 @@ local COMMANDS = {
 	tour = true,
 	reward = true,
 	spot = true,
+	brands = true,
 	emptyLot = true,
 }
 -- Lotação de teste que o painel oferece (medição de fps, roteiro 0bn).
@@ -118,7 +122,19 @@ local function placeFirst(
 	return false
 end
 
+-- Conta longa em pedaços: cede o quadro a cada 6 ms.
+local function breathe(): () -> ()
+	local since = os.clock()
+	return function()
+		if os.clock() - since > 0.006 then
+			task.wait()
+			since = os.clock()
+		end
+	end
+end
+
 local buildMall: (Player, any, number?) -> ()
+local buildBrands: (Player, any) -> ()
 
 -- Montagem da demo recusada: o abastecimento que o botão pede em seguida
 -- também é ignorado.
@@ -140,9 +156,14 @@ local function enterSandbox(player: Player, variant: string?, fill: number?)
 	-- ninguém comprou (fila sem atendimento). Um caixa já contratado.
 	data.shop.staff.cashier = 1
 	DataService.setSandbox(player, data)
-	EstateService.reload(player)
+	if not EstateService.reload(player) then
+		return -- saiu ou pediu outro terreno enquanto este era limpo
+	end
 	if variant == "mall" then
 		buildMall(player, data, fill)
+		return
+	elseif variant == "brands" then
+		buildBrands(player, data)
 		return
 	end
 	EstateService.devGrant(player, SANDBOX_PARCELS, DemoStore.FLOORS)
@@ -308,6 +329,62 @@ local function goSpot(player: Player, n: number)
 	look(player, from, cf.Position + Vector3.new(0, 2, 0))
 end
 
+-- Vitrine das marcas (Config/DemoBrands): açaiteria funcionando e um
+-- expositor por tipo de embalagem, com a câmera de frente para cada conjunto.
+local showcase: { [Player]: any } = setmetatable({}, { __mode = "k" }) :: any
+buildBrands = function(player: Player, data: any)
+	EstateService.devGrant(player, DemoBrands.PARCELS, DemoBrands.FLOORS)
+	local _, skipped = BuildService.devBuild(player, DemoBrands.entries())
+	if skipped > 0 then
+		warn(`[DevTools] vitrine das marcas: {skipped} itens recusados pelas regras`)
+	end
+	for pid, e in data.estate.layout do
+		local goods = DemoBrands.GOODS[`{e.x},{e.z}`]
+		local d = Store.DISPLAYS[e.i]
+		if goods and d then
+			local sections = d.sections or 1
+			for k = 1, sections do
+				local key = if sections > 1 then `{pid}-s{k}` else pid
+				data.shop.shelves[key] = { p = goods[k], u = math.floor(d.units / sections) }
+			end
+		end
+	end
+	-- Cor 9 = a da marca, com o logotipo (UniformLogic).
+	data.shop.staff.cupmaker = 1
+	data.shop.uniforms = {
+		cupmaker = { p = "apron", c = 9, h = true },
+		cashier = { p = "tee", c = 9, h = true },
+	}
+	ShopService.devFillPlaced(player)
+	showcase[player] = data
+end
+
+local function goBrands(player: Player, n: number)
+	local data = DataService.getProfile(player)
+	local territory = EstateService.territoryOf(player)
+	local spot = DemoBrands.SPOTS[n]
+	if not data or not territory or not spot then
+		return
+	end
+	for _, e in data.estate.layout do
+		local item = Catalog.get(e.i)
+		if e.x == spot.x and e.z == spot.z and item and item.layer ~= "floor" then
+			local cf = BuildService.itemCFrame(territory, e)
+			local x = spot.shift or 0
+			-- O jogador fica atrás da câmera, no corredor.
+			look(
+				player,
+				(cf * CFrame.new(x, 3, spot.dist + 2)).Position,
+				(cf * CFrame.new(x, spot.at, 0)).Position,
+				(cf * CFrame.new(x, spot.up, spot.dist)).Position,
+				"hold"
+			)
+			return
+		end
+	end
+	NetService.get("Notify"):FireClient(player, "notify.dev.sceneMissing")
+end
+
 -- Shopping demonstrativo (docs/DEMO_MALL_PLAN.md): só ele no terreno de
 -- teste, montado pelas regras do jogador, com todo expositor cheio, equipe
 -- completa e o jogador na calçada de frente para a entrada.
@@ -333,7 +410,8 @@ buildMall = function(player: Player, data: any, fill: number?)
 				Catalog.get,
 				Estate.gridCells(),
 				Estate.MAX_FLOORS,
-				fill
+				fill,
+				breathe()
 			)
 		)
 		if DataService.getProfile(player) ~= data then
@@ -397,7 +475,13 @@ buildMall = function(player: Player, data: any, fill: number?)
 					-- Teste de tela c4b61f1: o movimento caía com o tempo e "faltou
 					-- produto" virou o 2º motivo. O depósito começava vazio e os
 					-- repositores não tinham o que repor. Três reposições de cada.
-					if product and product.unitsPerBox > 0 and not product.sealed then
+					if
+						product
+						and product.unitsPerBox > 0
+						and not product.sealed
+						-- O que o padeiro assa não começa com pronto no depósito.
+						and not BakeryLogic.recipe(pick, Bakery)
+					then
 						data.shop.stock[pick] = (data.shop.stock[pick] or 0)
 							+ math.ceil(3 * d.units / sections / product.unitsPerBox)
 					end
@@ -445,6 +529,14 @@ buildMall = function(player: Player, data: any, fill: number?)
 	end
 	-- Depósito abastecido (QA de tela cb7785a: porta-paletes vazios, sem
 	-- reposição para ver).
+	-- Ingredientes para o repositor levar aos fornos; o depósito do Modo de teste
+	-- se repõe a partir do que existe no começo.
+	for key in Bakery.CAP do
+		local product = Products.ingredientFor(key)
+		if product then
+			data.shop.stock[product.id] = (data.shop.stock[product.id] or 0) + 2
+		end
+	end
 	ShopService.devStock(player)
 	ShopService.devRefresh(player)
 	local territory = EstateService.territoryOf(player)
@@ -693,16 +785,21 @@ local function scene(player: Player, n: number)
 	NetService.get("Notify"):FireClient(player, "notify.dev.scene", { n = n })
 end
 
-local function exitSandbox(player: Player)
+-- false: o jogador saiu ou pediu outra troca enquanto o terreno era limpo.
+local function exitSandbox(player: Player): boolean
 	if not DataService.inSandbox(player) then
-		return
+		return true
 	end
 	-- A lotação de teste nunca passa para a loja de verdade.
 	ShopService.devCrowd(player, Store.MAX_CUSTOMERS)
 	ShopService.devCrowdOnDevice(player, Store.CROWD_ON_DEVICE)
-	DataService.setSandbox(player, nil)
-	EstateService.reload(player)
-	NetService.get("Notify"):FireClient(player, "notify.dev.sandboxOff")
+	local done = EstateService.reload(player, function()
+		DataService.setSandbox(player, nil)
+	end)
+	if done then
+		NetService.get("Notify"):FireClient(player, "notify.dev.sandboxOff")
+	end
+	return done
 end
 
 function DevToolsService.init() end
@@ -712,6 +809,7 @@ function DevToolsService.start()
 	pcall(function()
 		game:GetService("Players").PlayerRemoving:Connect(function(player: Player)
 			tourToken[player] = nil
+			showcase[player] = nil
 		end)
 	end)
 	if not Environment.devToolsAllowed(DataService.environment) then
@@ -772,6 +870,9 @@ function DevToolsService.start()
 			end
 			if command == "spot" then
 				return Validate.integer(amount, 1, #DemoMall.SPOTS)
+			end
+			if command == "brands" then
+				return Validate.integer(amount, 1, #DemoBrands.SPOTS)
 			end
 			return amount == nil
 		end,
@@ -847,6 +948,14 @@ function DevToolsService.start()
 			scene(player, amount :: number)
 		elseif command == "spot" then
 			goSpot(player, amount :: number)
+		elseif command == "brands" then
+			if showcase[player] == nil or showcase[player] ~= DataService.getProfile(player) then
+				if not exitSandbox(player) then
+					return
+				end
+				enterSandbox(player, "brands")
+			end
+			goBrands(player, amount :: number)
 		elseif command == "crowd" then
 			if DataService.inSandbox(player) then
 				ShopService.devCrowd(player, amount :: number)
@@ -884,21 +993,21 @@ function DevToolsService.start()
 			-- Teste de tela adf62c0: montar o shopping sai e volta ao modo de
 			-- teste, e a lotação escolhida (100) voltava a 12 sem aviso.
 			local crowd = ShopService.devCrowdChoice(player)
-			if DataService.inSandbox(player) then
-				exitSandbox(player)
+			if not exitSandbox(player) then
+				return
 			end
 			enterSandbox(player, "mall")
 			if crowd and DataService.inSandbox(player) then
 				ShopService.devCrowd(player, crowd)
 			end
 		elseif command == "emptyLot" then
-			if DataService.inSandbox(player) then
-				exitSandbox(player)
+			if not exitSandbox(player) then
+				return
 			end
 			enterSandbox(player, "empty")
 		elseif command == "fill" then
-			if DataService.inSandbox(player) then
-				exitSandbox(player)
+			if not exitSandbox(player) then
+				return
 			end
 			enterSandbox(player, "mall", amount)
 		elseif command == "crowdDevice" then

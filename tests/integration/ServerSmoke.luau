@@ -3212,15 +3212,37 @@ do
 		end
 		want = math.max(want, mall.shop.stock[pick :: string])
 		mall.shop.stock[pick :: string] = 0
-		local cashBefore = mall.personal.cash
+		-- O saldo também sobe com as vendas: a cobrança se confere no extrato.
+		local old, paid = {}, false
+		for _, e in mall.ledger.log do
+			old[e] = true
+		end
 		for _ = 1, 122 do
 			ShopService._simulate(p2, 1)
+			for _, e in mall.ledger.log do
+				paid = paid or (not old[e] and e.reason == "supply.order")
+			end
 		end
 		check(
-			mall.shop.stock[pick :: string] >= math.floor(want / 2)
-				and mall.personal.cash < cashBefore,
+			mall.shop.stock[pick :: string] >= math.floor(want / 2) and paid,
 			`modo de teste: depósito se repõe e paga ({pick} {mall.shop.stock[pick :: string]}/{want})`
 		)
+	end
+	-- Shopping de teste: as fornadas ficavam presas no forno (sem vitrine e com o
+	-- depósito cheio) e nenhuma saía. Agora o padeiro repõe a vitrine.
+	do
+		local function baked(): number
+			local n = 0
+			for _, u in mall.shop.baked and mall.shop.baked.n or {} do
+				n += u
+			end
+			return n
+		end
+		local before = baked()
+		for _ = 1, 600 do
+			ShopService._simulate(p2, 1)
+		end
+		check(baked() > before, `shopping: fornadas saem do forno ({before} para {baked()})`)
 	end
 	-- Botão "Abastecer móveis colocados": enche a peça vazia e não monta nada.
 	do
@@ -3955,6 +3977,53 @@ do
 		check(Premium.buy(p2, "diamonds") == "off", "oferta desconhecida recusada")
 		check(real.store == nil and real.personal.cash == realCash, "perfil de verdade intacto")
 	end
+	-- Vitrine das marcas: monta tudo, abastece e põe a câmera em cada conjunto.
+	do
+		local DemoBrands = require("../../src/shared/Config/DemoBrands")
+		local cams = A:remote("DevCamera").sent
+		local seen, lastAt = 0, nil
+		for n, spot in DemoBrands.SPOTS do
+			local had = #(cams[p2] or {})
+			A:fire(p2, "DevCommand", "brands", n)
+			task.wait(0.6)
+			local list = cams[p2] or {}
+			local last = list[#list]
+			if #list == had + 1 and last[3] == "hold" and last[2] ~= lastAt then
+				seen += 1
+				lastAt = last[2]
+			else
+				print(`  ponto sem câmera: {spot.key}`)
+			end
+		end
+		local data = DataService.getProfile(p2)
+		local items, full = 0, 0
+		for pid, e in data.estate.layout do
+			items += 1
+			local goods = DemoBrands.GOODS[`{e.x},{e.z}`]
+			if goods and Store.DISPLAYS[e.i] then
+				for k, id in goods do
+					local shelf = data.shop.shelves[if #goods > 1 then `{pid}-s{k}` else pid]
+					full += if shelf and shelf.p == id and shelf.u > 0 then 1 else 0
+				end
+			end
+		end
+		check(
+			seen == #DemoBrands.SPOTS and items == #DemoBrands.entries() and full == 15,
+			`vitrine das marcas: {seen} pontos, {items} itens, {full} produtos`
+		)
+		local sales = data.shop.stats.sales
+		for _ = 1, 400 do
+			ShopService._simulate(p2, 1)
+			task.wait(0.01)
+			if data.shop.stats.sales > sales + 3 then
+				break
+			end
+		end
+		check(
+			data.shop.stats.sales > sales,
+			`vitrine aberta e vendendo ({data.shop.stats.sales - sales})`
+		)
+	end
 	-- Terreno cheio (limite de itens): monta aos poucos, a loja continua girando
 	-- e sair devolve o progresso de verdade.
 	task.wait(3)
@@ -3988,13 +4057,85 @@ do
 		check(pid ~= nil, "terreno cheio: a loja enxerga as peças que funcionam")
 		task.wait(2)
 	end
+	-- Studio, c9cbdf1: tirar 6.000 itens de uma vez estourou o tempo do servidor
+	-- e deixou o perfil real sem terreno. Agora sai em pedaços.
+	local sawCleaning, sawHalf = false, false
+	local DataA, EstateA = A:service("DataService"), A:service("EstateService")
+	local homeId = EstateA.territoryId(p2)
 	A:fire(p2, "DevCommand", "sandboxExit")
 	waitFor(function()
-		return not A:service("DataService").inSandbox(p2)
-	end, 5, "modo de teste desligado")
+		sawCleaning = sawCleaning or EstateA.isCleaning(homeId)
+		sawHalf = sawHalf or (not DataA.inSandbox(p2) and EstateA.territoryId(p2) == nil)
+		return not DataA.inSandbox(p2)
+	end, 30, "modo de teste desligado")
+	check(sawCleaning, "terreno cheio sai em vários quadros")
+	check(not sawHalf, "o perfil real nunca fica valendo sem o terreno")
+	check(EstateA.territoryId(p2) == homeId, "volta para o mesmo território")
 	check(
 		DataService.getProfile(p2) == real and real.personal.cash == realCash,
 		"progresso volta igual"
+	)
+	local _, homeModel = EstateA.territoryOf(p2)
+	local homeItems = homeModel:FindFirstChild("Items")
+	waitFor(function()
+		return #homeItems:GetChildren() == realItems
+	end, 10, "terreno real remontado, sem peça de teste")
+end
+print("Terreno grande de verdade: sair e voltar na hora")
+do
+	local EstateA, Build = A:service("EstateService"), A:service("BuildService")
+	local shared = A.place:GetService("ReplicatedStorage").Shared
+	local BIG = 2000
+	local big = A.players:add(909, "Gil", "pt-br")
+	waitFor(function()
+		return EstateA.territoryId(big) ~= nil
+	end, 5, "Gil com território")
+	local id = EstateA.territoryId(big)
+	local entries = A.require(shared.Logic.DemoFill).entries(
+		A.require(shared.Config.DemoMall).entries(),
+		A.require(shared.Logic.BuildLogic),
+		A.require(shared.Config.Catalog).get,
+		A.require(shared.Config.Estate).gridCells(),
+		A.require(shared.Config.Estate).MAX_FLOORS,
+		BIG
+	)
+	check(Build.devFill(big, entries) == BIG, "Gil tem 2.000 itens no perfil real")
+	local _, model = EstateA.territoryOf(big)
+	local items = model:FindFirstChild("Items")
+	local function count(layout: any): number
+		local n = 0
+		for _ in layout do
+			n += 1
+		end
+		return n
+	end
+	A.players:remove(big)
+	check(EstateA.isCleaning(id), "ao sair, o terreno grande é limpo aos poucos")
+	check(EstateA.ownerOf(id) == nil, "o território fica sem dono na hora")
+	local back = A.players:add(909, "Gil", "pt-br")
+	waitFor(function()
+		return EstateA.territoryId(back) ~= nil
+	end, 30, "Gil volta com a limpeza em andamento")
+	check(EstateA.territoryId(back) == id, "Gil volta para o mesmo território")
+	local saved = DataService.getProfile(back)
+	check(saved ~= nil and count(saved.estate.layout) == BIG, "nenhum item se perde ao sair")
+	waitFor(function()
+		return #items:GetChildren() == BIG
+	end, 60, "terreno grande remontado inteiro")
+	-- Sai no meio da própria espera: o território não fica preso a ele.
+	A.players:remove(back)
+	local third = A.players:add(909, "Gil", "pt-br")
+	waitFor(function()
+		return DataService.getProfile(third) ~= nil
+	end, 5, "perfil de Gil carregado de novo")
+	A.players:remove(third)
+	waitFor(function()
+		return not EstateA.isCleaning(id)
+	end, 30, "limpeza termina")
+	task.wait(0.2)
+	check(
+		EstateA.ownerOf(id) == nil and #items:GetChildren() == 0,
+		"saiu durante a limpeza: território livre e vazio"
 	)
 end
 do

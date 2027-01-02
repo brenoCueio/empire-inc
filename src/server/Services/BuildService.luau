@@ -204,13 +204,29 @@ local RENDER_SLICE = 0.006
 -- peças de um terreno apareceriam no outro.
 local building: { [string]: number } = {}
 
+-- Tira as peças da pasta em pedaços. Só as que estavam lá no começo: as que
+-- entrarem durante a limpeza ficam. Para se outra montagem ou limpeza começar.
+local function clearItems(folder: Instance, id: string, mine: number): boolean
+	local since = os.clock()
+	for _, child in folder:GetChildren() do
+		if building[id] ~= mine then
+			return false
+		end
+		child:Destroy()
+		if os.clock() - since > RENDER_SLICE then
+			task.wait()
+			since = os.clock()
+		end
+	end
+	return building[id] == mine
+end
+
 local function renderAll(player: Player, estate: any, model: Model)
 	local territory = EstateService.territoryOf(player)
 	local folder = model:FindFirstChild("Items")
 	if not territory or not folder then
 		return
 	end
-	folder:ClearAllChildren()
 	modelsOf[territory.id] = nil
 	local mine = (building[territory.id] or 0) + 1
 	building[territory.id] = mine
@@ -226,6 +242,10 @@ local function renderAll(player: Player, estate: any, model: Model)
 		end
 		return a < b
 	end)
+	-- Normalmente já está vazia (EstateService espera a limpeza).
+	if not clearItems(folder, territory.id, mine) then
+		return
+	end
 	local since = os.clock()
 	for _, pid in pids do
 		if building[territory.id] ~= mine or EstateService.territoryId(player) ~= territory.id then
@@ -987,13 +1007,15 @@ function BuildService.init()
 			end
 		end
 	end)
-	EstateService.onReleased(function(_, model)
+	EstateService.setCleaner(function(model)
+		local id = model.Name
+		modelsOf[id] = nil
+		local mine = (building[id] or 0) + 1
+		building[id] = mine
 		local folder = model:FindFirstChild("Items")
 		if folder then
-			folder:ClearAllChildren()
+			clearItems(folder, id, mine)
 		end
-		modelsOf[model.Name] = nil
-		building[model.Name] = (building[model.Name] or 0) + 1
 	end)
 end
 

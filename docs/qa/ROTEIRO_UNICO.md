@@ -27,7 +27,7 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   5. No Construir, tirar um trecho da pista depois das janelas: o painel diz que os carros não voltam à rua, e nenhum carro novo entra. Desfazer.
   6. Finanças: no extrato aparece "Venda do drive-thru".
 
-0pd. Etanol e diesel (Modo de teste, montar o shopping de novo; uns 3 minutos; junto com 0ps).
+0pe. Etanol e diesel (Modo de teste, montar o shopping de novo; uns 3 minutos; junto com 0ps).
   1. Atrás das baias, três tanques brancos: faixa vermelha (gasolina), verde (etanol) e azul (diesel). Print.
   2. "Ver posto": três abas em cima. Trocar de aba muda o tanque, o preço e os três botões de compra. Print de uma aba.
   3. Esperar uns 5 minutos: Finanças mostra "Venda de etanol" e "Venda de diesel".
