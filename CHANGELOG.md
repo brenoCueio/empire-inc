@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-02
+- Terreno grande (teste no Studio, c9cbdf1): tirar 6.000 itens de uma vez estourava o tempo do servidor e deixava o jogador sem terreno montado. Agora as peças saem em pedaços, como já entravam, também quando um jogador de verdade sai. Quem entra num território ainda em limpeza espera ela acabar. O Modo de teste só devolve o perfil real depois da limpeza. Progresso e formato do salvamento iguais.
 - Correção vista no teste de tela: os avisos "Ver posto", "Ver drive-thru" e "Configurar" do estacionamento não apareciam. O modelo chega ao aparelho antes das partes, e o aviso só tentava uma vez. Agora tenta de novo a cada parte que chega (PiecePrompt), em todo terreno, e alcança 10 studs em vez de 8. O elevador tinha a mesma falha e recebeu a mesma correção. Roteiro 0ps passo 3, 0dt passo 4, 0ep passo 1.
 - Campos de texto: o resgate da primeira letra lê o código da tecla quando o Roblox não devolve a letra (no teste em c9cbdf1 ele veio vazio, e o resgate não teria como agir). O log "[Campo]" mostra o nome da primeira tecla.
 - Campos de texto: letras que chegam até 0,15 s antes do clique também voltam ao campo ("banca" ainda virava "anca" às vezes), com uma linha "[Campo]" no log de teste para achar a causa se acontecer de novo.

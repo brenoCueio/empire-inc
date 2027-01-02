@@ -118,6 +118,17 @@ local function placeFirst(
 	return false
 end
 
+-- Conta longa em pedaços: cede o quadro a cada 6 ms.
+local function breathe(): () -> ()
+	local since = os.clock()
+	return function()
+		if os.clock() - since > 0.006 then
+			task.wait()
+			since = os.clock()
+		end
+	end
+end
+
 local buildMall: (Player, any, number?) -> ()
 
 -- Montagem da demo recusada: o abastecimento que o botão pede em seguida
@@ -140,7 +151,9 @@ local function enterSandbox(player: Player, variant: string?, fill: number?)
 	-- ninguém comprou (fila sem atendimento). Um caixa já contratado.
 	data.shop.staff.cashier = 1
 	DataService.setSandbox(player, data)
-	EstateService.reload(player)
+	if not EstateService.reload(player) then
+		return -- saiu ou pediu outro terreno enquanto este era limpo
+	end
 	if variant == "mall" then
 		buildMall(player, data, fill)
 		return
@@ -333,7 +346,8 @@ buildMall = function(player: Player, data: any, fill: number?)
 				Catalog.get,
 				Estate.gridCells(),
 				Estate.MAX_FLOORS,
-				fill
+				fill,
+				breathe()
 			)
 		)
 		if DataService.getProfile(player) ~= data then
@@ -693,16 +707,21 @@ local function scene(player: Player, n: number)
 	NetService.get("Notify"):FireClient(player, "notify.dev.scene", { n = n })
 end
 
-local function exitSandbox(player: Player)
+-- false: o jogador saiu ou pediu outra troca enquanto o terreno era limpo.
+local function exitSandbox(player: Player): boolean
 	if not DataService.inSandbox(player) then
-		return
+		return true
 	end
 	-- A lotação de teste nunca passa para a loja de verdade.
 	ShopService.devCrowd(player, Store.MAX_CUSTOMERS)
 	ShopService.devCrowdOnDevice(player, Store.CROWD_ON_DEVICE)
-	DataService.setSandbox(player, nil)
-	EstateService.reload(player)
-	NetService.get("Notify"):FireClient(player, "notify.dev.sandboxOff")
+	local done = EstateService.reload(player, function()
+		DataService.setSandbox(player, nil)
+	end)
+	if done then
+		NetService.get("Notify"):FireClient(player, "notify.dev.sandboxOff")
+	end
+	return done
 end
 
 function DevToolsService.init() end
@@ -884,21 +903,21 @@ function DevToolsService.start()
 			-- Teste de tela adf62c0: montar o shopping sai e volta ao modo de
 			-- teste, e a lotação escolhida (100) voltava a 12 sem aviso.
 			local crowd = ShopService.devCrowdChoice(player)
-			if DataService.inSandbox(player) then
-				exitSandbox(player)
+			if not exitSandbox(player) then
+				return
 			end
 			enterSandbox(player, "mall")
 			if crowd and DataService.inSandbox(player) then
 				ShopService.devCrowd(player, crowd)
 			end
 		elseif command == "emptyLot" then
-			if DataService.inSandbox(player) then
-				exitSandbox(player)
+			if not exitSandbox(player) then
+				return
 			end
 			enterSandbox(player, "empty")
 		elseif command == "fill" then
-			if DataService.inSandbox(player) then
-				exitSandbox(player)
+			if not exitSandbox(player) then
+				return
 			end
 			enterSandbox(player, "mall", amount)
 		elseif command == "crowdDevice" then
