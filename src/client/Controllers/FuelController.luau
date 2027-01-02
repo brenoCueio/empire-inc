@@ -12,13 +12,12 @@ local Workspace = game:GetService("Workspace")
 
 local Fuel = require(ReplicatedStorage.Shared.Config.Fuel)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
-local PromptText = require(ReplicatedStorage.Shared.Logic.PromptText)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local ClientState = require(script.Parent.Parent.ClientState)
 local Modal = require(script.Parent.Parent.Modal)
 local Mode = require(script.Parent.Parent.Mode)
 local Net = require(script.Parent.Parent.Net)
-local Territory = require(script.Parent.Parent.Territory)
+local PiecePrompt = require(script.Parent.Parent.PiecePrompt)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
 local FuelController = {}
@@ -128,60 +127,6 @@ end
 function FuelController.open()
 	render()
 	panel.Visible = true
-end
-
-local function decorate(model: Instance)
-	local itemId = model:GetAttribute("ItemId")
-	if
-		not model:IsA("Model")
-		or type(itemId) ~= "string"
-		or not (
-			Fuel.EQUIPMENT[itemId]
-			or Fuel.SELF[itemId]
-			or Fuel.TANKS[itemId]
-			or Fuel.SIGNS[itemId]
-		)
-	then
-		return
-	end
-	local anchor = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
-	if not anchor or anchor:FindFirstChild("Fuel") then
-		return
-	end
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "Fuel"
-	PromptText.set(prompt, "fuel.open", "fuel.title")
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.MaxActivationDistance = 8
-	prompt.RequiresLineOfSight = false
-	prompt.Parent = anchor
-	prompt.Triggered:Connect(function()
-		if Mode.get() == "play" then
-			FuelController.open()
-		end
-	end)
-end
-
-local watched: Instance? = nil
-local added: RBXScriptConnection? = nil
-local function watch()
-	local items = Territory.items()
-	if items == watched then
-		return
-	end
-	if added then
-		added:Disconnect()
-		added = nil
-	end
-	watched = items
-	if items then
-		for _, model in items:GetChildren() do
-			decorate(model)
-		end
-		added = items.ChildAdded:Connect(function(model)
-			task.defer(decorate, model)
-		end)
-	end
 end
 
 -- Lavagem: escovas girando e jato de água enquanto dura.
@@ -373,7 +318,6 @@ function FuelController.start()
 	end
 	CollectionService:GetInstanceAddedSignal(Fuel.TAG):Connect(gauge)
 	ClientState.subscribe(function()
-		watch()
 		if panel.Visible then
 			render()
 		end
@@ -383,13 +327,18 @@ function FuelController.start()
 			panel.Visible = false
 		end
 	end)
-	-- O terreno pode chegar depois, pelo streaming.
-	task.spawn(function()
-		while true do
-			task.wait(3)
-			watch()
-		end
-	end)
+	PiecePrompt.start({
+		name = "FuelPrompt",
+		action = "fuel.open",
+		object = "fuel.title",
+		accepts = function(itemId)
+			return Fuel.EQUIPMENT[itemId] ~= nil
+				or Fuel.SELF[itemId] ~= nil
+				or Fuel.TANKS[itemId] ~= nil
+				or Fuel.SIGNS[itemId] ~= nil
+		end,
+		open = FuelController.open,
+	})
 end
 
 return FuelController
