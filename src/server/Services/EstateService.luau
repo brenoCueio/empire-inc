@@ -15,14 +15,17 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Passes = require(ReplicatedStorage.Shared.Config.Passes)
 local PartCount = require(ReplicatedStorage.Shared.Build.PartCount)
+local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
 local EstateLogic = require(ReplicatedStorage.Shared.Logic.EstateLogic)
 local SpotLogic = require(ReplicatedStorage.Shared.Logic.SpotLogic)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
 local DataService = require(script.Parent.DataService)
+local Sweeper = require(script.Parent.Parent.Core.Sweeper)
 local EconomyService = require(script.Parent.EconomyService)
 local MonetizationService = require(script.Parent.MonetizationService)
 local NetService = require(script.Parent.NetService)
@@ -41,11 +44,6 @@ local materializedCallbacks: { Callback } = {}
 local releasedCallbacks: { (Player, Model) -> () } = {}
 local changedCallbacks: { Callback } = {}
 
--- Tirar milhares de peças de uma vez estoura o tempo de execução do servidor
--- (visto com 6.000 itens). A limpeza leva vários quadros, e enquanto ela dura
--- o território não recebe peças de outro terreno.
-local cleaner: ((Model) -> ())? = nil
-local cleaning: { [string]: boolean } = {}
 local reloads: { [Player]: number } = {} -- a troca de terreno mais nova vale
 
 local OWNED_COLOR = Color3.fromRGB(226, 222, 210)
@@ -83,16 +81,6 @@ end
 
 function EstateService.onReleased(callback: (Player, Model) -> ())
 	table.insert(releasedCallbacks, callback)
-end
-
--- Quem tira as peças do território que ficou livre. Pode levar vários quadros.
-function EstateService.setCleaner(callback: (Model) -> ())
-	cleaner = callback
-end
-
--- Ainda há peças do terreno anterior saindo deste território?
-function EstateService.isCleaning(territoryId: string): boolean
-	return cleaning[territoryId] == true
 end
 
 -- Chamado depois de comprar parcela/andar ou receber um Game Pass.
@@ -235,19 +223,24 @@ local function pickTerritory(preferred: string?, userId: number): string?
 	local function free(id: string): boolean
 		return occupiedBy[id] == nil or occupiedBy[id] == userId
 	end
-	if preferred and City.territoryById(preferred) and free(preferred) then
+	if
+		preferred
+		and City.territoryById(preferred)
+		and free(preferred)
+		and not Sweeper.busy(preferred)
+	then
 		return preferred
 	end
 	local busy: string? = nil
 	for _, t in City.territories() do
 		if free(t.id) then
-			if not cleaning[t.id] then
+			if not Sweeper.busy(t.id) then
 				return t.id
 			end
 			busy = busy or t.id
 		end
 	end
-	return busy -- só sobrou um que ainda está sendo limpo: espera por ele
+	return busy -- só sobrou um que ainda está sendo limpo: espera o lugar
 end
 
 function EstateService.teleportHome(player: Player)
@@ -260,6 +253,21 @@ function EstateService.teleportHome(player: Player)
 	end
 end
 
+-- A peça (modelo de um terreno que foi solto) ocupa alguma parcela desta posse?
+local function inParcels(piece: Instance, estate: any): boolean
+	local item = Catalog.get(piece:GetAttribute("ItemId") :: any)
+	local x, z = piece:GetAttribute("X") :: any, piece:GetAttribute("Z") :: any
+	if not item or not x or not z then
+		return true
+	end
+	for _, c in BuildLogic.cells(item, x, z, piece:GetAttribute("R") :: any or 0) do
+		if EstateLogic.ownsCell(estate, c[1], c[2], Estate) then
+			return true
+		end
+	end
+	return false
+end
+
 local function onProfileLoaded(player: Player, profile: any)
 	local estate = profile.estate
 	grantPasses(player, estate)
@@ -269,10 +277,11 @@ local function onProfileLoaded(player: Player, profile: any)
 		return
 	end
 	occupiedBy[id] = player.UserId
-	if cleaning[id] then
-		while cleaning[id] do
-			task.wait()
-		end
+	if Sweeper.busy(id) then
+		-- Só o que está nas parcelas dele precisa sair antes.
+		Sweeper.clear(id, function(piece)
+			return inParcels(piece, estate)
+		end)
 		-- Saiu do jogo ou trocou de terreno enquanto esperava.
 		if occupiedBy[id] ~= player.UserId or DataService.getProfile(player) ~= profile then
 			return
@@ -301,21 +310,6 @@ local function onProfileLoaded(player: Player, profile: any)
 	end)
 end
 
-local function clean(id: string, model: Model)
-	local run = cleaner
-	if not run then
-		return
-	end
-	cleaning[id] = true
-	task.spawn(function()
-		local ok, err = pcall(run, model)
-		cleaning[id] = nil
-		if not ok then
-			warn(`[EstateService] limpeza do território {id}: {err}`)
-		end
-	end)
-end
-
 -- `keep`: o território continua reservado para o jogador (troca de terreno).
 local function release(player: Player, keep: boolean?)
 	local id = assigned[player]
@@ -341,7 +335,6 @@ local function release(player: Player, keep: boolean?)
 		for _, callback in releasedCallbacks do
 			callback(player, model)
 		end
-		clean(id, model)
 	end
 end
 
@@ -356,11 +349,11 @@ function EstateService.reload(player: Player, swap: (() -> ())?): boolean
 	local before = DataService.getProfile(player)
 	local home = before and before.estate.home
 	release(player, true)
-	while home and cleaning[home] do
-		task.wait()
-		if reloads[player] ~= turn then
-			return false
-		end
+	if home then
+		Sweeper.clear(home)
+	end
+	if reloads[player] ~= turn then
+		return false
 	end
 	if swap then
 		swap()
