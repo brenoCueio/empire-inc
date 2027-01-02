@@ -168,6 +168,24 @@ return function(t)
 			t.eq(second and second.product, first.product)
 		end)
 
+		t.it("Finanças: a venda do que saiu do forno é da padaria, com o custo dela", function()
+			local shop: any = newShop()
+			shop.baked = { n = { cheese_bread = 24 }, lost = {}, own = { cheese_bread = 2 } }
+			local p = Products.get("cheese_bread") :: any
+			local each = p.boxCost / p.unitsPerBox
+			-- 3 vendidos, 2 da casa; o café não entra.
+			local sold = { cheese_bread = 3, soda_can = 1 }
+			local own = BakeryLogic.ownSales(shop, { cheese_bread = 9, soda_can = 4 }, sold, Bakery)
+			t.eq(own.cheese_bread, 6)
+			t.eq(own.soda_can, nil)
+			t.eq(shop.baked.own.cheese_bread, 2)
+			local costs = { cheese_bread = each * 3, soda_can = 1 }
+			local ownCosts = BakeryLogic.soldCosts(shop, costs, sold, Products, Bakery)
+			t.truthy(math.abs(costs.cheese_bread - ownCosts.cheese_bread - each) < 1e-6)
+			t.eq(ownCosts.soda_can, nil)
+			t.eq(shop.baked.own.cheese_bread, nil)
+		end)
+
 		t.it("sem vitrine livre nem depósito, a fornada espera no forno", function()
 			local shop, layout = newShop(), plan()
 			layout.rack = nil

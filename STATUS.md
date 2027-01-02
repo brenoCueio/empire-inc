@@ -32,6 +32,7 @@ Atualizado em 2027-01-01.
 
 - Ingredientes, fornos, fornadas, padeiro, vitrine, venda e painel: implementados e com testes automáticos (regra, perfil e servidor). Falta ver na tela (docs/qa/v50-padaria/ROTEIRO.md).
 - Corrigido: fornadas sem vitrine travavam os fornos do shopping de teste. Falta ver na tela (passos 16 e 17 do mesmo roteiro).
+- Receita das fornadas na Padaria, duas estantes a mais no shopping e depósito no 3º piso: falta ver na tela (passos 18 a 20).
 - Simulação (`lune run tools/bakery_sim`): até $50 por minuto depois do padeiro, na faixa da açaiteria. Ver docs/BAKERY.md, com o que falta.
 
 ## Ruas, vagas e rampas (frente própria, 2026-12-29)

@@ -36,3 +36,12 @@ de cada passo e o texto exato de qualquer aviso vermelho do Output.
     receitas dizem "sem vitrine livre para o padeiro".
 17. Minha empresa, lista de expositores: forno sem kits diz "sem kits de pratos
     (0/30)". Essa conta não é das fornadas, que ficam no painel Produção.
+18. Shopping novo (montar de novo): no restaurante há duas estantes de pães e um
+    porta-paletes na cozinha. Em 30 min, Finanças mostra receita em Padaria.
+    Anotar "Lucro sobre o vendido" da Padaria.
+19. Repositor que abastece o 3º piso pega a caixa no porta-paletes da cozinha, sem
+    descer ao térreo. Anotar os kits do forno industrial aos 10, 20 e 30 min.
+20. Quadros por segundo, mesma câmera na cozinha olhando o salão: (a) loja aberta,
+    (b) loja fechada e salão vazio, (c) aberta, olhando para a parede do fundo.
+    Se (b) sobe para perto de 53, o peso são os clientes sentados; se (c) sobe,
+    é a vista pelos vidros.

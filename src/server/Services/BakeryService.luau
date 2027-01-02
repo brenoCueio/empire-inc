@@ -190,10 +190,20 @@ function BakeryService.bakerApply(player: Player, profile: any, plan: any): bool
 end
 
 -- Custo do que saiu do forno, para o lucro sobre o vendido em Finanças.
-function BakeryService.soldCosts(shop: any, costs: any, sold: any)
+-- Devolve a parte que é das fornadas da casa.
+function BakeryService.soldCosts(shop: any, costs: any, sold: any): { [string]: number }
 	if costs and sold then
-		BakeryLogic.soldCosts(shop, costs, sold, Products, Bakery)
+		return BakeryLogic.soldCosts(shop, costs, sold, Products, Bakery)
 	end
+	return {}
+end
+
+-- Receita das fornadas da casa nesta venda (chamar antes de soldCosts).
+function BakeryService.ownSales(shop: any, values: any, sold: any): { [string]: number }
+	if values and sold then
+		return BakeryLogic.ownSales(shop, values, sold, Bakery)
+	end
+	return {}
 end
 
 function BakeryService.noteLost(shop: any, productId: string, units: number)

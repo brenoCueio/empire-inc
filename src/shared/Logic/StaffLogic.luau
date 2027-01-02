@@ -174,6 +174,21 @@ function StaffLogic.taskSeconds(shop: any, role: string, i: number, base: number
 	return base * 100 / speed
 end
 
+-- Ponto mais perto de `to`. Andar diferente pesa mais que a distância em linha
+-- reta: é preciso ir até a escada ou esperar o elevador.
+StaffLogic.FLOOR_WEIGHT = 8
+function StaffLogic.nearest(spots: { any }, to: any): any?
+	local best, bestCost = nil, math.huge
+	for _, p in spots do
+		local dx, dz = p.X - to.X, p.Z - to.Z
+		local cost = math.sqrt(dx * dx + dz * dz) + math.abs(p.Y - to.Y) * StaffLogic.FLOOR_WEIGHT
+		if cost < bestCost then
+			best, bestCost = p, cost
+		end
+	end
+	return best
+end
+
 -- Ritmo de chegada com `n` atendentes (cada um soma `per`). Sem ninguém o
 -- negócio segue no ritmo de base: a equipe melhora, nunca é exigência.
 function StaffLogic.rate(n: number, per: number): number
