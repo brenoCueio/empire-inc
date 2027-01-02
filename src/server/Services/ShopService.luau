@@ -1096,7 +1096,13 @@ function ShopService.leaseUnit(player: Player, pid: string): boolean
 	profile.shop.mall = profile.shop.mall or MallLogic.new()
 	local mall = profile.shop.mall
 	local rt = runtimes[player]
-	local offer = MallLogic.offers(mall, pid, area, rt and (rt :: any).mallComfort)[1]
+	local offer = MallLogic.offers(
+		mall,
+		pid,
+		area,
+		rt and (rt :: any).mallComfort,
+		Store.OFFICE_UNITS[entry.i]
+	)[1]
 	if not offer then
 		notify(player, "notify.mall.noOffer")
 		return false
@@ -4585,7 +4591,7 @@ function ShopService.init()
 			local s = shop.shelves[d.pid]
 			table.insert(shelves, {
 				pid = d.pid,
-				i = layout[d.pid] and layout[d.pid].i, -- item do catálogo
+				i = ShopLogic.entryOf(layout, d.pid).i, -- item do catálogo
 				kind = d.kind,
 				capacity = d.units,
 				p = if s and s.u > 0 then s.p else nil,

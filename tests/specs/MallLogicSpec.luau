@@ -3,6 +3,24 @@ local MallLogic = require("../../src/shared/Logic/MallLogic")
 
 return function(t)
 	t.describe("MallLogic (shopping e aluguel)", function()
+		t.it("sala de escritório recebe só empresa; loja recebe só lojista", function()
+			local office = {}
+			for _, tenant in MallLogic.OFFICE_TENANTS do
+				office[tenant.key] = true
+			end
+			for _, tenant in MallLogic.TENANTS do
+				t.falsy(office[tenant.key], tenant.key)
+			end
+			local mall = MallLogic.new()
+			for n = 1, #MallLogic.OFFICE_TENANTS do
+				local offer = MallLogic.offers(mall, `o{n}`, 9, 0.5, true)[1]
+				t.truthy(office[offer.tenant], offer.tenant)
+				t.truthy(MallLogic.sign(mall, `o{n}`, offer, 0), offer.tenant)
+			end
+			t.eq(MallLogic.offers(mall, "x", 9, 0.5, true)[1], nil)
+			t.falsy(office[MallLogic.offers(mall, "y", 9, 0.5)[1].tenant])
+		end)
+
 		t.it("dono recebe aluguel + participação, nunca o faturamento inteiro", function()
 			local mall = MallLogic.new()
 			local offer = MallLogic.offers(mall, "u1", 16)[1]

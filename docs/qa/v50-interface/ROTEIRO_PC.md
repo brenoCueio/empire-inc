@@ -70,6 +70,15 @@ Foto de cada tela em PC e no emulador de celular (deitado).
 - Roupa no painel e na mesa de dobrados, com o provador moderno: o cliente entra, prova e sai sem ficar preso.
 - Torre de joias: vende pela frente. Nenhum vidro parece opaco e nenhuma luz estoura de dia.
 
+**0sm. Equipamentos novos, leva 3**
+- Empresa, lista de expositores: a banca aparece como "Banca de hortifrúti", não "Prateleira". Duas iguais vêm numeradas.
+- Construir: colocar a banca e a ilha, apertar Desfazer uma vez. Só a ilha sai, e a Saída mostra uma linha "Desfazer: 1 passo".
+- Concessionária: pôr a vaga iluminada e a de pátio, comprar um carro para cada uma. Sem carro, o modelo some; com carro, aparece na cor certa. O comprador para na frente, sem atravessar o carro.
+- Oficina: um serviço em cada box novo, do carro chegando até o pagamento. Com mecânico, o serviço anda mais rápido.
+- Estante de autopeças: abastecer pela caixa e vender.
+- Hotel: um hóspede em cada quarto novo; depois, limpar a cama pelo aviso e com o faxineiro.
+- Escritório: na sala comercial, usar o aviso de alugar. O nome da empresa aparece na fachada e o aluguel entra em Shopping, nas Finanças. Loja e quiosque continuam recebendo só lojistas.
+
 **0sn. Botões e categorias de função**
 - Fechar com um clique só: Finanças, Empresa, Loja, Prêmios, Ajustes, Mapa, elevador e faixa de acessos. Se algum pedir dois cliques, copiar as linhas "[Painel] clique" do Output.
 - Construir, Funcionalidades: aparecem Máquinas automáticas, Autoatendimento, Alimentação, Automotivo, Hotelaria, Logística e Publicidade, com nomes em português e peças dentro.

@@ -978,6 +978,12 @@ local function render()
 			end
 		end)
 	end
+	-- Nome da peça, com número quando há mais de uma igual (ou com seções).
+	local total: { [string]: number }, seen: { [string]: number } = {}, {}
+	for _, s in store.shelves do
+		local key = s.i or s.kind
+		total[key] = (total[key] or 0) + 1
+	end
 	for n, s in store.shelves do
 		local row = Instance.new("Frame")
 		row.Name = s.pid
@@ -991,8 +997,13 @@ local function render()
 		label.Size = UDim2.new(1, -170, 1, 0)
 		label.TextWrapped = false
 		label.TextTruncate = Enum.TextTruncate.AtEnd
-		local kind = t(`store.kind.{s.kind}`)
-		label.Text = `{kind}: {productLabel(s.p)} ({s.u}/{s.capacity})`
+		local key = s.i or s.kind
+		seen[key] = (seen[key] or 0) + 1
+		local piece = t(if s.i then `item.{s.i}` else `store.kind.{s.kind}`)
+		if total[key] > 1 then
+			piece ..= ` {seen[key]}`
+		end
+		label.Text = `{piece}: {productLabel(s.p)} ({s.u}/{s.capacity})`
 		-- Produto fixo do expositor: o repositor só traz esse produto.
 		local button = Theme.button(row, "Assign", Theme.colors.actionDark)
 		button.AnchorPoint = Vector2.new(1, 0.5)

@@ -131,6 +131,7 @@ export type ClientState = {
 		shelves: {
 			{
 				pid: string,
+				i: string?,
 				kind: string,
 				capacity: number,
 				p: string?,
