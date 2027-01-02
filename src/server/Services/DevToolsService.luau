@@ -392,7 +392,9 @@ local function goShowcase(player: Player, kind: string, n: number)
 	for _, e in data.estate.layout do
 		local item = Catalog.get(e.i)
 		if e.x == spot.x and e.z == spot.z and item and item.layer ~= "floor" then
+			-- Sempre do corredor, mesmo com a peça virada de lado.
 			local cf = BuildService.itemCFrame(territory, e)
+				* CFrame.Angles(0, e.r * math.pi / 2, 0)
 			local x = spot.shift or 0
 			-- O jogador fica atrás da câmera, no corredor.
 			look(

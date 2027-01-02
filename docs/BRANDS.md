@@ -85,6 +85,9 @@ Implementado e com testes automáticos; falta ver na tela (docs/qa/v50-marcas/RO
   pesquisa de registro no INPI. Ferramentas seguem com Brisol e Aurel, que já estão no nome.
 - Araras, painel, mesa e estantes de calçados mostram o estoque de verdade, unidade por
   unidade: roupa no cabide, dobrada ou em caixa. Antes mostravam sempre as mesmas peças.
+- Vitrine das marcas no painel Dev (`Config/DemoBrands`). O enquadramento se confere fora do
+  Roblox com `tools/model-preview/showcase` (peças e câmeras de verdade, sem rótulo).
+- Na gôndola larga cada unidade tem um terço de stud: o rótulo só se lê de muito perto.
 - Cor de embalagem fixa para as 22 marcas fictícias das mercadorias.
 
 Falta, nesta ordem:

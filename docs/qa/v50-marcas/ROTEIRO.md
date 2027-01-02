@@ -7,7 +7,7 @@ peça mostra "BIG" vermelho e "AÇAÍ" roxo.
 
 **Vitrine das marcas** (painel Dev, botão "Vitrine das marcas"): o primeiro clique monta a
 açaiteria abastecida e os expositores; cada clique leva a câmera, parada e de frente, ao
-próximo de 18 conjuntos. O botão diz onde está. Andar devolve a câmera; clicar de novo
+próximo de 19 conjuntos. O botão diz onde está. Andar devolve a câmera; clicar de novo
 continua. Um print por ponto cobre os passos 2, 3, 10, 11, 13, 14, 17 e 18; nos pontos do
 balcão e do caixa, esperar clientes para os passos 4, 5, 7 e 12, e nas mesas para o 6.
 
