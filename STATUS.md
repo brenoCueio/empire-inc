@@ -24,7 +24,7 @@ Atualizado em 2027-01-01.
 
 ## Marcas próprias e Big Açaí (frente própria, dona também da açaiteria, 2027-01-02)
 
-- Registro de marcas, 12 peças Big Açaí, produtos especiais, copo em camadas, embalagens por marca, atendente de açaí, uniforme da marca, fachada, veículos estacionados e rótulos das marcas fictícias, embalagens de roupas, calçados, ferramentas e autopeças: implementados e com testes automáticos. Falta ver na tela (docs/qa/v50-marcas/ROTEIRO.md).
+- Registro de marcas, 12 peças Big Açaí, produtos especiais, copo em camadas, embalagens por marca, atendente de açaí, uniforme da marca, fachada, veículos estacionados e rótulos das marcas fictícias, embalagens de roupas, calçados, ferramentas e autopeças: implementados e com testes automáticos. Visto na tela (c9cbdf1, Studio): peças "marca acai" no Construir e marca embaixo da miniatura no Fornecedor. Falta ver o resto de perto, pela "Vitrine das marcas" do painel Dev (docs/qa/v50-marcas/ROTEIRO.md).
 - Marca real só no Studio; na TESTE e na produção aparece a fictícia Casa Roxa. Liberar a TESTE e enviar a logomarca esperam o Breno.
 - Regras, estado e próximos passos: docs/BRANDS.md.
 
