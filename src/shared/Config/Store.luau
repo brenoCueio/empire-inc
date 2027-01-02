@@ -233,6 +233,7 @@ Store.STAFF_BUSINESS = table.freeze({
 	boxoffice = "cinema",
 	drivethru = "snack",
 	attendant = "fuel",
+	stationmanager = "fuel",
 	mechanic = "workshop",
 	baker = "bakery",
 	cupmaker = "acai",
@@ -243,6 +244,7 @@ Store.STAFF_NEEDS = table.freeze({
 	boxoffice = Store.CINEMA_SCREENS,
 	drivethru = { drive_window = true },
 	attendant = { gas_pump = true },
+	stationmanager = { fuel_tank = true, ethanol_tank = true, diesel_tank = true },
 	mechanic = Store.WORKSHOP_BAYS,
 	baker = Bakery.OVENS,
 	cupmaker = Store.ACAI_STATIONS,
@@ -442,6 +444,8 @@ Store.STAFF = table.freeze({
 	drivethru = table.freeze({ salary = 6, max = 1, icon = "🍔" }),
 	-- Frentista: o posto funciona sem ele, com menos carros (docs/FUEL.md).
 	attendant = table.freeze({ salary = 4, max = 1, icon = "⛽" }),
+	-- Gerente do posto: compra o combustível sozinho (docs/FUEL.md).
+	stationmanager = table.freeze({ salary = 2, max = 1, icon = "📋" }),
 	-- Padaria: põe a fornada no forno e leva a pronta para a vitrine.
 	baker = table.freeze({ salary = 7, max = 3, seconds = 6, icon = "🍞" }),
 	-- Açaiteria: fica atrás do balcão i e monta os copos. O balcão funciona sem
@@ -461,6 +465,7 @@ Store.STAFF_ROLES = table.freeze({
 	"attendant",
 	"baker",
 	"cupmaker",
+	"stationmanager",
 })
 -- Diretriz 2027-01-01 ("tudo por categorias"): funções agrupadas no painel
 -- da equipe. Toda função de STAFF_ROLES está em exatamente uma categoria.
@@ -477,7 +482,11 @@ Store.STAFF_CATEGORIES = table.freeze({
 			"seller",
 		}),
 	}),
-	table.freeze({ id = "stock", icon = "📦", roles = table.freeze({ "stocker", "restocker" }) }),
+	table.freeze({
+		id = "stock",
+		icon = "📦",
+		roles = table.freeze({ "stocker", "restocker", "stationmanager" }),
+	}),
 	table.freeze({
 		id = "production",
 		icon = "🍞",

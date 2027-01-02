@@ -158,7 +158,7 @@ Simulação de 30 min do shopping (NavLogicSpec): como era, 3.489 entraram, 321 
 
 ### 20. Engenharia e desempenho
 - 🟢 Salvamento seguro, migrações (perfil v11), BindToClose.
-- 🟡 C2 com 100 clientes: 50–55 fps no PC em 30 e 60 min (a1621de, c9cbdf1), memória 4,0–4,07 GB estável, mas esses testes foram SEM carros: desde c03cb50 (limite de itens) nenhum cliente chegava de carro em terreno com vagas (a loja procurava a vaga numa lista sem o asfalto; corrigido no PR 50, c95784a). Medir de novo com carros. ⚪ Medição com 200 e no celular.
+- 🟡 C2 com 100 clientes: 50–55 fps no PC em 30 e 60 min (a1621de, c9cbdf1), memória 4,0–4,07 GB estável, mas esses testes foram SEM carros: desde c03cb50 (limite de itens) nenhum cliente chegava de carro em terreno com vagas (a loja procurava a vaga numa lista sem o asfalto; corrigido no PR 50, c95784a). Medido de novo com carros em aa9d6de: 53 fps no min 10 com lotação 100; 37 fps no min 28 com a câmera dentro da padaria (com a frente das máquinas). ⚪ Medição com 200 e no celular.
 
 ### 21–22. Validação e estreia
 - 🟢 Teste do shopping no Studio repetido: 30 min em a1621de (1.579 entraram, 79% compraram) e 60 min em c9cbdf1 (2.788 entraram, 84% compraram).
@@ -182,3 +182,4 @@ Simulação de 30 min do shopping (NavLogicSpec): como era, 3.489 entraram, 321 
 - Eletrônicos com o maior lucro em caixa: é o estoque inicial grátis do Modo de teste; margem sobre o vendido ~24%, parecida com moda e joalheria.
 - 🔴 Forno industrial em 0/30 no fim dos 60 min (não repõe ou não assa no shopping): a ver.
 - Clientes de carro: de c03cb50 até c95784a nenhum chegou de carro (vaga procurada na lista só das peças que funcionam, sem asfalto e paredes). Conferidas as outras consultas dessa lista: posto, estacionamento pago e drive-thru usam a planta completa; caixa fechado por parede já usava a planta completa; máquinas, padaria e expositores só precisam de peças que funcionam.
+- aa9d6de na tela: carros estacionam e pagam (estacionamento +$4.234 em 30 min); terreno de teste com 6.000 e 10.000 itens montou sem erro de tempo. Padaria com prejuízo e queda de quadros dentro dela: com a frente das máquinas.

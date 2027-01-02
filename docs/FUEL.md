@@ -48,6 +48,32 @@ o lucro ficar perto do da gasolina.
 A rua não entra na conta. Cobertura e totem também valem para os outros
 serviços, então pagam antes num posto completo.
 
+## Gerente do posto, $2 por minuto
+
+Despesa nova. Ele pede combustível quando o tanque e o que vem a caminho ficam
+abaixo de 35%, e nunca deixa o saldo abaixo de $1.000. O que ele acrescenta ao
+lucro, já pago, com frentista, comparado ao dono que olha o posto de tempos em
+tempos e enche o tanque:
+
+| | 92% | 100% | 130% | 200% |
+|---|---|---|---|---|
+| 1 baia, dono olha a cada 15 min | -$2,0 | -$2,0 | -$1,8 | -$1,9 |
+| 1 baia, a cada 30 min | $0,0 | $1,4 | $6,3 | $7,1 |
+| 1 baia, a cada 60 min | $7,8 | $9,4 | $15,3 | $16,1 |
+| 2 baias, a cada 15 min | $0,7 | $1,9 | $9,6 | $16,2 |
+| 2 baias, a cada 30 min | $13,5 | $15,1 | $26,0 | $33,2 |
+| 4 baias, a cada 30 min | $32,5 | $36,4 | $50,6 | $72,8 |
+
+Com uma baia só e o dono sempre por perto, ele custa os $2 e não devolve nada:
+é comodidade. Com 2 baias ou mais, ele se paga em todos os casos. É opcional.
+
+## Óleo
+
+Com frentista, 1 em cada 10 motoristas de combustível leva um óleo de motor. A
+unidade sai do expositor da loja, ao preço de tabela ($65, custo de $50). Sem
+óleo exposto, não há venda. Lucro a mais por minuto, no movimento de 100%: $2,4
+com 1 baia, $4,3 com 2 e $6,9 com 4. Não há despesa fixa.
+
 ## Conveniência
 
 A placa ($600) leva 35% de quem abastece ou recarrega para dentro da loja, como

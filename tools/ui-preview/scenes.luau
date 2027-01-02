@@ -399,7 +399,7 @@ scenes.fuel = fuel({
 	bays = 2,
 	working = 2,
 	count = { fuel = 2, ev = 1, air = 1, wash = 1, vacuum = 1 },
-	sold = { air = { n = 5, r = 30 }, vacuum = { n = 7, r = 70 }, ev = { n = 9, r = 228 }, wash = { n = 14, r = 350 } },
+	sold = { oil = { n = 6, r = 390 }, air = { n = 5, r = 30 }, vacuum = { n = 7, r = 70 }, ev = { n = 9, r = 228 }, wash = { n = 14, r = 350 } },
 	lure = 20,
 	store = true,
 	visits = 17,
