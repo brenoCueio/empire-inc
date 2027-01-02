@@ -31,7 +31,7 @@ Empire Tycoon Inc. é um simulador empresarial multiplayer em que cada jogador c
 
 - Estilo visual: low-poly limpo, cores saturadas, cidade ensolarada com ciclo de dia e noite.
 - Tom: otimista e aspiracional (“de barraquinha a magnata”).
-- Marca própria: moeda **Empire Cash ($)** em vez de reais, logotipos de empresas fictícios, sem marcas reais de carros ou alimentos.
+- Marca própria: moeda **Empire Cash ($)** em vez de reais, logotipos de empresas fictícios, sem marcas reais de carros ou alimentos. Cada família de produto tem embalagem própria, a mesma do fornecedor até a cesta (docs/BRANDS.md).
 - Sessão-alvo: 20–40 minutos; retenção D1 ≥ 30%, D7 ≥ 10% (metas de referência para o gênero).
 
 **Idiomas:** português (pt-BR) e inglês desde a primeira versão, para o público internacional. Nenhum texto fica escrito direto na interface: tudo passa por uma tabela de textos com as duas línguas, conferida por teste automático.

@@ -64,6 +64,7 @@ local SPECS = {
 	"./specs/FolderSpec",
 	"./specs/SegmentKitsSpec",
 	"./specs/BrandsSpec",
+	"./specs/PacksSpec",
 	"./specs/LostKeysSpec",
 	"./specs/ParkingSpec",
 	"./specs/SpotLogicSpec",

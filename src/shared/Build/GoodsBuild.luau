@@ -23,6 +23,9 @@ local Brands = if script ~= nil
 local CupBuild = if script ~= nil
 	then require(script.Parent.CupBuild)
 	else (require :: any)("./CupBuild")
+local Packs = if script ~= nil
+	then require(script.Parent.Parent.Config.Packs)
+	else (require :: any)("../Config/Packs")
 
 local GoodsBuild = {}
 
@@ -244,6 +247,54 @@ local function newPart(
 	return p
 end
 
+-- Produto com receita própria (Config/Packs): roupa, calçado, ferramenta, peça.
+local function packed(
+	rbx: any,
+	recipe: Packs.Recipe,
+	size: { number },
+	base: any,
+	main: { number },
+	accent: { number }
+): any
+	local function make(p: Packs.Piece): any
+		local w, h, d = p.s[1] * size[1], p.s[2] * size[2], p.s[3] * size[3]
+		local c = if p.c == "main" then main elseif p.c == "accent" then accent else p.c
+		local part = newPart(rbx, "box", w, h, d, c :: any, p.m or "SmoothPlastic")
+		local cf = base * rbx.CFrame.new(p.p[1] * size[1], p.p[2] * size[2], p.p[3] * size[3])
+		if p.k ~= "box" then
+			part.Shape = rbx.Enum.PartType.Cylinder
+			if p.k == "cyl" then
+				part.Size = rbx.Vector3.new(h, w, d)
+				cf *= rbx.CFrame.Angles(0, 0, math.pi / 2)
+			elseif p.k == "wheel" then
+				part.Size = rbx.Vector3.new(d, h, w)
+				cf *= rbx.CFrame.Angles(0, math.pi / 2, 0)
+			end
+		end
+		part.CFrame = cf
+		part.Name = p.n
+		return part
+	end
+	local body = make(recipe.body)
+	for _, p in recipe.pieces do
+		make(p).Parent = body
+	end
+	return body
+end
+
+-- Posições de um expositor: os de moda têm barra e pilhas próprias.
+function GoodsBuild.slots(
+	levels: { GoodsLayout.Level },
+	itemId: string,
+	spec: any,
+	product: any
+): { GoodsLayout.Slot }
+	if Packs.RACKS[itemId] then
+		return GoodsLayout.rack(itemId, product, spec.units)
+	end
+	return GoodsLayout.slots(levels, spec.units, spec.sections or 1)
+end
+
 function GoodsBuild.unit(rbx: any, product: any, slot: GoodsLayout.Slot, cf: any): any
 	local form = GoodsLayout.formOf(product)
 	local w, h, d = GoodsLayout.fit(form, slot)
@@ -262,6 +313,16 @@ function GoodsBuild.unit(rbx: any, product: any, slot: GoodsLayout.Slot, cf: any
 		elseif product.segment == "acai" or accent == main then
 			accent = second
 		end
+	end
+	local recipe = if slot.hang then Packs.hung(product) else Packs.recipe(product)
+	if recipe then
+		accent = second or accent -- cinta, tampa e etiqueta sempre na cor da marca
+		local at = cf * rbx.CFrame.new(slot.x, slot.y, slot.z)
+		if slot.hang then
+			w, h, d = slot.w, slot.h, slot.d
+			at *= rbx.CFrame.new(0, -h - 0.12, 0)
+		end
+		return packed(rbx, recipe, { w, h, d }, at, brand, accent)
 	end
 	if form == "fruit" then
 		brand = GoodsLayout.FRUIT[key] or brand

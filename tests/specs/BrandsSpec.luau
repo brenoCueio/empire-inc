@@ -104,8 +104,13 @@ return function(t: any)
 				t.truthy(Brands.contrast(look.ink, look.paper) >= 3, `{name}: contraste`)
 			end
 			t.eq(Brands.label({ id = "sem_marca" }), nil)
+			local known: { [string]: boolean } = {}
+			for _, p in Products.LIST :: any do
+				known[p.id] = true
+				known[p.family or p.id] = true
+			end
 			for id, name in Brands.BASIC do
-				t.truthy(Products.get(id) and Brands.PACKAGING[name], id)
+				t.truthy(known[id] and Brands.PACKAGING[name], id)
 			end
 		end)
 

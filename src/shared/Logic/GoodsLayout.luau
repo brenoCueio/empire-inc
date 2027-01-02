@@ -12,6 +12,10 @@
 	O expositor continua sendo uma peça de construção só.
 ]]
 
+local Packs = if script ~= nil
+	then require(script.Parent.Parent.Config.Packs)
+	else (require :: any)("../Config/Packs")
+
 local GoodsLayout = {}
 
 export type Form =
@@ -26,6 +30,13 @@ export type Form =
 	| "loaf"
 	| "fruit"
 	| "ball"
+	| "fold"
+	| "shoebox"
+	| "card"
+	| "roll"
+	| "tire"
+	| "jug"
+	| "battery"
 export type Level = { y: number, clear: number, x0: number, x1: number, z0: number, z1: number }
 export type Slot = {
 	x: number,
@@ -35,10 +46,11 @@ export type Slot = {
 	h: number,
 	d: number,
 	section: number,
+	hang: boolean?, -- pendurada na barra: y é a barra
 }
 
 -- Proporções (largura, altura, profundidade) e se é redonda (cilindro/bola).
-GoodsLayout.SHAPES = table.freeze({
+local SHAPES: { [string]: { any } } = {
 	can = { 0.62, 1, 0.62, "cyl" },
 	bottle = { 0.42, 1, 0.42, "cyl" },
 	carton = { 0.5, 1, 0.5, "box" },
@@ -50,7 +62,11 @@ GoodsLayout.SHAPES = table.freeze({
 	loaf = { 0.95, 0.5, 0.5, "box" },
 	fruit = { 0.7, 0.7, 0.7, "ball" },
 	ball = { 0.9, 0.9, 0.9, "ball" },
-} :: { [string]: { any } })
+}
+for form, shape in Packs.SHAPES do
+	SHAPES[form] = shape
+end
+GoodsLayout.SHAPES = table.freeze(SHAPES)
 
 -- Palavras do id/família -> forma. A primeira regra que casar vale.
 local RULES: { { string | Form } } = {
@@ -196,6 +212,9 @@ local BY_CATEGORY: { [string]: Form } = {
 
 function GoodsLayout.formOf(product: any): Form
 	local name = (product and (product.family or product.id)) or ""
+	if Packs.FORM[name] then
+		return Packs.FORM[name] :: any
+	end
 	for _, rule in RULES do
 		if string.find(name, rule[1] :: string) then
 			return rule[2] :: Form
@@ -325,6 +344,87 @@ function GoodsLayout.fit(form: Form, slot: Slot): (number, number, number)
 	local p = GoodsLayout.SHAPES[form] or GoodsLayout.SHAPES.box
 	local k = math.min(slot.w / p[1], slot.h / p[2], slot.d / p[3]) * 0.82
 	return p[1] * k, p[2] * k, p[3] * k
+end
+
+-- Posições de um expositor de moda (Packs.RACKS): roupa na barra, se houver;
+-- o resto em pilhas sobre as prateleiras. Ordem: primeiro a camada de baixo de
+-- todas as pilhas; a de cima é a primeira a sumir.
+function GoodsLayout.rack(itemId: string, product: any, capacity: number): { Slot }
+	local out: { Slot } = {}
+	local rack = Packs.RACKS[itemId]
+	if not rack or capacity <= 0 then
+		return out
+	end
+	local hang = Packs.HANG[product.family or product.id]
+	local bar = rack.bar
+	if hang and bar then
+		local step = (bar.x1 - bar.x0) / capacity
+		-- Espalha pela barra inteira mesmo com pouco estoque (passo primo com a
+		-- capacidade visita cada posição uma vez).
+		local jump = 1
+		for try = math.floor(capacity * 0.38), capacity do
+			local a, b = math.max(1, try), capacity
+			while b ~= 0 do
+				a, b = b, a % b
+			end
+			if a == 1 then
+				jump = math.max(1, try)
+				break
+			end
+		end
+		for i = 0, capacity - 1 do
+			table.insert(out, {
+				x = bar.x0 + ((i * jump) % capacity + 0.5) * step,
+				y = bar.y,
+				z = bar.z,
+				w = math.min(0.16, step * 0.65),
+				h = hang.h,
+				d = hang.d,
+				section = 1,
+				hang = true,
+			})
+		end
+		return out
+	end
+	local shape = SHAPES[GoodsLayout.formOf(product)]
+	local uw, uh, ud = shape[1], shape[2], shape[3]
+	local rows, total = 0, 0
+	repeat
+		rows += 1
+		total = 0
+		for _, s in rack.surfaces do
+			local cols = math.floor((s.x1 - s.x0) / (uw + 0.08))
+			total += cols * math.max(rows, s.rows or 1) * math.floor(s.clear / uh)
+		end
+	until total >= capacity or rows >= 3
+	for layer = 0, 20 do
+		for _, s in rack.surfaces do
+			local cols = math.floor((s.x1 - s.x0) / (uw + 0.08))
+			local n = math.max(rows, s.rows or 1)
+			local sw, sd = (s.x1 - s.x0) / cols, (s.z1 - s.z0) / n
+			if (layer + 1) * uh > s.clear then
+				continue
+			end
+			for row = 1, n do
+				for col = 1, cols do
+					if #out < capacity then
+						-- fit() deixa folga de 0,82: a posição já vem com ela, e a
+						-- pilha encosta uma unidade na outra.
+						table.insert(out, {
+							x = s.x0 + (col - 0.5) * sw,
+							y = s.y + layer * uh,
+							z = s.z1 - (row - 0.5) * sd,
+							w = uw / 0.82,
+							h = uh / 0.82,
+							d = ud / 0.82,
+							section = 1,
+						})
+					end
+				end
+			end
+		end
+	end
+	return out
 end
 
 return GoodsLayout

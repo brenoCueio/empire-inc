@@ -2895,6 +2895,53 @@ do
 		end
 		local n4 = if fm then Goods.shown(fm) else -1
 		check(n3 == 5 and n4 == 0, `cena 8: geladeira acompanha o estoque (5 -> {n3}, 0 -> {n4})`)
+		-- Moda: a arara mostra o estoque no lugar das roupas de enfeite.
+		do
+			local shared = A.place:GetService("ReplicatedStorage").Shared
+			local item = A.require(shared.Config.Catalog).get("clothes_rack")
+			local rack = A.require(shared.Build.ItemModel).build({
+				Instance = roblox.Instance,
+				Vector3 = roblox.Vector3,
+				CFrame = roblox.CFrame,
+				Color3 = roblox.Color3,
+				Enum = roblox.Enum,
+			}, item, 4, roblox.CFrame.new(0, 500, 0), { floors = 1, floorHeight = 12 })
+			rack:SetAttribute("ItemId", "clothes_rack")
+			rack:SetAttribute("Product", "fashion_tshirt_m")
+			rack:SetAttribute("Units", 12)
+			rack.Parent = A.workspace
+			local function samples(): number
+				local n = 0
+				for _, d in rack:GetChildren() do
+					if string.find(d.Name, "^Cloth%d") and d.Transparency < 1 then
+						n += 1
+					end
+				end
+				return n
+			end
+			local before = samples()
+			Goods.scan(false)
+			Goods.step(roblox.Vector3.new(0, 503, 10))
+			local hung, left = Goods.shown(rack), samples()
+			rack:SetAttribute("Product", "fashion_sneakers_40")
+			rack:SetAttribute("Units", 5)
+			Goods.step(roblox.Vector3.new(0, 503, 10))
+			local boxes = Goods.shown(rack)
+			local wrote = Goods.labels(roblox.Vector3.new(0, 503, 10))
+			Goods.step(roblox.Vector3.new(1e6, 0, 1e6))
+			check(
+				before == 5
+					and hung == 12
+					and left == 0
+					and boxes == 5
+					and wrote > 0
+					and samples() == 5,
+				`arara mostra o estoque ({hung} camisetas, {boxes} caixas, {wrote} rótulos, enfeite {before}/{left}/{samples()}; {rack:GetAttribute(
+					"GoodsError"
+				)})`
+			)
+			rack.Parent = nil
+		end
 		-- Longe: apaga tudo (e não deixa peças para o resto do teste).
 		Goods.step(roblox.Vector3.new(1e6, 0, 1e6))
 		check(fm == nil or fm:FindFirstChild("Goods") == nil, "cena 8: mercadoria some de longe")
