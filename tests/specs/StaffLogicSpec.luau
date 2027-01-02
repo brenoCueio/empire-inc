@@ -39,6 +39,23 @@ return function(t)
 			t.eq(#shop.crew.cashier, 1)
 		end)
 
+		t.it(
+			"drive-thru salvo com 2 atendentes vira 1, sem erro; frentista só se contratado",
+			function()
+				local shop = { staff = { cashier = 1, drivethru = 2 } }
+				StaffLogic.reconcile(shop, Store.STAFF_ROLES, Store.STAFF)
+				t.eq(shop.staff.drivethru, Store.STAFF.drivethru.max)
+				t.eq(#shop.crew.drivethru, Store.STAFF.drivethru.max)
+				t.eq(#shop.crew.attendant, 0)
+				t.eq(
+					StaffLogic.salaryPerMinute(shop),
+					Store.STAFF.cashier.salary
+						+ Store.STAFF.drivethru.max * Store.STAFF.drivethru.salary
+				)
+				t.truthy(StaffLogic.isValidCrew(shop.crew))
+			end
+		)
+
 		t.it("veterano faz a tarefa em menos tempo", function()
 			local shop = { crew = { restocker = { { n = "A", k = 3, v = 125, w = 6 } } } }
 			t.eq(StaffLogic.taskSeconds(shop, "restocker", 1, 10), 8)
