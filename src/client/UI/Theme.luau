@@ -111,6 +111,17 @@ end
 -- Activated. Se o clique chega ao jogo e não ao botão, vale o lugar dele
 -- (ClickReach). Os três caminhos contam uma vez só.
 local pressable: { [any]: () -> () } = {}
+-- Um clique do mouse, uma ação: se ela troca a tela ou a lista, o botão novo
+-- que ficou embaixo do mouse não pode valer pelo mesmo clique.
+local CLICK = 0.05
+local lastClick = -1
+local function clickOnce(press: () -> ())
+	if os.clock() - lastClick < CLICK then
+		return
+	end
+	press()
+	lastClick = os.clock()
+end
 -- Para o log de cliques de DEV e TESTE: onde estão os botões de fechar da tela
 -- `screen`.
 local function pressRects(screen: Instance?): string
@@ -156,20 +167,24 @@ local function watchClicks()
 				)
 			end
 			if button then
-				pressable[button]()
+				clickOnce(pressable[button])
 			end
 		end
 	end)
 end
 
--- `gap` é a espera entre dois cliques (menor em botões de repetir).
+-- `gap` é a espera entre dois cliques (menor em botões de repetir). O Activated
+-- do mesmo clique do mouse chega ao soltar e não conta de novo, por mais que o
+-- jogador demore.
 function Theme.onPress(button: GuiButton, act: () -> (), gap: number?)
 	local pressed = false
+	local byMouse = false
 	local function press()
 		if pressed then
 			return
 		end
 		pressed = true
+		byMouse = true
 		task.delay(gap or 0.6, function()
 			pressed = false
 		end)
@@ -182,10 +197,18 @@ function Theme.onPress(button: GuiButton, act: () -> (), gap: number?)
 	end)
 	button.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			press()
+			clickOnce(press)
 		end
 	end)
-	button.Activated:Connect(press)
+	button.Activated:Connect(function(input: InputObject?)
+		local mouse = input and input.UserInputType == Enum.UserInputType.MouseButton1
+		if mouse and byMouse then
+			byMouse = false
+			return
+		end
+		press()
+		byMouse = false
+	end)
 end
 
 -- Campo de texto: recebe o teclado ao apertar o mouse, não ao soltar. A tecla

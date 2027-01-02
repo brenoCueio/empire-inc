@@ -105,6 +105,12 @@ function SupplyKit.button(parent: Instance, name: string, color: Color3?, size: 
 	return b
 end
 
+-- Age ao apertar o mouse e aceita cliques seguidos.
+SupplyKit.GAP = 0.06
+function SupplyKit.press(button: GuiButton, act: () -> ())
+	Theme.onPress(button, act, SupplyKit.GAP)
+end
+
 -- Botão na largura do próprio texto (filtros, atalhos).
 function SupplyKit.chip(parent: Instance, name: string, height: number): TextButton
 	local b = SupplyKit.button(parent, name, Theme.colors.panelLight, 13)

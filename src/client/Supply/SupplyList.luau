@@ -30,8 +30,7 @@ local C = Theme.colors
 
 -- Colunas fixas, da direita para a esquerda; o nome fica com o resto.
 local COLS = {
-	{ id = "add", w = 94 },
-	{ id = "total", w = 78 },
+	{ id = "total", w = 172 }, -- botão Adicionar, com o valor dentro
 	{ id = "qty", w = 292 },
 	{ id = "stock", w = 100 },
 	{ id = "profit", w = 66 },
@@ -85,12 +84,12 @@ function SupplyList.new(page: Frame, openSheet: (id: string) -> (), openCart: ()
 	for n, key in SupplyBook.FILTERS do
 		local b = Kit.chip(filters, `Filter_{key}`, 36)
 		b.LayoutOrder = n + 1
-		b.Activated:Connect(function()
+		Kit.press(b, function()
 			Supply.toggleFilter(key)
 		end)
 		filterButtons[key] = b
 	end
-	clearButton.Activated:Connect(function()
+	Kit.press(clearButton, function()
 		Supply.clearFilters()
 	end)
 
@@ -110,13 +109,13 @@ function SupplyList.new(page: Frame, openSheet: (id: string) -> (), openCart: ()
 		local b = Kit.button(sortMenu, `Sort_{key}`, C.panelLight, 14)
 		b.LayoutOrder = n
 		b.Size = UDim2.new(1, 0, 0, 40)
-		b.Activated:Connect(function()
+		Kit.press(b, function()
 			sortMenu.Visible = false
 			Supply.setSort(if key == "default" then nil else key)
 		end)
 		sortButtons[key] = b
 	end
-	sortButton.Activated:Connect(function()
+	Kit.press(sortButton, function()
 		sortMenu.Visible = not sortMenu.Visible
 	end)
 
@@ -142,9 +141,7 @@ function SupplyList.new(page: Frame, openSheet: (id: string) -> (), openCart: ()
 	local fixed = 0
 	for _, c in COLS do
 		fixed += c.w
-		if c.id ~= "add" then
-			headLabels[c.id] = column(head, c.id, 12, C.textMuted)
-		end
+		headLabels[c.id] = column(head, c.id, 12, C.textMuted)
 	end
 	local headName = Kit.line(head, "product", 12, true, C.textMuted)
 	headName.Position = UDim2.fromOffset(58, 0)
@@ -179,10 +176,10 @@ function SupplyList.new(page: Frame, openSheet: (id: string) -> (), openCart: ()
 		p.hit.Name = "Open"
 		p.hit.BackgroundTransparency = 1
 		p.hit.Text = ""
-		p.hit.Size = UDim2.new(1, -(94 + 78 + 292), 1, 0)
+		p.hit.Size = UDim2.new(1, -(172 + 292), 1, 0)
 		p.hit.ZIndex = 3
 		p.hit.Parent = f
-		p.hit.Activated:Connect(function()
+		Kit.press(p.hit, function()
 			if row.entry then
 				openSheet(row.entry.id)
 			end
@@ -204,7 +201,7 @@ function SupplyList.new(page: Frame, openSheet: (id: string) -> (), openCart: ()
 		p.info = Kit.line(f, "Info", 11, false, C.textMuted)
 		p.info.Position = UDim2.fromOffset(58, 37)
 		p.info.Size = UDim2.new(1, -fixed - 60, 0, 15)
-		for _, id in { "buy", "sell", "profit", "stock", "total" } do
+		for _, id in { "buy", "sell", "profit", "stock" } do
 			local l = column(f, id, 14)
 			l.TextWrapped = true
 			p[id] = l
@@ -216,7 +213,7 @@ function SupplyList.new(page: Frame, openSheet: (id: string) -> (), openCart: ()
 		p.profit.TextSize = 13
 		-- Quantidade: - [campo] + | 5 50 100 | limpar
 		local qty = Kit.frame(f, "Quantity")
-		qty.Position = UDim2.new(1, -(94 + 78 + 292), 0, 6)
+		qty.Position = UDim2.new(1, -(172 + 292), 0, 6)
 		qty.Size = UDim2.fromOffset(284, 44)
 		local x = 0
 		local function step(name: string, text: string, w: number, act: () -> ()): TextButton
@@ -224,7 +221,7 @@ function SupplyList.new(page: Frame, openSheet: (id: string) -> (), openCart: ()
 			b.Position = UDim2.fromOffset(x, 0)
 			b.Size = UDim2.fromOffset(w, 44)
 			b.Text = text
-			b.Activated:Connect(act)
+			Kit.press(b, act)
 			x += w + 3
 			return b
 		end
@@ -256,34 +253,31 @@ function SupplyList.new(page: Frame, openSheet: (id: string) -> (), openCart: ()
 			setWanted(row, (wanted[(row.entry :: any).id] or 0) + 1)
 		end)
 		for _, units in QUICK do
-			step(`Quick{units}`, tostring(units), 38, function()
-				setWanted(row, units)
+			step(`Quick{units}`, `+{units}`, 38, function()
+				setWanted(row, (wanted[(row.entry :: any).id] or 0) + units)
 			end)
 		end
 		p.reset = step("Reset", "×", 26, function()
 			setWanted(row, 0)
 		end)
 		p.add = Kit.button(f, "Add", C.action, 14)
-		p.add.Position = UDim2.new(1, -94, 0, 6)
-		p.add.Size = UDim2.fromOffset(88, 44)
+		-- Largo e encostado na quantidade: o teste na tela perdeu os cliques de
+		-- um botão pequeno no canto direito.
+		p.add.Position = UDim2.new(1, -172, 0, 6)
+		p.add.Size = UDim2.fromOffset(166, 44)
 		p.add.TextWrapped = true
-		p.add.Activated:Connect(function()
-			local e = row.entry
-			if not e then
-				return
-			end
-			if (wanted[e.id] or 0) == 0 then
-				p.field:CaptureFocus()
-			else
-				self.add(e.id)
+		Kit.press(p.add, function()
+			if row.entry then
+				self.add(row.entry.id)
 			end
 		end)
 		return row
 	end
 
 	function self.add(id: string)
-		local units = wanted[id] or 0
-		if units > 0 and Supply.setUnits(id, Supply.units(id) + units) then
+		-- Sem quantidade escolhida, entra uma unidade: o botão nunca fica mudo.
+		local units = math.max(wanted[id] or 0, 1)
+		if Supply.setUnits(id, Supply.units(id) + units) then
 			wanted[id] = nil
 		end
 		self.refreshRows()
@@ -301,16 +295,16 @@ function SupplyList.new(page: Frame, openSheet: (id: string) -> (), openCart: ()
 		end
 		local inCart = Supply.units(e.id)
 		local locked = e.product.unlockLevel > (Supply.shop().level or 1)
-		p.total.Text = if units > 0
-			then Supply.money(OrderLogic.goods(e.product, units))
-			elseif inCart > 0 then t("supply.row.inCart", { n = Supply.int(inCart) })
-			else "–"
-		p.total.TextColor3 = if units > 0 then C.text else C.textMuted
-		p.total.TextSize = if units > 0 then 14 else 12
 		p.reset.Visible = units > 0
-		p.add.Text = if locked
+		local label = if locked
 			then t("supply.row.level", { n = e.product.unlockLevel })
 			else t("supply.row.add")
+		if units > 0 then
+			label ..= `\n{Supply.money(OrderLogic.goods(e.product, units))}`
+		elseif inCart > 0 then
+			label ..= `\n{t("supply.row.inCart", { n = Supply.int(inCart) })}`
+		end
+		p.add.Text = label
 		p.add.BackgroundColor3 = if units > 0 and not locked then C.action else C.panelLight
 	end
 
@@ -397,16 +391,24 @@ function SupplyList.new(page: Frame, openSheet: (id: string) -> (), openCart: ()
 			if n <= need and not rows[n] then
 				rows[n] = newRow(n)
 			end
-			rows[n].frame.Visible = false
 		end
 		-- Cada linha guarda o próprio resto de divisão: ao rolar, só muda a
 		-- linha que saiu da tela.
+		-- Só some a linha que sobrou. Esconder e mostrar todas a cada atualização
+		-- perdia o clique de quem estava com o botão apertado.
+		local used: { [Row]: boolean } = {}
 		for k = first + 1, math.min(#shown, first + need) do
 			local row = rows[(k - 1) % #rows + 1]
+			used[row] = true
 			if row.parts.field:IsFocused() and row.entry ~= shown[k] then
 				row.parts.field:ReleaseFocus()
 			end
 			bindRow(row, shown[k], (k - 1) * ROW)
+		end
+		for _, row in rows do
+			if not used[row] then
+				row.frame.Visible = false
+			end
 		end
 		fillThumbs()
 	end
@@ -434,7 +436,7 @@ function SupplyList.new(page: Frame, openSheet: (id: string) -> (), openCart: ()
 		pad.PaddingLeft = UDim.new(0, 2 + level * 8)
 		pad.PaddingRight = UDim.new(0, 6)
 		pad.Parent = b
-		b.Activated:Connect(function()
+		Kit.press(b, function()
 			if id and not leaf then
 				-- Tocar de novo na categoria aberta fecha.
 				open[id] = not (open[id] and node == id)
@@ -461,7 +463,7 @@ function SupplyList.new(page: Frame, openSheet: (id: string) -> (), openCart: ()
 			end
 		end
 	end
-	drawer.Activated:Connect(function()
+	Kit.press(drawer, function()
 		tree.Visible = not tree.Visible
 	end)
 
@@ -516,7 +518,8 @@ function SupplyList.new(page: Frame, openSheet: (id: string) -> (), openCart: ()
 			b.BackgroundColor3 = if key == (sort or "default") then C.gold else C.panelLight
 		end
 		clearButton.Text = t("supply.filter.all")
-		clearButton.Visible = #Supply.view.f > 0
+		-- Sempre no lugar: aparecer e sumir empurrava os filtros sob o mouse.
+		clearButton.TextTransparency = if #Supply.view.f == 0 then 0.6 else 0
 		for key, b in filterButtons do
 			b.Text = t(`supply.filter.{key}`)
 			b.BackgroundColor3 = if table.find(Supply.view.f, key) then C.gold else C.panelLight

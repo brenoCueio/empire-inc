@@ -69,6 +69,12 @@ return function(t)
 			t.eq(ClickReach.near(190, 30, { back }, own), x)
 			t.eq(ClickReach.near(250, 90, { back }, own), nil)
 			t.eq(ClickReach.near(330, 30, { back }, own), nil)
+			-- Botão de uma linha rolada para fora da lista: não conta.
+			local list = part(back, "ScrollingFrame", 0, true)
+			list.ClipsDescendants = true
+			local rolled = part(list, "TextButton", 110, true)
+			t.eq(ClickReach.near(105, 30, { back }, { [rolled] = true }), nil)
+			t.eq(ClickReach.near(99, 30, { back }, { [rolled] = true }), rolled)
 			t.eq(ClickReach.near(190, 30, { part(back, "TextButton", 90, true), back }, own), nil)
 		end)
 	end)

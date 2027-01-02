@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-02
+- Fornecedor, teste de tela c4b61f1: "Adicionar" ficou maior, encostado na quantidade, com o valor dentro, e sem quantidade escolhida soma 1 unidade. Os atalhos agora somam (+5, +50, +100). Todos os botões do fornecedor agem ao apertar o mouse e aceitam cliques seguidos; a atualização da tela não perde mais o clique. "Limpar filtros" fica sempre no lugar. Com painel aberto, os avisos aparecem no cabeçalho. O clique se perdia porque uma faixa no lado direito da tela engole cliques em qualquer painel; essa correção é da frente do catálogo.
 - Teste de tela adf62c0: a lotação escolhida no Modo de teste não se perde mais ao montar o shopping (ficava em 12). Ritmo medido por caixa; atributo EmpireLanes com ritmo, tempo escolhendo e portão da entrada.
 - Restaurante: quem paga no 3º piso senta nas mesas do mesmo andar (antes ia para a praça de alimentação e saía pela escada).
 - Shopping de teste: eletrônicos com lacrados no depósito (antes nenhuma venda).
