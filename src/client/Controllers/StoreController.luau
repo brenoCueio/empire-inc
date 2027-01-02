@@ -278,9 +278,16 @@ local function onDock()
 	if not shop then
 		return
 	end
+	-- Caixas abertas (compra por unidade) também esperam na doca.
+	local dock: { [string]: number } = table.clone(shop.dock)
+	for id, units in shop.dockOpen or {} do
+		if units > 0 then
+			dock[id] = (dock[id] or 0) + 1
+		end
+	end
 	local only: string? = nil
 	local kinds = 0
-	for id, n in shop.dock do
+	for id, n in dock do
 		if n > 0 then
 			kinds += 1
 			only = id
@@ -289,7 +296,7 @@ local function onDock()
 	if kinds == 1 and only then
 		Net.fire("TakeBox", "dock", only)
 	else
-		openPicker("store.pickDock", shop.dock, nil, function(productId)
+		openPicker("store.pickDock", dock, nil, function(productId)
 			Net.fire("TakeBox", "dock", productId)
 		end)
 	end

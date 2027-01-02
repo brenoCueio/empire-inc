@@ -53,6 +53,8 @@ local function along(route: Route, s: number): (number, number, number, number)
 	return a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, dx, dz
 end
 
+TrafficLogic.along = along
+
 -- Quantos carros cabem na avenida.
 function TrafficLogic.count(route: Route): number
 	return math.max(1, math.floor(route.length * 2 / TrafficLogic.PER_STUDS))

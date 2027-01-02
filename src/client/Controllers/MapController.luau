@@ -20,6 +20,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local City = require(ReplicatedStorage.Shared.Config.City)
+local RoadRoute = require(ReplicatedStorage.Shared.Logic.RoadRoute)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local ClientState = require(script.Parent.Parent.ClientState)
 local Modal = require(script.Parent.Parent.Modal)
@@ -47,7 +48,9 @@ local COLORS = {
 	destination = Color3.fromRGB(240, 98, 98),
 }
 
-type Target = { name: string, x: number, z: number }
+-- `guided`: rota pelas ruas até o fim, retirada por quem a criou (o guia da
+-- retirada); não some sozinha ao chegar perto.
+type Target = { name: string, x: number, z: number, guided: boolean? }
 type MapView = {
 	frame: Frame,
 	scale: number,
@@ -57,6 +60,8 @@ type MapView = {
 	neighborhoodLabels: { [string]: TextLabel },
 	me: Frame,
 	dest: Frame,
+	route: Folder,
+	marks: { [string]: TextLabel },
 }
 
 local gui: ScreenGui
@@ -77,7 +82,16 @@ local LIST_W = 276
 local status: Instance? = nil
 
 local destination: Target? = nil
+-- Rota pelas ruas: recalculada quando o jogador sai do caminho.
+local network: RoadRoute.Network? = nil
+local route: { RoadRoute.Point }? = nil
+local routeAt = 0
+local ROUTE_AHEAD = 90 -- studs à frente para onde a seta aponta
+local ROUTE_OFF = 90 -- desvio que pede caminho novo
+local ROUTE_MIN = 250 -- perto assim a linha reta basta
 local destPart: Part
+local destTo: Attachment
+local remaining: number? = nil -- studs que faltam, pela rua
 local destBeam: Beam
 local beamFrom: Attachment
 local pin: BillboardGui
@@ -126,7 +140,13 @@ local function box(
 	return f
 end
 
-local function segment(parent: Instance, a: { number }, b: { number }, width: number)
+local function segment(
+	parent: Instance,
+	a: { number },
+	b: { number },
+	width: number,
+	color: Color3?
+)
 	local dx, dz = b[1] - a[1], b[2] - a[2]
 	local length = math.sqrt(dx * dx + dz * dz)
 	if length < 0.01 then
@@ -138,8 +158,10 @@ local function segment(parent: Instance, a: { number }, b: { number }, width: nu
 	-- Largura em escala do quadro (quadro é quadrado, então X e Y batem).
 	f.Size = UDim2.fromScale((length + width * 0.6) / City.MAP_SIZE, width / City.MAP_SIZE)
 	f.Rotation = math.deg(math.atan2(dz, dx))
-	f.BackgroundColor3 = COLORS.road
+	f.BackgroundColor3 = color or COLORS.road
 	f.BorderSizePixel = 0
+	-- Rota por cima da praça e das ruas, abaixo dos nomes.
+	f.ZIndex = if color then 2 else 1
 	f.Parent = parent
 end
 
@@ -205,6 +227,9 @@ local function drawCity(frame: Frame, detailed: boolean): MapView
 		end
 	end
 
+	local routeFolder = Instance.new("Folder")
+	routeFolder.Name = "Route"
+	routeFolder.Parent = frame
 	box(frame, "Plaza", 0, 0, City.PLAZA_SIZE, City.PLAZA_SIZE, COLORS.plaza, true)
 
 	local view: MapView = {
@@ -216,6 +241,8 @@ local function drawCity(frame: Frame, detailed: boolean): MapView
 		neighborhoodLabels = {},
 		me = nil :: any,
 		dest = nil :: any,
+		route = routeFolder,
+		marks = {},
 	}
 
 	-- Nomes dos bairros (só no mapa grande), discretos, por baixo do resto.
@@ -394,8 +421,61 @@ local function targetFor(tag: string): Target?
 	return nil
 end
 
+-- Traçado pelas ruas de um ponto ao outro (também usado pelo caminhão).
+function MapController.path(from: RoadRoute.Point, to: RoadRoute.Point): { RoadRoute.Point }
+	local net = network
+	if not net then
+		local paths = {}
+		for _, road in City.ROADS do
+			table.insert(paths, City.roadPath(road))
+		end
+		net = RoadRoute.network(paths, City.PLAZA_SIZE / 2)
+		network = net
+	end
+	return RoadRoute.find(net :: RoadRoute.Network, from, to)
+end
+
+local function drawRoute(points: { RoadRoute.Point }?)
+	route = points
+	for _, view in { mini, full } do
+		view.route:ClearAllChildren()
+		if points then
+			local width = City.ROAD_WIDTH * (if view == mini then 2.2 else 1.1)
+			for i = 1, #points - 1 do
+				segment(view.route, points[i], points[i + 1], width, Theme.colors.gold)
+			end
+		end
+	end
+end
+
+-- Mantém a rota em dia. Devolve quanto falta e para onde a seta aponta.
+local function followRoute(target: Target, x: number, z: number): (number, number, number)
+	local straight = Vector2.new(target.x - x, target.z - z).Magnitude
+	if straight < ROUTE_MIN then
+		if route then
+			drawRoute(nil)
+		end
+		return straight, target.x, target.z
+	end
+	local now = os.clock()
+	local points = route
+	if points then
+		local left, off, ahead = RoadRoute.progress(points, { x, z }, ROUTE_AHEAD)
+		if off < ROUTE_OFF or now - routeAt < 3 then
+			return left, ahead[1], ahead[2]
+		end
+	end
+	routeAt = now
+	local fresh = MapController.path({ x, z }, { target.x, target.z })
+	drawRoute(fresh)
+	local left, _, ahead = RoadRoute.progress(fresh, { x, z }, ROUTE_AHEAD)
+	return left, ahead[1], ahead[2]
+end
+
 local function setDestination(target: Target?)
 	destination = target
+	remaining = nil
+	drawRoute(nil)
 	if target then
 		destPart.Position = Vector3.new(target.x, City.GROUND_Y + 3, target.z)
 		pinLabel.Text = target.name
@@ -412,8 +492,51 @@ local function setDestination(target: Target?)
 	end
 end
 
-function MapController.setDestination(name: string, position: Vector3)
-	setDestination({ name = name, x = position.X, z = position.Z })
+function MapController.setDestination(name: string, position: Vector3, guided: boolean?)
+	setDestination({ name = name, x = position.X, z = position.Z, guided = guided })
+end
+
+-- Tira só a rota do guia; destino escolhido pelo jogador continua.
+function MapController.clearGuided()
+	if destination and destination.guided then
+		setDestination(nil)
+	end
+end
+
+-- Metros que faltam até o destino marcado (pela rua, quando há rota).
+function MapController.meters(): number?
+	return if destination and remaining then math.floor(remaining * METERS_PER_STUD) else nil
+end
+
+-- Marca móvel nos dois mapas (caminhão de entrega). Sem posição = some.
+function MapController.setMark(id: string, icon: string, x: number?, z: number?)
+	if not mini then
+		return
+	end
+	for _, view in { mini, full } do
+		local mark = view.marks[id]
+		if not x or not z then
+			if mark then
+				mark:Destroy()
+				view.marks[id] = nil
+			end
+			continue
+		end
+		if not mark then
+			mark = Instance.new("TextLabel")
+			mark.Name = `Mark_{id}`
+			mark.AnchorPoint = Vector2.new(0.5, 0.5)
+			mark.Size = UDim2.fromOffset(20, 20)
+			mark.BackgroundColor3 = Theme.colors.background
+			mark.TextSize = 14
+			mark.ZIndex = 6
+			mark.Text = icon
+			Theme.corner(mark, 10)
+			mark.Parent = view.frame
+			view.marks[id] = mark
+		end
+		mark.Position = toMap(x, z)
+	end
 end
 
 -- ------------------------------------------------------------------ interface
@@ -627,6 +750,7 @@ local function buildWorldMarker()
 	destPart.Parent = Workspace.CurrentCamera
 	local to = Instance.new("Attachment")
 	to.Parent = destPart
+	destTo = to
 	beamFrom = Instance.new("Attachment")
 	destBeam = Instance.new("Beam")
 	destBeam.Attachment0 = beamFrom
@@ -833,10 +957,13 @@ function MapController.start()
 		end
 		local target = destination
 		if target then
-			local dist = Vector2.new(target.x - p.X, target.z - p.Z).Magnitude
-			if dist < ARRIVE_DISTANCE then
+			local dist, aimX, aimZ = followRoute(target, p.X, p.Z)
+			remaining = dist
+			if dist < ARRIVE_DISTANCE and not target.guided then
 				setDestination(nil)
 			else
+				-- O feixe segue a rua: aponta para o próximo trecho.
+				destTo.WorldPosition = Vector3.new(aimX, City.GROUND_Y + 3, aimZ)
 				destLabel.Text = t(
 					"map.destination",
 					{ name = target.name, dist = math.floor(dist * METERS_PER_STUD) }

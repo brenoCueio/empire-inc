@@ -63,6 +63,24 @@ function DriverLogic.onTrip(shop: any, vehicleId: string): boolean
 	return false
 end
 
+-- Maior veículo livre da frota para um motorista: comprado, fora de uso pelo
+-- jogador, sem rota fixa e sem viagem em andamento.
+function DriverLogic.freeVehicle(shop: any, fleet: any, vehicles: any): any?
+	local best: any = nil
+	for _, v in vehicles.FLEET do
+		if
+			fleet.owned[v.id]
+			and fleet.active ~= v.id
+			and not (shop.drivers and shop.drivers[v.id])
+			and not DriverLogic.onTrip(shop, v.id)
+			and (best == nil or v.capacity > best.capacity)
+		then
+			best = v
+		end
+	end
+	return best
+end
+
 -- Motoristas prontos para sair (ligados e sem viagem), em ordem de id.
 function DriverLogic.ready(shop: any): { string }
 	local out = {}

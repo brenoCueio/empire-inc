@@ -23,6 +23,7 @@ local Store = require(ReplicatedStorage.Shared.Config.Store)
 local MachineLogic = require(ReplicatedStorage.Shared.Logic.MachineLogic)
 local NavLogic = require(ReplicatedStorage.Shared.Logic.NavLogic)
 local ShopLogic = require(ReplicatedStorage.Shared.Logic.ShopLogic)
+local SupplyBook = require(ReplicatedStorage.Shared.Logic.SupplyBook)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
 local ProfileSchema = require(script.Parent.Parent.Core.ProfileSchema)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
@@ -241,6 +242,8 @@ local function sell(player: Player, profile: any, e: MachineLogic.Event)
 		reason = "machine.sale",
 		category = "revenue",
 	})
+	-- Vendas recentes no fornecedor.
+	SupplyBook.noteSold(SupplyBook.of(profile), { [e.p :: string] = e.u or 1 }, os.time())
 	local ups = ShopLogic.addXp(shop, (e.u or 0) * Store.XP_PER_UNIT, Store)
 	if ups > 0 then
 		notify(player, "notify.shop.levelUp", { level = shop.level })

@@ -57,7 +57,10 @@ function TutorialLogic.met(step: string, profile: any, store: any): boolean
 		for _, n in shop.cargo or {} do
 			pending += n
 		end
-		return (shop.lotSeq or 0) > 0 or pending > 0 or count(shop.deliveries) > 0
+		return (shop.lotSeq or 0) > 0
+			or pending > 0
+			or count(shop.deliveries) > 0
+			or (profile.supply ~= nil and (profile.supply.no or 0) > 0)
 	elseif step == "stock" then
 		for _, s in shop.shelves or {} do
 			if type(s) == "table" and (s.u or 0) > 0 then
