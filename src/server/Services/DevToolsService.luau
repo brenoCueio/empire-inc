@@ -391,17 +391,15 @@ buildMall = function(player: Player, data: any, fill: number?)
 		end
 	end
 	for role, n in
-		pairs(
-			{
-				cashier = 6,
-				restocker = 3,
-				stocker = 1,
-				cleaner = 1,
-				boxoffice = 1,
-				drivethru = 1,
-				baker = 1,
-			} :: { [string]: number }
-		)
+		pairs({
+			cashier = 6,
+			restocker = 3,
+			stocker = 1,
+			cleaner = 1,
+			boxoffice = 1,
+			drivethru = 1,
+			baker = 1,
+		} :: { [string]: number })
 	do
 		local spec = (Store.STAFF :: any)[role]
 		data.shop.staff[role] = math.min(n, spec and spec.max or n)
