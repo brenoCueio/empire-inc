@@ -19,6 +19,9 @@ Versões publicadas na experiência pública só existem com autorização do do
 - "Comprar e abastecer empresa demo" recusa quando a área já está ocupada (montava por cima do shopping).
 
 ## 2027-01-01
+- Fornecedor: botão "Voltar" no canto esquerdo, segunda saída do painel, longe da faixa direita onde o X perde cliques. A tecla P também fecha.
+- Painel Dev: botão "Abastecer móveis colocados" enche os expositores, estações, máquinas e tanques que já estão no terreno, com reposição no depósito, sem montar nada. Só DEV e TESTE, conferido no servidor.
+- Campos de texto: a letra digitada no mesmo quadro do clique também volta ("banca" virava "anca" com digitação muito rápida).
 - Campos de texto: as letras digitadas logo depois do clique são devolvidas mesmo quando o campo demora a receber o teclado ("banca" virava "nca").
 - Cliques engolidos na faixa direita da tela: os botões de fechar e as setas de andar respondem mesmo quando o Roblox não entrega o clique ao jogo, e o log de teste registra "engolido". O medidor de desempenho some por inteiro ao ser desligado e sai da frente quando um painel ou o Construir abre; ele passou da direita para a esquerda da tela. O botão do guia da retirada (Chamar veículo) também responde ao clique engolido.
 - Painel Dev: botão que prende a lista de jogadores do Roblox ligada ou desligada, para achar quem engole os cliques da faixa direita.

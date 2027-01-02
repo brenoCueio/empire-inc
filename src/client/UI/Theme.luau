@@ -242,6 +242,10 @@ local RESCUE = { 0.35, 1 }
 local pressed = ""
 -- Apagou desde o clique: o texto menor é escolha de quem digita.
 local edited = false
+-- Última tecla e quando: digitando muito rápido, a tecla do mesmo quadro chega
+-- antes do próprio clique ("banca" virava "anca").
+local SAME_FRAME = 0.03
+local lastChar, lastAt = "", 0
 local listening = false
 local function listen()
 	if listening then
@@ -250,7 +254,8 @@ local function listen()
 	listening = true
 	UserInputService.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			pressed, edited = "", false
+			pressed = if os.clock() - lastAt < SAME_FRAME then lastChar else ""
+			edited = false
 		elseif input.UserInputType == Enum.UserInputType.Keyboard and #pressed < 40 then
 			if input.KeyCode == Enum.KeyCode.Backspace or input.KeyCode == Enum.KeyCode.Delete then
 				edited = true
@@ -258,7 +263,8 @@ local function listen()
 			end
 			local char = UserInputService:GetStringForKeyCode(input.KeyCode)
 			if string.match(char, "^%w$") then
-				pressed ..= string.lower(char)
+				lastChar, lastAt = string.lower(char), os.clock()
+				pressed ..= lastChar
 			end
 		end
 	end)

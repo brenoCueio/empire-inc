@@ -37,6 +37,8 @@ local Store = require(ReplicatedStorage.Shared.Config.Store)
 local Parking = require(ReplicatedStorage.Shared.Logic.Parking)
 local SpotLogic = require(ReplicatedStorage.Shared.Logic.SpotLogic)
 local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
+local DevFill = require(ReplicatedStorage.Shared.Logic.DevFill)
+local RecipeLogic = require(ReplicatedStorage.Shared.Logic.RecipeLogic)
 local ShopLogic = require(ReplicatedStorage.Shared.Logic.ShopLogic)
 local NavLogic = require(ReplicatedStorage.Shared.Logic.NavLogic)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
@@ -4105,6 +4107,30 @@ function ShopService.devStock(player: Player)
 	MachineService.devFill(profile)
 	FuelService.devFill(profile)
 	StateService.markDirty(player)
+end
+
+-- Painel Dev: enche os expositores e estações já colocados, sem montar nada.
+function ShopService.devFillPlaced(player: Player): (number, number)
+	local profile = DataService.getProfile(player)
+	if not profile then
+		return 0, 0
+	end
+	local shop, layout = profile.shop, layoutOf(profile)
+	local pieces, units = DevFill.shelves(shop, layout, ShopLogic.levelOf(profile), Products, Store)
+	for _, st in ShopLogic.stations(layout, Store) do
+		local stock = {}
+		for key in RecipeLogic.MENUS[st.menu].cost do
+			stock[key] = (Store.STATION_CAP :: any)[key] or 0
+		end
+		shop.station = shop.station or {}
+		shop.station[st.pid] = stock
+		pieces += 1
+	end
+	MachineService.devFill(profile)
+	FuelService.devFill(profile)
+	refreshVisual(player)
+	StateService.markDirty(player)
+	return pieces, units
 end
 
 -- Atualiza o visual do depósito e dos expositores (ex.: depois da picape descarregar).
