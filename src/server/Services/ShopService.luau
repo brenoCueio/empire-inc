@@ -31,6 +31,7 @@ local DriverLogic = require(ReplicatedStorage.Shared.Logic.DriverLogic)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local City = require(ReplicatedStorage.Shared.Config.City)
 local DriveThru = require(ReplicatedStorage.Shared.Config.DriveThru)
+local Fuel = require(ReplicatedStorage.Shared.Config.Fuel)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local ProfileSchema = require(script.Parent.Parent.Core.ProfileSchema)
@@ -3276,6 +3277,7 @@ local function staffLabel(role: string, n: number): string
 		boxoffice = "Bilheteiro",
 		drivethru = "Atendente",
 		attendant = "Frentista",
+		stationmanager = "Gerente",
 		baker = "Padeiro",
 		cupmaker = "Atendente",
 	}
@@ -3506,6 +3508,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 					elseif role == "boxoffice" then spotAt(Store.CINEMA_SCREENS, i)
 					elseif role == "drivethru" then DriveThruService.post(player, layout)
 					elseif role == "attendant" then FuelService.post(player, layout, rt)
+					elseif role == Fuel.MANAGER then FuelService.managerPost(player, layout)
 					elseif role == "baker" then spotAt(Store.STAFF_NEEDS.baker, i)
 					elseif role == "cupmaker" then AttendantPost.of(player, layout, i)
 					else storagePos
@@ -3962,7 +3965,11 @@ local function simulate(player: Player, dt: number)
 		working(shop, rt, "attendant") > 0,
 		function(car: number): boolean
 			return fromStation(player, profile, rt, car)
-		end
+		end,
+		function(): (number?, number?)
+			return ShopLogic.takeUnit(rt.sim, shop, layout, Fuel.OIL, Products, Store)
+		end,
+		working(shop, rt, Fuel.MANAGER) > 0
 	)
 	BakeryService.tick(player, profile, dt)
 	DriveThruService.tick(player, profile, rt, dt, working(shop, rt, DriveThru.ROLE))

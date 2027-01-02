@@ -177,3 +177,60 @@ for n = 1, 4 do
 		return with - without
 	end)
 end
+
+-- Gerente ($2/min): quem compra sem ele é o dono, que só olha o posto de tempos
+-- em tempos e enche o tanque. Lucro já sem o salário do gerente.
+local function supplied(n: number, boost: number, every: number?, attended: boolean): number
+	local s = { bays = {}, kinds = {}, count = { fuel = n }, lure = 1, total = n }
+	s.capacity, s.tanks = 1000, { fuel = 1000 }
+	for k = 1, n do
+		s.bays["b" .. k], s.kinds["b" .. k] = "pump", "fuel"
+	end
+	local x = 7919
+	local function rng(): number
+		x = (x * 16807) % 2147483647
+		return x / 2147483647
+	end
+	local sim, saved = FuelLogic.newSim(), FuelLogic.new()
+	saved.l = 1000
+	for now = 1, MINUTES * 60 do
+		FuelLogic.deliver(saved, now)
+		if not every then
+			local liters, kind = FuelLogic.restock(saved, s.tanks, 1e6, Fuel)
+			if liters then
+				FuelLogic.order(saved, liters, now, Fuel, kind)
+			end
+		elseif now % (every * 60) == 0 then
+			for k = #Fuel.ORDERS, 1, -1 do
+				while not FuelLogic.refuse(saved, Fuel.ORDERS[k], 1000, Fuel, "fuel") do
+					FuelLogic.order(saved, Fuel.ORDERS[k], now, Fuel, "fuel")
+				end
+			end
+		end
+		for _, e in FuelLogic.step(sim, saved, s, 1, rng, Fuel, boost, attended) do
+			if e.kind == "arrive" then
+				FuelLogic.setDrive(sim, e.id, DRIVE)
+			end
+		end
+	end
+	return (saved.r - saved.c) / MINUTES - (if every then 0 else Store.STAFF.stationmanager.salary)
+end
+print("\nO que o gerente acrescenta, já pago, com frentista")
+for n = 1, 4 do
+	for _, every in { 15, 30, 60, 120 } do
+		row(`{n} baia(s), dono olha a cada {every} min`, function(b)
+			return supplied(n, b, nil, true) - supplied(n, b, every, true)
+		end)
+	end
+end
+print("\nÓleo: lucro por minuto com frentista")
+for n = 1, 4 do
+	row(`{n} baia(s)`, function(b)
+		local cars = 0
+		play({ fuel = n }, b, 1, true, nil, function()
+			cars += 1
+		end)
+		local p = Products.get(Fuel.OIL)
+		return cars / MINUTES * Fuel.OIL_CHANCE * (p.refPrice - p.boxCost / p.unitsPerBox)
+	end)
+end

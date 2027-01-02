@@ -82,6 +82,17 @@ Fuel.ROLE = "attendant"
 Fuel.HELP_PULL = 1.5
 Fuel.HELP_FLOW = 2
 
+-- Óleo: com frentista, parte dos motoristas de combustível aceita uma unidade
+-- deste produto, que sai do expositor da loja ao preço de tabela.
+Fuel.OIL = "part_oil"
+Fuel.OIL_CHANCE = 0.1
+
+-- Gerente do posto (Store.STAFF): pede combustível quando o que há no tanque e
+-- a caminho fica abaixo de LOW. Nunca deixa o saldo abaixo de RESERVE.
+Fuel.MANAGER = "stationmanager"
+Fuel.LOW = 0.35
+Fuel.RESERVE = 1000
+
 -- Atrativos, somados e valendo para o posto inteiro. A cobertura vale na
 -- proporção das baias cobertas; o totem de preços, uma vez.
 Fuel.CANOPIES = table.freeze({ fuel_canopy = true }) :: { [string]: boolean }
