@@ -243,7 +243,9 @@ local function sell(player: Player, profile: any, e: MachineLogic.Event)
 	end
 	local shop = profile.shop
 	EconomyService.transact(player, {
-		id = `vend_{player.UserId}_{shop.machines.seq}`,
+		-- Número da própria venda: duas no mesmo passo repetiam o contador, e a
+		-- segunda era recusada como "duplicate" (o dono não recebia).
+		id = `vend_{player.UserId}_{e.n}`,
 		to = ACCOUNT,
 		business = business,
 		amount = e.amount :: number,
@@ -284,7 +286,7 @@ function MachineService.tick(player: Player, profile: any, rt: any, dt: number)
 	for _, gone in MachineLogic.reconcile(shop, layout, Products, Machines) do
 		if gone.refund > 0 then
 			EconomyService.transact(player, {
-				id = `vendback_{player.UserId}_{gone.pid}`,
+				id = `vendback_{player.UserId}_{gone.pid}_{gone.n}`,
 				to = ACCOUNT,
 				amount = gone.refund,
 				reason = "machine.refund",
@@ -413,8 +415,11 @@ local function act(player: Player, pid: string, action: string, n: number?, prod
 		if not cost then
 			return
 		end
+		-- Número novo a cada tentativa: a máquina retirada e devolvida com
+		-- "desfazer" volta ao nível 1 e precisa poder melhorar de novo.
+		shop.machines.seq += 1
 		local paid = EconomyService.transact(player, {
-			id = `vendup_{player.UserId}_{pid}_{m.l + 1}`,
+			id = `vendup_{player.UserId}_{pid}_{shop.machines.seq}`,
 			from = ACCOUNT,
 			amount = cost,
 			reason = "machine.upgrade",

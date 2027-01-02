@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-02
+- Máquinas: quando duas vendiam no mesmo instante, a segunda venda era recusada como "duplicate" e o dono não recebia. Cada venda tem agora o seu número. Devolução e melhoria de uma máquina que voltou com "desfazer" também.
 - Modo de teste: "Vitrine dos equipamentos" monta as 21 peças da concessionária, oficina, hotel e escritório, com carros, autopeças e equipe, e leva a câmera de frente a cada uma. Roteiro 0sm.
 - Finanças: o pão de queijo e o croissant assados na casa contam na Padaria, que pagou padeiro e ingredientes. Antes a receita ia para a Cafeteria e a Padaria mostrava só despesa.
 - Funcionários: o repositor e o padeiro usam o depósito mais perto do destino, de preferência no mesmo andar. Antes todos usavam o primeiro depósito, no térreo.
