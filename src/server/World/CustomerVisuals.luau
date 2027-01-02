@@ -1519,7 +1519,8 @@ end
 
 -- Pagou: a cesta fica no caixa e o cliente sai com a sacola (o que estava
 -- na cesta). Desistiu: larga a cesta e sai de mãos vazias.
-function CustomerVisuals.bag(ctx: Context, key: any, paid: boolean)
+-- `cups`: copos além do que vai na mão; seguem tampados na sacola da marca.
+function CustomerVisuals.bag(ctx: Context, key: any, paid: boolean, cups: { string }?)
 	local npc = ctx.npcs[key]
 	if npc and npc.model.Parent then
 		local items = npc.model:GetAttribute("OnBelt") or npc.model:GetAttribute("Basket")
@@ -1530,6 +1531,9 @@ function CustomerVisuals.bag(ctx: Context, key: any, paid: boolean)
 			CustomerVisuals.cup(ctx, key, nil)
 		elseif has or npc.model:GetAttribute("Cup") == nil then
 			npc.model:SetAttribute("Bag", if type(items) == "string" then items else "")
+		elseif cups and #cups > 1 then
+			npc.model:SetAttribute("Bag", "")
+			npc.model:SetAttribute("BagCups", table.concat(cups, ";", 2))
 		end
 	end
 end

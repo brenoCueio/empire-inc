@@ -126,6 +126,22 @@ return function(t: any)
 			end
 		end)
 
+		t.it("sacola: até dois copos tampados, com a marca dos dois lados", function()
+			local cf = roblox.CFrame.new(0, 0, 0)
+			local one = "acai_500|cream|granola"
+			t.eq(#CupBuild.bag(rbx, "", cf), 3)
+			t.eq(#CupBuild.bag(rbx, "xx;yy", cf), 3)
+			local two = CupBuild.bag(rbx, `{one};{one};{one}`, cf)
+			t.eq(#two, 3 + 2 * 6)
+			local brands, lids = 0, 0
+			for _, p in two do
+				brands += if p:GetAttribute("BrandBoth") then 1 else 0
+				lids += if p.Name == "Lid" then 1 else 0
+			end
+			t.eq(brands, 1)
+			t.eq(lids, 2)
+		end)
+
 		t.it("todo sabor e complemento tem cor", function()
 			for _, k in RecipeLogic.ACAI.flavors do
 				t.truthy(CupBuild.COLORS[k], k)

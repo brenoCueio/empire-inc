@@ -25,5 +25,8 @@ peça mostra "BIG" vermelho e "AÇAÍ" roxo.
     parede: fica ao lado. Conferir se não atravessa móvel nem fica andando sem parar.
 11. Uniforme: avental, camiseta e os outros, com e sem boné. Com a cor "Marca", o logotipo
     aparece no peito ou no avental e no boné, sem cobrir o crachá. Repetir com o caixa.
-12. Medidor de desempenho com 60 clientes no shopping: fps com a açaiteria na tela e fora
+12. Entrega: no fim da montagem o copo passa do tampo para a mão do atendente, que o estende
+    em pé. Cliente com dois ou mais copos sai com um na mão e a sacola da marca na outra,
+    com os copos tampados aparecendo na boca.
+13. Medidor de desempenho com 60 clientes no shopping: fps com a açaiteria na tela e fora
     dela. Repetir no celular.

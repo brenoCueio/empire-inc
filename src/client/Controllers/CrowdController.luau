@@ -50,6 +50,7 @@ local BUILD_MID_PER_PASS = 16
 local COPIED = {
 	"Basket",
 	"Bag",
+	"BagCups",
 	"Cup",
 	"OnBelt",
 	"Gesture",

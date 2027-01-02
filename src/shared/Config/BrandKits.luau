@@ -83,6 +83,10 @@ local function counterTop(out: { Piece }, y: number, x: number)
 	end
 	table.insert(out, cyl("Cups", 0.5, 1.1, { x + 2.3, y + 0.55, -0.6 }, PAPER))
 	table.insert(out, cyl("CupsB", 0.6, 0.8, { x + 3, y + 0.4, -0.6 }, PAPER))
+	-- Embalagens: porta-guardanapos e pilha de tampas.
+	table.insert(out, box("NapkinBox", { 0.7, 0.5, 0.6 }, { x - 3.1, y + 0.25, -0.6 }, PURPLE))
+	table.insert(out, box("Napkins", { 0.5, 0.2, 0.45 }, { x - 3.1, y + 0.55, -0.6 }, PAPER))
+	table.insert(out, cyl("Lids", 0.55, 0.45, { x + 2.6, y + 0.22, 0.45 }, PAPER))
 end
 
 -- Balcão de montagem: mesma função, tamanho e preço da estação de açaí.
@@ -137,6 +141,9 @@ do
 	lamp.light = 14
 	table.insert(pieces, lamp)
 	-- As peças do tampo ficam em z de -0,5 a 0,55: descem para o balcão.
+	table.insert(pieces, box("PartyBox", { 1.7, 1, 1.3 }, { -3.7, 3.85, 2.2 }, PURPLE, "Cardboard"))
+	table.insert(pieces, box("PartyLid", { 1.8, 0.14, 1.4 }, { -3.7, 4.38, 2.2 }, YELLOW))
+	table.insert(pieces, branded(box("PartyLogo", { 0.8, 0.8, 0.05 }, { -3.7, 3.85, 2.88 }, PAPER)))
 	local top: { Piece } = {}
 	counterTop(top, 3.35, 2.1)
 	for _, p in top do
