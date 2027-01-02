@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-02
+- Padaria: o padeiro só assa o que tem vitrine (antes, com o depósito cheio, as fornadas sem vitrine travavam os fornos). O painel Produção avisa "sem vitrine livre", o forno sem kits diz "sem kits de pratos" em vez de "vazio", e o shopping de teste começa com ingredientes no depósito.
 - Correção vista no teste de tela: os avisos "Ver posto", "Ver drive-thru" e "Configurar" do estacionamento não apareciam. O modelo chega ao aparelho antes das partes, e o aviso só tentava uma vez. Agora tenta de novo a cada parte que chega (PiecePrompt), em todo terreno, e alcança 10 studs em vez de 8. O elevador tinha a mesma falha e recebeu a mesma correção. Roteiro 0ps passo 3, 0dt passo 4, 0ep passo 1.
 - Campos de texto: o resgate da primeira letra lê o código da tecla quando o Roblox não devolve a letra (no teste em c9cbdf1 ele veio vazio, e o resgate não teria como agir). O log "[Campo]" mostra o nome da primeira tecla.
 - Posto: etanol e diesel, cada um com tanque ($2.000 e $3.400), preço e pedido próprios, nas mesmas baias e bombas. Etanol vende a $4,00 e custa $3,50 o litro; diesel, $7,00 e $6,20, com menos carros e tanques maiores. O painel escolhe o combustível em abas. A gasolina guardada e os preços dela não mudaram. Simulação em docs/FUEL.md. Roteiro 0pd.

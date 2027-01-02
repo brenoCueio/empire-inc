@@ -3212,15 +3212,37 @@ do
 		end
 		want = math.max(want, mall.shop.stock[pick :: string])
 		mall.shop.stock[pick :: string] = 0
-		local cashBefore = mall.personal.cash
+		-- O saldo também sobe com as vendas: a cobrança se confere no extrato.
+		local old, paid = {}, false
+		for _, e in mall.ledger.log do
+			old[e] = true
+		end
 		for _ = 1, 122 do
 			ShopService._simulate(p2, 1)
+			for _, e in mall.ledger.log do
+				paid = paid or (not old[e] and e.reason == "supply.order")
+			end
 		end
 		check(
-			mall.shop.stock[pick :: string] >= math.floor(want / 2)
-				and mall.personal.cash < cashBefore,
+			mall.shop.stock[pick :: string] >= math.floor(want / 2) and paid,
 			`modo de teste: depósito se repõe e paga ({pick} {mall.shop.stock[pick :: string]}/{want})`
 		)
+	end
+	-- Shopping de teste: as fornadas ficavam presas no forno (sem vitrine e com o
+	-- depósito cheio) e nenhuma saía. Agora o padeiro repõe a vitrine.
+	do
+		local function baked(): number
+			local n = 0
+			for _, u in mall.shop.baked and mall.shop.baked.n or {} do
+				n += u
+			end
+			return n
+		end
+		local before = baked()
+		for _ = 1, 600 do
+			ShopService._simulate(p2, 1)
+		end
+		check(baked() > before, `shopping: fornadas saem do forno ({before} para {baked()})`)
 	end
 	-- Botão "Abastecer móveis colocados": enche a peça vazia e não monta nada.
 	do

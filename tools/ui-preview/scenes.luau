@@ -556,6 +556,7 @@ local function oven(tab)
 					{ r = "croissant", ends = 32, seconds = 70, ready = false },
 				},
 				have = { bake_roll = 38, croissant = 12 },
+				homes = { bake_roll = true },
 			},
 		}
 		s.baked = { n = { bake_roll = 240, croissant = 36 }, lost = { bake_roll = 9 } }

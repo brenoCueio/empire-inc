@@ -476,6 +476,49 @@ function BakeryLogic.target(
 	return best
 end
 
+-- O que o padeiro pode assar sem deixar fornada presa. Uma fornada sem vitrine
+-- e com o depósito cheio ocupava o forno para sempre (visto no shopping de
+-- teste). Um produto precisa de vitrine própria (que já o expõe ou fixada
+-- nele) ou de uma livre que nenhuma outra fornada espere.
+function BakeryLogic.homes(
+	shop: any,
+	layout: { [string]: any },
+	products: any,
+	store: any,
+	config: any
+): { [string]: boolean }
+	local own: { [string]: boolean } = {}
+	local free = 0
+	local sample = products.get(config.RECIPES[1].id)
+	for _, d in ShopLogic.displays(layout, store) do
+		if ShopLogic.accepts(d.kind, sample, store) then
+			local shelf = shop.shelves[d.pid]
+			local fixed = ShopLogic.assigned(shop, d.pid)
+			if shelf and shelf.u > 0 and (fixed == nil or fixed == shelf.p) then
+				own[shelf.p] = true
+			elseif fixed and not (shelf and shelf.u > 0) then
+				own[fixed] = true
+			elseif not fixed then
+				free += 1
+			end
+		end
+	end
+	local waiting: { [string]: boolean } = {}
+	for _, oven in shop.ovens or {} do
+		for _, job in oven.j do
+			if not own[job.r] and not waiting[job.r] then
+				waiting[job.r] = true
+				free -= 1
+			end
+		end
+	end
+	local out = {}
+	for _, r in config.RECIPES do
+		out[r.id] = own[r.id] == true or (if waiting[r.id] then free >= 0 else free > 0)
+	end
+	return out
+end
+
 -- Unidades do produto em toda a empresa, contando o que está no forno.
 function BakeryLogic.onHand(shop: any, id: string, products: any): number
 	local product = products.get(id)
@@ -528,6 +571,7 @@ function BakeryLogic.bakerPlan(
 			end
 		end
 	end
+	local homes = BakeryLogic.homes(shop, layout, products, store, config)
 	for _, pid in pids do
 		local spec = BakeryLogic.ovenOf(layout, pid, config)
 		local oven = BakeryLogic.get(shop, pid)
@@ -536,6 +580,7 @@ function BakeryLogic.bakerPlan(
 			for _, r in config.RECIPES do
 				if
 					spec.groups[r.group]
+					and homes[r.id]
 					and BakeryLogic.recipeOn(shop, pid, r.id)
 					and BakeryLogic.hasIngredients(oven.s, r)
 				then
