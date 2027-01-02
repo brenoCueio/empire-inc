@@ -13,6 +13,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ## 2027-01-01
 - Campos de texto: as letras digitadas logo depois do clique são devolvidas mesmo quando o campo demora a receber o teclado ("banca" virava "nca").
+- Avisos no topo da tela: não seguram mais o clique do que está embaixo, e um toque no aviso o dispensa.
 - Mercadoria: com pouco estoque, a fila da frente de todas as prateleiras aparece primeiro; a banca e a ilha enchiam só um lado. O interior das peças geladas ficou mais escuro.
 - Ferramenta de teste: abastecer a empresa demo também pede bananas e pizza congelada.
 - Ficha da peça e prêmios: o modelo abre de frente e balança para os lados; antes dava a volta inteira e o freezer vertical aparecia de costas, como um bloco branco.

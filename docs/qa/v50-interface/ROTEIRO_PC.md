@@ -91,6 +91,7 @@ Foto de cada tela em PC e no emulador de celular (deitado).
 **0sq. Correções do teste em adf62c0**
 - Busca do Construir: clicar na caixa e digitar "banca" na mesma hora; o texto sai inteiro.
 - Botão Dev de abastecer: a banca e os freezers recebem mercadoria nos dois níveis, e o interior das peças geladas aparece escuro.
+- Com um aviso cobrindo um filtro do Fornecedor: clicar no aviso o dispensa e o filtro responde.
 - Ficha do freezer vertical: abre de frente e balança sem mostrar as costas; arrastar dá a volta toda.
 
 **C. Conferir ao sair**

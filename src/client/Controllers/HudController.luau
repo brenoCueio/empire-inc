@@ -635,6 +635,26 @@ local function buildToasts()
 	toastHolder.Size = UDim2.new(0.9, 0, 0, 200)
 	toastHolder.BackgroundTransparency = 1
 	toastHolder.Parent = toastGui
+	-- Aviso não segura clique: o que está embaixo recebe, e o aviso tocado sai
+	-- da frente na hora (ele cobria os filtros do Fornecedor).
+	UserInputService.InputBegan:Connect(function(input)
+		if
+			input.UserInputType ~= Enum.UserInputType.MouseButton1
+			and input.UserInputType ~= Enum.UserInputType.Touch
+		then
+			return
+		end
+		local at = input.Position
+		for _, c in toastHolder:GetChildren() do
+			if c:IsA("TextLabel") then
+				local p, s = c.AbsolutePosition, c.AbsoluteSize
+				if at.X >= p.X and at.X <= p.X + s.X and at.Y >= p.Y and at.Y <= p.Y + s.Y then
+					c:Destroy()
+					return
+				end
+			end
+		end
+	end)
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(480, 200)
 	limit.Parent = toastHolder
@@ -649,6 +669,9 @@ function HudController.toast(text: string, onTap: (() -> ())?)
 	local toast: any = Instance.new(if onTap then "TextButton" else "TextLabel")
 	if onTap then
 		toast.Activated:Connect(onTap)
+	else
+		toast.Active = false
+		toast.Interactable = false
 	end
 	toast.Size = UDim2.new(1, 0, 0, 40)
 	toast.BackgroundColor3 = Theme.colors.background
