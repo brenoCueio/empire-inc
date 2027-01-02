@@ -359,6 +359,7 @@ function FinancePanel.init(onOpen: () -> (), onHide: () -> ()): Panel.Panel
 		size = Vector2.new(900, 560),
 		text = t,
 		title = "finance.title",
+		help = "finance",
 		onOpen = function()
 			selected = nil
 			render()

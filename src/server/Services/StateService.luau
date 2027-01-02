@@ -55,6 +55,7 @@ local function build(player: Player): Types.ClientState?
 		favorites = profile.settings.favs or {},
 		swatches = profile.settings.sw or {},
 		graphics = profile.settings.gfx,
+		ui = profile.settings.ui,
 		personalCash = profile.personal.cash,
 		diamonds = profile.personal.diamonds,
 		devTools = Environment.devToolsAllowedFor(
@@ -137,6 +138,22 @@ function StateService.start()
 		local profile = DataService.getProfile(player)
 		if profile then
 			profile.settings.gfx = GraphicsLogic.clean(choice)
+		end
+	end)
+	-- Minimapa e menu recolhido: chave opcional do perfil, só para a tela.
+	SecurityService.listen("SetUi", {
+		capacity = 4,
+		perSecond = 1,
+		validate = function(map: any, fold: any, ...)
+			return select("#", ...) == 0
+				and (map == 0 or map == 1 or map == 2)
+				and type(fold) == "boolean"
+		end,
+	}, function(player: Player, map: number, fold: boolean)
+		local profile = DataService.getProfile(player)
+		if profile then
+			profile.settings.ui = { map = map, fold = fold }
+			StateService.markDirty(player)
 		end
 	end)
 	-- Idioma escolhido pelo jogador (placas, avisos e painéis).

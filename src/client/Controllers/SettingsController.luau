@@ -19,6 +19,7 @@ local ClientState = require(script.Parent.Parent.ClientState)
 local Net = require(script.Parent.Parent.Net)
 local Quality = require(script.Parent.Parent.Quality)
 local Panel = require(script.Parent.Parent.UI.Panel)
+local HelpButton = require(script.Parent.Parent.UI.HelpButton)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local HudController = require(script.Parent.HudController)
 local SoundController = require(script.Parent.SoundController)
@@ -102,6 +103,9 @@ local langTitle: TextLabel
 local langButtons: { [string]: TextButton } = {}
 local keysLabel: TextLabel
 local tutorialButton: TextButton
+local helpButton: TextButton
+local miniButton: TextButton
+local hideButton: TextButton
 
 local function scroller(page: Frame, top: number): ScrollingFrame
 	local s = Instance.new("ScrollingFrame")
@@ -231,15 +235,41 @@ local function buildGeneral(page: Frame)
 	end
 	-- Retomar o tutorial pulado (só aparece quando ele está em "done").
 	tutorialButton = Theme.button(page, "Tutorial", Theme.colors.panelLight)
-	tutorialButton.Position = UDim2.fromOffset(0, 80)
-	tutorialButton.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
+	tutorialButton.Position = UDim2.new(0.5, 4, 0, 80)
+	tutorialButton.Size = UDim2.new(0.5, -4, 0, Theme.TOUCH_MIN)
 	tutorialButton.Activated:Connect(function()
 		Net.fire("TutorialResume")
 		panel.close()
 	end)
+	helpButton = Theme.button(page, "Help", Theme.colors.panelLight)
+	helpButton.Position = UDim2.fromOffset(0, 80)
+	helpButton.Size = UDim2.new(0.5, -4, 0, Theme.TOUCH_MIN)
+	helpButton.Activated:Connect(function()
+		if HelpButton.open then
+			HelpButton.open("screen")
+		end
+	end)
+	miniButton = Theme.button(page, "Minimap", Theme.colors.panelLight)
+	miniButton.Position = UDim2.fromOffset(0, 132)
+	miniButton.Size = UDim2.new(0.5, -4, 0, Theme.TOUCH_MIN)
+	miniButton.Activated:Connect(function()
+		local state = ClientState.get()
+		local ui = state and state.ui
+		Net.fire("SetUi", ((ui and ui.map or 1) + 1) % 3, ui ~= nil and ui.fold)
+	end)
+	hideButton = Theme.button(page, "HideAll", Theme.colors.panelLight)
+	hideButton.Position = UDim2.new(0.5, 4, 0, 132)
+	hideButton.Size = UDim2.new(0.5, -4, 0, Theme.TOUCH_MIN)
+	hideButton.Activated:Connect(function()
+		panel.close()
+		-- Depois da animação de fechar: o painel precisa sumir antes.
+		task.delay(0.3, function()
+			HudController.setHidden(true)
+		end)
+	end)
 	keysLabel = Theme.label(page, "Keys", 14, Theme.fonts.body, Theme.colors.textMuted)
-	keysLabel.Position = UDim2.fromOffset(0, 134)
-	keysLabel.Size = UDim2.new(1, 0, 1, -134)
+	keysLabel.Position = UDim2.fromOffset(0, 186)
+	keysLabel.Size = UDim2.new(1, 0, 1, -186)
 	keysLabel.TextYAlignment = Enum.TextYAlignment.Top
 end
 
@@ -297,7 +327,12 @@ render = function()
 		local state = ClientState.get()
 		tutorialButton.Text = t("settings.tutorial.resume")
 		tutorialButton.Visible = state ~= nil and state.tutorialStep == "done"
-		keysLabel.Position = UDim2.fromOffset(0, if tutorialButton.Visible then 134 else 84)
+		helpButton.Text = t("help.title")
+		miniButton.Text = t(
+			"settings.minimap",
+			{ size = t(`settings.minimap.{state and state.ui and state.ui.map or 1}`) }
+		)
+		hideButton.Text = t("settings.hide")
 		keysLabel.Text = t("settings.keys")
 		adminButton.Text = `🔑 {t("admin.title")}`
 		adminButton.Visible = state ~= nil and state.admin == true

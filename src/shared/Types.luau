@@ -29,6 +29,7 @@ export type ClientState = {
 	favorites: { [string]: boolean }?, -- itens favoritos do catálogo do Construir
 	swatches: { { c: number, m: number? } }?, -- cores salvas do pincel
 	graphics: { p: string, o: { [string]: number }, v: { [string]: number } }?, -- Ajustes
+	ui: { map: number, fold: boolean }?, -- minimapa (0 a 2) e menu recolhido
 	personalCash: number,
 	diamonds: number,
 	devTools: boolean,
@@ -81,15 +82,12 @@ export type ClientState = {
 		spots: number,
 		hist: { { id: string, o: string, a: number, r: number, t: number, s: boolean } },
 	}?,
-	-- Missão de introdução atual (nil quando todas acabaram).
+	-- Objetivo que o jogador escolheu acompanhar na tela (nil = nenhum).
 	mission: {
 		id: string,
 		icon: string,
 		progress: number,
 		target: number,
-		reward: number,
-		index: number,
-		total: number,
 	}?,
 	-- Operação da loja (V0.3): aberta, requisitos, nota, clientes, expositores.
 	store: {

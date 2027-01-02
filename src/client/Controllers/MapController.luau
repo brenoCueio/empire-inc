@@ -24,6 +24,7 @@ local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local ClientState = require(script.Parent.Parent.ClientState)
 local Modal = require(script.Parent.Parent.Modal)
 local Mode = require(script.Parent.Parent.Mode)
+local HelpButton = require(script.Parent.Parent.UI.HelpButton)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local HudController = require(script.Parent.HudController)
 
@@ -497,10 +498,14 @@ local function buildGui(parent: Instance)
 	closeButton = Theme.button(fullPanel, "Close", Theme.colors.panelLight)
 	closeButton.AnchorPoint = Vector2.new(1, 0)
 	closeButton.Position = UDim2.fromScale(1, 0)
-	closeButton.Size = UDim2.fromOffset(110, 40)
+	closeButton.Size = UDim2.fromOffset(110, Theme.TOUCH_MIN)
 	Theme.onPress(closeButton, function()
 		fullPanel.Visible = false
 	end)
+
+	local help = HelpButton.new(fullPanel, "map")
+	help.AnchorPoint = Vector2.new(1, 0)
+	help.Position = UDim2.new(1, -274, 0, 0)
 
 	local area = Instance.new("Frame")
 	area.Name = "Area"
@@ -570,6 +575,10 @@ local function buildGui(parent: Instance)
 		local left = if side then LIST_W + 10 else 0
 		mapFrame.Position = UDim2.new(0.5, left / 2, 0.5, 0)
 		mapFrame.Size = UDim2.new(1, -left, 1, 0)
+		-- O painel tem só a largura do mapa e da lista: sobra escura aos lados
+		-- levava o "Fechar" para o canto da tela, onde o clique não chegava.
+		local width = size.Y * 0.94 - 70 + left + 20
+		fullPanel.Size = UDim2.new(0, math.max(math.min(size.X * 0.94, width), 320), 0.94, 0)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitList)
 	fitList()
@@ -595,7 +604,7 @@ local function buildGui(parent: Instance)
 	clearButton = Theme.button(fullPanel, "Clear", Theme.colors.negative)
 	clearButton.AnchorPoint = Vector2.new(1, 0)
 	clearButton.Position = UDim2.new(1, -118, 0, 0)
-	clearButton.Size = UDim2.fromOffset(150, 40)
+	clearButton.Size = UDim2.fromOffset(150, Theme.TOUCH_MIN)
 	clearButton.Visible = false
 	clearButton.Activated:Connect(function()
 		setDestination(nil)
@@ -746,6 +755,21 @@ local function refreshLabels()
 	end
 end
 
+-- Minimapa como o jogador escolheu em Ajustes: desligado, normal ou grande.
+local focused = false
+local MINI_SIZE = { 0, 1, 1.45 }
+local function showMini()
+	local state = ClientState.get()
+	local k = MINI_SIZE[(state and state.ui and state.ui.map or 1) + 1] or 1
+	miniHolder.Visible = Mode.get() == "play" and not focused and k > 0
+	local touch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+	local side = math.floor((if touch then 130 else 170) * math.max(k, 1))
+	miniHolder.Size = UDim2.fromOffset(side, side)
+	destLabel.Size = UDim2.fromOffset(side, if touch then 24 else 26)
+	local away = if k > 0 then side + 20 else 12
+	destLabel.Position = UDim2.new(1, -12, if touch then 0 else 1, if touch then away else -away)
+end
+
 function MapController.init()
 	buildGui(player:WaitForChild("PlayerGui"))
 	Modal.register(fullPanel)
@@ -755,7 +779,7 @@ end
 function MapController.start()
 	-- Nos modos de edição o minimapa e o mapa grande saem da frente.
 	Mode.subscribe(function(mode)
-		miniHolder.Visible = mode == "play"
+		showMini()
 		if mode ~= "play" then
 			fullPanel.Visible = false
 		end
@@ -763,15 +787,15 @@ function MapController.start()
 	HudController.setMapToggle(MapController.toggle)
 	-- Painel da loja/fornecedor aberto: o minimapa sai da frente.
 	HudController.onFocus(function(on)
-		if not fullPanel.Visible then
-			miniHolder.Visible = Mode.get() == "play" and not on
-		end
+		focused = on
+		showMini()
 	end)
 	status = ReplicatedStorage:WaitForChild("CityStatus", 30)
 	if status then
 		status.AttributeChanged:Connect(refreshLabels)
 	end
 	ClientState.subscribe(function()
+		showMini()
 		refreshLabels()
 	end)
 	refreshLabels()

@@ -87,6 +87,15 @@ local function withEvent(ctx, view, on)
 		{ s = "code", n = 25, t = 1798000000 },
 		{ s = "admin", n = 95, t = 1797000000 },
 	}
+	local Missions = ctx.load("src/shared/Config/Missions")
+	view.goals, view.track = {}, "sales_1000"
+	for i, m in Missions.LIST do
+		local got = i % 4 == 1
+		table.insert(
+			view.goals,
+			{ id = m.id, got = got, n = if got then m.target else math.floor(m.target * 0.4) }
+		)
+	end
 	if on then
 		local missions = {}
 		for i, m in e.missions do
@@ -140,6 +149,16 @@ scenes.dailyDone = rewards("daily", true, true)
 scenes.streak = rewards("streak")
 scenes.events = rewards("events", false, false, false, true)
 scenes.eventsSoon = rewards("events")
+scenes.help = function(ctx)
+	rewards("goals")(ctx)
+	local Controller = ctx.load("src/client/Controllers/HelpController")
+	Controller.init()
+	Controller.open("parking")
+	ctx.wait(0.4)
+end
+scenes.goals = rewards("goals")
+scenes.challenges = rewards("challenges")
+scenes.achievements = rewards("achievements")
 scenes.codes = rewards("codes")
 scenes.party = rewards("daily", true, false, true)
 scenes.hud = function(ctx)
