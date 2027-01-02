@@ -33,7 +33,16 @@ local function build(player: Player): Types.ClientState?
 	local businesses = {}
 	local totals = { businessCash = 0, revenue = 0, expenses = 0, profit = 0 }
 	for id, b in profile.businesses do
-		businesses[id] = { cash = b.cash, revenue = b.revenue, expenses = b.expenses }
+		local any = b :: any
+		businesses[id] = {
+			cash = b.cash,
+			revenue = b.revenue,
+			expenses = b.expenses,
+			-- Lucro sobre o vendido: custo de tabela do que vendeu e o que
+			-- gastou comprando mercadoria (Finanças mostra os dois números).
+			cogs = math.floor(any.cogs or 0),
+			bought = any.bought or 0,
+		}
 		totals.businessCash += b.cash
 		totals.revenue += b.revenue
 		totals.expenses += b.expenses

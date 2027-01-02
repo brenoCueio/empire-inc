@@ -3828,6 +3828,19 @@ do
 end
 print("Bob sai e o servidor A desliga logo depois (DataStore lento)")
 local profileBob = DataService.getProfile(p2)
+do
+	-- Finanças, lucro sobre o vendido: o vendido tem custo de tabela e a
+	-- mercadoria comprada fica à parte.
+	local cogs, bought = 0, 0
+	for _, b in profileBob.businesses do
+		cogs += (b :: any).cogs or 0
+		bought += (b :: any).bought or 0
+	end
+	check(
+		cogs > 0 and bought > 0,
+		`custo do vendido {math.floor(cogs)} e mercadoria comprada {bought}`
+	)
+end
 profileBob.personal.cash += 7
 local marker = profileBob.personal.cash
 dataStores.latency = 0.6

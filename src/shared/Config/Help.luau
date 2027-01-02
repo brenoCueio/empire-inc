@@ -13,7 +13,7 @@ return table.freeze({
 		table.freeze({ id = "build", icon = "🔨", count = 6 }),
 		table.freeze({ id = "parking", icon = "🚗", count = 4 }),
 		table.freeze({ id = "land", icon = "📐", count = 3 }),
-		table.freeze({ id = "finance", icon = "📊", count = 3 }),
+		table.freeze({ id = "finance", icon = "📊", count = 4 }),
 		table.freeze({ id = "map", icon = "🧭", count = 3 }),
 		table.freeze({ id = "bonus", icon = "🎁", count = 4 }),
 		table.freeze({ id = "screen", icon = "🔧", count = 4 }),
