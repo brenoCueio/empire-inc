@@ -314,6 +314,15 @@ end
 
 local computePath: (Vector3, Vector3, number) -> ({ Vector3 }, boolean)
 
+-- Contadores de desempenho (medidor: "custo:"). Teste de tela ef2467b: de 43
+-- para 59 clientes o cliente caiu de 44 para 13 fps; separa o que cresce.
+local perf = { paths = 0, hits = 0, waits = 0, spawns = 0 }
+function CustomerVisuals.perfTake(): { paths: number, hits: number, waits: number, spawns: number }
+	local out = table.clone(perf)
+	perf.paths, perf.hits, perf.waits, perf.spawns = 0, 0, 0, 0
+	return out
+end
+
 -- C2 (docs/CROWD_SCALE_PLAN.md): os picos do 0bn vinham de rajadas. Criar
 -- bonecos fica em fila (um a cada SPAWN_GAP s) e no máximo PATH_SLOTS rotas
 -- são calculadas ao mesmo tempo; o resto espera alguns quadros.
@@ -378,6 +387,7 @@ local function ensureRig()
 end
 
 local function spawnSlot()
+	perf.spawns += 1
 	local now = os.clock()
 	local at = math.max(now, nextSpawnAt)
 	nextSpawnAt = at + SPAWN_GAP
@@ -394,6 +404,7 @@ local function planPath(from: Vector3, target: Vector3, attempt: number): ({ Vec
 	local hit = pathCache[key]
 	local now = os.clock()
 	if hit and now - hit.at < PATH_CACHE_SECONDS then
+		perf.hits += 1
 		local copy = table.clone(hit.points)
 		-- Caminho que terminou num ponto livre ao lado (alvo ocupado) fica como está.
 		if (copy[#copy] - target).Magnitude < 2 then
@@ -423,6 +434,7 @@ local function tryPath(from: Vector3, target: Vector3, radius: number): ({ Vecto
 			AgentHeight = 5,
 			AgentCanJump = false,
 		})
+		perf.paths += 1
 		path:ComputeAsync(from, target)
 		if path.Status == Enum.PathStatus.Success then
 			local list = {}
@@ -448,6 +460,7 @@ computePath = function(from: Vector3, target: Vector3, attempt: number): ({ Vect
 		then PATH_RADII
 		else { REPLAN_RADII[math.min(attempt - 1, #REPLAN_RADII)] }
 	while pathsBusy >= PATH_SLOTS do
+		perf.waits += 1
 		task.wait()
 	end
 	pathsBusy += 1

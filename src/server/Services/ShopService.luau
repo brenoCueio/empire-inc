@@ -4716,6 +4716,7 @@ function ShopService.start()
 		local sinceVisual = 0
 		local last = os.clock()
 		local slowWarned = false
+		local perfAcc, perfSpent, perfLoops = 0, 0, 0
 		while true do
 			task.wait(1)
 			local now = os.clock()
@@ -4763,6 +4764,37 @@ function ShopService.start()
 				end
 			end
 			local spent = os.clock() - now
+			-- Medidor ("custo:"): a cada 10 s, tempo médio da volta da loja,
+			-- rotas calculadas, reaproveitadas, esperas e bonecos criados, e
+			-- quantos modelos de cliente/funcionário existem no servidor.
+			perfSpent += spent
+			perfLoops += 1
+			perfAcc += dt
+			if perfAcc >= 10 and DataService.environment ~= "production" then
+				local c = CustomerVisuals.perfTake()
+				local models = 0
+				for _, rt in runtimes do
+					local folder = rt.visuals and (rt.visuals :: any).folder
+					if folder then
+						models += #folder:GetChildren()
+					end
+				end
+				pcall(function()
+					ReplicatedStorage:SetAttribute(
+						"EmpirePerf",
+						string.format(
+							"volta=%dms rotas/10s=%d reaproveitadas=%d esperas=%d bonecos_novos=%d modelos=%d",
+							math.floor(perfSpent / math.max(1, perfLoops) * 1000),
+							c.paths,
+							c.hits,
+							c.waits,
+							c.spawns,
+							models
+						)
+					)
+				end)
+				perfAcc, perfSpent, perfLoops = 0, 0, 0
+			end
 			if spent > 0.5 and not slowWarned then
 				slowWarned = true
 				warn(`[ShopService] volta da loja demorou {math.floor(spent * 1000)} ms`)
