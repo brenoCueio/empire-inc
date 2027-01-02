@@ -27,7 +27,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Açaiteria: fachada, parede com papel da marca, moto com caixa térmica, mochila, furgão e caminhão frigorífico no Construir. O veículo do fornecedor leva a marca quando traz mercadoria de açaí. Balde de festa de 10 litros para o freezer ($205, um por cliente, nível 3).
 - Franquias: plano e primeiros números em docs/FRANCHISE.md. Nada no jogo ainda.
 - Embalagens da açaiteria: sacola da marca com copos tampados para quem compra mais de um, guardanapos e tampas no balcão, caixa de festa no quiosque. O atendente segura o copo pronto e o entrega.
-- Modo de teste: "Vitrine das marcas" monta a açaiteria e um expositor por tipo de embalagem e leva a câmera, parada, a 18 conjuntos. Andar devolve a câmera.
+- Modo de teste: "Vitrine das marcas" monta a açaiteria e um expositor por tipo de embalagem e leva a câmera, parada, a 19 conjuntos. Andar devolve a câmera. Depois do teste de tela aa9d6de: caixa visto do alto, ferramentas e autopeças em pontas de gôndola com a câmera perto, moto, furgão e caminhão de lado.
 - Embalagens de roupas, calçados, ferramentas e autopeças (Config/Packs), iguais no fornecedor, no expositor, na cesta e na esteira: peça dobrada com cinta, caixa de sapato, cartela com a ferramenta, rolo, pneu, galão e bateria. Marcas fictícias novas só na embalagem: Fio Sereno, Pisaleve e Motorva.
 - Araras, painel, mesa e estantes de calçados mostram o estoque de verdade, unidade por unidade, no lugar das peças fixas.
 - Uniformes: camiseta como peça nova e a cor "Marca", que põe o logotipo no peito ou no avental e no boné de qualquer função.

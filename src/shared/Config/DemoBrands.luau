@@ -24,7 +24,7 @@ export type Spot = {
 DemoBrands.PARCELS = { "2,0", "2,1" }
 DemoBrands.FLOORS = 1
 
--- Produto de cada expositor (dois na gôndola larga), pela célula.
+-- Produto de cada expositor por seção, pela célula.
 DemoBrands.GOODS = table.freeze({
 	["49,3"] = { "acai_party_bucket" },
 	["41,13"] = { "fashion_tshirt_m" },
@@ -32,10 +32,14 @@ DemoBrands.GOODS = table.freeze({
 	["47,13"] = { "fashion_jeans_m" },
 	["50,13"] = { "fashion_sneakers_40" },
 	["53,13"] = { "fashion_sneakers_42" },
-	["41,18"] = { "hammer_std_brisol", "screwdriver_set_6un_aurel" },
-	["45,18"] = { "measuring_tape_5m_brisol", "duct_tape_10m_aurel" },
-	["49,18"] = { "part_tire", "part_battery" },
-	["53,18"] = { "part_oil", "part_wiper" },
+	["41,18"] = { "hammer_std_brisol" },
+	["42,18"] = { "screwdriver_set_6un_aurel" },
+	["44,18"] = { "measuring_tape_5m_brisol" },
+	["45,18"] = { "duct_tape_10m_aurel" },
+	["47,18"] = { "part_tire" },
+	["48,18"] = { "part_battery" },
+	["50,18"] = { "part_oil" },
+	["51,18"] = { "part_wiper" },
 	["57,18"] = { "soda_can" },
 } :: { [string]: { string } })
 
@@ -43,22 +47,24 @@ DemoBrands.GOODS = table.freeze({
 DemoBrands.SPOTS = table.freeze({
 	{ key = "counter", x = 42, z = 3, dist = 9, up = 5, at = 3 },
 	{ key = "kiosk", x = 45, z = 2, dist = 14, up = 6, at = 5 },
-	{ key = "freezer", x = 49, z = 3, dist = 8, up = 4, at = 3 },
+	{ key = "freezer", x = 49, z = 3, dist = 10, up = 5, at = 3.4 },
 	{ key = "signs", x = 53, z = 3, shift = 2, dist = 15, up = 6, at = 5 },
-	{ key = "checkout", x = 42, z = 8, dist = 10, up = 6, at = 3 },
+	-- Do alto: a fila fica na frente do caixa.
+	{ key = "checkout", x = 42, z = 8, dist = 9, up = 13, at = 2 },
 	{ key = "tables", x = 49, z = 8, shift = 6, dist = 12, up = 7, at = 2 },
 	{ key = "shirts", x = 41, z = 13, dist = 7, up = 4, at = 3 },
 	{ key = "dresses", x = 44, z = 13, dist = 7, up = 4, at = 3 },
 	{ key = "folded", x = 47, z = 13, dist = 7, up = 5, at = 2 },
-	{ key = "shoes", x = 50, z = 13, shift = 6, dist = 9, up = 4, at = 3 },
-	{ key = "tools", x = 41, z = 18, dist = 7, up = 4, at = 3 },
-	{ key = "tapes", x = 45, z = 18, dist = 7, up = 4, at = 3 },
-	{ key = "tires", x = 49, z = 18, dist = 7, up = 4, at = 3 },
-	{ key = "oil", x = 53, z = 18, dist = 7, up = 4, at = 3 },
-	{ key = "drinks", x = 57, z = 18, dist = 7, up = 4, at = 3 },
-	{ key = "facade", x = 47, z = 23, shift = -6, dist = 16, up = 6, at = 6 },
-	{ key = "moto", x = 41, z = 28, shift = 3, dist = 11, up = 5, at = 2 },
-	{ key = "trucks", x = 46, z = 28, shift = 8, dist = 21, up = 8, at = 4 },
+	{ key = "shoes", x = 50, z = 13, dist = 7, up = 4, at = 3 },
+	{ key = "shoewall", x = 53, z = 13, dist = 7, up = 4, at = 3 },
+	{ key = "tools", x = 41, z = 18, shift = 2, dist = 6, up = 3.4, at = 2.5 },
+	{ key = "tapes", x = 44, z = 18, shift = 2, dist = 6, up = 3.4, at = 2.5 },
+	{ key = "tires", x = 47, z = 18, shift = 2, dist = 6, up = 3.4, at = 2.5 },
+	{ key = "oil", x = 50, z = 18, shift = 2, dist = 6, up = 3.4, at = 2.5 },
+	{ key = "drinks", x = 57, z = 18, dist = 8.5, up = 4, at = 3.4 },
+	{ key = "facade", x = 47, z = 23, shift = -9, dist = 19, up = 6, at = 6 },
+	{ key = "moto", x = 41, z = 28, shift = 3, dist = 9, up = 4, at = 2.5 },
+	{ key = "trucks", x = 46, z = 28, shift = 11, dist = 24, up = 8, at = 4 },
 } :: { Spot })
 
 function DemoBrands.entries(): { Entry }
@@ -101,18 +107,21 @@ function DemoBrands.entries(): { Entry }
 	add("shoe_shelf", 50, 13)
 	add("shoe_wall", 53, 13)
 	-- Ferramentas, autopeças e bebidas.
-	for _, x in { 41, 45, 49, 53 } do
-		add("shelf_wide", x, 18)
+	-- Ponta de gôndola: 24 unidades grandes, com o rótulo legível (na gôndola larga
+	-- cada uma tem um terço de stud; teste de tela aa9d6de).
+	for _, x in { 41, 42, 44, 45, 47, 48, 50, 51 } do
+		add("gondola_end", x, 18)
 	end
 	add("fridge_drinks", 57, 18)
 	-- Fachada, parede da marca, letreiro e veículos parados.
 	add("bigacai_sign", 41, 23)
 	add("bigacai_wall", 45, 23)
 	add("bigacai_facade", 47, 23)
-	add("bigacai_moto", 41, 28)
+	-- De lado: é onde fica a marca.
+	add("bigacai_moto", 41, 28, 1)
 	add("bigacai_backpack", 43, 28)
-	add("bigacai_van", 46, 28)
-	add("bigacai_truck", 50, 28)
+	add("bigacai_van", 46, 28, 1)
+	add("bigacai_truck", 51, 28, 1)
 	return list
 end
 
