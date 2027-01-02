@@ -3065,6 +3065,18 @@ do
 		stocked += 1
 	end
 	check(stocked >= 20, `shopping: {stocked} expositores abastecidos`)
+	-- "Ir ao ponto" (teste a1621de): leva às mesas do restaurante, no 3º piso.
+	do
+		local root = p2.Character:FindFirstChild("HumanoidRootPart")
+		local y0 = root.Position.Y
+		A:fire(p2, "DevCommand", "spot", 8)
+		task.wait(0.1)
+		local Estate = require("../../src/shared/Config/Estate")
+		check(
+			root.Position.Y - y0 >= 2 * Estate.FLOOR_HEIGHT - 4,
+			`ir ao ponto: mesas do restaurante no 3º piso (subiu {math.floor(root.Position.Y - y0)})`
+		)
+	end
 	-- Teste da noite ef2467b: o depósito esvaziou e o movimento parou. No modo
 	-- de teste ele se repõe sozinho, pago a preço de tabela.
 	do

@@ -117,6 +117,25 @@ return function(t)
 			t.truthy(items <= 3000, `{items} itens nas partes 1 a 3`)
 		end)
 
+		t.it('cada atalho "Ir ao ponto" acha a peça no andar certo e tem texto pt e en', function()
+			local Strings = require("../../src/shared/Localization/Strings")
+			for _, spot in DemoMall.SPOTS do
+				local found = false
+				for _, entry in DemoMall.entries() do
+					if entry.i == spot.id and entry.f == spot.f then
+						found = true
+						break
+					end
+				end
+				t.truthy(found, `{spot.key}: {spot.id} no andar {spot.f}`)
+				local key = `dev.spot.{spot.key}`
+				t.truthy(
+					Strings.TABLES["pt-br"][key] and Strings.TABLES.en[key],
+					`sem texto: {key}`
+				)
+			end
+		end)
+
 		t.it("terraço ocupado e com guarda-corpo em toda a borda (quadro MM)", function()
 			local objects, rails = 0, 0
 			for _, entry in DemoMall.entries() do

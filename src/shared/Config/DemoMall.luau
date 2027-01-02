@@ -27,6 +27,28 @@ export type Entry = { i: string, x: number, z: number, f: number, r: number }
 
 DemoMall.PARCELS = { "1,0", "2,0", "3,0", "1,1", "2,1", "3,1", "4,0" }
 DemoMall.FLOORS = 5
+-- Atalhos do Modo de teste ("Ir ao ponto"): a peça e o andar de cada lugar
+-- que a tela precisa ver. Teste a1621de: andando, a sessão não achava o
+-- drive-thru, a padaria nem as cadeiras do restaurante.
+DemoMall.SPOTS = table.freeze({
+	{ key = "market", id = "checkout", f = 0 },
+	{ key = "cafe", id = "coffee_machine", f = 0 },
+	{ key = "bank", id = "atm", f = 0 },
+	{ key = "fashion", id = "clothes_rack", f = 1 },
+	{ key = "jewelry", id = "jewel_case", f = 1 },
+	{ key = "electronics", id = "demo_table", f = 1 },
+	{ key = "acai", id = "acai_station", f = 1 },
+	{ key = "restaurant", id = "chair", f = 2 },
+	{ key = "bakery", id = "oven_industrial", f = 2 },
+	{ key = "kitchen", id = "kitchen_line", f = 2 },
+	{ key = "cinema", id = "cinema_seats", f = 2 },
+	{ key = "gym", id = "treadmill", f = 3 },
+	{ key = "office", id = "l_desk_top", f = 3 },
+	{ key = "terrace", id = "sun_lounger", f = 4 },
+	{ key = "drivethru", id = "drive_window", f = 0 },
+	{ key = "fuel", id = "gas_pump", f = 0 },
+	{ key = "parking", id = "parking_kiosk", f = 0 },
+})
 
 -- Prédio: x 32..67 (36 células = 144 studs), z 20..39 (80 studs).
 local BX0, BX1, BZ0, BZ1 = 32, 67, 20, 39
