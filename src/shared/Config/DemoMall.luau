@@ -584,8 +584,17 @@ function DemoMall.entries(): { Entry }
 	add("icecream_freezer", 65, 38, 2, F1)
 	add("menu_lightbox", 58, 39, 2, F1)
 	add("menu_lightbox", 64, 39, 2, F1)
+	-- Teste de tela adf62c0: de cima só se viam as mesas. Duas cadeiras de
+	-- cada lado, viradas para a mesa (a mesa ocupa 2×2 células).
+	local function seats(x: number, z: number, f: number)
+		for dz = 0, 1 do
+			add("chair", x - 1, z + dz, 3, f)
+			add("chair", x + 2, z + dz, 1, f)
+		end
+	end
 	for _, spot in { { 59, 22 }, { 63, 22 }, { 59, 25 }, { 63, 25 }, { 59, 32 }, { 63, 32 } } do
 		add("table", spot[1], spot[2], 0, F1)
+		seats(spot[1], spot[2], F1)
 	end
 	add("trash_bin", 66, 28, 0, F1)
 	add("trash_bin", 58, 35, 0, F1)
@@ -644,6 +653,7 @@ function DemoMall.entries(): { Entry }
 	for _, x in { 34, 38, 42, 46 } do
 		for _, z in { 21, 25, 29 } do
 			add("table", x, z, 0, F2)
+			seats(x, z, F2)
 		end
 	end
 	add("pizza_oven", 33, 37, 2, F2)

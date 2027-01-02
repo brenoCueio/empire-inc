@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-02
+- Shopping demonstrativo: 4 cadeiras em volta de cada mesa do restaurante e da praça de alimentação (de cima só apareciam as mesas).
 - Finanças: além do lucro (caixa), o "lucro sobre o vendido" por negócio e no total. A mercadoria conta só quando vende, pelo preço de tabela do fornecedor; a comprada e parada fica fora. Campos opcionais cogs e bought em cada negócio, só estatística (o saldo e os preços não mudam). O "?" de Finanças explica a diferença.
 - Medidor de Desempenho mostra "filas:" (EmpireLanes: ritmo de cada caixa, tempo escolhendo, portão).
 - Açaiteria completa, na estação de açaí que já existia: seis tamanhos (150 ml a 1 litro), nove sabores e dezesseis complementos, com 21 ingredientes novos no fornecedor. O sabor é um creme que entra no lugar do tradicional e soma no preço; cada copo aceita até três complementos. Preços dos tamanhos antigos não mudaram. Faltou ingrediente na hora: o cliente leva outro sabor antes de diminuir o copo.
