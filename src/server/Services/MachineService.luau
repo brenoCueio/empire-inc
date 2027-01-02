@@ -49,7 +49,7 @@ local function notify(player: Player, key: string, params: { [string]: any }?)
 end
 
 local function layoutOf(profile: any): { [string]: any }
-	return profile.estate and profile.estate.layout or {}
+	return BuildService.workingLayout(profile)
 end
 
 local function today(): number
@@ -141,8 +141,7 @@ end
 local function modelOf(player: Player, pid: string): Model?
 	local _, estate = EstateService.territoryOf(player)
 	local items = estate and estate:FindFirstChild("Items")
-	local m = items and items:FindFirstChild(pid)
-	return if m and m:IsA("Model") then m else nil
+	return if items then BuildService.modelOf(items, pid) else nil
 end
 
 local function put(model: Model, name: string, value: any)

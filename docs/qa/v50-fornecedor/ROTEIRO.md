@@ -35,7 +35,7 @@ Tire um print em cada passo marcado com 📷.
 
 11. Novo pedido, modo "Eu busco". O painel fecha e aparece o cartão
     "Pedido nº …" à direita. 📷
-12. Chame o veículo pelo cartão: ele brilha em dourado. 📷
+12. Chame o veículo pelo cartão ou pela tecla N: ele brilha em dourado. 📷
 13. Entre e dirija. A rota dourada segue as ruas no minimapa e o feixe aponta
     para a próxima curva. 📷 Saia do caminho: a rota se refaz.
 14. No centro: círculo "CARREGUE AQUI", tecla e botão Carregar. 📷

@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BrandLogic = require(ReplicatedStorage.Shared.Logic.BrandLogic)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
+local BuildService = require(script.Parent.BuildService)
 local DataService = require(script.Parent.DataService)
 local EstateService = require(script.Parent.EstateService)
 local NetService = require(script.Parent.NetService)
@@ -109,7 +110,7 @@ function BrandService.refresh(player: Player)
 	end
 	for pid, entry in profile.estate.layout do
 		if type(entry) == "table" and BrandService.SIGN_ITEMS[entry.i] then
-			local m = items:FindFirstChild(pid)
+			local m = BuildService.modelOf(items, pid)
 			if m then
 				paintSign(m:FindFirstChild("Sign"), name, rgb)
 			end

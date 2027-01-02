@@ -27,8 +27,10 @@
  "environment": "TEST",
  "estate": {
   "floors": 4,
-  "itemCount": 926,
-  "maxItems": 1500,
+  "itemCount": 9876,
+  "maxItems": 10000,
+  "partCount": 6843,
+  "maxParts": 50000,
   "nextFloorNumber": 5,
   "nextFloorPrice": 90000,
   "nextParcelPrice": 7500,

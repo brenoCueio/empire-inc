@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Passes = require(ReplicatedStorage.Shared.Config.Passes)
+local PartCount = require(ReplicatedStorage.Shared.Build.PartCount)
 local EstateLogic = require(ReplicatedStorage.Shared.Logic.EstateLogic)
 local SpotLogic = require(ReplicatedStorage.Shared.Logic.SpotLogic)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
@@ -399,8 +400,10 @@ function EstateService.init()
 		end
 		table.sort(parcels)
 		local count = 0
-		for _ in estate.layout do
+		local parts = 0
+		for _, e in estate.layout do
 			count += 1
+			parts += PartCount.ofId(e.i)
 		end
 		local _, _, floorPrice, floorNumber =
 			EstateLogic.validateBuyFloor(estate, math.huge, Estate)
@@ -420,6 +423,8 @@ function EstateService.init()
 			nextFloorPrice = floorPrice,
 			itemCount = count,
 			maxItems = Estate.MAX_ITEMS,
+			partCount = parts,
+			maxParts = Estate.MAX_PARTS,
 			passes = passes,
 			spots = estate.spots,
 			spotsInstalled = SpotLogic.installed(estate.layout),

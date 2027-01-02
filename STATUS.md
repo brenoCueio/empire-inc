@@ -42,6 +42,10 @@ Atualizado em 2027-01-01.
 - O caminhão de entrega é desenhado no aparelho de quem comprou: os outros jogadores não o veem, e ele não desvia de obstáculos.
 - Produto novo entra sozinho na árvore pelo nome; o que não casa cai em "Outros" e o SupplyIndexSpec acusa quando passa de 2%.
 
+## Limite de itens por terreno (2027-01-02)
+
+🟡 10.000 itens (era 1.500) e 50.000 peças 3D por terreno, prontos no código e com testes. Medidas e limites reais em docs/ITEM_LIMIT.md. Falta medir no PC e no celular: docs/qa/v50-limite/ROTEIRO.md.
+
 ## O que falta para a V50 (lista curta, 2026-12-29)
 
 **Diretriz de qualidade do Breno (2026-12-29 11:26), na fila em rodadas pequenas publicadas na TESTE, com levas de decorações entre elas:**
@@ -258,7 +262,7 @@ demonstração pelo 🧪. Tudo salva e volta em outro servidor.
 | Interface: Construir (câmera livre), Expandir, HUD novo, finanças com últimas movimentações, minimapa, mapa com destino, elevador, placas | **Reprovada no Studio; sendo refeita (R1)** |
 | Persistência: perfil v3 com migração v1/v2 → v3; território, andares e construções voltam em outro servidor | Pronta e testada (integração, 2 servidores) |
 | Biblioteca de assets (`assets/`, `Config/Assets.luau`, auditoria sem scripts no CI) | Primeiro pacote completo: 15 modelos auditados |
-| Desempenho: 10 territórios com 1.500 itens cada | ~59 mil peças no servidor (orçamento 90 mil); StreamingEnabled ligado |
+| Desempenho: terreno cheio de teste com 10.000 itens | 38 mil peças 3D por terreno (teto 50 mil); StreamingEnabled ligado; falta medir no aparelho |
 | Testes automáticos | 103 de unidade + 66 verificações de integração do servidor |
 | Teste manual no Studio (docs/SETUP_WINDOWS.md, seção 6) | **Pendente: dono do projeto** |
 

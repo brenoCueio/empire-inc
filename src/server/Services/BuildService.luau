@@ -35,6 +35,8 @@ local SpotLogic = require(ReplicatedStorage.Shared.Logic.SpotLogic)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
 local AssetLibrary = require(ReplicatedStorage.Shared.Build.AssetLibrary)
 local ItemModel = require(ReplicatedStorage.Shared.Build.ItemModel)
+local LayoutView = require(ReplicatedStorage.Shared.Logic.LayoutView)
+local PartCount = require(ReplicatedStorage.Shared.Build.PartCount)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local EstateService = require(script.Parent.EstateService)
@@ -43,6 +45,9 @@ local SecurityService = require(script.Parent.SecurityService)
 local StateService = require(script.Parent.StateService)
 local TutorialService = require(script.Parent.TutorialService)
 local WorldService = require(script.Parent.WorldService)
+
+local Products = require(ReplicatedStorage.Shared.Config.Products)
+local Store = require(ReplicatedStorage.Shared.Config.Store)
 
 local BuildService = {}
 
@@ -75,6 +80,31 @@ local function notify(player: Player, key: string, params: { [string]: any }?)
 	NetService.get("Notify"):FireClient(player, key, params)
 end
 
+-- Modelo de cada peça, por território. FindFirstChild percorre a pasta
+-- toda, o que pesa com milhares de peças.
+local modelsOf: { [string]: { [string]: Model } } = {}
+
+local function keyOf(folder: Instance): string
+	return if folder.Parent then folder.Parent.Name else ""
+end
+
+function BuildService.modelOf(folder: Instance, pid: string): Model?
+	local mine = modelsOf[keyOf(folder)]
+	local model = mine and mine[pid]
+	return if model and model.Parent == folder then model else nil
+end
+
+local function unrender(folder: Instance, pid: string)
+	local model = BuildService.modelOf(folder, pid)
+	if model then
+		model:Destroy()
+	end
+	local mine = modelsOf[keyOf(folder)]
+	if mine then
+		mine[pid] = nil
+	end
+end
+
 function BuildService.ctxFor(estate: any): BuildLogic.Ctx
 	return {
 		getItem = Catalog.get :: any,
@@ -82,6 +112,8 @@ function BuildService.ctxFor(estate: any): BuildLogic.Ctx
 		maxFloors = Estate.MAX_FLOORS,
 		basements = Estate.BASEMENT_FLOORS,
 		maxItems = Estate.MAX_ITEMS,
+		maxParts = Estate.MAX_PARTS,
+		partsOf = PartCount.ofId,
 		ownsCell = function(x, z)
 			return EstateLogic.ownsCell(estate, x, z, Estate)
 		end,
@@ -116,10 +148,7 @@ function BuildService.itemCFrame(territory: any, entry: BuildLogic.Entry): CFram
 end
 
 local function render(folder: Instance, territory: any, estate: any, pid: string)
-	local old = folder:FindFirstChild(pid)
-	if old then
-		old:Destroy()
-	end
+	unrender(folder, pid)
 	local entry = estate.layout[pid]
 	local item = entry and Catalog.get(entry.i)
 	local base = entry and BuildService.itemCFrame(territory, entry)
@@ -155,7 +184,19 @@ local function render(folder: Instance, territory: any, estate: any, pid: string
 	model:SetAttribute("C", entry.c)
 	model:SetAttribute("M", entry.m)
 	model.Parent = folder
+	local key = keyOf(folder)
+	modelsOf[key] = modelsOf[key] or {}
+	modelsOf[key][pid] = model
 end
+
+-- Segundos de montagem por quadro. Por tempo, e não por quantidade: um caixa
+-- custa muito mais que um piso.
+local RENDER_SLICE = 0.006
+
+-- Montagem em andamento por território. Montar leva vários quadros: se o dono
+-- troca de terreno no meio (Modo de teste) ou sai, a montagem antiga para, senão
+-- peças de um terreno apareceriam no outro.
+local building: { [string]: number } = {}
 
 local function renderAll(player: Player, estate: any, model: Model)
 	local territory = EstateService.territoryOf(player)
@@ -164,18 +205,30 @@ local function renderAll(player: Player, estate: any, model: Model)
 		return
 	end
 	folder:ClearAllChildren()
+	modelsOf[territory.id] = nil
+	local mine = (building[territory.id] or 0) + 1
+	building[territory.id] = mine
 	local pids = {}
 	for pid in estate.layout do
 		table.insert(pids, pid)
 	end
-	table.sort(pids)
-	for n, pid in pids do
-		if EstateService.territoryId(player) ~= territory.id then
+	-- De baixo para cima: quem entra primeiro acha o térreo pronto.
+	table.sort(pids, function(a, b)
+		local fa, fb = estate.layout[a].f or 0, estate.layout[b].f or 0
+		if fa ~= fb then
+			return fa < fb
+		end
+		return a < b
+	end)
+	local since = os.clock()
+	for _, pid in pids do
+		if building[territory.id] ~= mine or EstateService.territoryId(player) ~= territory.id then
 			return -- saiu no meio do caminho
 		end
 		render(folder, territory, estate, pid)
-		if n % 150 == 0 then
+		if os.clock() - since > RENDER_SLICE then
 			task.wait() -- espalha construções grandes por vários quadros
+			since = os.clock()
 		end
 	end
 end
@@ -290,10 +343,8 @@ local function place(
 				RewardLogic.invAdd(profile.rewards, estate.layout[old].i, 1, Rewards, true)
 			end
 			estate.layout[old] = nil
-			local model = (folder :: Instance):FindFirstChild(old)
-			if model then
-				model:Destroy()
-			end
+			LayoutView.touch(estate.layout)
+			unrender(folder :: Instance, old)
 		end
 		notify(
 			player,
@@ -302,6 +353,7 @@ local function place(
 		)
 	end
 	local pid = BuildLogic.place(estate, itemId, x, z, f, r, os.time(), c, m)
+	LayoutView.touch(estate.layout)
 	if replaced then
 		-- Desfazer a troca (retirar logo depois) devolve só a diferença paga e
 		-- recoloca as paredes antigas; depois da janela volta o preço da peça,
@@ -397,6 +449,7 @@ local function remove(player: Player, pid: string)
 			end
 		end
 		estate.layout[pid] = nil
+		LayoutView.touch(estate.layout)
 		if back > 0 then
 			EconomyService.transact(player, {
 				id = `unreplace_{player.UserId}_{pid}`,
@@ -406,12 +459,10 @@ local function remove(player: Player, pid: string)
 				category = "refund",
 			})
 		end
-		local model = (folder :: Instance):FindFirstChild(pid)
-		if model then
-			model:Destroy()
-		end
+		unrender(folder :: Instance, pid)
 		for _, old in entry.rp do
 			estate.layout[old.pid] = old.e
+			LayoutView.touch(estate.layout)
 			render(folder :: Instance, territory, estate, old.pid)
 		end
 		StateService.markDirty(player)
@@ -433,6 +484,7 @@ local function remove(player: Player, pid: string)
 		notify(player, "notify.reward.returned", { name = `@item.{entry.i}` })
 	end
 	estate.layout[pid] = nil
+	LayoutView.touch(estate.layout)
 	-- Guarda a venda por alguns instantes para o "desfazer" (RestoreItem)
 	-- devolver a peça pelo mesmo valor recebido, sem perda nem ganho.
 	local sold = recentlySold[player] or {}
@@ -452,10 +504,7 @@ local function remove(player: Player, pid: string)
 			category = "refund",
 		})
 	end
-	local model = (folder :: Instance):FindFirstChild(pid)
-	if model then
-		model:Destroy()
-	end
+	unrender(folder :: Instance, pid)
 	StateService.markDirty(player)
 end
 
@@ -505,6 +554,7 @@ local function restore(player: Player, pid: string)
 	end
 	recentlySold[player][pid] = nil
 	estate.layout[pid] = e
+	LayoutView.touch(estate.layout)
 	render(folder :: Instance, territory, estate, pid)
 	StateService.markDirty(player)
 end
@@ -553,6 +603,7 @@ local function move(player: Player, pid: string, x: number, z: number, f: number
 		return
 	end
 	BuildLogic.move(estate, pid, x, z, f, r)
+	LayoutView.touch(estate.layout)
 	render(folder :: Instance, territory, estate, pid)
 	StateService.markDirty(player)
 end
@@ -573,6 +624,7 @@ local function moveGroup(player: Player, pids: { string }, dx: number, dz: numbe
 		local e = estate.layout[pid]
 		BuildLogic.move(estate, pid, e.x + dx, e.z + dz, e.f or 0, e.r)
 	end
+	LayoutView.touch(estate.layout)
 	for _, pid in pids do
 		render(folder :: Instance, territory, estate, pid)
 	end
@@ -612,6 +664,7 @@ local function copyGroup(player: Player, pids: { string }, dx: number, dz: numbe
 		local newPid =
 			BuildLogic.place(estate, e.i, e.x + dx, e.z + dz, e.f or 0, e.r, now, e.c, e.m)
 		estate.layout[newPid].a = e.a
+		LayoutView.touch(estate.layout)
 		render(folder :: Instance, territory, estate, newPid)
 		copies += 1
 	end
@@ -785,7 +838,7 @@ local function elevatorTick()
 		end
 		for pid, car in mine do
 			local entry = profile.estate.layout[pid]
-			local model = folder:FindFirstChild(pid)
+			local model = BuildService.modelOf(folder, pid)
 			if not entry or not model then
 				mine[pid] = nil
 				continue
@@ -840,6 +893,24 @@ end
 
 -- Monta uma planta pronta sem cobrar (ferramenta de teste, nunca em produção).
 -- Cada peça passa pela mesma validação de colocar; as inválidas são puladas.
+-- Peças que a loja, as máquinas e a equipe consultam: tudo menos piso, parede
+-- e forro (portas e docas ficam). A mesma lista é reaproveitada até o terreno
+-- mudar, então as contas de cada segundo não percorrem o terreno inteiro.
+local function works(itemId: string): boolean
+	local item = Catalog.get(itemId)
+	return item == nil
+		or item.layer == "object"
+		or item.special ~= nil
+		or Store.DOORS[itemId] == true
+		or (Products.DOCK_ITEMS :: any)[itemId] ~= nil
+end
+
+local EMPTY: { [string]: any } = table.freeze({}) :: any
+function BuildService.workingLayout(profile: any): { [string]: any }
+	local layout = profile.estate and profile.estate.layout
+	return if layout then LayoutView.of(layout, works, os.clock()) else EMPTY
+end
+
 function BuildService.devBuild(player: Player, entries: { any }): (number, number)
 	local profile, territory, folder = context(player)
 	if not profile then
@@ -857,11 +928,41 @@ function BuildService.devBuild(player: Player, entries: { any }): (number, numbe
 			skipped += 1
 		end
 	end
+	LayoutView.touch(estate.layout)
 	-- Ferramenta de teste: as vagas da cena já vêm desbloqueadas.
 	estate.spots = math.max(estate.spots, SpotLogic.installed(estate.layout))
 	StateService.markDirty(player)
 	notify(player, "dev.demoBuilt", { placed = placed, skipped = skipped })
 	return placed, skipped
+end
+
+-- Ferramenta de teste: põe muitas peças já conferidas (DemoFill), espalhadas
+-- por vários quadros. Devolve quantas entraram.
+function BuildService.devFill(player: Player, entries: { any }): number
+	local profile, territory, folder = context(player)
+	if not profile then
+		return 0
+	end
+	local estate = profile.estate
+	local placed = 0
+	local since = os.clock()
+	for _, e in entries do
+		if DataService.getProfile(player) ~= profile then
+			break -- saiu do Modo de teste no meio
+		end
+		local pid = BuildLogic.place(estate, e.i, e.x, e.z, e.f, e.r, 0)
+		render(folder :: Instance, territory, estate, pid)
+		placed += 1
+		if os.clock() - since > RENDER_SLICE then
+			LayoutView.touch(estate.layout)
+			task.wait()
+			since = os.clock()
+		end
+	end
+	LayoutView.touch(estate.layout)
+	estate.spots = math.max(estate.spots, SpotLogic.installed(estate.layout))
+	StateService.markDirty(player)
+	return placed
 end
 
 function BuildService.init()
@@ -885,6 +986,8 @@ function BuildService.init()
 		if folder then
 			folder:ClearAllChildren()
 		end
+		modelsOf[model.Name] = nil
+		building[model.Name] = (building[model.Name] or 0) + 1
 	end)
 end
 
