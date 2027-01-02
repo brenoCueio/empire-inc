@@ -62,6 +62,7 @@ local SupplyBook = require(ReplicatedStorage.Shared.Logic.SupplyBook)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
 local DriveThruService = require(script.Parent.DriveThruService)
 local FuelService = require(script.Parent.FuelService)
+local AttendantPost = require(script.Parent.Parent.World.AttendantPost)
 local RoadPoints = require(script.Parent.Parent.World.RoadPoints)
 local PaidParkingService = require(script.Parent.PaidParkingService)
 local AccessService = require(script.Parent.AccessService)
@@ -296,6 +297,17 @@ local function basketItems(visitor: any): string
 		end
 	end
 	return table.concat(parts, ";")
+end
+
+-- Primeiro copo de açaí do pedido (código do desenho) e a estação que o faz.
+local function cupOf(visitor: any): (string?, string?)
+	for _, line in (visitor and visitor.basket) or {} do
+		if line.station and line.menu == "acai" then
+			return RecipeLogic.code({ size = line.p, flavor = line.flavor, extras = line.extras }),
+				line.station
+		end
+	end
+	return nil, nil
 end
 
 -- Hora do servidor para os desenhos (no Lune dos testes não existe).
@@ -3253,6 +3265,7 @@ local function staffLabel(role: string, n: number): string
 		drivethru = "Atendente",
 		attendant = "Frentista",
 		baker = "Padeiro",
+		cupmaker = "Atendente",
 	}
 	return `{names[role] or role} {n}`
 end
@@ -3368,6 +3381,14 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 		return nil
 	end
 	local changed = false
+	rt.sim.attended = AttendantPost.attended(
+		player,
+		layout,
+		working(shop, rt, "cupmaker"),
+		function(i: number): Vector3?
+			return CustomerVisuals.positionOf(rt.visuals, `staff_cupmaker_{i}`)
+		end
+	)
 	for roleIndex, role in Store.STAFF_ROLES do
 		local spec = Store.STAFF[role]
 		local count = if rt.unpaid then 0 else shop.staff[role] or 0
@@ -3395,6 +3416,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 					elseif role == "drivethru" then DriveThruService.post(player, layout)
 					elseif role == "attendant" then FuelService.post(player, layout, rt)
 					elseif role == "baker" then spotAt(Store.STAFF_NEEDS.baker, i)
+					elseif role == "cupmaker" then AttendantPost.of(player, layout, i)
 					else storagePos
 				if not CustomerVisuals.has(rt.visuals, key) then
 					local member = shop.crew[role] and shop.crew[role][i]
@@ -3870,12 +3892,37 @@ local function simulate(player: Player, dt: number)
 			end
 			-- Pega a cesta na entrada e põe um produto de cada prateleira
 			-- (só desenho; o que vale é o cesto da simulação, ao entrar na fila).
-			CustomerVisuals.basket(rt.visuals, e.id, "")
+			-- Quem só pediu açaí não pega cesta: sai do balcão com o copo.
+			local cup, cupStation = cupOf(visitor)
+			if not cup or basketItems(visitor) ~= "" then
+				CustomerVisuals.basket(rt.visuals, e.id, "")
+			end
 			local picked = {}
 			local function onPick(pid: string)
 				local _, estate = EstateService.territoryOf(player)
 				local items = estate and estate:FindFirstChild("Items")
 				local item = items and BuildService.modelOf(items, pid)
+				if item and cup and pid == cupStation then
+					-- O copo é montado no balcão, camada por camada.
+					item:SetAttribute("Making", cup)
+					item:SetAttribute("MakingAt", serverNow())
+					item:AddTag(Store.CUP_TAG)
+					local i, front = AttendantPost.at(player, layout, pid)
+					if i and rt.sim.attended and rt.sim.attended[pid] then
+						-- O atendente vira para o cliente, monta e entrega.
+						local key = `staff_cupmaker_{i}`
+						CustomerVisuals.pose(rt.visuals, key, nil, front)
+						for k = 0, 3 do
+							task.delay(k * 1.1, function()
+								CustomerVisuals.gesture(
+									rt.visuals,
+									key,
+									if k < 3 then "make" else "serve"
+								)
+							end)
+						end
+					end
+				end
 				local product = item and item:GetAttribute("Product")
 				if type(product) == "string" and product ~= "" then
 					table.insert(picked, `{product}:1`)
@@ -3896,7 +3943,12 @@ local function simulate(player: Player, dt: number)
 			-- Agora a cesta mostra exatamente o que foi reservado.
 			local visitor = findVisitor(rt, e.id)
 			if visitor then
-				CustomerVisuals.basket(rt.visuals, e.id, basketItems(visitor))
+				local cup = cupOf(visitor)
+				local items = basketItems(visitor)
+				if not cup or items ~= "" then
+					CustomerVisuals.basket(rt.visuals, e.id, items)
+				end
+				CustomerVisuals.cup(rt.visuals, e.id, cup)
 			end
 			changed = true
 		elseif e.kind == "pay" then
@@ -4063,6 +4115,8 @@ local function simulate(player: Player, dt: number)
 			if (e.stars or 5) >= 5 then
 				CustomerVisuals.gesture(rt.visuals, e.id, "wave")
 			end
+			-- O copo que saiu de verdade (pode ter trocado por falta de estoque).
+			CustomerVisuals.cup(rt.visuals, e.id, e.cups and e.cups[1])
 			CustomerVisuals.bag(rt.visuals, e.id, true)
 			CustomerVisuals.leave(rt.visuals, e.id)
 			changed = true

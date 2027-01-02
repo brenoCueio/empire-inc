@@ -234,6 +234,12 @@ local function wearUniform(model: Model, role: string, spec: UniformLogic.Spec)
 		if p and piece.shape then
 			p.Shape = (Enum.PartType :: any)[piece.shape]
 		end
+		if p and piece.brand then
+			-- Ponto de marca: cada aparelho decide qual mostrar (BrandController).
+			p:SetAttribute("Brand", piece.brand)
+			p:SetAttribute("BrandFace", "Front")
+			p:AddTag("EmpireBrand")
+		end
 	end
 end
 
@@ -1333,6 +1339,7 @@ local UNIFORM = {
 	drivethru = Color3.fromRGB(200, 50, 40),
 	attendant = Color3.fromRGB(210, 60, 60),
 	baker = Color3.fromRGB(235, 235, 230),
+	cupmaker = Color3.fromRGB(235, 235, 230),
 }
 
 -- Funcionário: uniforme da função, nome em cima e anda pela empresa.
@@ -1501,6 +1508,15 @@ function CustomerVisuals.unload(ctx: Context, key: any)
 	end
 end
 
+-- Copo de açaí na mão (código de RecipeLogic.code); nil = sem copo. O aparelho
+-- de quem olha monta as camadas (CupController).
+function CustomerVisuals.cup(ctx: Context, key: any, code: string?)
+	local npc = ctx.npcs[key]
+	if npc and npc.model.Parent then
+		npc.model:SetAttribute("Cup", code)
+	end
+end
+
 -- Pagou: a cesta fica no caixa e o cliente sai com a sacola (o que estava
 -- na cesta). Desistiu: larga a cesta e sai de mãos vazias.
 function CustomerVisuals.bag(ctx: Context, key: any, paid: boolean)
@@ -1509,7 +1525,10 @@ function CustomerVisuals.bag(ctx: Context, key: any, paid: boolean)
 		local items = npc.model:GetAttribute("OnBelt") or npc.model:GetAttribute("Basket")
 		npc.model:SetAttribute("Basket", nil)
 		npc.model:SetAttribute("OnBelt", nil)
-		if paid then
+		local has = type(items) == "string" and items ~= ""
+		if not paid then
+			CustomerVisuals.cup(ctx, key, nil)
+		elseif has or npc.model:GetAttribute("Cup") == nil then
 			npc.model:SetAttribute("Bag", if type(items) == "string" then items else "")
 		end
 	end
@@ -1517,7 +1536,7 @@ end
 
 -- Gesto curto (o cliente anima os braços por ~1 s): "pick" (cliente pega
 -- da prateleira), "scan" (caixa passa
--- item), "stock" (repositor alcança a prateleira), "wipe" (faxineiro limpa).
+-- item), "make" (atendente monta o copo), "serve" (entrega), "stock" (repositor alcança a prateleira), "wipe" (faxineiro limpa).
 function CustomerVisuals.gesture(ctx: Context, key: any, name: string)
 	local npc = ctx.npcs[key]
 	if npc and npc.model.Parent then

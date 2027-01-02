@@ -33,6 +33,7 @@ Store.DISPLAYS = table.freeze({
 	produce_stand_metal = { kind = "shelf", units = 48 },
 	freezer_island = { kind = "fridge", units = 80 },
 	freezer_upright = { kind = "fridge", units = 40 },
+	bigacai_freezer = { kind = "fridge", units = 40 },
 	butcher_counter = { kind = "fridge", units = 40 },
 	deli_counter = { kind = "fridge", units = 40 },
 	bread_rack = { kind = "bakery", units = 24 },
@@ -81,10 +82,25 @@ Store.STATIONS = table.freeze({
 	acai_station = table.freeze({ menu = "acai" }),
 	icecream_freezer = table.freeze({ menu = "icecream" }),
 	acai_station_wood = table.freeze({ menu = "acai" }),
+	bigacai_station = table.freeze({ menu = "acai" }),
+	bigacai_kiosk = table.freeze({ menu = "acai" }),
 	icecream_display = table.freeze({ menu = "icecream" }),
 	griddle = table.freeze({ menu = "snack" }),
 	kitchen_line = table.freeze({ menu = "dish" }),
 })
+-- Balcões de açaí: onde o atendente monta os copos.
+Store.ACAI_STATIONS = table.freeze({
+	acai_station = true,
+	acai_station_wood = true,
+	bigacai_station = true,
+	bigacai_kiosk = true,
+})
+-- Quiosque: o atendente fica dentro (x, z a partir do centro; frente = +z).
+Store.STATION_POSTS = table.freeze({ bigacai_kiosk = table.freeze({ 0, -0.6 }) })
+-- Atendente no balcão: soma à chance de cada complemento do pedido.
+Store.ATTENDANT_EXTRA = 0.25
+-- Chance de o cliente aceitar a sugestão do próximo produto mais caro.
+Store.ATTENDANT_UPGRADE = 0.65
 -- Quanto cabe de cada ingrediente numa estação (ml, g ou copos).
 Store.STATION_CAP = table.freeze({
 	acai = 8000,
@@ -147,6 +163,9 @@ Store.STATION_CAP = table.freeze({
 	hazelnut = 2000,
 	syrup_strawberry = 3000,
 	syrup_caramel = 3000,
+	confetti = 2000,
+	rice_flakes = 2000,
+	color_cereal = 2000,
 })
 -- Chance de o cliente pedir um adicional (20 g) no copo.
 Store.RECIPE_EXTRA_CHANCE = 0.6
@@ -156,7 +175,11 @@ Store.RECIPE_MORE_CHANCE = 0.35
 Store.RECIPE_REMOVE_CHANCE = 0.15
 -- Salão do restaurante: lugares por mesa. Quem compra prato (dine) come
 -- sentado EAT_TIME segundos; depois a mesa fica suja até alguém limpar.
-Store.TABLES = table.freeze({ table = 4 })
+Store.TABLES = table.freeze({ table = 4, bigacai_table = 4 })
+-- Açaí só ocupa mesa com a loja até esta fração do limite de clientes.
+Store.SIT_MAX_LOAD = 0.6
+-- Etiqueta da estação que está montando um copo (CupController).
+Store.CUP_TAG = "EmpireCupStation"
 Store.EAT_TIME = 20
 -- Moda: provadores (um cliente por vez), tempo experimentando e chance de
 -- levar cada peça provada (a devolvida volta à arara).
@@ -196,6 +219,7 @@ Store.STAFF_BUSINESS = table.freeze({
 	attendant = "fuel",
 	mechanic = "workshop",
 	baker = "bakery",
+	cupmaker = "acai",
 } :: { [string]: string })
 Store.STAFF_NEEDS = table.freeze({
 	receptionist = Store.HOTEL_ROOMS,
@@ -205,6 +229,7 @@ Store.STAFF_NEEDS = table.freeze({
 	attendant = { gas_pump = true },
 	mechanic = Store.WORKSHOP_BAYS,
 	baker = Bakery.OVENS,
+	cupmaker = Store.ACAI_STATIONS,
 } :: { [string]: { [string]: any } })
 Store.DEALER_VISIT_SECONDS = 40
 Store.DEALER_LOOK_SECONDS = 10
@@ -394,6 +419,9 @@ Store.STAFF = table.freeze({
 	attendant = table.freeze({ salary = 4, max = 1, icon = "⛽" }),
 	-- Padaria: põe a fornada no forno e leva a pronta para a vitrine.
 	baker = table.freeze({ salary = 7, max = 3, seconds = 6, icon = "🍞" }),
+	-- Açaiteria: fica atrás do balcão i e monta os copos. O balcão funciona sem
+	-- ele (o copo se monta sozinho); com ele saem mais complementos.
+	cupmaker = table.freeze({ salary = 5, max = 3, icon = "🥤" }),
 })
 Store.STAFF_ROLES = table.freeze({
 	"cashier",
@@ -407,6 +435,7 @@ Store.STAFF_ROLES = table.freeze({
 	"drivethru",
 	"attendant",
 	"baker",
+	"cupmaker",
 })
 -- Diretriz 2027-01-01 ("tudo por categorias"): funções agrupadas no painel
 -- da equipe. Toda função de STAFF_ROLES está em exatamente uma categoria.
@@ -424,7 +453,11 @@ Store.STAFF_CATEGORIES = table.freeze({
 		}),
 	}),
 	table.freeze({ id = "stock", icon = "📦", roles = table.freeze({ "stocker", "restocker" }) }),
-	table.freeze({ id = "production", icon = "🍞", roles = table.freeze({ "baker" }) }),
+	table.freeze({
+		id = "production",
+		icon = "🍞",
+		roles = table.freeze({ "baker", "cupmaker" }),
+	}),
 	table.freeze({ id = "upkeep", icon = "🔧", roles = table.freeze({ "cleaner", "mechanic" }) }),
 })
 -- Box com mecânico anda MECHANIC_SPEED vezes mais rápido.

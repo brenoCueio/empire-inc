@@ -44,6 +44,9 @@ local DecorKits = if script ~= nil
 local SegmentKits = if script ~= nil
 	then require(script.Parent.Parent.Config.SegmentKits)
 	else (require :: any)("../Config/SegmentKits")
+local BrandKits = if script ~= nil
+	then require(script.Parent.Parent.Config.BrandKits)
+	else (require :: any)("../Config/BrandKits")
 local VendingKits = if script ~= nil
 	then require(script.Parent.Parent.Config.VendingKits)
 	else (require :: any)("../Config/VendingKits")
@@ -280,6 +283,16 @@ function ItemModel.build(
 		end
 		p.Parent = model
 		return p
+	end
+
+	-- Ponto de aplicação de marca: quem desenha é o aparelho (BrandController).
+	local function brandSpot(p: any, brand: string, mark: string?, both: boolean?)
+		p:SetAttribute("Brand", brand)
+		p:SetAttribute("BrandMark", mark or "logo")
+		if both then
+			p:SetAttribute("BrandBoth", true)
+		end
+		p:AddTag("EmpireBrand")
 	end
 
 	local root = part("Root", W, 0.2, D, 0, 0.1, 0, item.color, "SmoothPlastic", {
@@ -681,6 +694,11 @@ function ItemModel.build(
 		end
 		part("Cups", 0.5, 1.1, 0.5, W / 2 - 0.4, 4.15, -0.2, { 246, 244, 238 }, "SmoothPlastic")
 		part("Sign", W - 0.4, 0.7, 0.15, 0, 4.9, -D / 2 + 0.1, { 120, 40, 150 }, "Neon")
+		-- A açaiteria é a casa da marca: adesivo na frente do balcão.
+		brandSpot(
+			part("FrontLogo", 2.2, 2.2, 0.08, 0, 1.8, D * 0.4 + 0.05, { 255, 255, 255 }),
+			"bigacai"
+		)
 	elseif shape == "clothesRack" then
 		-- Arara: duas colunas, barra e cabides com peças coloridas.
 		part("Base", W - 0.4, 0.2, D * 0.6, 0, 0.1, 0, dark)
@@ -13078,7 +13096,10 @@ function ItemModel.build(
 	elseif shape == "kit" then
 		-- Peças de Config/DecorKits e SegmentKits: caixa, bola ou cilindro em
 		-- pé, com giro, cor, material, brilho e luz noturna opcionais.
-		local kit = DecorKits.get(item.id) or SegmentKits.get(item.id) or VendingKits.get(item.id)
+		local kit: any = DecorKits.get(item.id)
+			or SegmentKits.get(item.id)
+			or VendingKits.get(item.id)
+			or BrandKits.get(item.id)
 		for _, pc in if kit then kit.pieces else {} do
 			local sx, sy, sz = pc.s[1], pc.s[2], pc.s[3]
 			local extra: { [string]: any } = {}
@@ -13105,6 +13126,9 @@ function ItemModel.build(
 				cf *= rbx.CFrame.Angles(0, 0, math.pi / 2)
 			end
 			p.CFrame = cf
+			if pc.brand then
+				brandSpot(p, pc.brand, pc.mark, pc.both)
+			end
 			if pc.glow then
 				p:SetAttribute("NightGlow", true)
 			end

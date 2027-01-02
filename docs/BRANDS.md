@@ -1,0 +1,81 @@
+# Marcas próprias
+
+Diretriz: docs/prompts/DIRETRIZ_2027-01-02_MARCAS.md. Frente: "Criar marcas próprias
+e Big Açaí" (também dona da açaiteria desde 2027-01-02).
+
+## Como funciona
+
+- **Registro:** `Config/Brands`. Cada marca tem nome, cores, id da imagem do logotipo
+  e os lugares onde está liberada. Marca real bloqueada vira a fictícia de `standIn`.
+- **Pontos de aplicação:** peça com `brand` em `Config/BrandKits` (ou `brandSpot` no
+  ItemModel). O servidor só marca a peça; o `BrandController` desenha a imagem ou,
+  sem imagem, o nome nas cores da marca. Trocar o id no registro troca em tudo.
+- **Nomes:** `chave` é o texto genérico e `chave@bigacai` o da marca. O padrão é o
+  genérico; o aparelho liga os nomes da marca só onde ela está liberada.
+- **Embalagens:** `Brands.packaging` dá a cor do produto. Fornecedor, prateleira,
+  cesta e esteira usam a mesma peça (`GoodsBuild.unit`), então mudam juntos.
+- **Copo:** `Build/CupBuild` monta o copo em camadas a partir do pedido
+  (`RecipeLogic.code`). Perto, até 11 peças; além de 26 studs ou do 16º copo, 4;
+  além de 60, nada. Nenhuma combinação é salva.
+
+## Enviar a logomarca (uma vez, no PC)
+
+**Não enviar ainda:** espera a decisão do Breno.
+
+1. Creator Dashboard > Creations > Development Items > Images > Upload, na conta dona
+   da experiência de TESTE. Arquivo: `branding/bigacai/logo-original.png`.
+2. Esperar a moderação e copiar o id da **imagem** (não o do decal).
+3. Pôr o id em `logo` de `bigacai`, em `Config/Brands`.
+
+O arquivo tem 472 x 472 e fundo branco, sem transparência. Serve para copos, balcão e
+placas, sempre sobre painel branco para não cortar o contorno. Para fachada e letreiro
+recortado, falta o original em vetor ou PNG transparente de 1024 ou mais.
+
+## Regras do Roblox (lidas em 2027-01-02)
+
+Fontes: [Advertising Standards](https://en.help.roblox.com/hc/en-us/articles/13722260778260-Advertising-Standards)
+(última mudança listada: 18/12/2026) e [Ad integrations](https://create.roblox.com/docs/production/promotion/ad-integrations).
+Lidas por cópia resumida; conferir o texto na íntegra antes de qualquer publicação.
+
+- Divulgar produto próprio que existe fora do Roblox conta como anúncio, mesmo no
+  próprio jogo: registrar, enviar cada arte para análise e rotular como anúncio.
+- **Comida e bebida** para 5 a 12 anos: só em parceria direta com o Roblox.
+- **Serviço financeiro** em anúncio independente: proibido. VE Crédito não entra como
+  marca real.
+- Por isso a marca real aparece só no Studio (`envs`). Na TESTE e na produção, nome e
+  logo são os da fictícia Casa Roxa.
+- Para 13 anos ou mais não há regra própria de comida nas páginas lidas. Caminho provável
+  para a produção (interpretação): registrar no Ads Manager, enviar as artes, rotular e
+  mostrar a marca só a 13+, com a fictícia para os menores. O bloqueio por idade não existe ainda.
+- As páginas não isentam experiência privada de teste. Quem libera a TESTE é o
+  Breno: acrescentar `test = true` em `envs` troca nome e logo de uma vez.
+
+## Estado
+
+Implementado e com testes automáticos; falta ver na tela (docs/qa/v50-marcas/ROTEIRO.md):
+
+- 12 peças: balcão, quiosque, freezer, mesa, guarda-sol, letreiro, totem, cardápio
+  digital, banner, painel, placa de pedidos e copo gigante. Adesivo na estação antiga.
+- 7 produtos especiais e 3 complementos novos (confetes, flocos de arroz, cereais
+  coloridos). Simulação: lucro bruto de $63 para $67 por minuto (`lune run tools/acai_sim`).
+- Copo montado no balcão por etapas, na mão do cliente e à mesa, com gesto de consumo.
+- Atendente de açaí ($5/min, até 3, um por balcão): fica atrás do balcão ou dentro do
+  quiosque, monta e entrega com gestos. O balcão funciona sem ele. Com ele, o pedido tem
+  mais complementos (+25 pontos de chance) e 65% aceitam o próximo produto mais caro.
+  Simulação com 1 caixa: lucro bruto de $67,0 para $72,8 por minuto, $0,8 depois do salário.
+- Uniforme: a cor 9 da paleta é a da marca. Quem a veste (qualquer função) leva o logotipo
+  no peito ou no avental e no boné. Peça nova: camiseta. A marca mostrada sai de
+  `Config/Brands`, como em todo o resto.
+- Cor de embalagem fixa para as 19 marcas fictícias das mercadorias.
+
+Falta, nesta ordem:
+
+1. Sacola, tampa, guardanapo e caixa da marca.
+2. Copo na mão do atendente antes da entrega (hoje ele é montado sobre o balcão).
+3. Papel de parede e fachada; balde de 10 litros e Big na Festa (encomenda).
+4. Logotipo e rótulo das marcas fictícias, por família de produto.
+5. Moto, mochila térmica, van e caminhão (com a frente de delivery).
+6. Franquia: escolher entre marca própria e franquia. Custo em dinheiro do jogo só
+   depois de simular; nada de cobrança real.
+7. Vetorial Marketing e iTroca Prime: reservadas no registro, à espera da
+   confirmação dos direitos e dos logotipos.

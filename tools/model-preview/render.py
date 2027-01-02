@@ -9,6 +9,7 @@ luz do Roblox: serve para conferir forma, encaixe e proporção.
 """
 import json
 import sys
+from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -73,6 +74,31 @@ def faces(part):
         yield q @ rot.T + pos, rot @ (n / np.linalg.norm(n))
 
 
+LOGO_STEPS = 72
+
+
+def logo(part):
+    """A logomarca sobre a face da marca, em quadradinhos coloridos."""
+    path = Path(__file__).parents[2] / "branding" / part["brand"] / "logo-original.png"
+    if not path.exists():
+        return
+    h = np.array(part["s"]) / 2
+    rot = np.array([part["x"], part["y"], part["z"]]).T
+    side = -1 if part.get("back") else 1
+    half = min(h[0], h[1])
+    image = Image.open(path).convert("RGB").resize((LOGO_STEPS, LOGO_STEPS), Image.LANCZOS)
+    pixels = np.asarray(image) / 255
+    step = 2 * half / LOGO_STEPS
+    z = side * (h[2] + 0.004)
+    for r in range(LOGO_STEPS):
+        for c in range(LOGO_STEPS):
+            if pixels[r, c].min() > 0.97:
+                continue
+            x, y = (-half + c * step) * side, half - r * step
+            q = [[x, y, z], [x + step * side, y, z], [x + step * side, y - step, z], [x, y - step, z]]
+            yield np.array(q) @ rot.T + np.array(part["p"]), rot @ np.array([0, 0, side]), pixels[r, c]
+
+
 def triangle(img, depth, pts, color, alpha):
     x, y = pts[:, 0], pts[:, 1]
     x0, x1 = max(int(x.min()), 0), min(int(x.max()) + 1, img.shape[1] - 1)
@@ -105,6 +131,10 @@ def draw(item):
             light = 1 if part["neon"] else 0.55 + 0.45 * max(n @ SUN, 0)
             entry = (quad @ VIEW.T, np.array(part["c"]) * light, 1 - part["t"])
             (solid if part["t"] == 0 else clear).append(entry)
+        if part.get("brand"):
+            for quad, n, color in logo(part):
+                if n @ EYE > 0:
+                    solid.append((quad @ VIEW.T, color, 1))
     pts = np.concatenate([q for q, _, _ in solid + clear])
     a, d = item["w"] / 2, item["d"] / 2
     low = min(0, *(p["p"][1] for p in item["parts"]))
@@ -115,7 +145,7 @@ def draw(item):
     if lift is not None:
         pts = np.concatenate([pts, ground @ VIEW.T])
     lo, hi = pts.min(0), pts.max(0)
-    k = min(w * 0.88 / (hi[0] - lo[0]), h * 0.88 / (hi[1] - lo[1]), 30 * SS)
+    k = min(w * 0.88 / (hi[0] - lo[0]), h * 0.88 / (hi[1] - lo[1]), (30 if item["w"] > 2 else 200) * SS)
     mid = (lo + hi) / 2
 
     def screen(q):

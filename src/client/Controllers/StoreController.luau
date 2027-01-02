@@ -834,7 +834,11 @@ local function render()
 			colorButton.Position = UDim2.fromScale(0.45, 0)
 			colorButton.Size = UDim2.new(0.25, -3, 1, 0)
 			colorButton.TextSize = 13
-			colorButton.Text = t("staff.uniform.color")
+			colorButton.Text = t(
+				if UniformLogic.BRAND_COLORS[uni.c]
+					then "staff.uniform.brand"
+					else "staff.uniform.color"
+			)
 			colorButton.TextColor3 = if c[1] + c[2] + c[3] > 520
 				then Color3.fromRGB(20, 20, 24)
 				else Color3.new(1, 1, 1)

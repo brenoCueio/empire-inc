@@ -6,6 +6,12 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-02
+- Marcas próprias (docs/BRANDS.md): registro central em Config/Brands, com Big Açaí liberado só no Studio. Na TESTE e na produção entra uma marca fictícia, por causa das regras de publicidade do Roblox. A logomarca entra por um id de imagem ainda provisório.
+- Big Açaí: 12 peças novas no Construir (balcão, quiosque, freezer, mesa, guarda-sol, letreiro, totem, cardápio digital, banner, painel, placa e copo gigante), 7 produtos especiais e 3 complementos. Lucro bruto simulado de $63 para $67 por minuto.
+- Copo de açaí montado em camadas conforme o pedido: no balcão por etapas, na mão do cliente e à mesa. Quem compra açaí senta se sobrar mesa e não a suja; sem mesa, leva na mão.
+- Atendente de açaí ($5/min, até 3, um por balcão): monta e entrega o copo atrás do balcão ou dentro do quiosque. Oferece complementos e o produto maior; numa loja de 1 caixa a simulação dá $5,8 a mais por minuto, antes do salário. O balcão segue funcionando sem ele.
+- Uniformes: camiseta como peça nova e a cor "Marca", que põe o logotipo no peito ou no avental e no boné de qualquer função.
+- Mercadorias: a cor principal da embalagem é sempre a da marca (19 marcas fictícias), igual no fornecedor, na prateleira, na cesta e no caixa.
 - Posto de combustível, segunda parte: recarga elétrica (o carregador que já existia agora funciona numa baia, $1 por kWh), calibrador ($600, $6 por carro) e lavagem automática ($6.500, $25 por carro, com escovas girando e jato). Nenhum dos três precisa de combustível. Cobertura ($2.400, até 15% mais carros) e totem com os preços ($1.200, 10% mais carros). Frentista ($4/min, no máximo 1): abastece no lugar do motorista, traz mais carros e libera a baia antes. Simulação em docs/FUEL.md. O Construir ganhou a categoria "Posto e drive-thru". Roteiro 0px.
 - Drive-thru, balanceamento (docs/DRIVE_THRU.md, `lune run tools/drive_sim`): uma estação inteira paga o atendente de $6/min com sobra de $8 a $57 por minuto em todo movimento possível. O segundo atendente nunca se pagava e saiu: o máximo agora é 1, e quem tinha 2 fica com 1. O painel avisa quando o cardápio tem menos de 4 opções.
 - Shopping demonstrativo: 4 cadeiras em volta de cada mesa do restaurante e da praça de alimentação (de cima só apareciam as mesas).

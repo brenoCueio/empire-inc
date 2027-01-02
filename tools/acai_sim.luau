@@ -12,7 +12,7 @@ local MINUTES = 240
 local BEFORE =
 	{ "acai", "cream", "cup_300", "cup_500", "cup_700", "granola", "banana", "condensed", "pacoca" }
 
-local function play(name: string, keys: { string })
+local function play(name: string, keys: { string }, attended: boolean?)
 	local cups, income, cost, lost = 0, 0, 0, 0
 	for seed = 1, 3 do
 		local x = seed * 7919
@@ -37,6 +37,7 @@ local function play(name: string, keys: { string })
 			ac = { i = "acai_station", x = 6, z = 3, r = 0, t = 1 },
 		}
 		local sim = ShopLogic.newSim()
+		sim.attended = if attended then { ac = true } else nil
 		local stock = shop.station.ac
 		for _ = 1, MINUTES * 60 do
 			for _, k in keys do
@@ -79,3 +80,4 @@ print(
 print("|---|---|---|---|---|---|")
 play("o de antes (3 tamanhos, 4 complementos)", BEFORE)
 play("completo (6 tamanhos, 9 sabores, 16 complementos)", all)
+play("completo, com atendente (antes do salário)", all, true)

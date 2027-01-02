@@ -68,6 +68,7 @@ export type Customer = {
 	hold: boolean?,
 	holdTag: any?, -- marca da espera atual (ShopService)
 	seat: string?, -- mesa onde está comendo (restaurante)
+	toGo: boolean?, -- copo descartável: não suja a mesa
 	cabin: string?, -- provador em uso (moda)
 	fitWaited: number?,
 	kind: string?, -- perfil do visitante (ShopLogic.visitorKind)
@@ -83,6 +84,7 @@ export type Sim = {
 	-- teste) vale antes dele.
 	spotCap: number?,
 	crowdBoost: number?,
+	attended: { [string]: boolean }?, -- balcões com atendente no lugar
 	hot: { string }?, -- produtos em alta no evento
 	customers: { Customer },
 	queue: { number },
@@ -136,6 +138,7 @@ export type Event = {
 	id: number,
 	amount: number?,
 	units: number?,
+	cups: { string }?, -- copos montados (RecipeLogic.code), para o desenho
 	stars: number?,
 	shelves: { string }?,
 	byProduct: { [string]: number }?,
@@ -1513,6 +1516,37 @@ local function findStation(
 	return nil
 end
 
+-- Com atendente: às vezes o cliente aceita o próximo produto mais caro que o
+-- balcão monta (o copo maior, o especial).
+local function upgrade(
+	shop: any,
+	st: { pid: string, menu: string },
+	sizeId: string,
+	rng: () -> number,
+	config: any
+): string
+	if rng() >= (config.ATTENDANT_UPGRADE or 0) then
+		return sizeId
+	end
+	local prices: { [string]: number } = {}
+	for _, s in (RecipeLogic.MENUS[st.menu] :: any).sizes do
+		prices[s.id] = s.price
+	end
+	local best, bestPrice = sizeId, math.huge
+	for _, s in ShopLogic.servable(shop, st.pid, st.menu) do
+		local price = prices[s.id]
+		if
+			s.n > 0
+			and price > prices[sizeId]
+			and price < bestPrice
+			and ShopLogic.menuOn(shop, st.pid, s.id)
+		then
+			best, bestPrice = s.id, price
+		end
+	end
+	return best
+end
+
 -- Pedido por receita: um copo, com sabor quando o cardápio tem, e às vezes
 -- com complementos (20 g de cada). O cliente só pede o que a estação tem. O
 -- estoque só baixa no pagamento (montagem atômica).
@@ -1522,7 +1556,8 @@ local function orderRecipe(
 	st: { pid: string, menu: string },
 	sizeId: string,
 	rng: () -> number,
-	config: any
+	config: any,
+	attended: boolean?
 )
 	local menu = RecipeLogic.MENUS[st.menu] :: any
 	local stock = shop.station[st.pid]
@@ -1541,7 +1576,8 @@ local function orderRecipe(
 	table.sort(keys)
 	for n = 1, menu.extraPicks or 1 do
 		local chance = if n == 1 then config.RECIPE_EXTRA_CHANCE else config.RECIPE_MORE_CHANCE
-		if #keys == 0 or rng() >= (chance or 0) then
+		local bonus = if attended then config.ATTENDANT_EXTRA or 0 else 0
+		if #keys == 0 or rng() >= (chance or 0) + bonus then
 			break
 		end
 		local extras = table.clone(order.extras or {})
@@ -1580,8 +1616,8 @@ local function orderRecipe(
 end
 
 -- Montagem atômica na estação; sem ingrediente, oferece o pedido mais parecido
--- que ainda dá. Devolve o resultado (nil = faltou) e o tamanho que saiu.
-function ShopLogic.assembleLine(shop: any, line: any): (any?, string)
+-- que ainda dá. Devolve o resultado (nil = faltou), o tamanho e o pedido que saiu.
+function ShopLogic.assembleLine(shop: any, line: any): (any?, string, any?)
 	local stock = shop.station and shop.station[line.station]
 	local menu = RecipeLogic.MENUS[line.menu or ""]
 	if not stock or not menu then
@@ -1595,13 +1631,13 @@ function ShopLogic.assembleLine(shop: any, line: any): (any?, string)
 	}
 	local res = RecipeLogic.assemble(stock, menu, order)
 	if res then
-		return res, line.p
+		return res, line.p, order
 	end
 	local other = RecipeLogic.substitute(stock, menu, order, function(id)
 		return ShopLogic.menuOn(shop, line.station, id)
 	end)
 	if other then
-		return RecipeLogic.assemble(stock, menu, other), other.size
+		return RecipeLogic.assemble(stock, menu, other), other.size, other
 	end
 	return nil, line.p
 end
@@ -1673,7 +1709,7 @@ local function checkout(
 	products: any
 ): (number, number, { [string]: number }, { [string]: number }, {
 	[string]: number,
-})
+}, { string })
 	release(sim, c)
 	local units, amount = 0, 0
 	-- Unidades por produto (vendas recentes no fornecedor).
@@ -1690,6 +1726,7 @@ local function checkout(
 	local function cost(id: string, value: number)
 		costByProduct[id] = (costByProduct[id] or 0) + value
 	end
+	local cups: { string } = {}
 	for _, line in c.basket do
 		local s = if line.shelf then shop.shelves[line.shelf] else nil
 		if line.sealed then
@@ -1726,12 +1763,15 @@ local function checkout(
 			end
 		elseif line.station then
 			-- Sem nada que dê para montar, o pedido conta como "faltou".
-			local res, sold = ShopLogic.assembleLine(shop, line)
+			local res, sold, made = ShopLogic.assembleLine(shop, line)
 			if res then
 				units += 1
 				amount += res.price
 				byProduct[sold] = (byProduct[sold] or 0) + res.price
 				cost(sold, res.cost or 0)
+				if made and line.menu == "acai" then
+					table.insert(cups, RecipeLogic.code(made))
+				end
 			else
 				c.missing += 1
 			end
@@ -1746,7 +1786,7 @@ local function checkout(
 		end
 	end
 	c.basket = {}
-	return units, amount, byProduct, unitsSold, costByProduct
+	return units, amount, byProduct, unitsSold, costByProduct, cups
 end
 
 -- Custo de uma unidade pelo preço de tabela do fornecedor (caixa ÷ unidades).
@@ -2207,7 +2247,11 @@ function ShopLogic.step(
 							c.missedId = c.missedId or productId
 						end
 					elseif station then
-						orderRecipe(shop, c, station, productId, rng, config)
+						local attended = sim.attended ~= nil and sim.attended[station.pid] == true
+						local sizeId = if attended
+							then upgrade(shop, station, productId, rng, config)
+							else productId
+						orderRecipe(shop, c, station, sizeId, rng, config, attended)
 						table.insert(visited, station.pid)
 					elseif pid then
 						take(sim, shop, c, pid, products, rng, config)
@@ -2281,14 +2325,15 @@ function ShopLogic.step(
 				toCheckout(c)
 			elseif c.state == "paying" then
 				-- Antes do checkout: o cesto some no pagamento.
-				local dines = false
+				local dines, sits = false, false
 				for _, line in c.basket do
 					local product = products.get(line.p)
+					sits = sits or (product ~= nil and product.sit == true)
 					if product and product.dine then
 						dines = true
 					end
 				end
-				local units, amount, byProduct, sold, costs = checkout(sim, shop, c, products)
+				local units, amount, byProduct, sold, costs, cups = checkout(sim, shop, c, products)
 				local started = sim.payStart and sim.payStart[c.id]
 				if started then
 					(sim.payStart :: { [number]: number })[c.id] = nil
@@ -2327,6 +2372,26 @@ function ShopLogic.step(
 						-- Só mesas sujas ou cheias: leva para viagem e reclama.
 						c.stars = math.max(1, (c.stars or 3) - 1)
 					end
+				elseif sits and units > 0 then
+					-- Copo de açaí: senta só se sobra mesa no andar e a loja não
+					-- está cheia. Sem lugar, leva na mão sem reclamar.
+					local cap = sim.crowdCap or sim.spotCap or config.MAX_CUSTOMERS
+					local floor = if c.lane
+						then laneFloors[c.lane]
+						else ShopLogic.shoppedFloor(c, layout)
+					local free = ShopLogic.freeSeat(sim, layout, config, floor)
+					if
+						free
+						and (floor == nil or (layout[free].f or 0) == floor)
+						and #sim.customers <= cap * (config.SIT_MAX_LOAD or 1)
+					then
+						seat = free
+						sim.seated = sim.seated or {}
+						local seated = sim.seated :: { [string]: number }
+						seated[free] = (seated[free] or 0) + 1
+						c.state, c.t, c.seat = "dining", config.EAT_TIME or 20, free
+						c.toGo = true
+					end
 				end
 				table.insert(events, {
 					kind = "sale",
@@ -2337,6 +2402,7 @@ function ShopLogic.step(
 					byProduct = byProduct,
 					sold = sold,
 					costs = costs,
+					cups = if #cups > 0 then cups else nil,
 					stars = c.stars,
 				})
 				if seat then
@@ -2350,8 +2416,11 @@ function ShopLogic.step(
 					sim.seated = sim.seated or {}
 					sim.dirty = sim.dirty or {}
 					local seated = sim.seated :: { [string]: number }
-					seated[seat] = math.max(0, (seated[seat] or 1) - 1);
-					(sim.dirty :: { [string]: boolean })[seat] = true
+					seated[seat] = math.max(0, (seated[seat] or 1) - 1)
+					-- Copo descartável vai embora com o cliente: a mesa fica limpa.
+					if not c.toGo then
+						(sim.dirty :: { [string]: boolean })[seat] = true
+					end
 					table.insert(events, { kind = "dirty", id = c.id, table = seat })
 				end
 			elseif c.state == "walkOut" then

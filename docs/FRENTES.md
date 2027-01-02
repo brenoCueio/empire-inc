@@ -11,6 +11,7 @@ centralizada, um agente por vez no computador dele. Diretriz completa em
 | **Fornecedor e compras** ("Reformular fornecedor e compras") | Diretriz de 2027-01-01 (fornecedor), seções 1–8: compra por unidades, categorias, filtros, carrinho, entrega/retirada, GPS. | SupplyController, StockLogic, Products |
 | **Máquinas automáticas** ("Criar máquinas automáticas de venda") | Diretriz de 2027-01-01 (expansão) §1, 2, 19, 22, 24, 25 e (fornecedor) §11, 18: máquinas de venda, autoatendimento, painel por equipamento. Ver docs/MACHINES.md. | Config/Machines, Config/VendingKits, Logic/MachineLogic, MachineService, MachineController, Catalog (fim), Store |
 | **Recompensas, loja e menus** ("Criar recompensas, loja e menus") | Recompensas P1–P4 (docs/REWARDS_PLAN.md), loja premium e pacotes em modo de simulação (§12–15), menu gráfico, revisão da interface. Sem cobrança real. | ReceiptProcessor, MonetizationService, novas telas no cliente, Strings |
+| **Marcas e açaiteria** ("Criar marcas próprias e Big Açaí") | Diretriz de 2027-01-02: marcas, Big Açaí, embalagens, montagem do copo. Ver docs/BRANDS.md. | Config/Brands, Config/BrandKits, CupBuild, GoodsBuild (cores), BrandController, CupController, RecipeLogic.ACAI |
 
 Diretrizes de 2027-01-01: `docs/prompts/DIRETRIZ_2027-01-01_EXPANSAO.md` e
 `docs/prompts/DIRETRIZ_2027-01-01_FORNECEDOR.md` ("tudo por categorias").
