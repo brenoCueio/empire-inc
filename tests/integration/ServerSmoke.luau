@@ -3710,6 +3710,10 @@ do
 		end
 		-- Conta zerada, mas contagem à frente da loja viva: o número da venda é
 		-- a contagem, e o livro-caixa recusa número repetido.
+		check(
+			mall.shop.fuel.l >= 300 and mall.shop.fuel.l <= 1000,
+			`posto: gasolina do shopping de teste ({mall.shop.fuel.l} L)`
+		)
 		local N = 1000
 		-- O gerente da loja viva compraria no meio das contas; volta no fim.
 		mall.shop.staff.stationmanager = 0
@@ -3938,7 +3942,10 @@ do
 		A:service("FuelService").devFill(mall)
 		mall.shop.fuel.v = nil
 		local seen = mall.shop.stats.customers
-		for _ = 1, 1200 do
+		-- Uns 6 entram a cada 10 minutos (metade do tempo a fila não aceita mais
+		-- gente). O tanque fica cheio: a entrega do fornecedor usa o relógio real.
+		for _ = 1, 4800 do
+			mall.shop.fuel.l = 1000
 			ShopService._simulate(p2, 0.5)
 			if (mall.shop.fuel.v or 0) >= 2 then
 				break

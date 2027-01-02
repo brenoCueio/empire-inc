@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-02
+- Drive-thru: a sacola agora espera no balcão enquanto o carro chega, vai até a janela do motorista e para um instante. Antes passava em 1,2 s e entrava no meio do carro, e ninguém via (teste de tela da 3c8d10b). Gerente do posto: o texto diz que ele compra abaixo de 35%, e o shopping de teste começa com a gasolina perto desse ponto.
 - Cartão da retirada: no computador fica à esquerda, ao lado do menu. À direita o "Chamar veículo" não respondia ao clique (teste 322d5b1). No celular não mudou.
 - Carrinho do Fornecedor: fica guardado no perfil e volta ao entrar (antes vivia só no aparelho; teste de tela aa9d6de, 0sv). O Modo de teste tem o carrinho dele. Favoritos e filtros também chegam quando o perfil demora a carregar. Chave opcional supply.cart, sem versão nova do perfil.
 - Limpeza de terreno grande: quem entra não espera mais (no Studio, 10.000 itens levavam uns 5 minutos). As peças antigas vão para uma pasta à parte; o jogador recebe um território livre e, com o servidor cheio, espera só o que está nas parcelas dele, com a limpeza até 4 vezes mais rápida. Limpezas grandes escrevem "[Limpeza]" no log, com tempo e custo.

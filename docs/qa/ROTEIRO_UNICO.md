@@ -21,7 +21,8 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
 
 0dt. Drive-thru (Modo de teste, montar o shopping de novo; uns 5 minutos; dá para fazer junto com 0ps e 0ep).
   1. Parcela da frente, bem à direita, depois do posto: pista em volta completa, totem vermelho com cardápio aceso e duas janelas com toldo listrado. Um atendente de vermelho atrás da janela com o saquinho na placa. Print de cima.
-  2. Seguir um carro: entra pela rua, para em frente ao totem uns 6 segundos, para na janela da moeda, para na janela do saquinho, um saquinho vai da janela até o carro e ele sai pela pista até a rua. Não atravessa peça nem outro carro. Print no totem e na entrega.
+  2. Seguir um carro: entra pela rua, para em frente ao totem uns 6 segundos, para na janela da moeda, para na janela do saquinho e sai pela pista até a rua. Não atravessa peça nem outro carro. Print no totem.
+  2b. A sacola (refeita depois da 3c8d10b, em que passava rápido demais): ficar parado de frente para a segunda janela, entre ela e a rua, a uns 15 studs. Quando o carro sai da janela da moeda, uma sacola parda com faixa vermelha aparece no balcão, fica ali uns 5 segundos ou mais, vai até o vidro do carro, para um instante e some. Tirar prints seguidos desde que o carro sai da janela da moeda, sem intervalo de 3 segundos.
   3. Com vários carros, eles esperam um atrás do outro antes do totem.
   4. Chegar no totem: aviso "Ver drive-thru". O painel diz "Aberto e recebendo carros", o cardápio e as vendas. Tocar em "Parar de receber carros" e depois em "Voltar a receber carros".
   5. No Construir, tirar um trecho da pista depois das janelas: o painel diz que os carros não voltam à rua, e nenhum carro novo entra. Desfazer.
@@ -35,7 +36,7 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
 
 0pg. Gerente do posto e óleo (Modo de teste, montar o shopping de novo; uns 5 minutos; junto com 0pv).
   1. Ao lado do tanque da gasolina, o gerente de camisa vermelha com prancheta no crachá. Ele fica fora da rua e não está dentro de outra peça. Print.
-  2. Depois de alguns minutos de vendas, aviso "Gerente do posto: ... L comprados" e o caminhão-tanque chega. Print do aviso.
+  2. O gerente só compra abaixo de 35% (350 de 1.000 L): com 843 L, não comprar era o certo. O shopping novo agora começa com 400 L de gasolina, então ele compra depois de uns 3 carros, em cerca de 3 minutos. Aviso "Gerente do posto: ... L comprados" e o caminhão-tanque chega. Print do aviso.
   3. "Ver posto": a linha "Óleo" aparece depois da primeira venda (até uns 8 minutos). O painel inteiro cabe na tela.
   4. Empresa, Equipe: demitir o gerente. O tanque baixa e ninguém compra. Isso também permite refazer a compra à mão do 0ps.
 

@@ -534,7 +534,6 @@ buildMall = function(player: Player, data: any, fill: number?)
 	end
 	-- Estacionamento pago: quem compra não paga.
 	data.shop.parking = { mode = "buyers" }
-	FuelService.devFill(data)
 	-- Estações de receita (açaí, sorvete) com insumos.
 	for pid, e in data.estate.layout do
 		local st = (Store.STATIONS :: any)[e.i]
@@ -565,6 +564,7 @@ buildMall = function(player: Player, data: any, fill: number?)
 		local spec = (Store.STAFF :: any)[role]
 		data.shop.staff[role] = math.min(n, spec and spec.max or n)
 	end
+	FuelService.devFill(data) -- depois da equipe: o gerente muda o começo
 	-- Depósito abastecido (QA de tela cb7785a: porta-paletes vazios, sem
 	-- reposição para ver).
 	-- Ingredientes para o repositor levar aos fornos; o depósito do Modo de teste

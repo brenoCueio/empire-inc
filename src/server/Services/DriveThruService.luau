@@ -139,6 +139,16 @@ local function beside(player: Player, layout: any, pid: string, gap: number): Ve
 	return (cf * CFrame.new(0, 0, if gap > 0 then depth + gap else -depth + gap)).Position
 end
 
+local BAG = "drive_bag"
+
+-- Em cima do balcão da janela de retirada.
+local function counter(player: Player, layout: any, pid: string?): Vector3?
+	local territory = EstateService.territoryOf(player)
+	local entry = pid and layout[pid]
+	local cf = territory and entry and BuildService.itemCFrame(territory, entry)
+	return if cf then cf:PointToWorldSpace(Vector3.new(-0.6, 3.95, 0.9)) else nil
+end
+
 -- Lugar do atendente: atrás da janela de retirada.
 function DriveThruService.post(player: Player, layout: any): Vector3?
 	for _, pid in ShopLogic.sortedPids(layout) do
@@ -202,6 +212,7 @@ function DriveThruService.tick(player: Player, profile: any, rt: any, dt: number
 		for _, car in if rt.drive then rt.drive.cars else {} do
 			CustomerVisuals.releaseCar(rt.visuals, carId(car.id))
 		end
+		CustomerVisuals.bag(rt.visuals, BAG, nil)
 		rt.drivePlan = cache.plan
 		local seq = if rt.drive then rt.drive.seq else 0
 		rt.drive = DriveThruLogic.newSim()
@@ -242,6 +253,18 @@ function DriveThruService.tick(player: Player, profile: any, rt: any, dt: number
 			end
 		elseif e.kind == "move" then
 			CustomerVisuals.driveAlong(visuals, id, leg(e.from :: number, e.to :: number))
+			-- Próximo da janela: o pedido dele já aparece no balcão.
+			if e.to == slots[#slots].at then
+				for _, car in rt.drive.cars do
+					if car.id == e.id and car.order then
+						CustomerVisuals.bag(
+							visuals,
+							BAG,
+							counter(player, layout, slots[#slots].pid)
+						)
+					end
+				end
+			end
 		elseif e.kind == "exit" and territory then
 			local route = leg(e.from :: number, #cache.plan.points)
 			table.insert(route, RoadPoints.street(territory))
@@ -251,14 +274,16 @@ function DriveThruService.tick(player: Player, profile: any, rt: any, dt: number
 			notify(player, "fx.sale", { amount = e.amount, point = car and car.Position })
 		elseif e.kind == "hand" then
 			local car = CustomerVisuals.carAt(visuals, id)
-			local pid = slots[#slots].pid
-			local from = pid and beside(player, layout, pid, 0.5)
+			local from = counter(player, layout, slots[#slots].pid)
 			CustomerVisuals.gesture(visuals, `staff_{DriveThru.ROLE}_1`, "scan")
 			if car and from then
+				-- Janela do motorista, do lado de quem entrega.
+				local side = if car:PointToObjectSpace(from).X < 0 then -3.3 else 3.3
 				CustomerVisuals.handBag(
 					visuals,
-					from + Vector3.new(0, 4, 0),
-					car.Position + Vector3.new(0, 2.6, 0)
+					BAG,
+					from,
+					car:PointToWorldSpace(Vector3.new(side, 3.4, -0.5))
 				)
 			end
 		elseif e.kind == "missing" then
