@@ -438,11 +438,17 @@ function FuelService.buy(player: Player, liters: number, kind: string?)
 	end
 end
 
--- Modo de teste: tanques cheios.
+-- Modo de teste: tanques cheios. Com gerente, a gasolina começa perto do ponto
+-- em que ele compra, para dar para ver a compra em poucos minutos.
 function FuelService.devFill(profile: any)
 	profile.shop.fuel = profile.shop.fuel or FuelLogic.new()
 	for kind, liters in survey(profile).tanks do
-		FuelLogic.tank(profile.shop.fuel, kind, true).l = liters
+		local tank = FuelLogic.tank(profile.shop.fuel, kind, true)
+		if kind == "fuel" and (profile.shop.staff[Fuel.MANAGER] or 0) > 0 then
+			tank.l = math.max(tank.l, math.floor(liters * (Fuel.LOW + 0.05)))
+		else
+			tank.l = liters
+		end
 	end
 end
 

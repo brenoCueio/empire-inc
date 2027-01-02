@@ -3700,6 +3700,10 @@ do
 		end
 		-- Conta zerada, mas contagem à frente da loja viva: o número da venda é
 		-- a contagem, e o livro-caixa recusa número repetido.
+		check(
+			mall.shop.fuel.l >= 300 and mall.shop.fuel.l <= 1000,
+			`posto: gasolina do shopping de teste ({mall.shop.fuel.l} L)`
+		)
 		local N = 1000
 		-- O gerente da loja viva compraria no meio das contas; volta no fim.
 		mall.shop.staff.stationmanager = 0

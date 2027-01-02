@@ -943,29 +943,65 @@ function CustomerVisuals.driveAlong(ctx: Context, id: number, points: { Vector3 
 	end)
 end
 
--- Saquinho que passa da janela para o carro.
-function CustomerVisuals.handBag(ctx: Context, from: Vector3, to: Vector3)
+-- Saquinho do drive-thru (um por janela, `key`): espera no balcão enquanto o
+-- carro chega. nil tira.
+function CustomerVisuals.bag(ctx: Context, key: string, at: Vector3?)
 	if not supported then
 		return
 	end
-	local bag = Instance.new("Part")
-	bag.Anchored = true
-	bag.CanCollide, bag.CanTouch, bag.CanQuery = false, false, false
-	bag.Size = Vector3.new(0.9, 1.1, 0.6)
-	bag.Color = Color3.fromRGB(196, 150, 96)
-	bag.Material = Enum.Material.Cardboard
-	bag.CFrame = CFrame.new(from)
-	bag.Parent = ctx.folder
+	local old = ctx.folder:FindFirstChild(key)
+	if old then
+		old:Destroy()
+	end
+	if not at then
+		return
+	end
+	local model = Instance.new("Model")
+	model.Name = key
+	local function part(size: Vector3, y: number, color: Color3): BasePart
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
+		p.Size = size
+		p.Color = color
+		p.Material = Enum.Material.SmoothPlastic
+		p.CFrame = CFrame.new(at + Vector3.new(0, y, 0))
+		p.Parent = model
+		return p
+	end
+	model.PrimaryPart = part(Vector3.new(1.3, 1.6, 1), 0, Color3.fromRGB(214, 168, 108))
+	part(Vector3.new(1.34, 0.45, 1.04), 0.1, Color3.fromRGB(200, 50, 40))
+	part(Vector3.new(0.7, 0.25, 0.16), 0.9, Color3.fromRGB(150, 108, 62))
+	model.Parent = ctx.folder
+end
+
+-- Passa o saquinho do balcão para `to`, na janela do carro (por fora da
+-- lataria), para um instante ali e some. Teste de tela 3c8d10b: entrando no
+-- meio do carro em 1,2 s, ninguém via a entrega.
+function CustomerVisuals.handBag(ctx: Context, key: string, from: Vector3, to: Vector3)
+	if not supported then
+		return
+	end
+	local bag = ctx.folder:FindFirstChild(key)
+	if not bag then
+		CustomerVisuals.bag(ctx, key, from)
+		bag = ctx.folder:FindFirstChild(key)
+	end
+	-- Outro nome: a próxima sacola já pode aparecer no balcão.
+	local model = bag :: Model
+	model.Name = `{key}_out`
 	task.spawn(function()
 		local since = os.clock()
 		local done = 0
-		while done < 1 and bag.Parent do
-			done = math.min(1, (os.clock() - since) / 1.2)
-			bag.CFrame =
+		while done < 1 and model.Parent do
+			done = math.min(1, (os.clock() - since) / 1.4)
+			model:PivotTo(
 				CFrame.new(from:Lerp(to, done) + Vector3.new(0, math.sin(done * math.pi) * 0.8, 0))
+			)
 			task.wait(1 / 30)
 		end
-		bag:Destroy()
+		task.wait(0.6)
+		model:Destroy()
 	end)
 end
 

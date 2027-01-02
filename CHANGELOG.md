@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-02
+- Drive-thru: a sacola agora espera no balcão enquanto o carro chega, vai até a janela do motorista e para um instante. Antes passava em 1,2 s e entrava no meio do carro, e ninguém via (teste de tela da 3c8d10b). Gerente do posto: o texto diz que ele compra abaixo de 35%, e o shopping de teste começa com a gasolina perto desse ponto.
 - Modo de teste: "Vitrine dos equipamentos" monta as 21 peças da concessionária, oficina, hotel e escritório, com carros, autopeças e equipe, e leva a câmera de frente a cada uma. Roteiro 0sm.
 - Finanças: o pão de queijo e o croissant assados na casa contam na Padaria, que pagou padeiro e ingredientes. Antes a receita ia para a Cafeteria e a Padaria mostrava só despesa.
 - Funcionários: o repositor e o padeiro usam o depósito mais perto do destino, de preferência no mesmo andar. Antes todos usavam o primeiro depósito, no térreo.
