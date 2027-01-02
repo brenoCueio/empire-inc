@@ -6,6 +6,10 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-02
+- Marcas próprias (docs/BRANDS.md): registro central em Config/Brands, com Big Açaí liberado só no Studio e na TESTE. Na produção entra uma marca fictícia, por causa das regras de publicidade do Roblox. A logomarca entra por um id de imagem ainda provisório.
+- Big Açaí: 12 peças novas no Construir (balcão, quiosque, freezer, mesa, guarda-sol, letreiro, totem, cardápio digital, banner, painel, placa e copo gigante), 7 produtos especiais e 3 complementos. Lucro bruto simulado de $63 para $67 por minuto.
+- Copo de açaí montado em camadas conforme o pedido: no balcão por etapas, na mão do cliente e à mesa. Quem compra açaí senta se sobrar mesa e não a suja; sem mesa, leva na mão.
+- Mercadorias: a cor principal da embalagem é sempre a da marca (19 marcas fictícias), igual no fornecedor, na prateleira, na cesta e no caixa.
 - Shopping demonstrativo: 4 cadeiras em volta de cada mesa do restaurante e da praça de alimentação (de cima só apareciam as mesas).
 - Drive-thru, ciclo básico: totem de pedidos ($2.400), janela de retirada ($3.600) e janela de pagamento opcional ($2.800). O carro entra pela rua, espera na fila, pede no totem, paga, recebe o saquinho na janela e sai pela pista. A pista passa dois blocos à frente das peças, tem 3 blocos de largura e precisa chegar e voltar à rua sem ré; sem isso não funciona, e o painel diz em que trecho parou. Vende o que as estações de lanches, pratos, açaí e sorvete têm, com o mesmo cardápio, preço e ingredientes, e a receita entra no negócio da comida. Precisa do novo atendente do drive-thru ($6/min). Uma volta completa no shopping de teste, na parcela da frente à direita. Roteiro 0dt.
 - Finanças: além do lucro (caixa), o "lucro sobre o vendido" por negócio e no total. A mercadoria conta só quando vende, pelo preço de tabela do fornecedor; a comprada e parada fica fora. Campos opcionais cogs e bought em cada negócio, só estatística (o saldo e os preços não mudam). O "?" de Finanças explica a diferença.

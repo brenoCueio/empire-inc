@@ -1486,6 +1486,15 @@ function CustomerVisuals.unload(ctx: Context, key: any)
 	end
 end
 
+-- Copo de açaí na mão (código de RecipeLogic.code); nil = sem copo. O aparelho
+-- de quem olha monta as camadas (CupController).
+function CustomerVisuals.cup(ctx: Context, key: any, code: string?)
+	local npc = ctx.npcs[key]
+	if npc and npc.model.Parent then
+		npc.model:SetAttribute("Cup", code)
+	end
+end
+
 -- Pagou: a cesta fica no caixa e o cliente sai com a sacola (o que estava
 -- na cesta). Desistiu: larga a cesta e sai de mãos vazias.
 function CustomerVisuals.bag(ctx: Context, key: any, paid: boolean)
@@ -1494,7 +1503,10 @@ function CustomerVisuals.bag(ctx: Context, key: any, paid: boolean)
 		local items = npc.model:GetAttribute("OnBelt") or npc.model:GetAttribute("Basket")
 		npc.model:SetAttribute("Basket", nil)
 		npc.model:SetAttribute("OnBelt", nil)
-		if paid then
+		local has = type(items) == "string" and items ~= ""
+		if not paid then
+			CustomerVisuals.cup(ctx, key, nil)
+		elseif has or npc.model:GetAttribute("Cup") == nil then
 			npc.model:SetAttribute("Bag", if type(items) == "string" then items else "")
 		end
 	end

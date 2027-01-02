@@ -76,6 +76,64 @@ RecipeLogic.ACAI = table.freeze({
 			extrasMax = 120,
 			price = 40,
 		},
+		-- Produtos especiais: os complementos da receita já estão no preço,
+		-- mais baratos que os avulsos (combo), para não inflar o ganho por minuto.
+		{
+			id = "acai_big_copao",
+			cup = "cup_500",
+			base = {
+				acai = 330,
+				cream = 90,
+				banana = 20,
+				granola = 20,
+				milk_powder = 20,
+				hazelnut = 20,
+			},
+			extrasMax = 20,
+			price = 27,
+		},
+		{
+			id = "acai_big_special",
+			cup = "cup_400",
+			base = { acai = 270, cream = 80, banana = 20, granola = 20, condensed = 20 },
+			extrasMax = 20,
+			price = 21,
+		},
+		{
+			id = "acai_big_premium",
+			cup = "cup_700",
+			base = { acai = 480, cream = 140, strawberry = 30, milk_powder = 20, hazelnut = 30 },
+			extrasMax = 40,
+			price = 33,
+		},
+		{
+			id = "acai_big_family",
+			cup = "cup_1000",
+			base = { acai = 700, cream = 200, granola = 40, banana = 40, condensed = 20 },
+			extrasMax = 60,
+			price = 45,
+		},
+		{
+			id = "acai_big_shake",
+			cup = "cup_500",
+			base = { acai = 300, cream = 150, milk_powder = 20 },
+			extrasMax = 20,
+			price = 20,
+		},
+		{
+			id = "acai_big_milkshake",
+			cup = "cup_500",
+			base = { acai = 100, cream = 340, milk_powder = 20, syrup = 20 },
+			extrasMax = 20,
+			price = 21,
+		},
+		{
+			id = "acai_big_sundae",
+			cup = "cup_300",
+			base = { acai = 150, cream = 80, syrup = 20, peanut = 20 },
+			extrasMax = 20,
+			price = 15,
+		},
 	} :: { Size },
 	ref = "acai_500", -- tamanho usado para explicar o rendimento
 	flavorBase = "cream",
@@ -108,6 +166,9 @@ RecipeLogic.ACAI = table.freeze({
 		syrup = 0.03,
 		syrup_strawberry = 0.03,
 		syrup_caramel = 0.03,
+		confetti = 0.05,
+		rice_flakes = 0.03,
+		color_cereal = 0.04,
 	},
 	extraPicks = 3, -- complementos diferentes num copo, se couberem
 	extraPrice = 0.1, -- $ por grama de adicional cobrado do cliente
@@ -144,6 +205,9 @@ RecipeLogic.ACAI = table.freeze({
 		syrup = 0.03,
 		syrup_strawberry = 0.03,
 		syrup_caramel = 0.03,
+		confetti = 0.05,
+		rice_flakes = 0.03,
+		color_cereal = 0.04,
 	},
 })
 
@@ -286,6 +350,16 @@ for _, id in { "patty", "cheese", "sausage", "beef", "chicken" } do
 end
 function RecipeLogic.unitOf(key: string): string
 	return UNITS[key] or "g"
+end
+
+-- Pedido em texto curto, para o desenho do copo (ver Build/CupBuild).
+function RecipeLogic.code(order: Order): string
+	local extras = {}
+	for k in order.extras or {} do
+		table.insert(extras, k)
+	end
+	table.sort(extras)
+	return `{order.size}|{order.flavor or ""}|{table.concat(extras, ",")}`
 end
 
 -- Quantos copos de um tamanho a estação ainda monta (sem adicionais).

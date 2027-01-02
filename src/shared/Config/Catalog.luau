@@ -6064,6 +6064,29 @@ for _, k in SegmentKits.LIST do
 	)
 end
 
+-- Peças com identidade de marca (Config/BrandKits).
+local BrandKits = if script ~= nil
+	then require(script.Parent.BrandKits)
+	else (require :: any)("./BrandKits")
+for _, k in BrandKits.LIST do
+	table.insert(
+		ITEMS,
+		{
+			id = k.id,
+			category = k.category,
+			layer = k.layer,
+			shape = "kit",
+			w = k.w,
+			d = k.d,
+			h = k.h,
+			price = k.price,
+			color = k.color,
+			material = k.material,
+			tags = k.tags,
+		} :: any
+	)
+end
+
 -- Máquinas que vendem sozinhas (Config/VendingKits). As de tag `old` já estão
 -- na lista acima e só usam o modelo de lá.
 local VendingKits = if script ~= nil

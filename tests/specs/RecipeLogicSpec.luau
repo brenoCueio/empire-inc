@@ -16,8 +16,10 @@ return function(t)
 			t.truthy(ShopLogic.setMenu(shop, layout, "s1", "pacoca", false, Store))
 			t.falsy(ShopLogic.menuOn(shop, "s1", "acai_700"))
 			t.truthy(ShopLogic.menuOn(shop, "s1", "acai_300"))
-			for _, id in { "acai_150", "acai_400", "acai_1000", "acai_500" } do
-				t.truthy(ShopLogic.setMenu(shop, layout, "s1", id, false, Store))
+			for _, size in MENU.sizes do
+				if size.id ~= "acai_300" and size.id ~= "acai_700" then
+					t.truthy(ShopLogic.setMenu(shop, layout, "s1", size.id, false, Store))
+				end
 			end
 			local ok, err = ShopLogic.setMenu(shop, layout, "s1", "acai_300", false, Store)
 			t.falsy(ok)
@@ -28,8 +30,9 @@ return function(t)
 			t.eq(notSt, "not_station")
 			t.truthy(ShopLogic.isMenuValid(shop.menuOff))
 			-- Religar volta ao padrão e limpa o salvo.
-			for _, id in { "acai_700", "acai_500", "pacoca", "acai_150", "acai_400", "acai_1000" } do
-				ShopLogic.setMenu(shop, layout, "s1", id, true, Store)
+			ShopLogic.setMenu(shop, layout, "s1", "pacoca", true, Store)
+			for _, size in MENU.sizes do
+				ShopLogic.setMenu(shop, layout, "s1", size.id, true, Store)
 			end
 			t.eq(shop.menuOff.s1, nil)
 			t.falsy(ShopLogic.isMenuValid({ s1 = { x = false } }))

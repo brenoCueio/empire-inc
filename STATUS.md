@@ -20,7 +20,13 @@ Atualizado em 2027-01-01.
 
 - Tamanhos, sabores, complementos, estoque por volume e cardápio configurável: implementados e com testes automáticos. Falta ver na tela (docs/qa/v50-acai/ROTEIRO.md).
 - Simulação (`lune run tools/acai_sim`, 1 caixa e 1 estação cheia): lucro bruto de $57 para $63 por minuto com o cardápio inteiro. Não inclui salário nem custo de loja aberta.
-- Falta: equipamentos extras (balança, liquidificador, dispensadores com função), montagem em camadas visível e quiosque pronto.
+- Falta: equipamentos extras (balança, liquidificador, dispensadores com função).
+
+## Marcas próprias e Big Açaí (frente própria, dona também da açaiteria, 2027-01-02)
+
+- Registro de marcas, 12 peças Big Açaí, produtos especiais, copo em camadas e embalagens por marca: implementados e com testes automáticos. Falta ver na tela (docs/qa/v50-marcas/ROTEIRO.md).
+- Falta enviar a imagem da logomarca ao Roblox e pôr o id em Config/Brands. Até lá o nome aparece escrito.
+- Marca real não aparece na produção. Regras, estado e próximos passos: docs/BRANDS.md.
 
 ## Ruas, vagas e rampas (frente própria, 2026-12-29)
 

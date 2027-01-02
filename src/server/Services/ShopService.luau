@@ -294,6 +294,17 @@ local function basketItems(visitor: any): string
 	return table.concat(parts, ";")
 end
 
+-- Primeiro copo de açaí do pedido (código do desenho) e a estação que o faz.
+local function cupOf(visitor: any): (string?, string?)
+	for _, line in (visitor and visitor.basket) or {} do
+		if line.station and line.menu == "acai" then
+			return RecipeLogic.code({ size = line.p, flavor = line.flavor, extras = line.extras }),
+				line.station
+		end
+	end
+	return nil, nil
+end
+
 -- Hora do servidor para os desenhos (no Lune dos testes não existe).
 local function serverNow(): number
 	local ok, now = pcall(function()
@@ -3783,12 +3794,22 @@ local function simulate(player: Player, dt: number)
 			end
 			-- Pega a cesta na entrada e põe um produto de cada prateleira
 			-- (só desenho; o que vale é o cesto da simulação, ao entrar na fila).
-			CustomerVisuals.basket(rt.visuals, e.id, "")
+			-- Quem só pediu açaí não pega cesta: sai do balcão com o copo.
+			local cup, cupStation = cupOf(visitor)
+			if not cup or basketItems(visitor) ~= "" then
+				CustomerVisuals.basket(rt.visuals, e.id, "")
+			end
 			local picked = {}
 			local function onPick(pid: string)
 				local _, estate = EstateService.territoryOf(player)
 				local items = estate and estate:FindFirstChild("Items")
 				local item = items and BuildService.modelOf(items, pid)
+				if item and cup and pid == cupStation then
+					-- O copo é montado no balcão, camada por camada.
+					item:SetAttribute("Making", cup)
+					item:SetAttribute("MakingAt", serverNow())
+					item:AddTag(Store.CUP_TAG)
+				end
 				local product = item and item:GetAttribute("Product")
 				if type(product) == "string" and product ~= "" then
 					table.insert(picked, `{product}:1`)
@@ -3809,7 +3830,12 @@ local function simulate(player: Player, dt: number)
 			-- Agora a cesta mostra exatamente o que foi reservado.
 			local visitor = findVisitor(rt, e.id)
 			if visitor then
-				CustomerVisuals.basket(rt.visuals, e.id, basketItems(visitor))
+				local cup = cupOf(visitor)
+				local items = basketItems(visitor)
+				if not cup or items ~= "" then
+					CustomerVisuals.basket(rt.visuals, e.id, items)
+				end
+				CustomerVisuals.cup(rt.visuals, e.id, cup)
 			end
 			changed = true
 		elseif e.kind == "pay" then
@@ -3975,6 +4001,8 @@ local function simulate(player: Player, dt: number)
 			if (e.stars or 5) >= 5 then
 				CustomerVisuals.gesture(rt.visuals, e.id, "wave")
 			end
+			-- O copo que saiu de verdade (pode ter trocado por falta de estoque).
+			CustomerVisuals.cup(rt.visuals, e.id, e.cups and e.cups[1])
 			CustomerVisuals.bag(rt.visuals, e.id, true)
 			CustomerVisuals.leave(rt.visuals, e.id)
 			changed = true

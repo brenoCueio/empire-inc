@@ -30,6 +30,7 @@ Store.DISPLAYS = table.freeze({
 	produce_stand_metal = { kind = "shelf", units = 48 },
 	freezer_island = { kind = "fridge", units = 80 },
 	freezer_upright = { kind = "fridge", units = 40 },
+	bigacai_freezer = { kind = "fridge", units = 40 },
 	butcher_counter = { kind = "fridge", units = 40 },
 	deli_counter = { kind = "fridge", units = 40 },
 	bread_rack = { kind = "bakery", units = 24 },
@@ -78,6 +79,8 @@ Store.STATIONS = table.freeze({
 	acai_station = table.freeze({ menu = "acai" }),
 	icecream_freezer = table.freeze({ menu = "icecream" }),
 	acai_station_wood = table.freeze({ menu = "acai" }),
+	bigacai_station = table.freeze({ menu = "acai" }),
+	bigacai_kiosk = table.freeze({ menu = "acai" }),
 	icecream_display = table.freeze({ menu = "icecream" }),
 	griddle = table.freeze({ menu = "snack" }),
 	kitchen_line = table.freeze({ menu = "dish" }),
@@ -144,6 +147,9 @@ Store.STATION_CAP = table.freeze({
 	hazelnut = 2000,
 	syrup_strawberry = 3000,
 	syrup_caramel = 3000,
+	confetti = 2000,
+	rice_flakes = 2000,
+	color_cereal = 2000,
 })
 -- Chance de o cliente pedir um adicional (20 g) no copo.
 Store.RECIPE_EXTRA_CHANCE = 0.6
@@ -153,7 +159,11 @@ Store.RECIPE_MORE_CHANCE = 0.35
 Store.RECIPE_REMOVE_CHANCE = 0.15
 -- Salão do restaurante: lugares por mesa. Quem compra prato (dine) come
 -- sentado EAT_TIME segundos; depois a mesa fica suja até alguém limpar.
-Store.TABLES = table.freeze({ table = 4 })
+Store.TABLES = table.freeze({ table = 4, bigacai_table = 4 })
+-- Açaí só ocupa mesa com a loja até esta fração do limite de clientes.
+Store.SIT_MAX_LOAD = 0.6
+-- Etiqueta da estação que está montando um copo (CupController).
+Store.CUP_TAG = "EmpireCupStation"
 Store.EAT_TIME = 20
 -- Moda: provadores (um cliente por vez), tempo experimentando e chance de
 -- levar cada peça provada (a devolvida volta à arara).
