@@ -28,8 +28,10 @@ que a integração mantém. Atualizado em 2027-01-01.
 | Funcionário com carrinho usando elevador | ⚪ | |
 | Caminhões nas rampas | 🟡 | Barra de altura e inclinação; a física só pode ser vista no Studio (cenas 0ca, depois 0cr) |
 | Estacionamento no subsolo | 🔵 | Regras prontas e desligadas; faltam chão, interface e perfil (docs/BASEMENT_PLAN.md) |
+| Posto de combustível, ciclo básico | 🟡 | Regras, venda e compra testadas no servidor. Falta ver na tela carro, mangueira, caminhão e painel (0ps) |
+| Estacionamento pago (totem, parquímetro, cancela) | 🟡 | Cobrança testada no servidor. Falta ver na tela o cliente no totem e o painel (0ep) |
 | Cancelas, faixas de pedestre e iluminação de garagem | 🟡 | Peças na aba Ruas, com teste de passagem de carro e pedestre. Já no shopping. Falta ver na tela (0rs). |
 
-Contagem simples: 3 validadas, 13 aguardando a tela, 2 em desenvolvimento e 1
+Contagem simples: 3 validadas, 14 aguardando a tela, 2 em desenvolvimento e 1
 não iniciada. Estimativa, pesando a complexidade: cerca de 75% implementado e
 15% validado no jogo.

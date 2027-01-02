@@ -27,6 +27,7 @@ local EstateService = require(script.Parent.EstateService)
 local NetService = require(script.Parent.NetService)
 local SecurityService = require(script.Parent.SecurityService)
 local WorldService = require(script.Parent.WorldService)
+local FuelService = require(script.Parent.FuelService)
 local ShopService = require(script.Parent.ShopService)
 local RewardService = require(script.Parent.RewardService)
 local VehicleService = require(script.Parent.VehicleService)
@@ -322,6 +323,9 @@ buildMall = function(player: Player, data: any)
 			end
 		end
 	end
+	-- Estacionamento pago: quem compra não paga.
+	data.shop.parking = { mode = "buyers" }
+	FuelService.devFill(data)
 	-- Estações de receita (açaí, sorvete) com insumos.
 	for pid, e in data.estate.layout do
 		local st = (Store.STATIONS :: any)[e.i]

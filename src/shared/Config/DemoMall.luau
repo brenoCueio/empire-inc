@@ -116,13 +116,19 @@ function DemoMall.entries(): { Entry }
 		add("lantern_post", 50, z)
 		add("lantern_post", 56 - 1, z)
 	end
-	add("palm_tree", 74, 6)
+	-- Posto no canto da frente: duas baias com entrada pela rua da frente, uma
+	-- bomba no fundo de cada uma e o tanque atrás.
+	add("road_lot", 74, 3)
+	for _, x in { 74, 77 } do
+		add("road_3", x, 0)
+		add("fuel_bay", x, 3)
+		add("gas_pump", x + 1, 8, 2)
+	end
+	add("fuel_tank", 74, 10)
 	add("palm_tree", 74, 14)
-	add("palm_tree", 77, 10)
-	add("flower_bed", 75, 2)
-	add("brand_pylon", 78, 1)
+	add("brand_pylon", 78, 16)
 	add("billboard", 74, 18)
-	add("cart_corral", 74, 9, 1)
+	add("cart_corral", 77, 14, 1)
 	add("trash_bin", 49, 18)
 	add("bollard", 50, 19)
 	add("bollard", 55, 19)
@@ -509,6 +515,8 @@ function DemoMall.entries(): { Entry }
 	end
 	add("parking_gate", 23, 19, 0)
 	add("convex_mirror", 22, 17, 2)
+	-- Totem de pagamento no corredor de pedestres, entre as vagas e a porta.
+	add("parking_kiosk", 50, 8, 3)
 	add("parking_sign", 20, 20)
 	add("parking_sign", 55, 5)
 	add("exit_sign", 20, 9, 0, F1)

@@ -4714,6 +4714,24 @@ function ItemModel.build(
 		part("Slot", 0.3, 0.06, 0.05, 0, h - 1, 0.37, { 20, 20, 22 }, "Metal")
 		part("Band", 1.02, 0.15, 0.72, 0, h - 1.25, 0, { 240, 190, 40 }, "SmoothPlastic")
 		part("Dome", 1, 0.2, 0.7, 0, h - 0.0, 0, dark, "Metal")
+	elseif shape == "parkingKiosk" then
+		-- Totem de pagamento do estacionamento: gabinete com "P", tela acesa,
+		-- teclado, leitor de cartão, saída do tíquete e cobertura.
+		part("Base", 2.6, 0.3, 2, 0, 0.15, 0, dark, "Metal")
+		part("Cabinet", 2.2, h - 1.3, 1.4, 0, 0.3 + (h - 1.3) / 2, 0, { 236, 238, 242 }, "Metal")
+		part("Band", 2.24, 0.9, 1.44, 0, h - 1.5, 0, c, "SmoothPlastic")
+		part("Roof", 2.8, 0.25, 2.4, 0, h - 0.8, 0.2, dark, "Metal")
+		part("SignPole", 0.3, 0.5, 0.3, 0, h - 0.5, 0, dark, "Metal")
+		part("SignLeg", 0.24, 0.9, 0.16, -0.3, h + 0.1, 0.13, { 255, 255, 255 }, "SmoothPlastic")
+		part("SignTop", 0.6, 0.18, 0.16, 0, h + 0.46, 0.13, { 255, 255, 255 }, "SmoothPlastic")
+		part("SignMid", 0.6, 0.18, 0.16, 0, h + 0.08, 0.13, { 255, 255, 255 }, "SmoothPlastic")
+		part("SignSide", 0.22, 0.5, 0.16, 0.34, h + 0.27, 0.13, { 255, 255, 255 }, "SmoothPlastic")
+		part("SignPanel", 1.5, 1.4, 0.2, 0, h + 0.15, 0, c, "SmoothPlastic")
+		local screen = part("Display", 1.4, 0.9, 0.06, 0, h - 2.5, 0.72, { 120, 210, 255 }, "Neon")
+		screen:SetAttribute("NightGlow", true)
+		part("Keys", 0.6, 0.5, 0.08, -0.5, h - 3.3, 0.72, dark, "Metal")
+		part("Card", 0.5, 0.14, 0.1, 0.45, h - 3.15, 0.73, { 40, 200, 110 }, "SmoothPlastic")
+		part("Ticket", 0.7, 0.16, 0.1, 0.4, h - 3.55, 0.73, { 20, 20, 22 }, "Metal")
 	elseif shape == "buntingFlags" then
 		-- Bandeirinhas (QA 0ap: quase não apareciam): postes com bola no topo e
 		-- duas fileiras em curva de bandeirinhas grandes em losango (pontas
@@ -10939,6 +10957,123 @@ function ItemModel.build(
 			"SmoothPlastic",
 			{ Transparency = 1 }
 		)
+	elseif shape == "fuelBay" then
+		-- Baia de abastecimento: piso de concreto claro, faixas amarelas nas
+		-- laterais, entrada marcada e seta até a bomba.
+		part("Slab", W - 0.1, h, D - 0.1, 0, h / 2, 0, c, "Concrete")
+		for _, sx in { -1, 1 } do
+			part(
+				`Line{sx}`,
+				0.4,
+				0.05,
+				D - 0.6,
+				sx * (W / 2 - 0.35),
+				h + 0.02,
+				0,
+				{ 250, 205, 50 },
+				"SmoothPlastic"
+			)
+		end
+		part(
+			"Entry",
+			W - 1.2,
+			0.05,
+			0.5,
+			0,
+			h + 0.02,
+			-D / 2 + 0.5,
+			{ 250, 205, 50 },
+			"SmoothPlastic"
+		)
+		part("Shaft", 0.6, 0.05, 5, 0, h + 0.02, -3, { 250, 250, 250 }, "SmoothPlastic")
+		for _, sx in { -1, 1 } do
+			part("Head", 0.6, 0.05, 2.4, 0, 0, 0, { 250, 250, 250 }, "SmoothPlastic").CFrame = base
+				* rbx.CFrame.new(sx * 0.75, h + 0.02, -0.9)
+				* rbx.CFrame.Angles(0, -sx * math.pi / 4, 0)
+		end
+		part("Stop", W - 3, 0.5, 0.6, 0, h + 0.25, D / 2 - 1, { 250, 205, 50 }, "Concrete")
+	elseif shape == "fuelTank" then
+		-- Tanque de combustível: cilindro branco deitado sobre berços, dentro
+		-- de uma bacia de contenção, com faixa, tampa, respiro e medidor.
+		part("Basin", W - 0.2, 0.4, D - 0.2, 0, 0.2, 0, { 150, 150, 155 }, "Concrete")
+		for _, sz in { -1, 1 } do
+			part(
+				"Wall",
+				W - 0.2,
+				0.5,
+				0.3,
+				0,
+				0.6,
+				sz * (D / 2 - 0.25),
+				{ 250, 205, 50 },
+				"Concrete"
+			)
+		end
+		for _, sx in { -1, 1 } do
+			part(
+				"Side",
+				0.3,
+				0.5,
+				D - 0.2,
+				sx * (W / 2 - 0.25),
+				0.6,
+				0,
+				{ 250, 205, 50 },
+				"Concrete"
+			)
+			part("Cradle", 0.8, 1.2, 3.6, sx * 3, 1, 0, { 90, 94, 104 }, "Metal")
+		end
+		local cyl = { Shape = rbx.Enum.PartType.Cylinder }
+		local y = 3.6
+		part("Tank", W - 2, 4.6, 4.6, 0, y, 0, c, "Metal", cyl)
+		for _, sx in { -1, 1 } do
+			part("Cap", 0.5, 4, 4, sx * (W / 2 - 0.9), y, 0, { 205, 208, 214 }, "Metal", cyl)
+			part("Ring", 0.3, 4.72, 4.72, sx * 2.6, y, 0, { 120, 124, 134 }, "Metal", cyl)
+		end
+		part("Stripe", 2.4, 4.66, 4.66, 0, y, 0, { 210, 40, 40 }, "SmoothPlastic", cyl)
+		part("Hatch", 1.2, 0.4, 1.2, -1.9, y + 2.4, 0, { 90, 94, 104 }, "Metal")
+		part("Vent", 0.25, 1.6, 0.25, 3.6, y + 2.9, 0, { 90, 94, 104 }, "Metal")
+		part("VentHat", 0.6, 0.2, 0.6, 3.6, y + 3.7, 0, { 60, 60, 65 }, "Metal")
+		part("GaugePole", 0.2, 1.6, 0.2, -4, 1.6, D / 2 - 0.9, { 90, 94, 104 }, "Metal")
+		part("Gauge", 1, 1, 0.3, -4, 2.7, D / 2 - 0.9, { 250, 250, 245 }, "SmoothPlastic")
+		part("GaugeFill", 0.3, 0.6, 0.06, -4, 2.6, D / 2 - 0.72, { 76, 201, 122 }, "Neon")
+		part("Pipe", 0.3, 0.3, 2, 1.6, 1.2, D / 2 - 1.4, { 120, 124, 134 }, "Metal")
+	elseif shape == "tankerTruck" then
+		-- Caminhão-tanque do fornecedor (só visual, sem entrada no catálogo).
+		local cyl = { Shape = rbx.Enum.PartType.Cylinder }
+		local function wheel(x: number, z: number)
+			part("Wheel", 0.9, 2.6, 2.6, x, 1.3, z, { 28, 28, 30 }, "Rubber", cyl)
+			part("Hub", 1, 1.2, 1.2, x, 1.3, z, { 170, 174, 182 }, "Metal", cyl)
+		end
+		for _, sx in { -1, 1 } do
+			for _, z in { D / 2 - 3.2, -D / 2 + 3, -D / 2 + 6 } do
+				wheel(sx * 2.9, z)
+			end
+			part("Lamp", 1, 0.6, 0.2, sx * 2.1, 2.4, D / 2 + 0.05, { 255, 244, 214 }, "Neon")
+			part("Tail", 0.7, 0.5, 0.2, sx * 2.4, 2.2, -D / 2, { 220, 40, 40 }, "Neon")
+			part("Mirror", 0.2, 1, 0.5, sx * 3.5, 5, D / 2 - 1.2, { 40, 42, 50 }, "SmoothPlastic")
+		end
+		part("Chassis", 4.4, 0.7, D - 1, 0, 2, 0, { 50, 52, 60 }, "Metal")
+		part("Cab", 6.2, 4.8, 5, 0, 4.1, D / 2 - 2.5, c, "SmoothPlastic")
+		part("Bumper", 6.4, 0.8, 0.5, 0, 1.6, D / 2, { 60, 62, 70 }, "Metal")
+		part("Windshield", 5.4, 1.9, 0.12, 0, 5.2, D / 2 + 0.03, { 60, 84, 110 }, "Glass")
+		part("Windows", 6.26, 1.5, 2.2, 0, 5.2, D / 2 - 1.9, { 60, 84, 110 }, "Glass")
+		-- O tanque deita no comprimento do caminhão.
+		local function along(name: string, len: number, dia: number, z: number, col: { number })
+			part(name, len, dia, dia, 0, 0, 0, col, "Metal", cyl).CFrame = base
+				* rbx.CFrame.new(0, 5, z)
+				* rbx.CFrame.Angles(0, math.pi / 2, 0)
+		end
+		local mid = -2.9
+		along("Tank", D - 7.4, 5.4, mid, { 236, 238, 242 })
+		along("Stripe", 2.4, 5.46, mid, c)
+		for _, z in { -5.6, 5.6 } do
+			along("Ring", 0.3, 5.5, mid + z, { 130, 134, 144 })
+		end
+		part("Walkway", 1.4, 0.2, D - 9, 0, 7.75, mid, { 90, 94, 104 }, "Metal")
+		for _, z in { -4, 0, 4 } do
+			part("Hatch", 1.2, 0.35, 1.2, 0, 8, mid + z, { 60, 62, 70 }, "Metal")
+		end
 	elseif shape == "gasPump" then
 		-- Bomba de gasolina retrô: base, corpo colorido, mostrador branco,
 		-- coldre com bico, mangueira e globo no topo que acende à noite.

@@ -88,6 +88,8 @@ for _, id in
 		"oven_industrial",
 		"fryer",
 		"buffet_counter",
+		"parking_meter",
+		"parking_kiosk",
 		"vending_machine",
 		"vending_water",
 		"vending_juice",

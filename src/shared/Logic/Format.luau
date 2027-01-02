@@ -49,6 +49,13 @@ function Format.unitMoney(n: number, locale: string?): string
 	)}`
 end
 
+-- Preço por litro: o único valor com centavos de verdade.
+function Format.cents(n: number, locale: string?): string
+	local total = math.floor(n * 100 + 0.5)
+	local decimal = if locale == "pt-br" then "," else "."
+	return `${Format.integer(total // 100, locale)}{decimal}{string.format("%02d", total % 100)}`
+end
+
 -- Valor curto para eixos e etiquetas: "$1,5 mil", "$2 mi" ("$1.5K", "$2M").
 function Format.compact(n: number, locale: string?): string
 	local pt = locale ~= "en"

@@ -105,7 +105,7 @@ local function arrows(cf: CFrame, width: number)
 end
 
 function ParkingGuide.handles(itemId: string): boolean
-	return Infra.SPOTS[itemId] ~= nil or Ramps.ITEMS[itemId] ~= nil
+	return Infra.stop(itemId) ~= nil or Ramps.ITEMS[itemId] ~= nil
 end
 
 function ParkingGuide.clear()
@@ -185,7 +185,7 @@ function ParkingGuide.update(
 
 	local base = Territory.itemCFrame(item, x, z, f, r)
 	if base then
-		local spec = Infra.VEHICLES[Infra.SPOTS[item.id].vehicle]
+		local spec = Infra.VEHICLES[(Infra.stop(item.id) :: any).vehicle]
 		take(
 			Vector3.new(spec.w, 3.4, spec.l),
 			base * CFrame.new(0, 2, 0),

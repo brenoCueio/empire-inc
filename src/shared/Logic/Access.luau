@@ -509,7 +509,7 @@ function Access.update(
 	-- Vaga em andar alto: sem escada o cliente só desce a pé pela rampa.
 	for pid, s in spots do
 		local e = frozen[pid]
-		if s.ok and (e.f or 0) ~= 0 and not state.arrives[e.f] then
+		if s.ok and Infra.SPOTS[e.i] and (e.f or 0) ~= 0 and not state.arrives[e.f] then
 			table.insert(extra, {
 				pid = pid,
 				item = e.i,
