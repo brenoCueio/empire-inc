@@ -3700,6 +3700,7 @@ local function simulate(player: Player, dt: number)
 	)
 	local changed = false
 	syncDirty(player, rt, layout)
+	local sharedRoads = {} -- ruas do terreno, para todos os carros deste passo
 	for _, e in events do
 		if e.kind == "arrive" then
 			shop.stats.customers += 1
@@ -3714,7 +3715,7 @@ local function simulate(player: Player, dt: number)
 			local territory = territoryEntry(player)
 			-- A cena de compra única começa na calçada (sem carro), perto da porta.
 			local trip = if territory and not rt.solo
-				then ShopService.carTrip(territory, layout, rt.visuals.busy)
+				then ShopService.carTrip(territory, layout, rt.visuals.busy, sharedRoads)
 				else nil
 			if trip then
 				local delayTime =
@@ -4181,13 +4182,14 @@ end
 function ShopService.carTrip(
 	territory: any,
 	layout: any,
-	busy: { [string]: boolean }
+	busy: { [string]: boolean },
+	shared: any? -- Parking.find: vários carros no mesmo passo
 ): {
 	pid: string,
 	route: { Vector3 },
 	out: { points: { Vector3 }, reverse: number }?,
 }?
-	local spot = Parking.find(layout, Catalog, BuildLogic, Estate.gridCells(), busy)
+	local spot = Parking.find(layout, Catalog, BuildLogic, Estate.gridCells(), busy, shared)
 	if not spot then
 		return nil
 	end

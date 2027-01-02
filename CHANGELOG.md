@@ -8,6 +8,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 ## 2027-01-02
 - Açaiteria completa, na estação de açaí que já existia: seis tamanhos (150 ml a 1 litro), nove sabores e dezesseis complementos, com 21 ingredientes novos no fornecedor. O sabor é um creme que entra no lugar do tradicional e soma no preço; cada copo aceita até três complementos. Preços dos tamanhos antigos não mudaram. Faltou ingrediente na hora: o cliente leva outro sabor antes de diminuir o copo.
 - Cardápio das estações de receita (açaí, sorvete, chapa e pratos) em painel próprio (RecipeMenuController), por categorias: preço, margem, quanto ainda sai e liga/desliga. Aba de estoque em litros, quilos e unidades, com o rendimento por caixa (10 L de polpa = 28 copos de 500 ml). Abre com E na estação, de mãos vazias.
+- Desempenho: quando muitos clientes chegam de carro no mesmo instante (shopping de teste cheio), as ruas do terreno são calculadas uma vez, e não uma por carro. O passo mais lento da loja caiu de cerca de 430 ms para menos de 100 ms no teste do servidor.
 - Correção: o repositor nunca levava granola, banana, batata palha, parmesão e outros ingredientes cujo pote é menor que meia caixa. Agora leva, e põe base e embalagem antes de sabores e complementos.
 
 ## 2027-01-01

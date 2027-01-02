@@ -552,14 +552,18 @@ function Parking.find(
 	catalog: any,
 	build: any,
 	size: number,
-	occupied: { [string]: any }
+	occupied: { [string]: any },
+	-- Mesma tabela para vários carros do mesmo instante (layout igual): as ruas
+	-- são calculadas uma vez só.
+	shared: { net: any, map: any }?
 ): { pid: string, route: { Point }, exit: { Point }? }?
-	local net = network(layout, catalog, build, size)
-	local map: Roads? = nil
+	local kept: { net: any, map: any } = shared or {}
+	kept.net = kept.net or network(layout, catalog, build, size)
+	local net: Net = kept.net
 	for _, pid in net.spots do
 		if not occupied[pid] then
-			map = map or roads(net, layout, catalog)
-			local state = stateOf(net, map :: Roads, catalog, pid, layout[pid])
+			kept.map = kept.map or roads(net, layout, catalog)
+			local state = stateOf(net, kept.map, catalog, pid, layout[pid])
 			if state.ok then
 				return { pid = pid, route = state.route :: { Point }, exit = state.exit }
 			end

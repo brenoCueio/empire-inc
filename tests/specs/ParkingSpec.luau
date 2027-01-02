@@ -40,6 +40,25 @@ return function(t)
 	end
 
 	t.describe("Acesso das vagas", function()
+		t.it("vários carros no mesmo instante: ruas calculadas uma vez, mesma resposta", function()
+			local layout = {
+				a = { i = "parking_spot", x = 49, z = 0, r = 0, o = true },
+				b = { i = "parking_spot", x = 53, z = 0, r = 0, o = true },
+			}
+			local shared: any, busy = {}, {}
+			for _ = 1, 3 do
+				local one = find(layout, busy)
+				local map = shared.map
+				local two = Parking.find(layout, Catalog, Build, N, busy, shared)
+				t.truthy(map == nil or shared.map == map, "refez as ruas")
+				t.eq(two and two.pid, one and one.pid)
+				if one then
+					busy[one.pid] = true
+				end
+			end
+			t.truthy(shared.net and shared.map)
+		end)
+
 		t.it("vaga direta, ocupada ou invertida", function()
 			local layout = { a = { i = "parking_spot", x = 49, z = 0, r = 0, o = true } }
 			t.truthy(find(layout))
