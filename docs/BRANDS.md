@@ -78,12 +78,19 @@ Implementado e com testes automáticos; falta ver na tela (docs/qa/v50-marcas/RO
   fornecedor leva a marca quando o pedido tem mercadoria da açaiteria.
 - Big na Festa: balde lacrado de 10 L vendido no freezer (custo $185, venda $205, um por
   cliente, nível 3).
-- Cor de embalagem fixa para as 19 marcas fictícias das mercadorias.
+- Roupas, calçados, ferramentas e autopeças (`Config/Packs`): peça dobrada com cinta,
+  caixa de sapato, cartela com a ferramenta à mostra, rolo de fita, pneu, galão e bateria.
+  Marcas novas, só na embalagem: Fio Sereno (roupas), Pisaleve (calçados) e Motorva
+  (autopeças). Uma busca simples na internet não achou empresas com esses nomes; não é
+  pesquisa de registro no INPI. Ferramentas seguem com Brisol e Aurel, que já estão no nome.
+- Araras, painel, mesa e estantes de calçados mostram o estoque de verdade, unidade por
+  unidade: roupa no cabide, dobrada ou em caixa. Antes mostravam sempre as mesmas peças.
+- Cor de embalagem fixa para as 22 marcas fictícias das mercadorias.
 
 Falta, nesta ordem:
 
 1. Veículos da marca dirigíveis e entregador com uniforme (com a frente de delivery).
-2. Embalagem por família de produto: roupas, calçados, ferramentas, veículos e autopeças.
+2. Marca fictícia para os veículos da concessionária (emblema e placa de preço).
 3. Rótulo também nos produtos da cesta e da esteira (hoje só a cor).
 4. Franquia (plano em docs/FRANCHISE.md): escolher entre marca própria e franquia. Custo em dinheiro do jogo só
    depois de simular; nada de cobrança real.

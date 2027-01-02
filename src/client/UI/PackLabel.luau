@@ -8,6 +8,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Brands = require(ReplicatedStorage.Shared.Config.Brands)
+local Packs = require(ReplicatedStorage.Shared.Config.Packs)
 local GoodsLayout = require(ReplicatedStorage.Shared.Logic.GoodsLayout)
 
 local PackLabel = {}
@@ -47,11 +48,20 @@ function PackLabel.plate(unit: BasePart, product: any): BasePart?
 	if not look and not brandId then
 		return nil
 	end
+	-- Embalagem com lugar próprio para a marca (Config/Packs). Peça no cabide só
+	-- tem a etiqueta colorida.
+	local front = unit:FindFirstChild("Front")
+	if not front and Packs.recipe(product) then
+		return nil
+	end
+	local face = if front then front :: BasePart else unit
+	local wide = if front then 0.94 else 0.84
+	local tall = if front then 0.9 else 0.36
 	-- Cilindro do Roblox deita no eixo X: desfaz o giro do GoodsBuild.
-	local round = unit:IsA("Part") and unit.Shape == Enum.PartType.Cylinder
-	local w = if round then unit.Size.Y else unit.Size.X
-	local h = if round then unit.Size.X else unit.Size.Y
-	local up = if round then unit.CFrame * CFrame.Angles(0, 0, -math.pi / 2) else unit.CFrame
+	local round = face:IsA("Part") and face.Shape == Enum.PartType.Cylinder
+	local w = if round then face.Size.Y else face.Size.X
+	local h = if round then face.Size.X else face.Size.Y
+	local up = if round then face.CFrame * CFrame.Angles(0, 0, -math.pi / 2) else face.CFrame
 	local p = Instance.new("Part")
 	p.Name = "PackLabel"
 	p.Anchored = true
@@ -60,8 +70,8 @@ function PackLabel.plate(unit: BasePart, product: any): BasePart?
 	p.CanQuery = false
 	p.CastShadow = false
 	p.Material = Enum.Material.SmoothPlastic
-	p.Size = Vector3.new(w * (if round then 0.72 else 0.84), h * 0.36, 0.02)
-	p.CFrame = up * CFrame.new(0, h * 0.05, unit.Size.Z / 2 + 0.015)
+	p.Size = Vector3.new(w * (if round then 0.72 else wide), h * tall, 0.02)
+	p.CFrame = up * CFrame.new(0, if front then 0 else h * 0.05, face.Size.Z / 2 + 0.015)
 	if look then
 		p.Color = rgb(look.paper)
 		local gui = Instance.new("SurfaceGui")

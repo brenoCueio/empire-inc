@@ -21,6 +21,7 @@ local Workspace = game:GetService("Workspace")
 
 local Store = require(ReplicatedStorage.Shared.Config.Store)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
+local Packs = require(ReplicatedStorage.Shared.Config.Packs)
 local GoodsLayout = require(ReplicatedStorage.Shared.Logic.GoodsLayout)
 local GoodsBuild = require(ReplicatedStorage.Shared.Build.GoodsBuild)
 
@@ -44,11 +45,12 @@ local CHECK_EVERY = 0.5
 -- Rótulos escritos ao mesmo tempo (cada um é uma peça com texto).
 local LABELS = if touchOnly then 14 else 36
 -- Tipos de expositor com mercadoria desenhada aqui.
-local KINDS = { shelf = true, fridge = true, bakery = true }
+local KINDS = { shelf = true, fridge = true, bakery = true, rack = true }
 
 type Section = { product: string?, parts: { BasePart }, token: number? }
 type Display = {
 	model: Model,
+	itemId: string,
 	-- Atributos do servidor na última montagem ("Product|Units|Held|..."):
 	-- se mudarem sem o sinal chegar, a volta de conferência refaz.
 	sig: string?,
@@ -56,7 +58,6 @@ type Display = {
 	stale: boolean?,
 	spec: { kind: string, units: number, sections: number? },
 	levels: { GoodsLayout.Level }?,
-	slots: { GoodsLayout.Slot }?,
 	folder: Folder?,
 	sections: { Section },
 	conns: { RBXScriptConnection },
@@ -108,9 +109,9 @@ end
 -- desliga posições (a última que sumiu encolhe e some).
 local function refresh(disp: Display, animate: boolean)
 	local folder = disp.folder
-	local slots = disp.slots
+	local levels = disp.levels
 	local root = disp.model.PrimaryPart
-	if not folder or not slots or not root then
+	if not folder or not levels or not root then
 		return
 	end
 	disp.sig = signature(disp.model)
@@ -130,7 +131,7 @@ local function refresh(disp: Display, animate: boolean)
 			clearSection(sec)
 			sec.product = pid
 			if product then
-				for _, slot in slots do
+				for _, slot in GoodsBuild.slots(levels, disp.itemId, disp.spec, product) do
 					if slot.section == s then
 						local unit = GoodsBuild.unit(RBX, product, slot, root.CFrame)
 						unit.Parent = folder
@@ -183,6 +184,19 @@ local function refresh(disp: Display, animate: boolean)
 	disp.model:SetAttribute("OwnGoods", true)
 end
 
+-- Peças de enfeite do expositor de moda: dão lugar ao estoque de verdade e
+-- voltam quando a mercadoria é apagada de longe.
+local function samples(disp: Display, show: boolean)
+	if not Packs.RACKS[disp.itemId] then
+		return
+	end
+	for _, d in disp.model:GetDescendants() do
+		if d:IsA("BasePart") and Packs.isSample(disp.itemId, d.Name) then
+			d.Transparency = if show then 0 else 1
+		end
+	end
+end
+
 local function build(disp: Display)
 	if disp.folder then
 		return
@@ -195,8 +209,7 @@ local function build(disp: Display)
 		end
 		disp.levels = levels
 	end
-	disp.slots = disp.slots
-		or GoodsLayout.slots(disp.levels :: any, disp.spec.units, disp.spec.sections or 1)
+	samples(disp, false)
 	local folder = Instance.new("Folder")
 	folder.Name = "Goods"
 	folder.Parent = disp.model
@@ -209,6 +222,7 @@ local function build(disp: Display)
 end
 
 local function unbuild(disp: Display)
+	samples(disp, true)
 	if disp.folder then
 		disp.folder:Destroy()
 		disp.folder = nil
@@ -233,7 +247,7 @@ local function track(model: Instance, live: boolean?)
 	if not spec or not KINDS[spec.kind] then
 		return
 	end
-	local disp: Display = { model = model, spec = spec, sections = {}, conns = {} }
+	local disp: Display = { model = model, itemId = itemId, spec = spec, sections = {}, conns = {} }
 	displays[model] = disp
 	if live == false then
 		return
@@ -297,7 +311,7 @@ function GoodsController.step(eye: Vector3)
 		end
 		if disp.stale then
 			disp.stale = nil
-			disp.levels, disp.slots = nil, nil
+			disp.levels = nil
 			if disp.folder then
 				unbuild(disp)
 			end

@@ -159,16 +159,19 @@ Brands.PACKAGING = table.freeze({
 	["Limpáx"] = { font = "TitilliumWeb", main = { 40, 110, 210 }, accent = { 250, 250, 250 } },
 	["Ludo & Cia"] = { font = "Cartoon", main = { 120, 80, 190 }, accent = { 250, 210, 70 } },
 	["Lumarê"] = { font = "Bodoni", main = { 236, 160, 180 }, accent = { 250, 246, 240 } },
+	["Fio Sereno"] = { font = "GrenzeGotisch", main = { 62, 78, 92 }, accent = { 244, 236, 222 } },
+	["Motorva"] = { font = "Arcade", main = { 214, 60, 36 }, accent = { 248, 246, 240 } },
 	["Nortense"] = { font = "Fondamento", main = { 30, 100, 80 }, accent = { 240, 214, 140 } },
 	["Oca Viva"] = { font = "AmaticSC", main = { 120, 160, 60 }, accent = { 250, 244, 220 } },
 	["Petuxa"] = { font = "PatrickHand", main = { 240, 120, 70 }, accent = { 60, 60, 70 } },
+	["Pisaleve"] = { font = "Sarpanch", main = { 30, 128, 140 }, accent = { 252, 232, 120 } },
 	["Pratávio"] = { font = "Michroma", main = { 84, 92, 104 }, accent = { 240, 190, 70 } },
 	["Quintalzinho"] = { font = "IndieFlower", main = { 70, 150, 70 }, accent = { 252, 236, 160 } },
 	["Traço"] = { font = "Jura", main = { 36, 40, 48 }, accent = { 90, 200, 220 } },
 	["Vitális"] = { font = "JosefinSans", main = { 150, 210, 200 }, accent = { 250, 250, 250 } },
 } :: { [string]: { main: Rgb, accent: Rgb, font: string } })
 
--- Produtos do começo do jogo, sem marca no nome: só a embalagem leva uma.
+-- Produtos sem marca no nome (id ou família): só a embalagem leva uma.
 Brands.BASIC = table.freeze({
 	soda_can = "Bravana",
 	water_bottle = "Brisamar",
@@ -179,10 +182,21 @@ Brands.BASIC = table.freeze({
 	ice_cream = "Brisamar",
 	frozen_pizza = "Bravana",
 	frozen_fries = "Pratávio",
+	-- Moda: a família vale para todos os tamanhos.
+	tshirt = "Fio Sereno",
+	jeans = "Fio Sereno",
+	dress = "Fio Sereno",
+	sneakers = "Pisaleve",
+	part_oil = "Motorva",
+	part_oil_filter = "Motorva",
+	part_brake_pads = "Motorva",
+	part_tire = "Motorva",
+	part_battery = "Motorva",
+	part_wiper = "Motorva",
 } :: { [string]: string })
 
 function Brands.nameOf(product: any): string?
-	return product.brand or Brands.BASIC[product.id or ""]
+	return product.brand or Brands.BASIC[product.id or ""] or Brands.BASIC[product.family or ""]
 end
 
 -- Contraste entre duas cores (WCAG): 1 a 21.

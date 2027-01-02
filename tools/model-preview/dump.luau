@@ -3,6 +3,8 @@
 -- Com `@` antes, o resto é um pedido de açaí (RecipeLogic.code): desenha o copo.
 -- Com `#` antes, a sacola para viagem com os copos (pedidos separados por ";").
 -- Com `~` antes, uma função com uniforme: ~funcao:peca:cor:bone (boneco simples).
+-- Com `%` antes, uma unidade do produto na embalagem.
+-- "+expositor=produto" escolhe a mercadoria desenhada.
 -- Com `+` antes do id, desenha também a mercadoria do expositor cheio.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -12,7 +14,7 @@ local Catalog = require("../../src/shared/Config/Catalog")
 local Estate = require("../../src/shared/Config/Estate")
 local CupBuild = require("../../src/shared/Build/CupBuild")
 local GoodsBuild = require("../../src/shared/Build/GoodsBuild")
-local GoodsLayout = require("../../src/shared/Logic/GoodsLayout")
+local Packs = require("../../src/shared/Config/Packs")
 local ItemModel = require("../../src/shared/Build/ItemModel")
 local Products = require("../../src/shared/Config/Products")
 local Store = require("../../src/shared/Config/Store")
@@ -41,6 +43,8 @@ local function sample(itemId: string, kind: string): any
 	end
 	return first
 end
+
+local RACK = "fashion_tshirt_m"
 
 local args = {}
 for _, a in process.args do
@@ -171,8 +175,43 @@ for i = 2, #args do
 		})
 		continue
 	end
+	if string.sub(id, 1, 1) == "%" then
+		local list = {}
+		local pid = string.sub(id, 2)
+		local product = Products.get(pid)
+		assert(product, `produto desconhecido: {pid}`)
+		local unit = GoodsBuild.unit(
+			rbx,
+			product,
+			{
+				x = 0,
+				y = 0,
+				z = 0,
+				w = 1.4,
+				h = 1.6,
+				d = 1.4,
+				section = 1,
+			} :: any,
+			roblox.CFrame.new()
+		)
+		table.insert(list, unit)
+		for _, c in unit:GetChildren() do
+			table.insert(list, c)
+		end
+		table.insert(out, {
+			id = id,
+			name = (Strings.TABLES["pt-br"] :: any)[`product.{pid}`] or pid,
+			price = (product :: any).refPrice,
+			w = 1,
+			d = 1,
+			parts = dumpParts(list),
+		})
+		continue
+	end
 	local goods = string.sub(id, 1, 1) == "+"
 	id = if goods then string.sub(id, 2) else id
+	local asked = string.match(id, "=(.+)$")
+	id = string.match(id, "^[^=]+") :: string
 	local item = Catalog.get(id)
 	assert(item, `item desconhecido: {id}`)
 	local base = roblox.CFrame.new(0, 0, 0)
@@ -181,10 +220,18 @@ for i = 2, #args do
 		floorHeight = Estate.FLOOR_HEIGHT,
 	})
 	local display = Store.DISPLAYS[id]
-	if goods and display and SAMPLE[display.kind] then
-		local product = sample(id, display.kind)
+	if goods and display and (SAMPLE[display.kind] or display.kind == "rack") then
+		local product = if asked
+			then Products.get(asked)
+			elseif display.kind == "rack" then Products.get(RACK)
+			else sample(id, display.kind)
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") and Packs.isSample(id, d.Name) then
+				d.Transparency = 1
+			end
+		end
 		local levels = GoodsBuild.levels(rbx, model)
-		for _, slot in GoodsLayout.slots(levels, display.units, display.sections or 1) do
+		for _, slot in GoodsBuild.slots(levels, id, display, product) do
 			GoodsBuild.unit(rbx, product, slot, model.PrimaryPart.CFrame).Parent = model
 		end
 		print(`{id}: {#levels} níveis com {product.id}`)

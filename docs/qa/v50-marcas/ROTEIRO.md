@@ -37,3 +37,8 @@ peça mostra "BIG" vermelho e "AÇAÍ" roxo.
     arroz: sem marca. Balde de festa: abastecer o freezer e ver o cliente levar um só.
 16. Medidor de desempenho com 60 clientes no shopping: fps com a açaiteria na tela e fora
     dela. Repetir no celular.
+17. Loja de roupas: abastecer arara, painel, mesa dobrada, estante e parede de calçados. O
+    móvel vazio fica vazio; com 12 camisetas aparecem 12. Vender ou retirar e ver sumir uma
+    por uma. Afastar e voltar: nada piscando nem peças de enfeite junto com o estoque.
+18. Prateleira com martelo, trena, fita, pneu, bateria e óleo: o nome da marca fica legível
+    e a ferramenta aparece na cartela. Comparar com a miniatura do Fornecedor.
