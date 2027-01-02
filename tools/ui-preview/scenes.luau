@@ -507,6 +507,39 @@ local function recipe(tab)
 end
 scenes.recipeMenu = recipe("menu")
 scenes.recipeStock = recipe("stock")
+local function oven(tab)
+	return company("OvenController", function(C, ctx)
+		local ClientState = ctx.load("src/client/ClientState")
+		local s = ClientState.get()
+		s.store.staff = { baker = 0 }
+		s.ovens = {
+			{
+				pid = "f1",
+				item = "oven_industrial",
+				num = 1,
+				off = { "bake_cookie" },
+				stock = {
+					bk_flour = 9000,
+					bk_yeast = 300,
+					bk_butter = 2100,
+					bk_egg = 30,
+					bk_sugar = 900,
+					cheese = 60,
+				},
+				jobs = {
+					{ r = "bake_roll", ends = 0, seconds = 45, ready = true },
+					{ r = "croissant", ends = 32, seconds = 70, ready = false },
+				},
+				have = { bake_roll = 38, croissant = 12 },
+			},
+		}
+		s.baked = { n = { bake_roll = 240, croissant = 36 }, lost = { bake_roll = 9 } }
+		ClientState.set(s)
+		C.open("f1", tab)
+	end)
+end
+scenes.oven = oven("bake")
+scenes.ovenStock = oven("stock")
 scenes.machine = machines("p1")
 scenes.machinePlay = machines("p6")
 scenes.machineMax = machines("p3")
@@ -658,16 +691,18 @@ end)
 scenes.supplyUse = company("SupplyController", function(C, ctx)
 	C.toggle()
 	local store = ctx.load("src/client/Supply/SupplyStore")
-	for _, name in {
-		"Node_market.drinks",
-		"Node_market.drinks.soda",
-		"Sort",
-		"Sort_cheap",
-		"Filter_afford",
-		"Quick50",
-		"More",
-		"Add",
-	} do
+	for _, name in
+		{
+			"Node_market.drinks",
+			"Node_market.drinks.soda",
+			"Sort",
+			"Sort_cheap",
+			"Filter_afford",
+			"Quick50",
+			"More",
+			"Add",
+		}
+	do
 		ctx.press(name)
 		ctx.wait(0.1)
 	end

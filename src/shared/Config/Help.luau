@@ -17,5 +17,6 @@ return table.freeze({
 		table.freeze({ id = "map", icon = "🧭", count = 3 }),
 		table.freeze({ id = "bonus", icon = "🎁", count = 4 }),
 		table.freeze({ id = "screen", icon = "🔧", count = 4 }),
+		table.freeze({ id = "bakery", icon = "🍞", count = 5 }),
 	}),
 })

@@ -4,6 +4,9 @@
 	"Minimercado" e "NPCs: clientes". Todos os ajustes de balanceamento ficam aqui.
 ]]
 
+-- No Roblox, pelo script; no Lune (testes), pelo caminho relativo.
+local Bakery = if script ~= nil then require(script.Parent.Bakery) else (require :: any)("./Bakery")
+
 local Store = {}
 
 -- Expositores: tipo e unidades que cabem. "shelf" aceita produtos de prateleira;
@@ -190,12 +193,14 @@ Store.STAFF_BUSINESS = table.freeze({
 	seller = "dealer",
 	boxoffice = "cinema",
 	mechanic = "workshop",
+	baker = "bakery",
 } :: { [string]: string })
 Store.STAFF_NEEDS = table.freeze({
 	receptionist = Store.HOTEL_ROOMS,
 	seller = Store.DEALER_SPOTS,
 	boxoffice = Store.CINEMA_SCREENS,
 	mechanic = Store.WORKSHOP_BAYS,
+	baker = Bakery.OVENS,
 } :: { [string]: { [string]: any } })
 Store.DEALER_VISIT_SECONDS = 40
 Store.DEALER_LOOK_SECONDS = 10
@@ -379,6 +384,8 @@ Store.STAFF = table.freeze({
 	receptionist = table.freeze({ salary = 6, max = 2, icon = "🔑" }),
 	seller = table.freeze({ salary = 8, max = 2, icon = "🚗" }),
 	boxoffice = table.freeze({ salary = 5, max = 2, icon = "🎬" }),
+	-- Padaria: põe a fornada no forno e leva a pronta para a vitrine.
+	baker = table.freeze({ salary = 7, max = 3, seconds = 6, icon = "🍞" }),
 })
 Store.STAFF_ROLES = table.freeze({
 	"cashier",
@@ -389,6 +396,7 @@ Store.STAFF_ROLES = table.freeze({
 	"receptionist",
 	"seller",
 	"boxoffice",
+	"baker",
 })
 -- Diretriz 2027-01-01 ("tudo por categorias"): funções agrupadas no painel
 -- da equipe. Toda função de STAFF_ROLES está em exatamente uma categoria.
@@ -399,6 +407,7 @@ Store.STAFF_CATEGORIES = table.freeze({
 		roles = table.freeze({ "cashier", "boxoffice", "receptionist", "seller" }),
 	}),
 	table.freeze({ id = "stock", icon = "📦", roles = table.freeze({ "stocker", "restocker" }) }),
+	table.freeze({ id = "production", icon = "🍞", roles = table.freeze({ "baker" }) }),
 	table.freeze({ id = "upkeep", icon = "🔧", roles = table.freeze({ "cleaner", "mechanic" }) }),
 })
 -- Box com mecânico anda MECHANIC_SPEED vezes mais rápido.

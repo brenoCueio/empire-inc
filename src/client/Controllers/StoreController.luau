@@ -20,6 +20,7 @@ local PromptText = require(ReplicatedStorage.Shared.Logic.PromptText)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local GoodsBuild = require(ReplicatedStorage.Shared.Build.GoodsBuild)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
+local Bakery = require(ReplicatedStorage.Shared.Config.Bakery)
 local Store = require(ReplicatedStorage.Shared.Config.Store)
 local UniformLogic = require(ReplicatedStorage.Shared.Logic.UniformLogic)
 local ShopLogic = require(ReplicatedStorage.Shared.Logic.ShopLogic)
@@ -61,6 +62,7 @@ local brandTab: TextButton
 local machineTab: TextButton
 local openMachines: (() -> ())? = nil
 local openMenu: ((pid: string) -> ())? = nil -- RecipeMenuController
+local openOven: ((pid: string) -> ())? = nil -- OvenController
 local brandPane: ScrollingFrame
 local brandTitle: TextLabel
 local brandHint: TextLabel
@@ -393,7 +395,12 @@ function decorate(model: Instance)
 	local itemId = model:GetAttribute("ItemId") :: any
 	if
 		model:IsA("Model")
-		and (Products.STORAGE[itemId] or Store.DISPLAYS[itemId] or Store.STATIONS[itemId])
+		and (
+			Products.STORAGE[itemId]
+			or Store.DISPLAYS[itemId]
+			or Store.STATIONS[itemId]
+			or Bakery.OVENS[itemId]
+		)
 	then
 		watchParts(model)
 	end
@@ -420,7 +427,8 @@ function decorate(model: Instance)
 		return
 	end
 	local isStation = Store.STATIONS[itemId] ~= nil
-	if not model:IsA("Model") or not (Store.DISPLAYS[itemId] or isStation) then
+	local isOven = Bakery.OVENS[itemId] ~= nil
+	if not model:IsA("Model") or not (Store.DISPLAYS[itemId] or isStation or isOven) then
 		return
 	end
 	local pid = model:GetAttribute("Pid")
@@ -480,6 +488,31 @@ function decorate(model: Instance)
 			label.Text = if isStation then t("store.stationEmpty") else t("store.emptyShelf")
 			label.TextColor3 = Theme.colors.textMuted
 		end
+		-- Forno: a fornada vem antes dos kits de pratos.
+		local oven = model:GetAttribute("OvenState")
+		local state, recipe =
+			string.match(if type(oven) == "string" then oven else "", "^(%a+):(.+)$")
+		if isOven and state and recipe then
+			label.Text = t(`oven.tag.{state}`, { name = productLabel(recipe) })
+			label.TextColor3 = if state == "ready" then Theme.colors.positive else Theme.colors.gold
+		elseif isOven and (productId == nil or productId == "") then
+			label.Text = t("oven.tag.idle")
+		end
+		-- Brasa acesa enquanto assa.
+		if isOven then
+			local glow = anchor:FindFirstChild("OvenGlow") :: PointLight?
+			if not glow then
+				local light = Instance.new("PointLight")
+				light.Name = "OvenGlow"
+				light.Color = Color3.fromRGB(255, 140, 50)
+				light.Range = 10
+				light.Brightness = 2
+				light.Shadows = false
+				light.Parent = anchor
+				glow = light
+			end
+			(glow :: PointLight).Enabled = state == "bake"
+		end
 	end
 	local spec = Store.DISPLAYS[itemId]
 	local function refreshGoods()
@@ -501,6 +534,7 @@ function decorate(model: Instance)
 	local c4 = model:GetAttributeChangedSignal("Units2"):Connect(refresh)
 	local c5 = model:GetAttributeChangedSignal("OwnGoods"):Connect(refreshGoods)
 	local c6 = model:GetAttributeChangedSignal("Held"):Connect(refresh)
+	local c7 = model:GetAttributeChangedSignal("OvenState"):Connect(refresh)
 	-- Troca de idioma refaz a placa (QA: ficava no idioma de quando nasceu).
 	tagRefreshers[tag] = refresh
 	tag.Destroying:Connect(function()
@@ -510,6 +544,7 @@ function decorate(model: Instance)
 		c4:Disconnect()
 		c5:Disconnect()
 		c6:Disconnect()
+		c7:Disconnect()
 		tagRefreshers[tag] = nil
 	end)
 
@@ -518,8 +553,11 @@ function decorate(model: Instance)
 	local function promptText()
 		PromptText.set(
 			prompt,
-			if isStation then "store.restockOrMenu" else "store.restock",
-			if isStation then "store.station" else "store.display"
+			if isStation
+				then "store.restockOrMenu"
+				elseif isOven then "oven.action"
+				else "store.restock",
+			if isStation then "store.station" elseif isOven then "oven.name" else "store.display"
 		)
 	end
 	promptText()
@@ -539,6 +577,8 @@ function decorate(model: Instance)
 			Net.fire("FillShelf", pid)
 		elseif isStation and openMenu then
 			openMenu(pid)
+		elseif isOven and openOven then
+			openOven(pid)
 		else
 			HudController.toast(t("notify.carry.needBox"))
 		end
@@ -907,6 +947,33 @@ local function render()
 			end
 		end)
 	end
+	-- Fornos da padaria: receitas e fornadas.
+	for n, oven in (state :: any).ovens or {} do
+		local row = Instance.new("Frame")
+		row.Name = `Oven_{oven.pid}`
+		row.LayoutOrder = 2000 + n
+		row.BackgroundColor3 = Theme.colors.panel
+		row.Size = UDim2.new(1, -6, 0, 40)
+		Theme.corner(row, 8)
+		row.Parent = shelfList
+		local label = Theme.label(row, "Text", 14, Theme.fonts.body)
+		label.Position = UDim2.fromOffset(10, 0)
+		label.Size = UDim2.new(1, -170, 1, 0)
+		label.TextTruncate = Enum.TextTruncate.AtEnd
+		label.Text = t("machine.name", { name = t(`item.{oven.item}`), n = oven.num })
+		local button = Theme.button(row, "Bake", Theme.colors.actionDark)
+		button.AnchorPoint = Vector2.new(1, 0.5)
+		button.Position = UDim2.new(1, -4, 0.5, 0)
+		button.Size = UDim2.fromOffset(150, 32)
+		button.TextSize = 12
+		button.Text = t("oven.title")
+		local pid = oven.pid
+		button.Activated:Connect(function()
+			if openOven then
+				openOven(pid)
+			end
+		end)
+	end
 	for n, s in store.shelves do
 		local row = Instance.new("Frame")
 		row.Name = s.pid
@@ -1232,6 +1299,11 @@ end
 -- Cardápio das estações de receita (RecipeMenuController).
 function StoreController.setMenuOpen(callback: (pid: string) -> ())
 	openMenu = callback
+end
+
+-- Produção da padaria (OvenController).
+function StoreController.setOvenOpen(callback: (pid: string) -> ())
+	openOven = callback
 end
 
 function StoreController.toggle()

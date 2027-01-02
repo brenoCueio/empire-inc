@@ -22,6 +22,11 @@ Atualizado em 2027-01-01.
 - Simulação (`lune run tools/acai_sim`, 1 caixa e 1 estação cheia): lucro bruto de $57 para $63 por minuto com o cardápio inteiro. Não inclui salário nem custo de loja aberta.
 - Falta: equipamentos extras (balança, liquidificador, dispensadores com função), montagem em camadas visível e quiosque pronto.
 
+## Padaria (frente de máquinas, 2027-01-02)
+
+- Ingredientes, fornos, fornadas, padeiro, vitrine, venda e painel: implementados e com testes automáticos (regra, perfil e servidor). Falta ver na tela (docs/qa/v50-padaria/ROTEIRO.md).
+- Simulação (`lune run tools/bakery_sim`): até $50 por minuto depois do padeiro, na faixa da açaiteria. Ver docs/BAKERY.md, com o que falta.
+
 ## Ruas, vagas e rampas (frente própria, 2026-12-29)
 
 - Parte 1, asfalto e manobra: implementada e com testes automáticos. Falta ver na tela (holograma da vaga girando e mudando de andar, aba "Ruas" no celular, estacionamento novo do shopping).
