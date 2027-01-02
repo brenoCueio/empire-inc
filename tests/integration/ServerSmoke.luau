@@ -3864,6 +3864,53 @@ do
 		check(pid ~= nil, "terreno cheio: a loja enxerga as peças que funcionam")
 		task.wait(2)
 	end
+	-- Vitrine das marcas: monta tudo, abastece e põe a câmera em cada conjunto.
+	do
+		local DemoBrands = require("../../src/shared/Config/DemoBrands")
+		local cams = A:remote("DevCamera").sent
+		local seen, lastAt = 0, nil
+		for n, spot in DemoBrands.SPOTS do
+			local had = #(cams[p2] or {})
+			A:fire(p2, "DevCommand", "brands", n)
+			task.wait(0.6)
+			local list = cams[p2] or {}
+			local last = list[#list]
+			if #list == had + 1 and last[3] == "hold" and last[2] ~= lastAt then
+				seen += 1
+				lastAt = last[2]
+			else
+				print(`  ponto sem câmera: {spot.key}`)
+			end
+		end
+		local data = DataService.getProfile(p2)
+		local items, full = 0, 0
+		for pid, e in data.estate.layout do
+			items += 1
+			local goods = DemoBrands.GOODS[`{e.x},{e.z}`]
+			if goods and Store.DISPLAYS[e.i] then
+				for k, id in goods do
+					local shelf = data.shop.shelves[if #goods > 1 then `{pid}-s{k}` else pid]
+					full += if shelf and shelf.p == id and shelf.u > 0 then 1 else 0
+				end
+			end
+		end
+		check(
+			seen == #DemoBrands.SPOTS and items == #DemoBrands.entries() and full == 15,
+			`vitrine das marcas: {seen} pontos, {items} itens, {full} produtos`
+		)
+		local sales = data.shop.stats.sales
+		for _ = 1, 400 do
+			ShopService._simulate(p2, 1)
+			task.wait(0.01)
+			if data.shop.stats.sales > sales + 3 then
+				break
+			end
+		end
+		check(
+			data.shop.stats.sales > sales,
+			`vitrine aberta e vendendo ({data.shop.stats.sales - sales})`
+		)
+	end
 	A:fire(p2, "DevCommand", "sandboxExit")
 	waitFor(function()
 		return not A:service("DataService").inSandbox(p2)
