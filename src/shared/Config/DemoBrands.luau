@@ -61,7 +61,8 @@ DemoBrands.SPOTS = table.freeze({
 	{ key = "trucks", x = 46, z = 28, shift = 8, dist = 21, up = 8, at = 4 },
 } :: { Spot })
 
-function DemoBrands.entries(): { Entry }
+-- Piso e fachada das vitrines do Modo de teste (usada também por DemoEquip).
+function DemoBrands.shell(): { Entry }
 	local list: { Entry } = {}
 	local function add(i: string, x: number, z: number, r: number?)
 		table.insert(list, { i = i, x = x, z = z, f = 0, r = r or 0 })
@@ -78,6 +79,14 @@ function DemoBrands.entries(): { Entry }
 		elseif x ~= 51 then
 			add("wall_glass", x, 1)
 		end
+	end
+	return list
+end
+
+function DemoBrands.entries(): { Entry }
+	local list = DemoBrands.shell()
+	local function add(i: string, x: number, z: number, r: number?)
+		table.insert(list, { i = i, x = x, z = z, f = 0, r = r or 0 })
 	end
 	-- Açaiteria.
 	add("bigacai_station", 42, 3)

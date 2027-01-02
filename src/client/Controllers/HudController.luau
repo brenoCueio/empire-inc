@@ -19,6 +19,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local DemoMall = require(ReplicatedStorage.Shared.Config.DemoMall)
 local DemoBrands = require(ReplicatedStorage.Shared.Config.DemoBrands)
+local DemoEquip = require(ReplicatedStorage.Shared.Config.DemoEquip)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
@@ -71,6 +72,8 @@ local devSpot: TextButton
 local spotIndex = 0
 local devBrands: TextButton
 local brandIndex = 0
+local devEquip: TextButton
+local equipIndex = 0
 local devCrowd: TextButton
 local crowdSizes = { 12, 20, 30, 40, 60, 100, 150, 200 }
 local crowdIndex = 1
@@ -101,6 +104,13 @@ local function brandText(): string
 	return if brandIndex == 0
 		then t("dev.brands.first")
 		else t("dev.brands", { name = t(`dev.brands.{DemoBrands.SPOTS[brandIndex].key}`) })
+end
+
+-- O mesmo na "Vitrine dos equipamentos": o nome da peça.
+local function equipText(): string
+	return if equipIndex == 0
+		then t("dev.equip.first")
+		else t("dev.equip", { name = t(`item.{DemoEquip.SPOTS[equipIndex].key}`) })
 end
 
 -- Parâmetros numéricos de dinheiro viram "$1.234,00" no idioma do jogador.
@@ -599,6 +609,18 @@ local function buildCard()
 		Net.fire("DevCommand", "brands", brandIndex)
 		devBrands.Text = brandText()
 	end)
+
+	-- Vitrine dos equipamentos: as peças da leva 3, do mesmo jeito.
+	devEquip = Theme.button(dev, "DevEquip", Theme.colors.actionDark)
+	devEquip.LayoutOrder = 8
+	devEquip.Size = UDim2.new(1, 0, 0, 32)
+	devEquip.TextSize = 13
+	devEquip.Visible = false
+	devEquip.Activated:Connect(function()
+		equipIndex = equipIndex % #DemoEquip.SPOTS + 1
+		Net.fire("DevCommand", "equip", equipIndex)
+		devEquip.Text = equipText()
+	end)
 end
 
 -- Lista de jogadores do Roblox. Suspeita de engolir cliques na faixa direita
@@ -978,6 +1000,7 @@ local function render(state: Types.ClientState)
 	devSandbox.Text = t(if state.sandbox then "dev.sandboxExit" else "dev.sandbox")
 	devMall.Text = t("dev.mall")
 	devBrands.Text = brandText()
+	devEquip.Text = equipText()
 	devEmpty.Text = t("dev.emptyLot")
 	devFill.Text = t("dev.fill", { n = fillSizes[fillIndex % #fillSizes + 1] })
 	devDusk.Text = t("dev.dusk")
@@ -1028,6 +1051,7 @@ function renderMode(mode: Mode.Name)
 	devSandbox.Visible = devCash.Visible
 	devMall.Visible = devCash.Visible
 	devBrands.Visible = devCash.Visible
+	devEquip.Visible = devCash.Visible
 	devEmpty.Visible = devCash.Visible
 	devFill.Visible = devCash.Visible
 	devDusk.Visible = devCash.Visible
