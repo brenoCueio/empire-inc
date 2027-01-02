@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -55,6 +56,10 @@ local devRush: TextButton
 local devPerf: TextButton
 local devSandbox: TextButton
 local devMall: TextButton
+local devFill: TextButton
+-- Terreno cheio (medição do limite de itens): cada toque monta o próximo.
+local fillSizes = { 3_000, 6_000, Estate.MAX_ITEMS }
+local fillIndex = 0
 local devDusk: TextButton
 local devScenes: { TextButton } = {}
 local devCrowd: TextButton
@@ -435,6 +440,20 @@ local function buildCard()
 	devMall.Visible = false
 	devMall.Activated:Connect(function()
 		Net.fire("DevCommand", "mall")
+	end)
+
+	devFill = Theme.button(dev, "DevFill", Theme.colors.panelLight)
+	devFill.LayoutOrder = 8
+	devFill.Size = UDim2.new(1, 0, 0, 28)
+	devFill.TextSize = 12
+	devFill.Visible = false
+	devFill.Activated:Connect(function()
+		fillIndex = fillIndex % #fillSizes + 1
+		Net.fire("DevCommand", "fill", fillSizes[fillIndex])
+		devFill.Text = t("dev.fill", { n = fillSizes[fillIndex % #fillSizes + 1] })
+		if not PerfController.isVisible() then
+			PerfController.toggle()
+		end
 	end)
 
 	devRush = Theme.button(dev, "DevRush", Theme.colors.actionDark)
@@ -874,6 +893,7 @@ local function render(state: Types.ClientState)
 	devPerf.Text = t("dev.perf")
 	devSandbox.Text = t(if state.sandbox then "dev.sandboxExit" else "dev.sandbox")
 	devMall.Text = t("dev.mall")
+	devFill.Text = t("dev.fill", { n = fillSizes[fillIndex % #fillSizes + 1] })
 	devDusk.Text = t("dev.dusk")
 	for n, b in devScenes do
 		b.Text = t(`dev.scene.{n}`)
@@ -919,6 +939,7 @@ function renderMode(mode: Mode.Name)
 	devPerf.Visible = devCash.Visible
 	devSandbox.Visible = devCash.Visible
 	devMall.Visible = devCash.Visible
+	devFill.Visible = devCash.Visible
 	devDusk.Visible = devCash.Visible
 	for _, b in devScenes do
 		b.Visible = devCash.Visible and state ~= nil and state.sandbox == true

@@ -64,8 +64,7 @@ local function t(key: string, params: { [string]: any }?): string
 end
 
 local function modelOf(pid: string): Model?
-	local items = Territory.items()
-	return items and items:FindFirstChild(pid) :: Model?
+	return Territory.modelOf(pid)
 end
 
 local function clearGuide()

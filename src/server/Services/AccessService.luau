@@ -18,6 +18,7 @@ local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Access = require(ReplicatedStorage.Shared.Logic.Access)
 local AccessRoute = require(ReplicatedStorage.Shared.Logic.AccessRoute)
 local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
+local LayoutView = require(ReplicatedStorage.Shared.Logic.LayoutView)
 local DataService = require(script.Parent.DataService)
 local EstateService = require(script.Parent.EstateService)
 local NetService = require(script.Parent.NetService)
@@ -30,7 +31,14 @@ local SEND_MAX = 80 -- problemas enviados por vez (o painel mostra o total)
 
 local DEPS = { catalog = Catalog, build = BuildLogic, size = Estate.gridCells() }
 
-type Entry = { state: Access.State, off: { [string]: boolean } }
+-- Sem mudança no terreno, a conferência completa é só por garantia.
+local IDLE = 15
+type Entry = {
+	state: Access.State,
+	off: { [string]: boolean },
+	revision: number?, -- LayoutView.revision já conferida
+	at: number?,
+}
 -- Por perfil, não por jogador: o perfil de teste tem outro terreno.
 local entries: { [any]: Entry } = setmetatable({}, { __mode = "k" }) :: any
 local lastSent: { [Player]: any } = {}
@@ -55,6 +63,15 @@ function AccessService.refresh(player: Player, sliced: boolean?)
 		entry = { state = Access.new(), off = {} }
 		entries[profile] = entry
 	end
+	local revision = LayoutView.revision(layout)
+	if
+		sliced
+		and entry.revision == revision
+		and os.clock() - (entry.at or 0) < IDLE
+		and lastSent[player] == profile
+	then
+		return
+	end
 	local since = os.clock()
 	local changed = Access.update(entry.state, layout, DEPS, function()
 		if sliced and os.clock() - since > SLICE then
@@ -62,6 +79,9 @@ function AccessService.refresh(player: Player, sliced: boolean?)
 			since = os.clock()
 		end
 	end)
+	-- Mudou enquanto calculava: o número guardado é o de antes, e a próxima
+	-- volta confere de novo.
+	entry.revision, entry.at = revision, os.clock()
 	if changed then
 		entry.off = Access.inoperative(entry.state)
 	end

@@ -3081,6 +3081,12 @@ do
 				premiumFloors = false,
 			},
 		})
+		-- O Lune não tem estes sinais; aqui o cliente lê o terreno uma vez só.
+		for _, name in { "ChildAdded", "ChildRemoved" } do
+			roblox.implementProperty("Folder", name, function()
+				return Signal.new()
+			end)
+		end
 		local Guide = A.require(clientRoot.UI.ParkingGuide)
 		local spot = A.require(A.place:GetService("ReplicatedStorage").Shared.Config.Catalog)
 			.get("parking_spot")
@@ -3474,6 +3480,39 @@ do
 		check(Premium.buy(p2, "vip") == "soon", "oferta em preparação não vende")
 		check(Premium.buy(p2, "diamonds") == "off", "oferta desconhecida recusada")
 		check(real.store == nil and real.personal.cash == realCash, "perfil de verdade intacto")
+	end
+	-- Terreno cheio (limite de itens): monta aos poucos, a loja continua girando
+	-- e sair devolve o progresso de verdade.
+	task.wait(3)
+	A:fire(p2, "DevCommand", "fill", 2500)
+	A:fire(p2, "DevCommand", "fill", 3000)
+	local function fillCount(): number
+		local n = 0
+		for _ in DataService.getProfile(p2).estate.layout do
+			n += 1
+		end
+		return n
+	end
+	waitFor(function()
+		return fillCount() == 3000
+	end, 150, "terreno cheio de teste com 3.000 itens")
+	do
+		local Build = A:service("BuildService")
+		local filled = DataService.getProfile(p2)
+		local _, model = A:service("EstateService").territoryOf(p2)
+		local items = model:FindFirstChild("Items")
+		local missing = 0
+		for pid in filled.estate.layout do
+			missing += if Build.modelOf(items, pid) then 0 else 1
+		end
+		check(
+			#items:GetChildren() == 3000,
+			`terreno cheio: nenhuma peça do terreno anterior sobrou ({#items:GetChildren()})`
+		)
+		check(missing == 0, `terreno cheio: toda peça tem modelo ({missing} sem)`)
+		local pid = next(Build.workingLayout(filled))
+		check(pid ~= nil, "terreno cheio: a loja enxerga as peças que funcionam")
+		task.wait(2)
 	end
 	A:fire(p2, "DevCommand", "sandboxExit")
 	waitFor(function()

@@ -6,6 +6,8 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-02
+- Cartão da retirada: a tecla N faz o passo do botão (chamar veículo, carregar, descarregar).
+- Limite de itens por terreno: de 1.500 para 10.000, com um segundo limite de 50.000 peças 3D, que é o que pesa no celular (docs/ITEM_LIMIT.md). O Construir, a loja, o acesso e as vagas deixaram de percorrer o terreno inteiro a cada conta. Progresso e formato do salvamento iguais. Modo de teste ganhou "Montar terreno cheio" (3.000, 6.000 e 10.000 itens) para medir no aparelho. Ainda não visto no Roblox; roteiro docs/qa/v50-limite.
 - Fornecedor, teste de tela c4b61f1: "Adicionar" ficou maior, encostado na quantidade, com o valor dentro, e sem quantidade escolhida soma 1 unidade. Os atalhos agora somam (+5, +50, +100). Todos os botões do fornecedor agem ao apertar o mouse e aceitam cliques seguidos; a atualização da tela não perde mais o clique. "Limpar filtros" fica sempre no lugar. Com painel aberto, os avisos aparecem no cabeçalho. O clique se perdia porque uma faixa no lado direito da tela engole cliques em qualquer painel; essa correção é da frente do catálogo.
 - Teste de tela adf62c0: a lotação escolhida no Modo de teste não se perde mais ao montar o shopping (ficava em 12). Ritmo medido por caixa; atributo EmpireLanes com ritmo, tempo escolhendo e portão da entrada.
 - Restaurante: quem paga no 3º piso senta nas mesas do mesmo andar (antes ia para a praça de alimentação e saía pela escada).

@@ -272,7 +272,10 @@ local function render()
 	distance.Visible = left ~= nil and current ~= "load" and current ~= "unload"
 	distance.Text = t("guide.distance", { n = left or 0 })
 	act.Visible = ACTIONS[current] ~= nil
-	act.Text = t(`guide.act.{current}`)
+	local keyboard = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled
+	act.Text = if ACTIONS[current]
+		then t(`guide.act.{current}`) .. (if keyboard then " (N)" else "")
+		else ""
 end
 
 -- Começa (ou retoma) a orientação.
@@ -305,6 +308,14 @@ function OrderGuideController.locateVehicle()
 	end
 	glow(model)
 	locateUntil = os.clock() + 20
+end
+
+-- Botão do cartão ou tecla N: chamar o veículo, carregar, descarregar.
+local function doStep()
+	local remote = step and ACTIONS[step]
+	if remote and card.Visible then
+		Net.fire(remote)
+	end
 end
 
 function OrderGuideController.init()
@@ -359,15 +370,15 @@ function OrderGuideController.init()
 	act = Theme.button(card, "Act")
 	act.LayoutOrder = 4
 	act.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
-	act.Activated:Connect(function()
-		local remote = step and ACTIONS[step]
-		if remote then
-			Net.fire(remote)
-		end
-	end)
+	Theme.onPress(act, doStep)
 end
 
 function OrderGuideController.start()
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not processed and input.KeyCode == Enum.KeyCode.N then
+			doStep()
+		end
+	end)
 	ClientState.subscribe(render)
 	Mode.subscribe(function()
 		card.Visible = active and stepStarted and not covered and Mode.get() == "play"
