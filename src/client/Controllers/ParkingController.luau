@@ -54,6 +54,7 @@ local function render()
 		table.insert(lines, t(`notify.parking.{lot.missing}`))
 	elseif lot.mode ~= "free" then
 		table.insert(lines, t("parking.today", { n = lot.paid, amount = money(lot.earned) }))
+		table.insert(lines, t("parking.inside", { n = lot.inside }))
 	end
 	info.Text = table.concat(lines, "\n")
 	info.TextColor3 = if lot.missing then Theme.colors.negative else Theme.colors.text

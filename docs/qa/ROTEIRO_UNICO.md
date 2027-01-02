@@ -53,6 +53,7 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   1. Totem azul com "P" no corredor de pedestres, entre as vagas e a porta. Chegar perto: aviso "Configurar". Abrir: tarifa, vagas, três opções e a escolhida em azul. Tocar em "Todos pagam": o botão muda e aparece o aviso do movimento.
   2. Ver um cliente sair, parar na frente do totem e voltar ao carro. Ninguém fica preso ali.
   3. Depois de 3 minutos, Finanças mostra "Estacionamento" com receita, e o painel do totem conta os carros.
+  3b. Refazer 2 e 3: em bff8b9c nenhum carro de cliente aparecia, por defeito já corrigido. Carros devem entrar pela rua e estacionar em menos de 1 minuto, e o painel mostra "Estacionados agora". Anotar o fps com 100 clientes, porque as medidas de 2027-01-02 foram feitas sem nenhum carro.
   4. Tirar a cancela no Construir e escolher "Todos pagam" de novo: o painel diz que falta a cancela.
 
 0rv. Rampas, vagas no 2º piso e Diagnóstico (Studio, Play, Modo de teste com o shopping montado; precisa de tela; uns 10 minutos). Tirar um print por passo.

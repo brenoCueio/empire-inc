@@ -158,7 +158,7 @@ Simulação de 30 min do shopping (NavLogicSpec): como era, 3.489 entraram, 321 
 
 ### 20. Engenharia e desempenho
 - 🟢 Salvamento seguro, migrações (perfil v11), BindToClose.
-- 🟢 C2 com 100 clientes: 50–55 fps no PC em 30 e 60 min (a1621de, c9cbdf1); memória 4,0–4,07 GB estável. Os 13–15 fps vistos antes eram o Studio fora de foco. ⚪ Medição com 200 e no celular.
+- 🟡 C2 com 100 clientes: 50–55 fps no PC em 30 e 60 min (a1621de, c9cbdf1), memória 4,0–4,07 GB estável, mas esses testes foram SEM carros: desde c03cb50 (limite de itens) nenhum cliente chegava de carro em terreno com vagas (a loja procurava a vaga numa lista sem o asfalto; corrigido no PR 50, c95784a). Medir de novo com carros. ⚪ Medição com 200 e no celular.
 
 ### 21–22. Validação e estreia
 - 🟢 Teste do shopping no Studio repetido: 30 min em a1621de (1.579 entraram, 79% compraram) e 60 min em c9cbdf1 (2.788 entraram, 84% compraram).
@@ -172,7 +172,7 @@ Simulação de 30 min do shopping (NavLogicSpec): como era, 3.489 entraram, 321 
 - Restaurante: fogão de pratos com receitas e ingredientes (prato feito, frango grelhado, macarrão ao sugo).
 
 ### Teste de tela de 02/01 (a1621de, e9eab85, c9cbdf1)
-- 🟢 60 min de shopping com 100 clientes (c9cbdf1): 2.788 entraram, 2.340 compraram (84%), 387 desistiram (olhar 209, faltou 99, fila lenta 66). Sem bloqueio, 50 fps.
+- 🟢 60 min de shopping com 100 clientes (c9cbdf1, sem carros: ver seção 20): 2.788 entraram, 2.340 compraram (84%), 387 desistiram (olhar 209, faltou 99, fila lenta 66). Sem bloqueio, 50 fps.
 - Faltou produto sobe ~1,6 por minuto com as gôndolas cheias: é a parte fixa (15% dos pedidos procuram algo que a loja não expõe; com 1 a 3 pedidos por cliente dá ~6% das entradas sem nada na cesta). Não é defeito.
 - 🟢 Modo de teste começa com 1 caixa contratado; 🟢 "Ir ao ponto" leva aos 17 lugares do shopping.
 - 🟡 Forro sem furos (laje dos andares altos abaixo do nível), terraço mobiliado com guarda-corpo, câmeras MH/ML: regerar os quadros.
@@ -181,3 +181,4 @@ Simulação de 30 min do shopping (NavLogicSpec): como era, 3.489 entraram, 321 
 - Banco: só taxas contra carro-forte ($150 por viagem, inclusive viagem que move $0); proposta de taxa de 2% do que move ($20–150) com o Breno, economia sem mudança (tools/bank_sim.luau).
 - Eletrônicos com o maior lucro em caixa: é o estoque inicial grátis do Modo de teste; margem sobre o vendido ~24%, parecida com moda e joalheria.
 - 🔴 Forno industrial em 0/30 no fim dos 60 min (não repõe ou não assa no shopping): a ver.
+- Clientes de carro: de c03cb50 até c95784a nenhum chegou de carro (vaga procurada na lista só das peças que funcionam, sem asfalto e paredes). Conferidas as outras consultas dessa lista: posto, estacionamento pago e drive-thru usam a planta completa; caixa fechado por parede já usava a planta completa; máquinas, padaria e expositores só precisam de peças que funcionam.
