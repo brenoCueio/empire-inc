@@ -798,24 +798,55 @@ local function drive(trip, back: boolean)
 end
 
 -- out: saída própria (Parking exit), quando não é a entrada ao contrário.
+-- truck: modelo do caminhão do fornecedor, no lugar do carro. Devolve os
+-- segundos até a vaga, ou 0 e o motivo de não ter desenhado o carro.
+local CAR_MODELS = { "vehicles.carB", "vehicles.carC", "vehicles.carD", "vehicles.carE" }
 function CustomerVisuals.arrival(
 	ctx: Context,
 	id: number,
 	pid: string,
 	route: { Vector3 },
-	out: { points: { Vector3 }, reverse: number }?
-): number
-	if not supported or not ctx.points or ctx.busy[pid] then
-		return 0
+	out: { points: { Vector3 }, reverse: number }?,
+	truck: any?
+): (number, string?)
+	if not supported then
+		return 0, "servidor sem bonecos"
+	elseif not ctx.points then
+		return 0, "loja sem pontos de parada"
+	elseif ctx.busy[pid] then
+		return 0, `vaga {pid} ocupada`
 	end
 	local assets = require(game:GetService("ReplicatedStorage").Shared.Build.AssetLibrary)
 	local pose = CFrame.lookAt(route[1], route[2])
 	local car = Instance.new("Model")
 	car.Name = `CustomerCar{id}`
-	local key = ({ "vehicles.carB", "vehicles.carC", "vehicles.carD", "vehicles.carE" })[id % 4 + 1]
-	if not assets.place(key, pose, 4, car, 12) then
-		car:Destroy()
-		return 0
+	if truck then
+		local ItemModel = require(game:GetService("ReplicatedStorage").Shared.Build.ItemModel)
+		-- A frente dos modelos é +Z; a do trajeto, -Z.
+		ItemModel.build({
+			Instance = Instance,
+			CFrame = CFrame,
+			Vector3 = Vector3,
+			Color3 = Color3,
+			Enum = Enum,
+		}, truck, 4, pose * CFrame.Angles(0, math.pi, 0)).Parent =
+			car
+	else
+		-- Um modelo que falhe não tira o carro da rua: tenta os outros.
+		local placed, why = false, {}
+		for n = 0, #CAR_MODELS - 1 do
+			local key = CAR_MODELS[(id + n) % #CAR_MODELS + 1]
+			local ok, err = assets.place(key, pose, 4, car, 12)
+			if ok then
+				placed = true
+				break
+			end
+			table.insert(why, `{key}: {err}`)
+		end
+		if not placed then
+			car:Destroy()
+			return 0, table.concat(why, "; ")
+		end
 	end
 	for _, p in car:GetDescendants() do
 		if p:IsA("BasePart") then
@@ -847,34 +878,110 @@ function CustomerVisuals.arrival(
 	return seconds
 end
 
+-- Posto: leva o carro até a bomba e de volta. A regra e os tempos são do
+-- FuelLogic; sem carro desenhado, nada acontece aqui.
+function CustomerVisuals.driveIn(ctx: Context, id: number)
+	local trip = ctx.cars[id]
+	if trip then
+		task.spawn(drive, trip, false)
+	end
+end
+
+function CustomerVisuals.driveOut(ctx: Context, id: number)
+	local trip = ctx.cars[id]
+	if trip then
+		task.spawn(function()
+			drive(trip, true)
+			if ctx.cars[id] == trip then
+				release(ctx, id)
+			end
+		end)
+	end
+end
+
+function CustomerVisuals.carAt(ctx: Context, id: number): CFrame?
+	local trip = ctx.cars[id]
+	return trip and trip.pose
+end
+
+-- Mangueira da bomba até o carro (nil tira).
+function CustomerVisuals.hose(ctx: Context, key: string, from: Vector3?, to: Vector3?)
+	if not supported then
+		return
+	end
+	local old = ctx.folder:FindFirstChild(key)
+	if old then
+		old:Destroy()
+	end
+	if not from or not to then
+		return
+	end
+	local anchor = Instance.new("Part")
+	anchor.Name = key
+	anchor.Anchored = true
+	anchor.CanCollide, anchor.CanTouch, anchor.CanQuery = false, false, false
+	anchor.Transparency = 1
+	anchor.Size = Vector3.one * 0.2
+	anchor.CFrame = CFrame.new(from)
+	-- A curva sai e chega por baixo: eixo X para o chão numa ponta, para cima
+	-- na outra.
+	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+	a.CFrame = CFrame.Angles(0, 0, -math.pi / 2)
+	b.CFrame = CFrame.new(to - from) * CFrame.Angles(0, 0, math.pi / 2)
+	a.Parent, b.Parent = anchor, anchor
+	local beam = Instance.new("Beam")
+	beam.Attachment0, beam.Attachment1 = a, b
+	beam.CurveSize0, beam.CurveSize1 = 2, 2
+	beam.Width0, beam.Width1 = 0.22, 0.22
+	beam.FaceCamera = true
+	beam.Color = ColorSequence.new(Color3.fromRGB(25, 25, 28))
+	beam.Transparency = NumberSequence.new(0)
+	beam.LightInfluence = 1
+	beam.Segments = 16
+	beam.Parent = anchor
+	anchor.Parent = ctx.folder
+end
+
 -- Cena do Modo de teste: um carro vai até a vaga, espera e volta, sem cliente.
+-- onEnd recebe quanto o carro subiu e a que altura da partida ele terminou, ou
+-- nil se foi interrompido.
 local DEMO_CAR = -1
 function CustomerVisuals.demoCar(
 	ctx: Context,
 	pid: string,
 	route: { Vector3 },
-	out: { points: { Vector3 }, reverse: number }?
-): boolean
+	out: { points: { Vector3 }, reverse: number }?,
+	onEnd: (number?, number?) -> ()
+): (boolean, string?)
 	release(ctx, DEMO_CAR)
-	if CustomerVisuals.arrival(ctx, DEMO_CAR, pid, route, out) == 0 then
-		return false
+	local seconds, why = CustomerVisuals.arrival(ctx, DEMO_CAR, pid, route, out)
+	if seconds == 0 then
+		return false, why or "trajeto vazio"
 	end
 	local trip = ctx.cars[DEMO_CAR]
 	local body = trip.model:FindFirstChildWhichIsA("BasePart", true)
 	if body then
 		body:SetAttribute("Solo", true) -- a câmera acompanha
 	end
+	-- Sempre no aparelho, mesmo longe do jogador.
+	trip.model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	task.spawn(function()
+		local y0 = trip.model:GetPivot().Position.Y
 		drive(trip, false)
+		local rise = trip.model:GetPivot().Position.Y - y0
 		task.wait(4)
 		if ctx.cars[DEMO_CAR] == trip then
 			drive(trip, true)
 			if ctx.cars[DEMO_CAR] == trip then
+				local back = trip.model:GetPivot().Position.Y - y0
 				release(ctx, DEMO_CAR)
+				onEnd(rise, back)
+				return
 			end
 		end
+		onEnd(nil, nil)
 	end)
-	return true
+	return true, nil
 end
 
 -- Rodada 15:40: todos entravam pelo mesmo ponto (amontoado na porta). Cada
@@ -1124,7 +1231,14 @@ function CustomerVisuals.leave(ctx: Context, id: number)
 	end
 	local trip = ctx.cars[id]
 	local goal = if trip then trip.exit else points.street
-	walk(npc, { points.inside, points.outside, goal }, function()
+	local way = { points.inside, points.outside }
+	-- Estacionamento pago: passa no totem antes de voltar ao carro.
+	local meter = trip and trip.payAt and trip.payAt(points.outside)
+	if meter then
+		table.insert(way, meter)
+	end
+	table.insert(way, goal)
+	walk(npc, way, function()
 		CustomerVisuals.remove(ctx, id)
 		if trip and ctx.cars[id] == trip then
 			drive(trip, true)

@@ -17,6 +17,22 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   3. "Cena: carro de cliente na rampa": o carro vem da rua, sobe, estaciona em cima, espera 4 s e volta. Conferir: cancela abre, o carro inclina, não atravessa a laje nem flutua. Print na rampa e em cima.
   Se 1 e 2 passarem, do 0cr só falta dirigir com o teclado em volta do quarteirão (passo 2).
 
+0cb. Carro de cliente na rampa, de novo (Modo de teste, botão da cena 12; 2 minutos). Na TESTE c4b61f1 nenhum carro apareceu. Agora copie do log todas as linhas "[Rampa] car" (servidor) e "[Cena]" (F9, aba do cliente). Certo: "saiu da rua", uns 40 s depois o carro em cima, e "ok subiu 13.0 de 13.0, voltou a 0.0" quando ele volta.
+
+0ps. Posto de combustível (Modo de teste com o shopping; uns 5 minutos; dá para fazer junto com o 0ep).
+  1. Canto da frente do terreno, à direita: duas baias cinza com faixa amarela, uma bomba vermelha no fundo de cada uma e o tanque branco atrás. Print.
+  2. Esperar um carro: entra pela rua da frente, para dentro da baia sem atravessar a bomba. O motorista aparece ao lado, a mangueira liga a bomba ao carro e o visor sobe litros e valor. Depois ele some, a mangueira some e o carro sai de ré. Print durante o abastecimento, de perto.
+  3. Chegar na bomba: aviso "Ver posto". O painel mostra tanque, baias 2 de 2, preço e as três compras. Com o tanque quase cheio, comprar 1.000 L deve avisar que não cabe.
+  4. Depois de vender mais de 250 L (uns 6 minutos), comprar 250 L. Em 2 minutos o caminhão-tanque vermelho e branco entra, para perto das baias, espera e sai de ré. O aviso diz quantos litros chegaram. Print do caminhão.
+  5. Finanças mostra "Posto de combustível" com receita e despesa.
+  6. No Construir, tirar a bomba de uma baia: o painel passa a mostrar 1 de 2.
+
+0ep. Estacionamento pago (Modo de teste com o shopping e clientes em 60 ou mais; uns 3 minutos; só cliques, pode ser durante outro teste).
+  1. Totem azul com "P" no corredor de pedestres, entre as vagas e a porta. Chegar perto: aviso "Configurar". Abrir: tarifa, vagas, três opções e a escolhida em azul. Tocar em "Todos pagam": o botão muda e aparece o aviso do movimento.
+  2. Ver um cliente sair, parar na frente do totem e voltar ao carro. Ninguém fica preso ali.
+  3. Depois de 3 minutos, Finanças mostra "Estacionamento" com receita, e o painel do totem conta os carros.
+  4. Tirar a cancela no Construir e escolher "Todos pagam" de novo: o painel diz que falta a cancela.
+
 0rv. Rampas, vagas no 2º piso e Diagnóstico (Studio, Play, Modo de teste com o shopping montado; precisa de tela; uns 10 minutos). Tirar um print por passo.
   1. Quadros das 8 rampas, pelo script de quadros:
     { "RA", false, { "ramp_straight", "ramp_up", "ramp_down", "ramp_wide" } },

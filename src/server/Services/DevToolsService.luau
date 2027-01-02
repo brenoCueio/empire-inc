@@ -27,6 +27,7 @@ local EstateService = require(script.Parent.EstateService)
 local NetService = require(script.Parent.NetService)
 local SecurityService = require(script.Parent.SecurityService)
 local WorldService = require(script.Parent.WorldService)
+local FuelService = require(script.Parent.FuelService)
 local ShopService = require(script.Parent.ShopService)
 local RewardService = require(script.Parent.RewardService)
 local VehicleService = require(script.Parent.VehicleService)
@@ -107,6 +108,10 @@ local function placeFirst(
 end
 
 local buildMall: (Player, any) -> ()
+
+-- Montagem da demo recusada: o abastecimento que o botão pede em seguida
+-- também é ignorado.
+local demoBlocked: { [Player]: boolean } = {}
 
 local function enterSandbox(player: Player, variant: string?)
 	local real = DataService.getProfile(player)
@@ -304,10 +309,23 @@ buildMall = function(player: Player, data: any)
 					used[d.kind] = (used[d.kind] or 0) + 1
 					local key = if sections > 1 then `{pid}-s{k}` else pid
 					data.shop.shelves[key] = { p = pick, u = math.floor(d.units / sections) }
+					-- Eletrônicos: o exposto é só mostruário; o cliente leva o
+					-- lacrado do depósito. Teste de tela adf62c0: eletrônicos
+					-- sem nenhuma venda (depósito vazio).
+					local product = Products.get(pick)
+					if product and product.sealed then
+						data.shop.stock[pick] = (data.shop.stock[pick] or 0) + 20
+						for _, addonId in product.addons or {} do
+							data.shop.stock[addonId] = (data.shop.stock[addonId] or 0) + 20
+						end
+					end
 				end
 			end
 		end
 	end
+	-- Estacionamento pago: quem compra não paga.
+	data.shop.parking = { mode = "buyers" }
+	FuelService.devFill(data)
 	-- Estações de receita (açaí, sorvete) com insumos.
 	for pid, e in data.estate.layout do
 		local st = (Store.STATIONS :: any)[e.i]
@@ -547,8 +565,8 @@ local function scene(player: Player, n: number)
 			local run = ramp.d * Estate.CELL
 			local foot = (cf * CFrame.new(0, 3, run / 2)).Position
 			if n == 12 then
-				local route = ShopService.devUpperCar(player)
-				if route then
+				local _, drawn = ShopService.devUpperCar(player)
+				if drawn then
 					look(
 						player,
 						(cf * CFrame.new(16, 4, run / 2)).Position,
@@ -567,6 +585,9 @@ local function scene(player: Player, n: number)
 					ok = true
 				end
 			end
+		end
+		if not cf then
+			print(`[Rampa] cena {n}: não rodou, sem ramp_straight no terreno`)
 		end
 		if not ok then
 			NetService.get("Notify"):FireClient(player, "notify.dev.sceneMissing")
@@ -668,6 +689,27 @@ function DevToolsService.start()
 			-- Simula os Game Passes de expansão e de andares (só fora da produção).
 			EstateService.devUnlockPremium(player)
 		elseif command == "buildDemo" then
+			-- Teste de tela adf62c0: com o shopping montado, o botão montava a
+			-- demo por cima (Diagnóstico de 1 para 96 avisos, 8 caixas sem
+			-- acesso). Com a área da demo ocupada, recusa.
+			local estate = EstateService.getEstate(player)
+			local used: { [string]: boolean } = {}
+			for _, e in (estate and estate.layout or {}) :: any do
+				if type(e) == "table" and e.x and e.z then
+					used[`{e.x},{e.z},{e.f or 0}`] = true
+				end
+			end
+			local clash = 0
+			for _, e in DemoStore.entries() do
+				if used[`{e.x},{e.z},{e.f or 0}`] then
+					clash += 1
+				end
+			end
+			if clash > 0 then
+				NetService.get("Notify"):FireClient(player, "notify.dev.demoBlocked", { n = clash })
+				demoBlocked[player] = true
+				return
+			end
 			-- Supermercado de demonstração (Config/DemoStore) para validar escala.
 			EstateService.devGrant(player, DemoStore.PARCELS, DemoStore.FLOORS)
 			BuildService.devBuild(player, DemoStore.entries())
@@ -679,6 +721,12 @@ function DevToolsService.start()
 			end
 			WorldService.setClock(18.2)
 		elseif command == "stockDemo" then
+			-- O cliente pede logo depois de montar: se a montagem foi recusada
+			-- (área ocupada), não abastece nada por cima.
+			if demoBlocked[player] then
+				demoBlocked[player] = nil
+				return
+			end
 			ShopService.devStock(player)
 		elseif command == "rushDeliveries" then
 			ShopService.devRush(player)

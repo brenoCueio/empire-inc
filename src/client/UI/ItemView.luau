@@ -1,8 +1,8 @@
 --!strict
 --[[
 	ItemView: miniatura 3D de um item do catálogo (ViewportFrame).
-	Usada nos cartões do Construir e nas recompensas. Com `spin`, o item gira
-	devagar enquanto a miniatura existir. Com `drag`, arrastar por cima gira o
+	Usada nos cartões do Construir e nas recompensas. Com `spin`, o item
+	balança devagar de um lado ao outro, sempre com a frente para a câmera. Com `drag`, arrastar por cima gira o
 	modelo e para o giro automático.
 ]]
 
@@ -17,6 +17,7 @@ local Theme = require(script.Parent.Theme)
 
 local ItemView = {}
 
+local SWING = 1 -- rad
 local RBX = {
 	Instance = Instance,
 	Vector3 = Vector3,
@@ -87,9 +88,12 @@ function ItemView.show(
 	camera.Parent = viewport
 	viewport.CurrentCamera = camera
 	if spin or drag then
-		local angle = 0
+		local angle, clock = 0, 0
 		local tilt = math.asin(dir.Y)
-		local flatDir = Vector3.new(dir.X, 0, dir.Z).Unit
+		-- A frente das peças é +Z. Uma volta inteira mostrava as costas lisas (o
+		-- freezer parecia um bloco branco): gira só até SWING para cada lado.
+		-- Arrastar com `drag` continua dando a volta toda.
+		local flatDir = Vector3.zAxis
 		-- Girando, a peça inteira cabe em qualquer ângulo: vale a diagonal, e a
 		-- largura quando a janela é mais alta que larga (o freezer saía cortado).
 		local function around(): number
@@ -136,7 +140,8 @@ function ItemView.show(
 				return
 			end
 			if spin then
-				angle += dt * 0.9
+				clock += dt
+				angle = math.sin(clock * 0.7 + 0.5) * SWING
 			end
 			local side = CFrame.Angles(0, angle, 0):VectorToWorldSpace(flatDir)
 			local turned = side * math.cos(tilt) + Vector3.new(0, math.sin(tilt), 0)

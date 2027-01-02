@@ -15,8 +15,13 @@ Tire um print em cada passo marcado com 📷.
 4. Feche e abra o painel: filtros e ordem continuam como estavam.
 5. Toque no nome de um produto. 📷 Ficha com "Onde posso vender?" e
    miniaturas. Toque num equipamento: o Construir abre nele.
-6. Escolha 17 unidades de arroz e 100 de refrigerante. Abra o Carrinho. 📷
+6. Escolha 17 unidades de arroz (+5 três vezes, depressa, e + duas vezes) e 100
+   de refrigerante (+100). Toque em Adicionar nas duas linhas e abra o Carrinho. 📷
    Arroz mostra 1 caixa cheia + 1 com 7; o total bate com as unidades.
+6a. Toque em Adicionar numa linha sem quantidade: entra 1 unidade e o botão diz
+   "1 no carrinho". Ligue e desligue três filtros: cada um muda no primeiro clique.
+6b. Toque em Adicionar na ponta direita do botão. Se falhar só ali, é a faixa direita
+   da tela, que a frente do catálogo está corrigindo.
 
 ## B. Entrega do fornecedor
 

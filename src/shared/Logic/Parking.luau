@@ -96,7 +96,7 @@ local function network(layout: { [string]: any }, catalog: any, build: any, size
 			end
 			continue
 		end
-		if Infra.SPOTS[e.i] then
+		if Infra.stop(e.i) then
 			table.insert(net.spots, pid)
 		end
 		if item.special == "ramp" then
@@ -440,7 +440,7 @@ function Parking.check(
 	r: number
 ): (Reason?, string?)
 	local item = catalog.get(itemId)
-	if not item or not Infra.SPOTS[itemId] then
+	if not item or not Infra.stop(itemId) then
 		return nil, nil
 	end
 	return problem(network(layout, catalog, build, size), item, x, z, f, r, nil)
@@ -546,18 +546,21 @@ function Parking.looseRamps(
 	return out
 end
 
--- Primeira vaga livre que funciona, para o carro do cliente.
+-- Primeira vaga livre que funciona, para o carro do cliente. only: só esta
+-- vaga ou baia (a busca comum nunca para numa baia de abastecimento).
 function Parking.find(
 	layout: { [string]: any },
 	catalog: any,
 	build: any,
 	size: number,
-	occupied: { [string]: any }
+	occupied: { [string]: any },
+	only: string?
 ): { pid: string, route: { Point }, exit: { Point }? }?
 	local net = network(layout, catalog, build, size)
 	local map: Roads? = nil
 	for _, pid in net.spots do
-		if not occupied[pid] then
+		local mine = if only then pid == only else Infra.SPOTS[layout[pid].i] ~= nil
+		if mine and not occupied[pid] then
 			map = map or roads(net, layout, catalog)
 			local state = stateOf(net, map :: Roads, catalog, pid, layout[pid])
 			if state.ok then

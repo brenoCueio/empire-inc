@@ -363,6 +363,45 @@ for scene, button in { storeStaff = "StaffTab", storeBrand = "BrandTab", storePr
 		ctx.press(button)
 	end)
 end
+local function parking(missing)
+	return company("ParkingController", function(C, ctx)
+		local ClientState = ctx.load("src/client/ClientState")
+		local s = ClientState.get()
+		s.parking = {
+			mode = if missing then "free" else "buyers",
+			spots = 49,
+			covered = if missing then 0 else 40,
+			missing = missing,
+			inside = 12,
+			paid = 23,
+			earned = 184,
+		}
+		ClientState.set(s)
+		C.open()
+	end)
+end
+scenes.parking = parking(nil)
+local function fuel(state)
+	return company("FuelController", function(C, ctx)
+		local ClientState = ctx.load("src/client/ClientState")
+		local s = ClientState.get()
+		s.fuel = state
+		ClientState.set(s)
+		C.open()
+	end)
+end
+scenes.fuel = fuel({
+	l = 620,
+	capacity = 1000,
+	bays = 2,
+	working = 2,
+	n = 48,
+	r = 5760,
+	c = 5184,
+	way = { { l = 250, eta = 84 } },
+})
+scenes.fuelMissing = fuel({ missing = "bay" })
+scenes.parkingMissing = parking("meter")
 -- Painel das máquinas: uma vendendo, uma vazia, uma desligada.
 local function machine(pid, item, num, status, level, cap, slots, n, extra)
 	local day = { n = n, r = n * 6, c = n * 3 }

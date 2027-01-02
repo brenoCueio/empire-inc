@@ -2893,6 +2893,17 @@ do
 		DataService.inSandbox(p2) and mallItems == #DemoMall.entries() and mallSpots == 40,
 		`shopping: {mallItems}/{#DemoMall.entries()} itens, {mallSpots} vagas`
 	)
+	-- Botão "Comprar e abastecer empresa demo" com o shopping montado: recusa.
+	A:fire(p2, "DevCommand", "buildDemo")
+	task.wait(0.2)
+	local afterDemo = 0
+	for _ in DataService.getProfile(p2).estate.layout do
+		afterDemo += 1
+	end
+	check(
+		afterDemo == mallItems and lastNotify(A, p2)[1] == "notify.dev.demoBlocked",
+		`demo não monta por cima do shopping ({afterDemo}/{mallItems})`
+	)
 	local stocked = 0
 	for _ in mall.shop.shelves do
 		stocked += 1
@@ -2922,6 +2933,15 @@ do
 			end
 		end
 		check(line == 1, `shopping: fogão de pratos abastecido ({line})`)
+		-- Lacrados de eletrônicos no depósito (o exposto é mostruário).
+		local sealed = 0
+		for id, n in mall.shop.stock do
+			local p = Products.get(id)
+			if p and p.sealed and n > 0 then
+				sealed += 1
+			end
+		end
+		check(sealed > 0, `shopping: lacrados de eletrônicos no depósito ({sealed})`)
 	end
 	local mallPts = ShopService._points(p2)
 	local doorAt: any = nil
@@ -3267,9 +3287,111 @@ do
 			and (after11 - after10).Magnitude > 1,
 		"cenas 10 e 11: escada rolante e enfeites animados do shopping"
 	)
+	-- Posto: baias ligadas à rua, carro abastece e paga, compra do fornecedor.
+	do
+		local Station = A:service("FuelService")
+		local FuelLogicT = require("../../src/shared/Logic/FuelLogic")
+		local function books(): (number, number)
+			local b = mall.businesses.fuel
+			return if b then b.revenue else 0, if b then b.expenses else 0
+		end
+		local rt = {
+			visuals = { busy = {}, cars = {}, npcs = {} },
+			sim = {},
+			rng = function()
+				return 0.5
+			end,
+		}
+		-- Sem bonecos no teste: o desenho não faz nada e a regra anda sozinha.
+		local function run(seconds: number)
+			for _ = 1, seconds do
+				Station.tick(p2, mall, rt, 1, function()
+					return nil
+				end)
+			end
+		end
+		mall.shop.fuel = FuelLogicT.new()
+		mall.shop.fuel.l = 100
+		local sold0, spent0 = books()
+		run(240)
+		local sold = books() - sold0
+		check(
+			mall.shop.fuel.n > 0 and sold == mall.shop.fuel.r,
+			`posto: {mall.shop.fuel.n} carros pagaram {sold}`
+		)
+		check(
+			mall.shop.fuel.l >= 0 and mall.shop.fuel.l < 10,
+			`posto: para de vender com o tanque vazio ({mall.shop.fuel.l} L)`
+		)
+		A:fire(p2, "BuyFuel", 123)
+		A:fire(p2, "BuyFuel", 500)
+		task.wait(0.2)
+		local _, spent = books()
+		check(
+			#mall.shop.fuel.due == 1 and spent - spent0 == 2700,
+			`posto: pedido pago na hora ({spent - spent0})`
+		)
+		A:fire(p2, "BuyFuel", 1000)
+		task.wait(0.2)
+		check(#mall.shop.fuel.due == 1, "posto: recusa o que não cabe no tanque")
+		-- Sem carro no meio; a loja de verdade também atende este posto, então
+		-- compara só antes e depois deste passo.
+		rt.fuel = nil
+		local tank = mall.shop.fuel.l
+		mall.shop.fuel.due[1].at = 0
+		run(1)
+		check(mall.shop.fuel.l == tank + 500, "posto: caminhão descarregou no tanque")
+	end
+	-- Estacionamento pago: acesso ao totem, cobrança pelo livro-caixa e recusa
+	-- quando falta a cancela.
+	do
+		local Paid = A:service("PaidParkingService")
+		local off = A:service("AccessService").inoperative(mall)
+		local kioskPid, gatePid
+		for pid, e in mall.estate.layout do
+			if e.i == "parking_kiosk" then
+				kioskPid = pid
+			elseif e.i == "parking_gate" then
+				gatePid = pid
+			end
+		end
+		check(
+			kioskPid ~= nil and not off[kioskPid],
+			"estacionamento: dá para chegar ao totem a pé"
+		)
+		check(mall.shop.parking.mode == "buyers", "estacionamento: shopping começa cobrando")
+		A:fire(p2, "SetParkingMode", "gold")
+		A:fire(p2, "SetParkingMode", "all")
+		task.wait(0.2)
+		check(mall.shop.parking.mode == "all", "estacionamento: escolha do dono vale")
+		local function earned(): number
+			local b = mall.businesses.parking
+			return if b then b.revenue else 0
+		end
+		-- Perfil à parte do movimento da loja: números grandes de cliente.
+		-- Antes, fecha a conta dos carros da loja viva: com 45 dentro, o totem
+		-- não atende mais ninguém.
+		Paid.step(p2, mall, {}, 0)
+		local before = earned()
+		Paid.arrived(mall, 900001)
+		Paid.step(p2, mall, { { id = 900001 } }, 90)
+		local at = Paid.payPoint(p2, 900001, roblox.Vector3.new(0, 0, 0))
+		check(at ~= nil, "estacionamento: quem paga passa no totem")
+		Paid.step(p2, mall, {}, 11)
+		check(earned() - before >= 8, `estacionamento: permanência cobrada ({earned() - before})`)
+		local gate = mall.estate.layout[gatePid]
+		mall.estate.layout[gatePid] = nil
+		mall.shop.parking = nil
+		task.wait(1.1)
+		A:fire(p2, "SetParkingMode", "all")
+		task.wait(0.2)
+		check(mall.shop.parking == nil, "estacionamento: sem cancela não cobra")
+		mall.estate.layout[gatePid] = gate
+	end
 	-- Cenas da rampa: o trajeto do carro sobe um andar; picape e caminhão ficam
 	-- no pé da rampa, de frente para ela, e saem quando começa outra cena.
-	local upRoute = ShopService.devUpperCar(p2)
+	local upRoute, upDrawn = ShopService.devUpperCar(p2)
+	check(not upDrawn, "cena 12: sem carro desenhado a cena diz que não rodou")
 	local lowY, highY = math.huge, -math.huge
 	for _, p in upRoute or {} do
 		lowY, highY = math.min(lowY, p.Y), math.max(highY, p.Y)

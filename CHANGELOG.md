@@ -5,7 +5,22 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Versões publicadas na experiência pública só existem com autorização do dono.
 
 
+## 2027-01-02
+- Fornecedor, teste de tela c4b61f1: "Adicionar" ficou maior, encostado na quantidade, com o valor dentro, e sem quantidade escolhida soma 1 unidade. Os atalhos agora somam (+5, +50, +100). Todos os botões do fornecedor agem ao apertar o mouse e aceitam cliques seguidos; a atualização da tela não perde mais o clique. "Limpar filtros" fica sempre no lugar. Com painel aberto, os avisos aparecem no cabeçalho. O clique se perdia porque uma faixa no lado direito da tela engole cliques em qualquer painel; essa correção é da frente do catálogo.
+- Teste de tela adf62c0: a lotação escolhida no Modo de teste não se perde mais ao montar o shopping (ficava em 12). Ritmo medido por caixa; atributo EmpireLanes com ritmo, tempo escolhendo e portão da entrada.
+- Restaurante: quem paga no 3º piso senta nas mesas do mesmo andar (antes ia para a praça de alimentação e saía pela escada).
+- Shopping de teste: eletrônicos com lacrados no depósito (antes nenhuma venda).
+- "Comprar e abastecer empresa demo" recusa quando a área já está ocupada (montava por cima do shopping).
+
 ## 2027-01-01
+- Campos de texto: as letras digitadas logo depois do clique são devolvidas mesmo quando o campo demora a receber o teclado ("banca" virava "nca").
+- Avisos no topo da tela: não seguram mais o clique do que está embaixo, e um toque no aviso o dispensa.
+- Mercadoria: com pouco estoque, a fila da frente de todas as prateleiras aparece primeiro; a banca e a ilha enchiam só um lado. O interior das peças geladas ficou mais escuro.
+- Ferramenta de teste: abastecer a empresa demo também pede bananas e pizza congelada.
+- Ficha da peça e prêmios: o modelo abre de frente e balança para os lados; antes dava a volta inteira e o freezer vertical aparecia de costas, como um bloco branco.
+- Cena 12 (carro de cliente na rampa): não apareceu na TESTE. Agora o carro tenta outro modelo se um falhar, chega sempre ao aparelho do jogador e a cena escreve no log o resultado ou por que não rodou. Roteiro 0cb.
+- Posto de combustível, ciclo básico: baia de abastecimento nova ($1.200), tanque de 1.000 L novo ($2.000) e a bomba retrô, que era decoração e mantém id e preço. O carro entra pela rua, para na baia, o motorista abastece com a mangueira (visor com litros e valor), paga e sai. A gasolina é comprada do fornecedor no painel da bomba (250, 500 ou 1.000 L) e chega em 2 minutos num caminhão-tanque. Vende a $6,00 o litro e custa $5,40. Aparece em Finanças como "Posto de combustível". A baia não conta como vaga. Duas baias no shopping de teste. Roteiro 0ps.
+- Estacionamento pago: totem novo (40 carros) e o parquímetro (5 carros) cobram por tempo de parada, com cancela e acesso a pé. O dono escolhe entre grátis, só quem não compra, ou todos. Tarifa tabelada de $6 a $20; cobrar reduz o movimento em 3% ou 8%. O cliente passa no totem antes de voltar ao carro e a receita aparece em Finanças como "Estacionamento". Começa grátis para todos. Roteiro 0ep.
 - Ajuda: botão "?" em Empresa, Construir, Expandir, Mapa, Finanças, Bônus e Diagnóstico, com perguntas e respostas curtas do tema daquela tela, em português e inglês. São 10 temas (Config/Help), todos também em Ajustes, aba Geral. O tema Fornecedor está pronto; o botão entra com a reforma daquele painel.
 - Interface limpa: F2 (ou Ajustes, aba Geral) esconde tudo, inclusive os avisos de interação, para observar, fotografar e gravar; o menu da esquerda recolhe por uma seta; e o minimapa pode ser desligado, normal ou grande. As escolhas ficam salvas (chave opcional settings.ui).
 - Missões fora da tela. Viraram Bônus e Conquistas, no botão Bônus, com as abas Diário, Sequência, Objetivos, Desafios, Conquistas, Eventos e Códigos. Os 28 objetivos são opcionais, contam ao mesmo tempo e pagam sozinhos, uma vez só; os 21 antigos mantêm progresso e prêmio já pago. O jogador pode escolher um para acompanhar na tela, e por padrão nenhum aparece. Prêmio só em dinheiro do jogo, nunca diamantes.

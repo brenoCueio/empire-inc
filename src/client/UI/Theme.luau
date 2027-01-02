@@ -111,6 +111,17 @@ end
 -- Activated. Se o clique chega ao jogo e não ao botão, vale o lugar dele
 -- (ClickReach). Os três caminhos contam uma vez só.
 local pressable: { [any]: () -> () } = {}
+-- Um clique do mouse, uma ação: se ela troca a tela ou a lista, o botão novo
+-- que ficou embaixo do mouse não pode valer pelo mesmo clique.
+local CLICK = 0.05
+local lastClick = -1
+local function clickOnce(press: () -> ())
+	if os.clock() - lastClick < CLICK then
+		return
+	end
+	press()
+	lastClick = os.clock()
+end
 -- Para o log de cliques de DEV e TESTE: onde estão os botões de fechar da tela
 -- `screen`.
 local function pressRects(screen: Instance?): string
@@ -156,20 +167,24 @@ local function watchClicks()
 				)
 			end
 			if button then
-				pressable[button]()
+				clickOnce(pressable[button])
 			end
 		end
 	end)
 end
 
--- `gap` é a espera entre dois cliques (menor em botões de repetir).
+-- `gap` é a espera entre dois cliques (menor em botões de repetir). O Activated
+-- do mesmo clique do mouse chega ao soltar e não conta de novo, por mais que o
+-- jogador demore.
 function Theme.onPress(button: GuiButton, act: () -> (), gap: number?)
 	local pressed = false
+	local byMouse = false
 	local function press()
 		if pressed then
 			return
 		end
 		pressed = true
+		byMouse = true
 		task.delay(gap or 0.6, function()
 			pressed = false
 		end)
@@ -182,19 +197,29 @@ function Theme.onPress(button: GuiButton, act: () -> (), gap: number?)
 	end)
 	button.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			press()
+			clickOnce(press)
 		end
 	end)
-	button.Activated:Connect(press)
+	button.Activated:Connect(function(input: InputObject?)
+		local mouse = input and input.UserInputType == Enum.UserInputType.MouseButton1
+		if mouse and byMouse then
+			byMouse = false
+			return
+		end
+		press()
+		byMouse = false
+	end)
 end
 
 -- Campo de texto: recebe o teclado ao apertar o mouse, não ao soltar. A tecla
 -- que chega no mesmo quadro do clique passa antes disso: as letras do primeiro
--- terço de segundo são conferidas e o começo perdido volta para o campo.
-local RESCUE = 0.35
+-- segundo são conferidas e o começo perdido volta para o campo.
+local RESCUE = { 0.35, 1 }
 -- Letras e números desde o último clique. Escuta única e permanente: uma
 -- criada só depois do clique já não ouviria a tecla do mesmo quadro.
 local pressed = ""
+-- Apagou desde o clique: o texto menor é escolha de quem digita.
+local edited = false
 local listening = false
 local function listen()
 	if listening then
@@ -203,8 +228,12 @@ local function listen()
 	listening = true
 	UserInputService.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			pressed = ""
+			pressed, edited = "", false
 		elseif input.UserInputType == Enum.UserInputType.Keyboard and #pressed < 40 then
+			if input.KeyCode == Enum.KeyCode.Backspace or input.KeyCode == Enum.KeyCode.Delete then
+				edited = true
+				return
+			end
 			local char = UserInputService:GetStringForKeyCode(input.KeyCode)
 			if string.match(char, "^%w$") then
 				pressed ..= string.lower(char)
@@ -216,24 +245,36 @@ end
 function Theme.quickFocus(box: TextBox)
 	listen()
 	box.InputBegan:Connect(function(input)
-		if input.UserInputType ~= Enum.UserInputType.MouseButton1 or box:IsFocused() then
-			return
+		if input.UserInputType == Enum.UserInputType.MouseButton1 and not box:IsFocused() then
+			box:CaptureFocus()
 		end
-		box:CaptureFocus()
+	end)
+	-- A conferência conta do foco, não do clique: com o jogo pesado o campo só
+	-- recebe o teclado ao soltar o botão, e antes as letras até ali sumiam
+	-- ("banca" virava "nca", teste na tela em adf62c0).
+	local turn = 0
+	box.Focused:Connect(function()
+		turn += 1
+		local mine = turn
 		local before = box.Text
-		task.delay(RESCUE, function()
-			-- Um quadro para a última tecla chegar também ao campo.
-			RunService.Heartbeat:Wait()
-			if not box:IsFocused() or string.sub(box.Text, 1, #before) ~= before then
-				return
-			end
-			local typed = string.sub(box.Text, #before + 1)
-			local missing = LostKeys.missing(pressed, typed)
-			if missing ~= "" then
-				box.Text = before .. missing .. typed
-				box.CursorPosition = #box.Text + 1
-			end
-		end)
+		for _, wait in RESCUE do
+			task.delay(wait, function()
+				-- Um quadro para a última tecla chegar também ao campo.
+				RunService.Heartbeat:Wait()
+				if mine ~= turn or edited or not box:IsFocused() then
+					return
+				end
+				if string.sub(box.Text, 1, #before) ~= before then
+					return
+				end
+				local typed = string.sub(box.Text, #before + 1)
+				local missing = LostKeys.missing(pressed, typed)
+				if missing ~= "" then
+					box.Text = before .. missing .. typed
+					box.CursorPosition = #box.Text + 1
+				end
+			end)
+		end
 	end)
 end
 
