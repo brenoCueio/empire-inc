@@ -139,6 +139,7 @@ export type Event = {
 	stars: number?,
 	shelves: { string }?,
 	byProduct: { [string]: number }?,
+	costs: { [string]: number }?, -- custo de tabela do vendido, por produto
 	-- Saída sem compra: motivo verificável (missing, browse, queueFull,
 	-- slowQueue, noCheckout, noCabin, blocked) e produto que faltou.
 	cause: string?,
@@ -1578,6 +1579,67 @@ local function orderRecipe(
 	})
 end
 
+-- Montagem atômica na estação; sem ingrediente, oferece o pedido mais parecido
+-- que ainda dá. Devolve o resultado (nil = faltou) e o tamanho que saiu.
+function ShopLogic.assembleLine(shop: any, line: any): (any?, string)
+	local stock = shop.station and shop.station[line.station]
+	local menu = RecipeLogic.MENUS[line.menu or ""]
+	if not stock or not menu then
+		return nil, line.p
+	end
+	local order = {
+		size = line.p,
+		flavor = line.flavor,
+		extras = line.extras,
+		remove = line.remove,
+	}
+	local res = RecipeLogic.assemble(stock, menu, order)
+	if res then
+		return res, line.p
+	end
+	local other = RecipeLogic.substitute(stock, menu, order, function(id)
+		return ShopLogic.menuOn(shop, line.station, id)
+	end)
+	if other then
+		return RecipeLogic.assemble(stock, menu, other), other.size
+	end
+	return nil, line.p
+end
+
+-- Drive-thru: tudo o que as estações montam agora, com o cardápio ligado.
+function ShopLogic.recipeChoices(
+	shop: any,
+	layout: { [string]: any },
+	config: any
+): { { st: any, size: string } }
+	local out, seen = {}, {}
+	for _, st in ShopLogic.stations(layout, config) do
+		for _, s in ShopLogic.servable(shop, st.pid, st.menu) do
+			if s.n > 0 and not seen[s.id] and ShopLogic.menuOn(shop, st.pid, s.id) then
+				seen[s.id] = true
+				table.insert(out, { st = st, size = s.id })
+			end
+		end
+	end
+	return out
+end
+
+-- Pedido sorteado entre eles, com sabor e complementos como no balcão.
+function ShopLogic.recipeOrder(
+	shop: any,
+	choices: { { st: any, size: string } },
+	rng: () -> number,
+	config: any
+): any?
+	if #choices == 0 then
+		return nil
+	end
+	local pick = choices[1 + math.floor(rng() * #choices) % #choices]
+	local holder: any = { basket = {} }
+	orderRecipe(shop, holder, pick.st, pick.size, rng, config)
+	return holder.basket[1]
+end
+
 local function release(sim: Sim, c: Customer)
 	for _, line in c.basket do
 		local shelf = line.shelf
@@ -1609,7 +1671,9 @@ local function checkout(
 	shop: any,
 	c: Customer,
 	products: any
-): (number, number, { [string]: number }, { [string]: number })
+): (number, number, { [string]: number }, { [string]: number }, {
+	[string]: number,
+})
 	release(sim, c)
 	local units, amount = 0, 0
 	-- Unidades por produto (vendas recentes no fornecedor).
@@ -1620,6 +1684,12 @@ local function checkout(
 	-- Valor por produto: o serviço separa o relatório de cada negócio
 	-- (varejo, cafeteria...) no mesmo saldo.
 	local byProduct: { [string]: number } = {}
+	-- Custo da mercadoria vendida por produto, pelo preço de tabela do
+	-- fornecedor (Finanças: lucro sobre o vendido).
+	local costByProduct: { [string]: number } = {}
+	local function cost(id: string, value: number)
+		costByProduct[id] = (costByProduct[id] or 0) + value
+	end
 	for _, line in c.basket do
 		local s = if line.shelf then shop.shelves[line.shelf] else nil
 		if line.sealed then
@@ -1629,6 +1699,7 @@ local function checkout(
 				note(line.p, line.u)
 				amount += line.u * line.price
 				byProduct[line.p] = (byProduct[line.p] or 0) + line.u * line.price
+				cost(line.p, line.u * ShopLogic.unitCost(line.p, products))
 			else
 				c.missing += 1
 			end
@@ -1645,6 +1716,7 @@ local function checkout(
 				for _, part in line.parts do
 					shop.shelves[part.shelf].u -= part.u
 					note(part.p, part.u)
+					cost(line.p, part.u * ShopLogic.unitCost(part.p, products))
 				end
 				units += 1
 				amount += line.price
@@ -1653,34 +1725,13 @@ local function checkout(
 				c.missing += 1
 			end
 		elseif line.station then
-			-- Montagem atômica na estação; sem ingrediente, oferece o
-			-- pedido mais parecido que ainda dá; sem nada, o pedido conta como "faltou".
-			local stock = shop.station and shop.station[line.station]
-			local menu = RecipeLogic.MENUS[line.menu or ""]
-			local res, sold = nil, line.p
-			if stock and menu then
-				local order = {
-					size = line.p,
-					flavor = line.flavor,
-					extras = line.extras,
-					remove = line.remove,
-				}
-				res = RecipeLogic.assemble(stock, menu, order)
-				if not res then
-					local station = line.station :: string
-					local other = RecipeLogic.substitute(stock, menu, order, function(id)
-						return ShopLogic.menuOn(shop, station, id)
-					end)
-					if other then
-						res = RecipeLogic.assemble(stock, menu, other)
-						sold = other.size
-					end
-				end
-			end
+			-- Sem nada que dê para montar, o pedido conta como "faltou".
+			local res, sold = ShopLogic.assembleLine(shop, line)
 			if res then
 				units += 1
 				amount += res.price
 				byProduct[sold] = (byProduct[sold] or 0) + res.price
+				cost(sold, res.cost or 0)
 			else
 				c.missing += 1
 			end
@@ -1691,10 +1742,21 @@ local function checkout(
 			note(line.p, u)
 			amount += u * line.price
 			byProduct[line.p] = (byProduct[line.p] or 0) + u * line.price
+			cost(line.p, u * ShopLogic.unitCost(line.p, products))
 		end
 	end
 	c.basket = {}
-	return units, amount, byProduct, unitsSold
+	return units, amount, byProduct, unitsSold, costByProduct
+end
+
+-- Custo de uma unidade pelo preço de tabela do fornecedor (caixa ÷ unidades).
+-- Receita (estação) e serviço não têm caixa: 0 aqui, o custo vem da receita.
+function ShopLogic.unitCost(id: string, products: any): number
+	local p = products.get(id)
+	if not p or (p.unitsPerBox or 0) <= 0 then
+		return 0
+	end
+	return (p.boxCost or 0) / p.unitsPerBox
 end
 
 local function basketUnits(c: Customer): (number, number)
@@ -2226,7 +2288,7 @@ function ShopLogic.step(
 						dines = true
 					end
 				end
-				local units, amount, byProduct, sold = checkout(sim, shop, c, products)
+				local units, amount, byProduct, sold, costs = checkout(sim, shop, c, products)
 				local started = sim.payStart and sim.payStart[c.id]
 				if started then
 					(sim.payStart :: { [number]: number })[c.id] = nil
@@ -2274,6 +2336,7 @@ function ShopLogic.step(
 					units = units,
 					byProduct = byProduct,
 					sold = sold,
+					costs = costs,
 					stars = c.stars,
 				})
 				if seat then

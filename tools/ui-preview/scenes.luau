@@ -402,6 +402,17 @@ scenes.fuel = fuel({
 })
 scenes.fuelMissing = fuel({ missing = "bay" })
 scenes.parkingMissing = parking("meter")
+local function driveThru(missing)
+	return company("DriveThruController", function(C, ctx)
+		local ClientState = ctx.load("src/client/ClientState")
+		local s = ClientState.get()
+		s.drive = { missing = missing, off = false, queue = 3, menu = 6, n = 48, r = 1250 }
+		ClientState.set(s)
+		C.open()
+	end)
+end
+scenes.drive = driveThru(nil)
+scenes.driveMissing = driveThru("exit")
 -- Painel das máquinas: uma vendendo, uma vazia, uma desligada.
 local function machine(pid, item, num, status, level, cap, slots, n, extra)
 	local day = { n = n, r = n * 6, c = n * 3 }

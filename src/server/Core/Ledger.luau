@@ -94,6 +94,14 @@ local function isPositiveInteger(n: any): boolean
 		and math.floor(n) == n
 end
 
+-- Compras de mercadoria (estoque), para o lucro sobre o vendido.
+Ledger.STOCK_REASONS = table.freeze({
+	["supply.order"] = true,
+	["supply.pickup"] = true,
+	["supply.contract"] = true,
+	["fuel.order"] = true,
+} :: { [string]: boolean })
+
 function Ledger.balance(profile: any, ref: string): number?
 	local account = resolve(profile, ref)
 	return account and account.cash
@@ -168,6 +176,12 @@ function Ledger.apply(profile: any, tx: Transaction, now: number): (boolean, Err
 		local r = report or (if fromAccount ~= profile.personal then fromAccount else nil)
 		if r then
 			r.expenses = math.min(r.expenses + tx.amount, Ledger.MAX_BALANCE)
+			-- Finanças, lucro sobre o vendido: mercadoria comprada fica à parte
+			-- (vira custo só quando vende). Campo opcional, só estatística.
+			if Ledger.STOCK_REASONS[tx.reason] then
+				local any = r :: any
+				any.bought = math.min((any.bought or 0) + tx.amount, Ledger.MAX_BALANCE)
+			end
 		end
 	end
 	if tx.category == "refund" and tx.to == "personal" and tx.from == nil then

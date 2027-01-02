@@ -44,7 +44,9 @@ export type ClientState = {
 	-- Gráfico de Finanças: faixas de 10 min (entradas r, saídas e).
 	finance: { { t: number, r: number, e: number } }?,
 	totals: { businessCash: number, revenue: number, expenses: number, profit: number },
-	businesses: { [string]: { cash: number, revenue: number, expenses: number } },
+	businesses: {
+		[string]: { cash: number, revenue: number, expenses: number, cogs: number?, bought: number? },
+	},
 	-- Loja (V0.3): depósito, capacidade e pedidos a caminho (ShopService).
 	shop: {
 		stock: { [string]: number },

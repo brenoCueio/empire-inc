@@ -88,6 +88,11 @@ Foto de cada tela em PC e no emulador de celular (deitado).
 - Seta ao lado do menu: recolhe e mostra. Sair e entrar: a escolha continua.
 - Ajustes, Geral: minimapa desligado, normal e grande; a distância do destino acompanha o tamanho.
 
+**0sr. Vender nos móveis novos**
+- Colocar a peça (banca, ilha, freezer, açougue, pães, roupas, joias), um caixa e uma porta; no painel Dev, apertar "Abastecer móveis colocados". O aviso diz quantas peças e unidades; a banca recebe hortifrúti e os freezers, congelados.
+- Abrir a loja e esperar: o cliente pega o produto, a quantidade na peça cai e ele paga no caixa. Com repositor, a peça volta a encher pelo depósito.
+- Fornecedor: "Voltar", no canto esquerdo, fecha o painel; a tecla P também.
+
 **0sq. Correções do teste em adf62c0**
 - Busca do Construir: clicar na caixa e digitar "banca" na mesma hora; o texto sai inteiro.
 - Botão Dev de abastecer: a banca e os freezers recebem mercadoria nos dois níveis, e o interior das peças geladas aparece escuro.

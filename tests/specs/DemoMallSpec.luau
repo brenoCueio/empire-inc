@@ -135,6 +135,7 @@ return function(t)
 				)
 				t.truthy((count.l_desk_top or 0) >= 4)
 				t.eq(count.griddle, 1)
+				t.truthy((count.chair or 0) >= 72, `cadeiras nas mesas: {count.chair or 0}`)
 			end
 		)
 	end)

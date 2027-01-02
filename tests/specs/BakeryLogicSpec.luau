@@ -183,6 +183,18 @@ return function(t)
 			t.eq(shop.partial.bk_butter, nil)
 		end)
 
+		t.it("custo do vendido: assado vale os ingredientes, comprado vale a caixa", function()
+			local shop = newShop()
+			shop.baked = { n = { bake_roll = 24 }, lost = {}, own = { bake_roll = 24 } }
+			local p = Products.get("bake_roll") :: any
+			local costs = { bake_roll = 30 * p.boxCost / 24, soda_can = 5 }
+			BakeryLogic.soldCosts(shop, costs, { bake_roll = 30, soda_can = 1 }, Products, Bakery)
+			local batch = BakeryLogic.cost(BakeryLogic.recipe("bake_roll", Bakery), Products)
+			t.truthy(math.abs(costs.bake_roll - (batch + 6 * p.boxCost / 24)) < 1e-6)
+			t.eq(costs.soda_can, 5)
+			t.eq(shop.baked.own.bake_roll, nil)
+		end)
+
 		t.it("perfil estranho é recusado", function()
 			t.truthy(BakeryLogic.isValid(nil, nil))
 			t.falsy(BakeryLogic.isValid({ p1 = { s = { bk_flour = -1 }, j = {} } }, nil))

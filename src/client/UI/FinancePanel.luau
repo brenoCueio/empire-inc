@@ -142,6 +142,24 @@ local function renderSide(state: Types.ClientState)
 	for n, id in ids do
 		pair(1 + n, t(`business.{id}`), money(profit(id)), tint(profit(id)))
 	end
+	-- Lucro sobre o vendido: mercadoria conta só quando vende (preço de
+	-- tabela), a comprada e parada fica fora. O "?" explica a diferença.
+	title(50, t("finance.soldTitle"))
+	local sold = {}
+	for _, id in ids do
+		local b = state.businesses[id]
+		local value = b.revenue - (b.cogs or 0) - (b.expenses - (b.bought or 0))
+		table.insert(sold, { id = id, v = value })
+	end
+	table.sort(sold, function(a, b)
+		if a.v == b.v then
+			return a.id < b.id
+		end
+		return a.v > b.v
+	end)
+	for n, row in sold do
+		pair(50 + n, t(`business.{row.id}`), money(row.v), tint(row.v))
+	end
 	title(100, t("finance.recent"))
 	local recent = state.recent or {}
 	if #recent == 0 then
@@ -192,15 +210,14 @@ local function render()
 	tiles[1].set(t("finance.personal"), money(state.personalCash), nil, Theme.colors.positive)
 	tiles[2].set(t("finance.revenue"), money(totals.revenue))
 	tiles[3].set(t("finance.expenses"), money(totals.expenses))
+	local soldTotal = 0
+	for _, b in state.businesses do
+		soldTotal += b.revenue - (b.cogs or 0) - (b.expenses - (b.bought or 0))
+	end
 	tiles[4].set(
-		t("finance.profit"),
+		t("finance.cashProfit"),
 		money(totals.profit),
-		if totals.revenue > 0
-			then t(
-				"finance.margin",
-				{ pct = math.floor(totals.profit / totals.revenue * 100 + 0.5) }
-			)
-			else nil,
+		t("finance.soldProfit", { value = money(soldTotal) }),
 		tint(totals.profit)
 	)
 	chartTitle.Text = t("finance.chart")

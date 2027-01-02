@@ -189,6 +189,13 @@ function BakeryService.bakerApply(player: Player, profile: any, plan: any): bool
 	return ok
 end
 
+-- Custo do que saiu do forno, para o lucro sobre o vendido em Finanças.
+function BakeryService.soldCosts(shop: any, costs: any, sold: any)
+	if costs and sold then
+		BakeryLogic.soldCosts(shop, costs, sold, Products, Bakery)
+	end
+end
+
 function BakeryService.noteLost(shop: any, productId: string, units: number)
 	BakeryLogic.noteLost(shop, productId, units, Bakery)
 end

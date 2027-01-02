@@ -4,7 +4,8 @@
 
 	shop.ovens[pid] = { s = { [ingrediente] = quantidade }, j = { { r, t } } }
 	  r = receita (Config/Bakery), t = segundos que faltam (0 = pronta).
-	shop.baked = { n = { [produto] = unidades assadas }, lost = { ... } }
+	shop.baked = { n = { [produto] = unidades assadas }, lost = { ... },
+	  own = { [produto] = assadas aqui e ainda não vendidas } }
 
 	Nada some nem duplica: o ingrediente sai do forno quando a fornada começa; a
 	fornada só vira mercadoria quando alguém a tira; vender o forno devolve tudo.
@@ -372,6 +373,39 @@ end
 local function noteBaked(shop: any, id: string, units: number)
 	shop.baked = shop.baked or { n = {}, lost = {} }
 	shop.baked.n[id] = (shop.baked.n[id] or 0) + units
+	shop.baked.own = shop.baked.own or {}
+	shop.baked.own[id] = (shop.baked.own[id] or 0) + units
+end
+
+-- Baixa das assadas aqui (primeiro elas, depois as compradas prontas).
+local function useOwn(shop: any, id: string, units: number): number
+	local own = shop.baked and shop.baked.own
+	local n = math.min(units, (own and own[id]) or 0)
+	if n > 0 then
+		own[id] = if own[id] > n then own[id] - n else nil
+	end
+	return n
+end
+
+-- Finanças: o pão assado aqui custou os ingredientes, não a caixa pronta.
+-- Corrige `costs` (custo por produto da venda) com as unidades vendidas.
+function BakeryLogic.soldCosts(
+	shop: any,
+	costs: { [string]: number },
+	sold: { [string]: number },
+	products: any,
+	config: any
+)
+	for id, units in sold do
+		local recipe = BakeryLogic.recipe(id, config)
+		local n = if recipe and costs[id] then useOwn(shop, id, units) else 0
+		if n > 0 then
+			local product = products.get(id)
+			local saved = (product.boxCost - BakeryLogic.cost(recipe, products))
+				/ product.unitsPerBox
+			costs[id] = math.max(0, costs[id] - n * saved)
+		end
+	end
 end
 
 -- O jogador tira uma fornada pronta com as mãos vazias (vira caixa na mão).
@@ -404,6 +438,7 @@ end
 function BakeryLogic.noteLost(shop: any, id: string, units: number, config: any)
 	if shop.baked and BakeryLogic.recipe(id, config) then
 		shop.baked.lost[id] = (shop.baked.lost[id] or 0) + units
+		useOwn(shop, id, units)
 	end
 end
 
@@ -610,7 +645,12 @@ end
 
 function BakeryLogic.isValid(ovens: any, baked: any): boolean
 	if baked ~= nil then
-		if type(baked) ~= "table" or not isCounts(baked.n) or not isCounts(baked.lost) then
+		if
+			type(baked) ~= "table"
+			or not isCounts(baked.n)
+			or not isCounts(baked.lost)
+			or not isCounts(baked.own or {})
+		then
 			return false
 		end
 	end
