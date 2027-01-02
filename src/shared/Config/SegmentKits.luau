@@ -37,7 +37,7 @@ local DARK: Rgb = { 36, 38, 44 }
 local WHITE: Rgb = { 240, 241, 243 }
 local GLASS: Rgb = { 196, 226, 240 }
 -- Fundo dos congelados: escuro, para o vidro e a mercadoria aparecerem.
-local COLD: Rgb = { 84, 112, 138 }
+local COLD: Rgb = { 44, 60, 80 }
 local GOLD: Rgb = { 212, 175, 90 }
 local GREEN: Rgb = { 70, 200, 120 }
 local SCREEN: Rgb = { 70, 150, 220 }

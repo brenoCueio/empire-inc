@@ -84,9 +84,14 @@ Foto de cada tela em PC e no emulador de celular (deitado).
 
 **0sp. Ajuda e interface limpa**
 - "?" em Empresa, Construir, Expandir, Mapa, Finanças, Bônus e Diagnóstico: abre no tema certo, por cima da tela, e o X volta para ela sem fechá-la.
-- F2 esconde tudo; F2 de novo traz tudo de volta como estava. Esconder por Ajustes e voltar tocando no canto de cima, à direita. Com tudo escondido, apertar L abre a Empresa e a interface volta.
+- F2 esconde tudo; F2 de novo traz tudo de volta como estava. Esconder por Ajustes e voltar tocando embaixo, no centro. Com tudo escondido, apertar L abre a Empresa e a interface volta.
 - Seta ao lado do menu: recolhe e mostra. Sair e entrar: a escolha continua.
 - Ajustes, Geral: minimapa desligado, normal e grande; a distância do destino acompanha o tamanho.
+
+**0sq. Correções do teste em adf62c0**
+- Busca do Construir: clicar na caixa e digitar "banca" na mesma hora; o texto sai inteiro.
+- Botão Dev de abastecer: a banca e os freezers recebem mercadoria nos dois níveis, e o interior das peças geladas aparece escuro.
+- Ficha do freezer vertical: abre de frente e balança sem mostrar as costas; arrastar dá a volta toda.
 
 **C. Conferir ao sair**
 11. Saldo, diamantes e território iguais aos de antes do Modo de teste.

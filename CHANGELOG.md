@@ -12,6 +12,10 @@ Versões publicadas na experiência pública só existem com autorização do do
 - "Comprar e abastecer empresa demo" recusa quando a área já está ocupada (montava por cima do shopping).
 
 ## 2027-01-01
+- Campos de texto: as letras digitadas logo depois do clique são devolvidas mesmo quando o campo demora a receber o teclado ("banca" virava "nca").
+- Mercadoria: com pouco estoque, a fila da frente de todas as prateleiras aparece primeiro; a banca e a ilha enchiam só um lado. O interior das peças geladas ficou mais escuro.
+- Ferramenta de teste: abastecer a empresa demo também pede bananas e pizza congelada.
+- Ficha da peça e prêmios: o modelo abre de frente e balança para os lados; antes dava a volta inteira e o freezer vertical aparecia de costas, como um bloco branco.
 - Ajuda: botão "?" em Empresa, Construir, Expandir, Mapa, Finanças, Bônus e Diagnóstico, com perguntas e respostas curtas do tema daquela tela, em português e inglês. São 10 temas (Config/Help), todos também em Ajustes, aba Geral. O tema Fornecedor está pronto; o botão entra com a reforma daquele painel.
 - Interface limpa: F2 (ou Ajustes, aba Geral) esconde tudo, inclusive os avisos de interação, para observar, fotografar e gravar; o menu da esquerda recolhe por uma seta; e o minimapa pode ser desligado, normal ou grande. As escolhas ficam salvas (chave opcional settings.ui).
 - Missões fora da tela. Viraram Bônus e Conquistas, no botão Bônus, com as abas Diário, Sequência, Objetivos, Desafios, Conquistas, Eventos e Códigos. Os 28 objetivos são opcionais, contam ao mesmo tempo e pagam sozinhos, uma vez só; os 21 antigos mantêm progresso e prêmio já pago. O jogador pode escolher um para acompanhar na tela, e por padrão nenhum aparece. Prêmio só em dinheiro do jogo, nunca diamantes.
