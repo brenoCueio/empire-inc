@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-02
+- Padaria: o padeiro só assa o que tem vitrine (antes, com o depósito cheio, as fornadas sem vitrine travavam os fornos). O painel Produção avisa "sem vitrine livre", o forno sem kits diz "sem kits de pratos" em vez de "vazio", e o shopping de teste começa com ingredientes no depósito.
 - Campos de texto: letras que chegam até 0,15 s antes do clique também voltam ao campo ("banca" ainda virava "anca" às vezes), com uma linha "[Campo]" no log de teste para achar a causa se acontecer de novo.
 - Marcas próprias (docs/BRANDS.md): registro central em Config/Brands, com Big Açaí liberado só no Studio. Na TESTE e na produção entra uma marca fictícia, por causa das regras de publicidade do Roblox. A logomarca entra por um id de imagem ainda provisório.
 - Big Açaí: 12 peças novas no Construir (balcão, quiosque, freezer, mesa, guarda-sol, letreiro, totem, cardápio digital, banner, painel, placa e copo gigante), 7 produtos especiais e 3 complementos. Lucro bruto simulado de $63 para $67 por minuto.

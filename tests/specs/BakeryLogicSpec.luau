@@ -127,8 +127,45 @@ return function(t)
 			t.eq(BakeryLogic.onHand(shop, "bake_roll", Products), Bakery.TARGET * 24)
 			-- Receita desligada: vende tudo e ninguém assa mais.
 			t.truthy(BakeryLogic.setRecipe(shop, layout, "oven", "bake_roll", false, Bakery))
+			-- (A baguete usa os mesmos ingredientes e pode ocupar a vitrine vazia.)
 			shop.shelves, shop.stock, shop.partial = {}, {}, {}
-			t.eq(BakeryLogic.bakerPlan(shop, layout, Products, Store, Bakery), nil)
+			local other = BakeryLogic.bakerPlan(shop, layout, Products, Store, Bakery)
+			t.truthy(other == nil or other.product ~= "bake_roll")
+		end)
+
+		t.it("padeiro não assa o que não tem vitrine: forno nunca fica preso", function()
+			local shop, layout = newShop(), plan()
+			-- Depósito cheio, uma vitrine com pão de queijo e dois fornos.
+			shop.stock.soda_can = 24
+			shop.shelves.case = { p = "cheese_bread", u = 24 }
+			for _, r in Bakery.RECIPES do
+				fill(shop, "oven", r.id, 4)
+				fill(shop, "wood", r.id, 4)
+			end
+			local sold = 0
+			for i = 1, 600 do
+				if i % 24 == 0 then
+					fill(shop, "oven", "cheese_bread", 1)
+				end
+				local p = BakeryLogic.bakerPlan(shop, layout, Products, Store, Bakery)
+				if p then
+					t.eq(p.product, "cheese_bread")
+					BakeryLogic.bakerApply(shop, layout, p, Products, Store, Bakery)
+				end
+				BakeryLogic.step(shop, layout, 5, Bakery)
+				if shop.shelves.case.u > 0 then
+					shop.shelves.case.u -= 1
+					sold += 1
+				end
+			end
+			t.truthy(sold > 24 * 5, `vendeu {sold}`)
+			-- Uma vitrine livre: só uma receita nova entra, mesmo com dois fornos.
+			shop.ovens.oven.j, shop.ovens.wood.j = {}, {}
+			shop.shelves.case = nil
+			local first = BakeryLogic.bakerPlan(shop, layout, Products, Store, Bakery) :: any
+			BakeryLogic.bakerApply(shop, layout, first, Products, Store, Bakery)
+			local second = BakeryLogic.bakerPlan(shop, layout, Products, Store, Bakery) :: any
+			t.eq(second and second.product, first.product)
 		end)
 
 		t.it("sem vitrine livre nem depósito, a fornada espera no forno", function()

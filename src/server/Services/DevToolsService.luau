@@ -19,6 +19,7 @@ local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
 local DemoStore = require(ReplicatedStorage.Shared.Config.DemoStore)
 local DemoMall = require(ReplicatedStorage.Shared.Config.DemoMall)
 local Store = require(ReplicatedStorage.Shared.Config.Store)
+local BakeryLogic = require(ReplicatedStorage.Shared.Logic.BakeryLogic)
 local RecipeLogic = require(ReplicatedStorage.Shared.Logic.RecipeLogic)
 local CornerShop = require(ReplicatedStorage.Shared.Config.CornerShop)
 local BuildService = require(script.Parent.BuildService)
@@ -32,6 +33,7 @@ local FuelService = require(script.Parent.FuelService)
 local ShopService = require(script.Parent.ShopService)
 local RewardService = require(script.Parent.RewardService)
 local VehicleService = require(script.Parent.VehicleService)
+local Bakery = require(ReplicatedStorage.Shared.Config.Bakery)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
@@ -390,7 +392,13 @@ buildMall = function(player: Player, data: any, fill: number?)
 					-- Teste de tela c4b61f1: o movimento caía com o tempo e "faltou
 					-- produto" virou o 2º motivo. O depósito começava vazio e os
 					-- repositores não tinham o que repor. Três reposições de cada.
-					if product and product.unitsPerBox > 0 and not product.sealed then
+					if
+						product
+						and product.unitsPerBox > 0
+						and not product.sealed
+						-- O que o padeiro assa não começa com pronto no depósito.
+						and not BakeryLogic.recipe(pick, Bakery)
+					then
 						data.shop.stock[pick] = (data.shop.stock[pick] or 0)
 							+ math.ceil(3 * d.units / sections / product.unitsPerBox)
 					end
@@ -438,6 +446,14 @@ buildMall = function(player: Player, data: any, fill: number?)
 	end
 	-- Depósito abastecido (QA de tela cb7785a: porta-paletes vazios, sem
 	-- reposição para ver).
+	-- Ingredientes para o repositor levar aos fornos; o depósito do Modo de teste
+	-- se repõe a partir do que existe no começo.
+	for key in Bakery.CAP do
+		local product = Products.ingredientFor(key)
+		if product then
+			data.shop.stock[product.id] = (data.shop.stock[product.id] or 0) + 2
+		end
+	end
 	ShopService.devStock(player)
 	ShopService.devRefresh(player)
 	local territory = EstateService.territoryOf(player)

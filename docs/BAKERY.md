@@ -32,6 +32,10 @@ Não inclui repositor, caixa nem custo de loja aberta. A açaiteria completa dá
 de lucro bruto por minuto. Com bolos, um forno só não acompanha a procura: dois
 fornos ou dois padeiros rendem mais. Gás e energia não são cobrados.
 
+O padeiro só começa uma fornada que tem vitrine: uma que já expõe o produto, uma
+fixada nele ou uma livre (`BakeryLogic.homes`). Sem essa regra, com uma vitrine e
+o depósito cheio, as fornadas prontas ocupavam os fornos para sempre.
+
 Receita nova: uma linha em `Bakery.RECIPES`, o produto e os ingredientes em
 `Products`, a capacidade em `Bakery.CAP` e os textos.
 

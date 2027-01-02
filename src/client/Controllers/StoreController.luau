@@ -1003,7 +1003,13 @@ local function render()
 		if total[key] > 1 then
 			piece ..= ` {seen[key]}`
 		end
-		label.Text = `{piece}: {productLabel(s.p)} ({s.u}/{s.capacity})`
+		-- No forno a conta é dos kits de pratos; as fornadas ficam em Produção.
+		local what = if not s.p
+				and s.i
+				and Bakery.OVENS[s.i]
+			then t("oven.noKits")
+			else productLabel(s.p)
+		label.Text = `{piece}: {what} ({s.u}/{s.capacity})`
 		-- Produto fixo do expositor: o repositor só traz esse produto.
 		local button = Theme.button(row, "Assign", Theme.colors.actionDark)
 		button.AnchorPoint = Vector2.new(1, 0.5)
