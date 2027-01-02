@@ -424,6 +424,8 @@ Store.EXPENSIVE_PCT = 25
 -- dono está no jogo. seconds = tempo de uma viagem (uma caixa).
 -- Caixa: cada um atende um caixa. Sem funcionário, o caixa só atende com o
 -- dono parado perto dele (CASHIER_REACH).
+-- Caixas que o repositor leva por viagem (carrinho), até encher o expositor.
+Store.RESTOCK_CART_BOXES = 4
 Store.STAFF = table.freeze({
 	cashier = table.freeze({ salary = 6, max = 6, icon = "💵" }),
 	stocker = table.freeze({ salary = 5, max = 3, seconds = 7, icon = "📦" }),
