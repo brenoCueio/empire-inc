@@ -130,6 +130,13 @@ local function render()
 			)
 		end
 	end
+	local oil = fuel.sold and fuel.sold.oil
+	if oil then
+		table.insert(
+			lines,
+			t("fuel.oil", { n = Format.integer(oil.n, locale), amount = money(oil.r) })
+		)
+	end
 	if fuel.store then
 		table.insert(lines, t("fuel.visits", { n = Format.integer(fuel.visits or 0, locale) }))
 	end
@@ -321,7 +328,7 @@ function FuelController.init()
 		end)
 		tabs[kind] = tab
 	end
-	info = Theme.label(panel, "Info", 14, Theme.fonts.body, Theme.colors.text)
+	info = Theme.label(panel, "Info", 13, Theme.fonts.body, Theme.colors.text)
 	info.LayoutOrder = 3
 	info.Size = UDim2.fromScale(1, 0)
 	info.AutomaticSize = Enum.AutomaticSize.Y

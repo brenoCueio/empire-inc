@@ -33,6 +33,12 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   3. Esperar uns 5 minutos: Finanças mostra "Venda de etanol" e "Venda de diesel".
   4. Na aba Diesel, comprar 250 L: o aviso diz o combustível e o caminhão-tanque vem.
 
+0pg. Gerente do posto e óleo (Modo de teste, montar o shopping de novo; uns 5 minutos; junto com 0pv).
+  1. Ao lado do tanque da gasolina, o gerente de camisa vermelha com prancheta no crachá. Ele fica fora da rua e não está dentro de outra peça. Print.
+  2. Depois de alguns minutos de vendas, aviso "Gerente do posto: ... L comprados" e o caminhão-tanque chega. Print do aviso.
+  3. "Ver posto": a linha "Óleo" aparece depois da primeira venda (até uns 8 minutos). O painel inteiro cabe na tela.
+  4. Empresa, Equipe: demitir o gerente. O tanque baixa e ninguém compra. Isso também permite refazer a compra à mão do 0ps.
+
 0pv. Aspirador e conveniência (Modo de teste, montar o shopping de novo; loja aberta; uns 5 minutos; junto com 0ps).
   1. Ao lado do carregador branco, uma baia com o aspirador laranja no fundo. O motorista desce, a mangueira liga no carro e o visor mostra $10. Print.
   2. Atrás do posto, placa verde e branca com copo e sacola. Print.

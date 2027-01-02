@@ -318,6 +318,39 @@ function FuelLogic.order(saved: Saved, liters: number, now: number, cfg: any, ki
 	})
 end
 
+-- O que o gerente pede agora: o maior pedido que cabe e que o saldo paga sem
+-- baixar da reserva (nil = nada). O tipo mais vazio vem primeiro.
+function FuelLogic.restock(
+	saved: Saved,
+	tanks: { [string]: number },
+	cash: number,
+	cfg: any
+): (number?, string?)
+	local worst, share = nil, cfg.LOW
+	for _, kind in cfg.TYPE_ORDER do
+		local capacity = tanks[kind] or 0
+		if capacity > 0 then
+			local have = FuelLogic.tank(saved, kind).l + FuelLogic.onTheWay(saved, kind)
+			if have / capacity < share then
+				worst, share = kind, have / capacity
+			end
+		end
+	end
+	if not worst then
+		return nil, nil
+	end
+	for i = #cfg.ORDERS, 1, -1 do
+		local liters = cfg.ORDERS[i]
+		if
+			cash - FuelLogic.cost(liters, cfg, worst) >= cfg.RESERVE
+			and not FuelLogic.refuse(saved, liters, tanks[worst], cfg, worst)
+		then
+			return liters, worst
+		end
+	end
+	return nil, nil
+end
+
 -- Descarrega os pedidos vencidos. Devolve os litros que entraram, por tipo. Se o tanque
 -- foi vendido no meio do caminho, nada se perde: fica guardado para o próximo.
 function FuelLogic.deliver(saved: Saved, now: number): { [string]: number }

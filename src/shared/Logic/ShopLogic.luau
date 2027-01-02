@@ -1969,6 +1969,27 @@ local function cabinsOf(layout: { [string]: any }, config: any): { [string]: boo
 	return out
 end
 
+-- Tira uma unidade de um expositor, sem mexer no que está reservado para quem
+-- já pegou. Devolve preço e custo (nil = nada livre).
+function ShopLogic.takeUnit(
+	sim: Sim,
+	shop: any,
+	layout: { [string]: any },
+	id: string,
+	products: any,
+	config: any
+): (number?, number?)
+	local product = products.get(id)
+	for _, d in ShopLogic.displays(layout, config) do
+		local shelf = shop.shelves[d.pid]
+		if product and shelf and shelf.p == id and available(sim, shop, d.pid) >= 1 then
+			shelf.u -= 1
+			return ShopLogic.unitPrice(shop, product), ShopLogic.unitCost(id, products)
+		end
+	end
+	return nil, nil
+end
+
 -- Um cliente novo entra na loja. Devolve o número dele.
 local function enter(
 	sim: Sim,

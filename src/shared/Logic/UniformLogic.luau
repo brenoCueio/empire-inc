@@ -47,6 +47,7 @@ UniformLogic.SYMBOLS = table.freeze({
 	boxoffice = "ticket",
 	drivethru = "burger",
 	attendant = "flame",
+	stationmanager = "clipboard",
 	baker = "loaf",
 	cupmaker = "cup",
 })
@@ -64,6 +65,7 @@ local DEFAULTS: { [string]: Spec } = {
 	boxoffice = { p = "vest", c = 7, h = false },
 	drivethru = { p = "apron", c = 1, h = true },
 	attendant = { p = "overall", c = 1, h = true },
+	stationmanager = { p = "shirt", c = 1, h = false },
 	baker = { p = "apron", c = 6, h = true },
 	cupmaker = { p = "apron", c = 9, h = true },
 }
@@ -395,6 +397,24 @@ function UniformLogic.parts(spec: Spec, role: string): { Piece }
 				offset = { 0.5, 0.35, -0.64 },
 				color = c,
 				angle = 45,
+			})
+		end
+	elseif symbol == "clipboard" then
+		-- Prancheta: folha clara, presilha e duas linhas.
+		for _, p in
+			{
+				{ 0.17, 0.22, 0.35, 0.04, { 245, 246, 250 } },
+				{ 0.08, 0.04, 0.46, 0.05, { 90, 96, 110 } },
+				{ 0.11, 0.02, 0.38, 0.05, { 210, 60, 60 } },
+				{ 0.11, 0.02, 0.32, 0.05, { 90, 96, 110 } },
+			} :: { any }
+		do
+			table.insert(out, {
+				anchor = "UpperTorso",
+				name = "UniSymbol",
+				size = { p[1], p[2], p[4] },
+				offset = { 0.5, p[3], -0.64 },
+				color = p[5],
 			})
 		end
 	elseif symbol == "burger" then

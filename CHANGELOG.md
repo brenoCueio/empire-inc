@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-02
+- Posto: gerente ($2 por minuto, opcional) compra combustível sozinho quando o tanque baixa e deixa pelo menos $1.000 no saldo. O frentista vende o óleo de motor exposto na loja a 1 em cada 10 motoristas. Simulação em docs/FUEL.md.
 - Posto: aspirador de carro ($900, cobra $10 por carro) e placa de conveniência ($600). Com a placa, 35% de quem abastece ou recarrega estaciona o mesmo carro e entra na loja para uma compra rápida. Precisa da loja aberta e de vaga livre. Simulação em docs/FUEL.md, sem despesa fixa nova. Painel do posto mais baixo, para caber no celular.
 - Correção: nenhum cliente da loja chegava de carro desde a mudança do limite de itens (c03cb50), em qualquer terreno com vagas, e por isso o estacionamento pago nunca recebia. A loja procurava a vaga numa lista de peças sem o asfalto. Agora usa o terreno completo, com as ruas guardadas até a planta mudar. O painel também mostra quantos carros estão parados agora.
 - Correção vista no teste de tela: os avisos "Ver posto", "Ver drive-thru" e "Configurar" do estacionamento não apareciam. O modelo chega ao aparelho antes das partes, e o aviso só tentava uma vez. Agora tenta de novo a cada parte que chega (PiecePrompt), em todo terreno, e alcança 10 studs em vez de 8. O elevador tinha a mesma falha e recebeu a mesma correção. Roteiro 0ps passo 3, 0dt passo 4, 0ep passo 1.

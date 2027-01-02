@@ -3691,6 +3691,8 @@ do
 		-- Conta zerada, mas contagem à frente da loja viva: o número da venda é
 		-- a contagem, e o livro-caixa recusa número repetido.
 		local N = 1000
+		-- O gerente da loja viva compraria no meio das contas; volta no fim.
+		mall.shop.staff.stationmanager = 0
 		mall.shop.fuel = FuelLogicT.new()
 		mall.shop.fuel.l = 100
 		mall.shop.fuel.n = N
@@ -3870,6 +3872,40 @@ do
 		local function earned(): number
 			local b = mall.businesses.parking
 			return if b then b.revenue else 0
+		end
+		-- Gerente e óleo: a loja viva compra combustível e vende o do expositor.
+		do
+			local oilShelf
+			for pid, shelf in mall.shop.shelves do
+				local entry = mall.estate.layout[string.match(pid, "^(.-)%-s%d+$") or pid]
+				if not oilShelf and entry and string.find(entry.i, "^shelf") and shelf.p then
+					oilShelf = shelf
+				end
+			end
+			check(oilShelf ~= nil, "posto: shopping tem expositor para o óleo")
+			if oilShelf then
+				oilShelf.p, oilShelf.u = "part_oil", 40
+			end
+			mall.shop.staff.stationmanager = 1
+			mall.shop.fuel.l, mall.shop.fuel.due = 100, {}
+			local s = mall.shop.fuel.s
+			s.oil = { n = 1000, r = 0 }
+			local managed = false
+			for _ = 1, 3000 do
+				ShopService._simulate(p2, 0.5)
+				managed = managed or #mall.shop.fuel.due > 0
+				if s.oil.n > 1000 and managed then
+					break
+				end
+				if mall.shop.fuel.l < 50 then
+					mall.shop.fuel.l = 500
+				end
+			end
+			check(managed, "posto: gerente compra combustível sozinho")
+			check(
+				s.oil.n > 1000 and s.oil.r == (s.oil.n - 1000) * 65,
+				`posto: frentista vendeu {s.oil.n - 1000} óleo do expositor`
+			)
 		end
 		-- Conveniência: motorista do posto vira cliente da loja viva.
 		A:service("FuelService").devFill(mall)
