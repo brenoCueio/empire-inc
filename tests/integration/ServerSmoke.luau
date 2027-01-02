@@ -3245,6 +3245,13 @@ do
 			ShopService._simulate(p2, 1)
 		end
 		check(baked() > before, `shopping: fornadas saem do forno ({before} para {baked()})`)
+		-- Pão de queijo assado aqui entrava em Finanças como cafeteria, e a
+		-- padaria aparecia só com despesa.
+		local books = mall.businesses.bakery :: any
+		check(
+			books and books.revenue > 0 and (books.cogs or 0) > 0,
+			"shopping: a venda das fornadas entra na padaria"
+		)
 	end
 	-- Botão "Abastecer móveis colocados": enche a peça vazia e não monta nada.
 	do

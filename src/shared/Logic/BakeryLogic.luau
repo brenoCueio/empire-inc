@@ -387,25 +387,49 @@ local function useOwn(shop: any, id: string, units: number): number
 	return n
 end
 
+-- Finanças: quanto da venda de cada produto saiu do forno da casa. Pão de queijo
+-- e croissant são da cafeteria quando comprados prontos; assados aqui, a receita
+-- é da padaria, que pagou o padeiro e os ingredientes. Não muda o estado.
+function BakeryLogic.ownSales(
+	shop: any,
+	values: { [string]: number },
+	sold: { [string]: number },
+	config: any
+): { [string]: number }
+	local out: { [string]: number } = {}
+	local own = shop.baked and shop.baked.own or {}
+	for id, units in sold do
+		local n = math.min(units, own[id] or 0)
+		if n > 0 and values[id] and BakeryLogic.recipe(id, config) then
+			out[id] = math.floor(values[id] * n / units + 0.5)
+		end
+	end
+	return out
+end
+
 -- Finanças: o pão assado aqui custou os ingredientes, não a caixa pronta.
--- Corrige `costs` (custo por produto da venda) com as unidades vendidas.
+-- Corrige `costs` (custo por produto da venda) com as unidades vendidas e
+-- devolve a parte do custo que é das assadas aqui.
 function BakeryLogic.soldCosts(
 	shop: any,
 	costs: { [string]: number },
 	sold: { [string]: number },
 	products: any,
 	config: any
-)
+): { [string]: number }
+	local ownCosts: { [string]: number } = {}
 	for id, units in sold do
 		local recipe = BakeryLogic.recipe(id, config)
 		local n = if recipe and costs[id] then useOwn(shop, id, units) else 0
 		if n > 0 then
 			local product = products.get(id)
-			local saved = (product.boxCost - BakeryLogic.cost(recipe, products))
-				/ product.unitsPerBox
+			local each = BakeryLogic.cost(recipe, products) / product.unitsPerBox
+			local saved = product.boxCost / product.unitsPerBox - each
 			costs[id] = math.max(0, costs[id] - n * saved)
+			ownCosts[id] = math.min(costs[id], n * each)
 		end
 	end
+	return ownCosts
 end
 
 -- O jogador tira uma fornada pronta com as mãos vazias (vira caixa na mão).

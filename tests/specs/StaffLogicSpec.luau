@@ -186,5 +186,14 @@ return function(t)
 				t.eq(seen[role], 1, role)
 			end
 		end)
+
+		t.it("depósito mais perto: o do mesmo andar ganha do que está logo abaixo", function()
+			local ground = { X = 0, Y = 0, Z = 0 }
+			local upstairs = { X = 60, Y = 32, Z = 0 }
+			local spots = { ground, upstairs }
+			t.eq(StaffLogic.nearest(spots, { X = 5, Y = 32, Z = 0 }), upstairs)
+			t.eq(StaffLogic.nearest(spots, { X = 55, Y = 0, Z = 0 }), ground)
+			t.eq(StaffLogic.nearest({}, ground), nil)
+		end)
 	end)
 end

@@ -6,6 +6,9 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-02
+- Finanças: o pão de queijo e o croissant assados na casa contam na Padaria, que pagou padeiro e ingredientes. Antes a receita ia para a Cafeteria e a Padaria mostrava só despesa.
+- Funcionários: o repositor e o padeiro usam o depósito mais perto do destino, de preferência no mesmo andar. Antes todos usavam o primeiro depósito, no térreo.
+- Shopping de teste: duas estantes de pães e um porta-paletes no 3º piso.
 - Posto: gerente ($2 por minuto, opcional) compra combustível sozinho quando o tanque baixa e deixa pelo menos $1.000 no saldo. O frentista vende o óleo de motor exposto na loja a 1 em cada 10 motoristas. Simulação em docs/FUEL.md.
 - Posto: aspirador de carro ($900, cobra $10 por carro) e placa de conveniência ($600). Com a placa, 35% de quem abastece ou recarrega estaciona o mesmo carro e entra na loja para uma compra rápida. Precisa da loja aberta e de vaga livre. Simulação em docs/FUEL.md, sem despesa fixa nova. Painel do posto mais baixo, para caber no celular.
 - Correção: nenhum cliente da loja chegava de carro desde a mudança do limite de itens (c03cb50), em qualquer terreno com vagas, e por isso o estacionamento pago nunca recebia. A loja procurava a vaga numa lista de peças sem o asfalto. Agora usa o terreno completo, com as ruas guardadas até a planta mudar. O painel também mostra quantos carros estão parados agora.

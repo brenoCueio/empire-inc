@@ -34,7 +34,15 @@ fornos ou dois padeiros rendem mais. Gás e energia não são cobrados.
 
 O padeiro só começa uma fornada que tem vitrine: uma que já expõe o produto, uma
 fixada nele ou uma livre (`BakeryLogic.homes`). Sem essa regra, com uma vitrine e
-o depósito cheio, as fornadas prontas ocupavam os fornos para sempre.
+o depósito cheio, as fornadas prontas ocupavam os fornos para sempre. Uma fornada
+pronta ainda espera no forno enquanto a vitrine não tem lugar para meia caixa.
+
+Em Finanças, pão de queijo e croissant comprados prontos são da Cafeteria; os
+assados na casa são da Padaria, com o custo dos ingredientes (`BakeryLogic.ownSales`).
+
+Um padeiro ($7/min) não se paga com uma vitrine só. No shopping de teste, 30 min
+simulados: com uma vitrine a padaria perde; com três (vitrine e duas estantes)
+sobram cerca de $100 depois do salário, sem mexer em preço.
 
 Receita nova: uma linha em `Bakery.RECIPES`, o produto e os ingredientes em
 `Products`, a capacidade em `Bakery.CAP` e os textos.
