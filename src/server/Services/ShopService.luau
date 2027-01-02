@@ -66,6 +66,7 @@ local RoadPoints = require(script.Parent.Parent.World.RoadPoints)
 local PaidParkingService = require(script.Parent.PaidParkingService)
 local AccessService = require(script.Parent.AccessService)
 local BuildService = require(script.Parent.BuildService)
+local BakeryService = require(script.Parent.BakeryService)
 local MachineService = require(script.Parent.MachineService)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
@@ -2996,6 +2997,17 @@ local function fillShelf(player: Player, pid: string)
 		end
 		return
 	end
+	-- Forno: ingrediente vai para a padaria; o resto segue a regra do expositor
+	-- (o forno industrial também recebe kits de pratos).
+	if BakeryService.takesHand(profile, entry) then
+		local pos = itemPosition(player, profile, pid)
+		if not pos or not near(player, pos) then
+			notify(player, "notify.carry.far")
+		elseif BakeryService.fill(player, profile, pid) then
+			refreshCarry(player)
+		end
+		return
+	end
 	-- Gôndola com seções: o aviso é da peça; vai para a seção do mesmo
 	-- produto da mão, senão para a primeira vazia que aceite.
 	local d = entry and Store.DISPLAYS[entry.i]
@@ -3047,6 +3059,24 @@ local function fillShelf(player: Player, pid: string)
 	refreshCarry(player)
 	refreshVisual(player)
 	StateService.markDirty(player)
+end
+
+-- Forno: assar, tirar a fornada com as mãos ou ligar a receita do padeiro.
+local function bakeryAction(player: Player, pid: string, action: string, id: string)
+	local profile = DataService.getProfile(player)
+	if not profile then
+		return
+	end
+	if action == "start" or action == "take" then
+		local pos = itemPosition(player, profile, pid)
+		if not pos or not near(player, pos) then
+			notify(player, "notify.bakery.far")
+			return
+		end
+	end
+	if BakeryService.act(player, profile, pid, action, id) and action == "take" then
+		refreshCarry(player)
+	end
 end
 
 local function dropBox(player: Player)
@@ -3219,6 +3249,7 @@ local function staffLabel(role: string, n: number): string
 		boxoffice = "Bilheteiro",
 		drivethru = "Atendente",
 		attendant = "Frentista",
+		baker = "Padeiro",
 	}
 	return `{names[role] or role} {n}`
 end
@@ -3261,10 +3292,13 @@ end
 local STAFF_BLOCKED_AFTER = 3
 local STAFF_BLOCKED_COOLDOWN = 120
 
--- O repositor chegou: expositor, estação ou máquina de venda.
+-- O repositor chegou: expositor, estação, forno ou máquina de venda.
 local function restockApply(shop: any, layout: any, pid: string, productId: string): boolean
 	if MachineService.isSlot(layout, pid) then
 		return MachineService.restockApply(shop, layout, pid, productId)
+	end
+	if BakeryService.takesProduct(layout[pid], productId) then
+		return BakeryService.restockApply(shop, layout, pid, productId)
 	end
 	return ShopLogic.restockApply(shop, layout, Products, Store, pid, productId)
 end
@@ -3357,6 +3391,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 					elseif role == "boxoffice" then spotAt(Store.CINEMA_SCREENS, i)
 					elseif role == "drivethru" then DriveThruService.post(player, layout)
 					elseif role == "attendant" then FuelService.post(player, layout, rt)
+					elseif role == "baker" then spotAt(Store.STAFF_NEEDS.baker, i)
 					else storagePos
 				if not CustomerVisuals.has(rt.visuals, key) then
 					local member = shop.crew[role] and shop.crew[role][i]
@@ -3399,6 +3434,11 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 								layout,
 								Products,
 								job.product
+							)
+							elseif job.role == "baker" then BakeryService.bakerApply(
+								player,
+								profile,
+								job
 							)
 							else restockApply(shop, layout, job.pid :: string, job.product)
 						rt.fails[key] = nil
@@ -3520,6 +3560,30 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 								plan = { role = role, product = id, pid = pid }
 								from, to = storagePos, points and points.shelves[pid]
 							end
+							-- Forno mais vazio que o expositor: ingrediente primeiro.
+							if not vend then
+								local oven, needed = BakeryService.restockPlan(profile, busy, fill)
+								if oven and needed then
+									plan = { role = role, product = needed, pid = oven }
+									from, to = storagePos, tablePoint(player, layout, oven, 1)
+								end
+							end
+						elseif role == "baker" then
+							local busy: { [string]: boolean } = {}
+							for _, other in rt.jobs do
+								if other.role == "baker" and other.pid then
+									busy[other.pid] = true
+								end
+							end
+							plan = BakeryService.bakerPlan(profile, busy)
+							if plan then
+								plan.role = role
+								from = tablePoint(player, layout, plan.pid, 1)
+								to = if plan.kind == "start"
+									then from
+									elseif plan.to then points and points.shelves[plan.to]
+									else storagePos
+							end
 						end
 						if not plan then
 							-- Sem tarefa: a cada três rodadas confere um expositor
@@ -3552,7 +3616,11 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 									return
 								end
 								plan.phase = "toTarget"
-								CustomerVisuals.carry(rt.visuals, key, plan.role ~= "cleaner")
+								CustomerVisuals.carry(
+									rt.visuals,
+									key,
+									plan.role ~= "cleaner" and plan.kind ~= "start"
+								)
 								CustomerVisuals.walkTo(rt.visuals, key, { target }, function()
 									if rt.jobs[key] == plan then
 										plan.phase = "arrived"
@@ -3568,6 +3636,11 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 									layout,
 									Products,
 									plan.product
+								)
+								elseif role == "baker" then BakeryService.bakerApply(
+									player,
+									profile,
+									plan
 								)
 								else restockApply(shop, layout, plan.pid, plan.product)
 							if ok then
@@ -3656,6 +3729,7 @@ local function simulate(player: Player, dt: number)
 	-- Hortifrúti estraga (mesmo com a loja fechada).
 	for _, s in ShopLogic.spoil(shop, os.time(), Products, Store) do
 		notify(player, "notify.shop.spoiled", { units = s.lost, name = productName(s.p) })
+		BakeryService.noteLost(shop, s.p, s.lost)
 		StateService.markDirty(player)
 	end
 	-- Custos de funcionamento: a cada minuto aberto.
@@ -3695,6 +3769,7 @@ local function simulate(player: Player, dt: number)
 		ShopService.carTrip,
 		working(shop, rt, "attendant") > 0
 	)
+	BakeryService.tick(player, profile, dt)
 	DriveThruService.tick(player, profile, rt, dt, working(shop, rt, DriveThru.ROLE))
 	contractTick(player, profile)
 	driverTick(player, profile)
@@ -3935,6 +4010,7 @@ local function simulate(player: Player, dt: number)
 				if sold then
 					shop.stats.sales += 1
 					noteVisit(rt, "bought")
+					BakeryService.soldCosts(shop, e.costs, e.sold)
 					for productId, value in e.costs or {} do
 						local product = Products.get(productId)
 						local seg = product and product.segment or "retail"
@@ -4128,6 +4204,7 @@ function ShopService.devStock(player: Player)
 	end
 	restockAll(player)
 	MachineService.devFill(profile)
+	BakeryService.devFill(profile)
 	FuelService.devFill(profile)
 	StateService.markDirty(player)
 end
@@ -4150,6 +4227,7 @@ function ShopService.devFillPlaced(player: Player): (number, number)
 		pieces += 1
 	end
 	MachineService.devFill(profile)
+	BakeryService.devFill(profile)
 	FuelService.devFill(profile)
 	refreshVisual(player)
 	StateService.markDirty(player)
@@ -4649,6 +4727,17 @@ function ShopService.start()
 				and type(on) == "boolean"
 		end,
 	}, setMenuItem)
+	SecurityService.listen("BakeryAction", {
+		capacity = 8,
+		perSecond = 4,
+		validate = function(pid: any, action: any, id: any, ...)
+			return select("#", ...) == 0
+				and Validate.identifier(pid, 32)
+				and type(action) == "string"
+				and BakeryService.ACTIONS[action] == true
+				and Validate.identifier(id, 40)
+		end,
+	}, bakeryAction)
 	SecurityService.listen("SetDisplayProduct", {
 		capacity = 6,
 		perSecond = 3,
@@ -4725,6 +4814,7 @@ function ShopService.start()
 		local sinceVisual = 0
 		local last = os.clock()
 		local slowWarned = false
+		local perfAcc, perfSpent, perfLoops = 0, 0, 0
 		while true do
 			task.wait(1)
 			local now = os.clock()
@@ -4772,6 +4862,37 @@ function ShopService.start()
 				end
 			end
 			local spent = os.clock() - now
+			-- Medidor ("custo:"): a cada 10 s, tempo médio da volta da loja,
+			-- rotas calculadas, reaproveitadas, esperas e bonecos criados, e
+			-- quantos modelos de cliente/funcionário existem no servidor.
+			perfSpent += spent
+			perfLoops += 1
+			perfAcc += dt
+			if perfAcc >= 10 and DataService.environment ~= "production" then
+				local c = CustomerVisuals.perfTake()
+				local models = 0
+				for _, rt in runtimes do
+					local folder = rt.visuals and (rt.visuals :: any).folder
+					if folder then
+						models += #folder:GetChildren()
+					end
+				end
+				pcall(function()
+					ReplicatedStorage:SetAttribute(
+						"EmpirePerf",
+						string.format(
+							"volta=%dms rotas/10s=%d reaproveitadas=%d esperas=%d bonecos_novos=%d modelos=%d",
+							math.floor(perfSpent / math.max(1, perfLoops) * 1000),
+							c.paths,
+							c.hits,
+							c.waits,
+							c.spawns,
+							models
+						)
+					)
+				end)
+				perfAcc, perfSpent, perfLoops = 0, 0, 0
+			end
 			if spent > 0.5 and not slowWarned then
 				slowWarned = true
 				warn(`[ShopService] volta da loja demorou {math.floor(spent * 1000)} ms`)

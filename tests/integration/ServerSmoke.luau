@@ -420,7 +420,13 @@ end
 
 local function lastNotify(server, player)
 	local list = server:remote("Notify").sent[player] or {}
-	return list[#list] or {}
+	-- Efeitos (sino do forno, moedas) chegam pelo mesmo remote e não são avisos.
+	for i = #list, 1, -1 do
+		if string.sub(tostring(list[i][1]), 1, 3) ~= "fx." then
+			return list[i]
+		end
+	end
+	return {}
 end
 
 local function lastState(server, player)
@@ -1626,6 +1632,56 @@ local function placeAnywhere(itemId: string): number
 end
 check(placeAnywhere("cinema_screen") == 1, "tela de cinema construída")
 check(placeAnywhere("cinema_seats") == 1, "fileira de poltronas construída")
+print("Padaria: forno, ingredientes, padeiro, vitrine e venda")
+check(placeAnywhere("oven_industrial") == 1, "forno industrial construído")
+check(placeAnywhere("bread_rack") == 1, "estante de pães construída")
+local ovenPid, breadPid
+for pid, e in bobProfile.estate.layout do
+	if e.i == "oven_industrial" then
+		ovenPid = pid
+	elseif e.i == "bread_rack" then
+		breadPid = pid
+	end
+end
+-- Sem personagem perto, a ação manual é recusada; valor inválido nem chega.
+A:fire(p2, "BakeryAction", ovenPid, "queimar", "bake_roll")
+A:fire(p2, "BakeryAction", ovenPid, "off", "bake_baguette")
+waitFor(function()
+	return (bobShop.menuOff[ovenPid] or {}).bake_baguette == true
+end, 3, "receita desligada pelo painel")
+for _, id in { "bk_flour", "bk_yeast", "bk_butter", "bk_sugar" } do
+	bobShop.stock[id] = (bobShop.stock[id] or 0) + 2
+end
+bobShop.assign = bobShop.assign or {}
+bobShop.assign[breadPid] = "bake_roll"
+task.wait(0.6)
+A:fire(p2, "HireStaff", "baker", 1)
+waitFor(function()
+	return (bobShop.staff.baker or 0) == 1
+end, 3, "contratou padeiro")
+local breadBefore = bobProfile.businesses.bakery and bobProfile.businesses.bakery.revenue or 0
+-- Primeiro assa com a empresa fechada (sem nada exposto ela não abre).
+for _ = 1, 300 do
+	ShopService._simulate(p2, 1)
+end
+A:fire(p2, "ShopOpen", true)
+waitFor(function()
+	return bobShop.open
+end, 3, "empresa aberta para vender pão")
+for _ = 1, 400 do
+	ShopService._simulate(p2, 1)
+end
+check(
+	bobShop.baked ~= nil and (bobShop.baked.n.bake_roll or 0) >= 24,
+	"padeiro assou pão francês"
+)
+check(
+	bobShop.baked ~= nil and bobShop.baked.n.bake_baguette == nil,
+	"receita desligada não é assada"
+)
+local bakery = bobProfile.businesses.bakery
+check(bakery ~= nil and bakery.revenue > breadBefore, "pães vendidos no relatório da Padaria")
+bobShop.open = false -- como estava antes desta parte
 local cineBefore = bobProfile.businesses.cinema and bobProfile.businesses.cinema.revenue or 0
 for _ = 1, 150 do
 	ShopService._simulate(p2, 1)
@@ -2898,14 +2954,22 @@ do
 		`shopping: {mallItems}/{#DemoMall.entries()} itens, {mallSpots} vagas`
 	)
 	-- Botão "Comprar e abastecer empresa demo" com o shopping montado: recusa.
+	local before = #(A:remote("Notify").sent[p2] or {})
 	A:fire(p2, "DevCommand", "buildDemo")
 	task.wait(0.2)
+	-- Um aviso de missão pode chegar junto: procura entre os novos.
+	local blocked = false
+	for i, n in A:remote("Notify").sent[p2] or {} do
+		if i > before and n[1] == "notify.dev.demoBlocked" then
+			blocked = true
+		end
+	end
 	local afterDemo = 0
 	for _ in DataService.getProfile(p2).estate.layout do
 		afterDemo += 1
 	end
 	check(
-		afterDemo == mallItems and lastNotify(A, p2)[1] == "notify.dev.demoBlocked",
+		afterDemo == mallItems and blocked,
 		`demo não monta por cima do shopping ({afterDemo}/{mallItems})`
 	)
 	local stocked = 0
