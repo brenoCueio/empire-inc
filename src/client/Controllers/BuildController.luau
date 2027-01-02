@@ -740,6 +740,15 @@ local function updateGhost()
 	placeButton.Visible = isTouch and ok
 end
 
+-- Diagnóstico do QA 0ak (só DEV/TESTE): registra no Output os cliques do
+-- Construir, o que está por baixo do ponteiro e as mudanças de estado.
+local function devLog(...: any)
+	local state = ClientState.get()
+	if state and state.devTools then
+		print("[Construir]", ...)
+	end
+end
+
 -- ------------------------------------------------------------------ desfazer / refazer
 -- Cada ação guarda como voltar e como repetir. Tudo passa pelo servidor com
 -- as mesmas regras (preço, espaço, posse): desfazer não cria dinheiro.
@@ -794,6 +803,7 @@ local function undo()
 	if step then
 		step.undo()
 		table.insert(redoStack, step)
+		devLog("Desfazer: 1 passo; restam", #undoStack)
 	end
 end
 
@@ -1023,14 +1033,6 @@ local nudgePad: Frame? = nil
 -- Seleção por toque (fila 12): com o botão ligado, tocar/clicar num item
 -- marca ou desmarca em vez de pegar. Serve no celular, onde não há Shift.
 local multiSelect = false
--- Diagnóstico do QA 0ak (só DEV/TESTE): registra no Output os cliques do
--- Construir, o que está por baixo do ponteiro e as mudanças de estado.
-local function devLog(...: any)
-	local state = ClientState.get()
-	if state and state.devTools then
-		print("[Construir]", ...)
-	end
-end
 local multiButton: TextButton? = nil
 local function refreshMulti()
 	devLog("refreshMulti", "multiSelect=", multiSelect, "tool=", tool)
@@ -2592,7 +2594,16 @@ function BuildController.start()
 			exit()
 		end
 	end)
-	ClientState.subscribe(function()
+	local sandbox: boolean? = nil
+	ClientState.subscribe(function(state)
+		-- Entrou ou saiu do Modo de teste: é outro terreno, e desfazer ali mexeria
+		-- em peças que não são deste histórico.
+		local now = state ~= nil and state.sandbox == true
+		if sandbox ~= nil and sandbox ~= now then
+			table.clear(undoStack)
+			table.clear(redoStack)
+		end
+		sandbox = now
 		if Mode.get() == "build" then
 			BuildController.refresh()
 		end

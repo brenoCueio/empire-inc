@@ -93,7 +93,7 @@ function MissionLogic.measure(profile: any, metric: string, businessId: string):
 	elseif metric == "mall" then
 		local n = 0
 		for _, entry in (profile.estate and profile.estate.layout) or {} do
-			if Store.MALL_UNITS[entry.i] then
+			if Store.MALL_UNITS[entry.i] and not Store.OFFICE_UNITS[entry.i] then
 				n += 1
 			end
 		end

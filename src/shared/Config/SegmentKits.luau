@@ -1370,6 +1370,767 @@ add("repair_bench", "furniture", 2, 1, 5.4, 480, { 84, 92, 106 }, "Metal", {
 	box("PartsBinB", 1.4, 0.5, 0.5, 2.8, 4.7, -1.2, { 220, 60, 50 }, "SmoothPlastic"),
 })
 
+-- Concessionária ----------------------------------------------------------
+
+-- Cilindro deitado no eixo X (rodas, rolos).
+local function wheel(
+	n: string,
+	w: number,
+	h: number,
+	x: number,
+	y: number,
+	z: number,
+	c: Rgb
+): Piece
+	local p = cyl(n, w, h, x, y, z, c, "SmoothPlastic")
+	p.r = { 0, 0, math.pi / 2 }
+	return p
+end
+
+-- Carro das vagas e dos boxes. O servidor esconde tudo o que começa com "Car"
+-- quando não há carro ali. Cabe em 5,6 x 9,6 (pegada de 2 x 3).
+local function car(out: { Piece }, y: number, z: number, color: Rgb?)
+	local function put(p: Piece)
+		table.insert(out, p)
+	end
+	put(box("CarBody", 5.2, 1.1, 9.2, 0, y + 1.25, z, color, "SmoothPlastic"))
+	put(box("CarSill", 5, 0.4, 5.2, 0, y + 0.6, z, DARK, "SmoothPlastic"))
+	put(box("CarCabin", 4.5, 1.05, 4.4, 0, y + 2.3, z - 0.5, { 40, 52, 66 }, "Glass"))
+	put(box("CarRoof", 4.3, 0.18, 3.9, 0, y + 2.9, z - 0.5, color, "SmoothPlastic"))
+	put(box("CarHood", 4.8, 0.14, 2.3, 0, y + 1.86, z + 3.1, color, "SmoothPlastic"))
+	put(box("CarBumperF", 5.3, 0.5, 0.3, 0, y + 0.85, z + 4.65, DARK, "SmoothPlastic"))
+	put(box("CarBumperB", 5.3, 0.5, 0.3, 0, y + 0.85, z - 4.65, DARK, "SmoothPlastic"))
+	for _, sx in { -1, 1 } do
+		local side = if sx < 0 then "L" else "R"
+		put(
+			box(
+				"CarLamp" .. side,
+				1,
+				0.35,
+				0.1,
+				sx * 1.9,
+				y + 1.45,
+				z + 4.63,
+				WHITE,
+				"SmoothPlastic"
+			)
+		)
+		put(box("CarTail" .. side, 1, 0.3, 0.1, sx * 1.9, y + 1.45, z - 4.63, { 200, 36, 36 }))
+		put(box("CarMirror" .. side, 0.35, 0.3, 0.3, sx * 2.6, y + 1.95, z + 1.3, color))
+		for _, sz in { -1, 1 } do
+			local n = `{side}{if sz < 0 then "B" else "F"}`
+			put(
+				wheel(
+					"CarWheel" .. n,
+					1.5,
+					0.55,
+					sx * 2.45,
+					y + 0.75,
+					z + sz * 2.95,
+					{ 28, 28, 32 }
+				)
+			)
+			put(wheel("CarRim" .. n, 0.85, 0.6, sx * 2.46, y + 0.75, z + sz * 2.95, STEEL))
+		end
+	end
+end
+
+do
+	local function showcase(id: string, color: Rgb, floor: { Piece }, style: string, words: string)
+		car(floor, 0.3, 0.3, nil)
+		add(id, "store", 2, 3, 5, 2_400, color, "SmoothPlastic", {
+			at = { "functional.automotive.all" },
+			seg = { "dealership" },
+			style = { style },
+			words = "carro veiculo exposicao vitrine concessionaria car showcase " .. words,
+			family = "car_showcase",
+		}, floor)
+	end
+	showcase("car_showcase_premium", { 168, 30, 42 }, {
+		box("Base", 8, 0.3, 12, 0, 0.15, 0, { 28, 30, 38 }, "Marble"),
+		box("EdgeF", 8, 0.1, 0.14, 0, 0.34, 5.9, GOLD, "Metal"),
+		box("EdgeB", 8, 0.1, 0.14, 0, 0.34, -5.9, GOLD, "Metal"),
+		box("EdgeL", 0.14, 0.1, 11.7, -3.9, 0.34, 0, GOLD, "Metal"),
+		box("EdgeR", 0.14, 0.1, 11.7, 3.9, 0.34, 0, GOLD, "Metal"),
+		glow(box("LightL", 0.12, 0.06, 9.6, -3.4, 0.33, 0.3, { 255, 236, 200 })),
+		glow(box("LightR", 0.12, 0.06, 9.6, 3.4, 0.33, 0.3, { 255, 236, 200 })),
+		box("Post", 0.24, 2.6, 0.24, 2.7, 1.6, 5.5, GOLD, "Metal"),
+		box("Sign", 2.3, 1.2, 0.14, 2.7, 3.5, 5.5, { 28, 30, 38 }, "SmoothPlastic"),
+	}, "luxury", "luxo premium marmore luxury")
+	showcase("car_showcase_lot", { 236, 190, 52 }, {
+		box("Base", 8, 0.2, 12, 0, 0.1, 0, { 96, 98, 104 }, "Concrete"),
+		box("LineL", 0.25, 0.06, 11.6, -3.75, 0.22, 0, WHITE, "SmoothPlastic"),
+		box("LineR", 0.25, 0.06, 11.6, 3.75, 0.22, 0, WHITE, "SmoothPlastic"),
+		box("LineB", 7.75, 0.06, 0.25, 0, 0.22, -5.7, WHITE, "SmoothPlastic"),
+		box("Stop", 4.6, 0.35, 0.4, 0, 0.35, -5.1, { 240, 200, 60 }, "Concrete"),
+		box("Post", 0.2, 2.8, 0.2, 2.7, 1.5, 5.5, STEEL_DARK, "Metal"),
+		box("Sign", 2.3, 1.2, 0.12, 2.7, 3.5, 5.5, WHITE, "SmoothPlastic"),
+	}, "industrial", "patio seminovos usados lot used")
+end
+
+add("dealer_desk", "furniture", 2, 2, 4.2, 720, { 206, 210, 216 }, "SmoothPlastic", {
+	at = { "furniture.tables.work" },
+	seg = { "dealership", "office" },
+	style = { "modern" },
+	words = "mesa vendas vendedor contrato negociacao cadeira sales desk",
+}, {
+	box("Top", 6.6, 0.2, 2.8, 0, 2.9, -0.4),
+	box("PanelL", 0.3, 2.8, 2.4, -3, 1.4, -0.4, DARK, "Metal"),
+	box("PanelR", 0.3, 2.8, 2.4, 3, 1.4, -0.4, DARK, "Metal"),
+	box("Front", 5.7, 1.6, 0.14, 0, 2, 0.7, { 30, 74, 140 }, "SmoothPlastic"),
+	box("ScreenStand", 0.9, 0.08, 0.6, -1.7, 3.05, -0.6, DARK, "Metal"),
+	box("ScreenNeck", 0.14, 0.5, 0.14, -1.7, 3.3, -0.6, DARK, "Metal"),
+	box("Monitor", 1.8, 1, 0.12, -1.7, 3.68, -0.6, DARK, "SmoothPlastic"),
+	glow(box("OperatorView", 1.6, 0.8, 0.04, -1.7, 3.68, -0.68, SCREEN)),
+	box("Keyboard", 1.4, 0.07, 0.5, -1.7, 3.04, -1.3, { 60, 64, 72 }),
+	box("Contract", 0.9, 0.04, 1.2, 1, 3.02, -0.2, WHITE),
+	box("Pen", 0.08, 0.06, 0.7, 1.7, 3.03, -0.2, { 30, 74, 140 }),
+	box("ToyCarBody", 1.1, 0.25, 0.5, 2.3, 3.2, -1.1, { 200, 40, 40 }),
+	box("ToyCarTop", 0.6, 0.2, 0.44, 2.3, 3.42, -1.1, { 60, 72, 88 }),
+	box("SeatStaff", 1.6, 0.3, 1.5, 0, 1.7, -2.9, DARK, "Fabric"),
+	box("BackStaff", 1.6, 1.9, 0.25, 0, 2.9, -3.6, DARK, "Fabric"),
+	box("StemStaff", 0.3, 1.5, 0.3, 0, 0.8, -2.9, STEEL, "Metal"),
+	box("SeatGuestL", 1.5, 0.3, 1.4, -1.5, 1.6, 2.4, { 30, 74, 140 }, "Fabric"),
+	box("BackGuestL", 1.5, 1.6, 0.22, -1.5, 2.6, 3.1, { 30, 74, 140 }, "Fabric"),
+	box("LegGuestL", 1, 1.4, 1, -1.5, 0.75, 2.4, STEEL_DARK, "Metal"),
+	box("SeatGuestR", 1.5, 0.3, 1.4, 1.5, 1.6, 2.4, { 30, 74, 140 }, "Fabric"),
+	box("BackGuestR", 1.5, 1.6, 0.22, 1.5, 2.6, 3.1, { 30, 74, 140 }, "Fabric"),
+	box("LegGuestR", 1, 1.4, 1, 1.5, 0.75, 2.4, STEEL_DARK, "Metal"),
+})
+
+add(
+	"car_color_wall",
+	"furniture",
+	2,
+	1,
+	5.6,
+	380,
+	{ 44, 48, 58 },
+	"SmoothPlastic",
+	{
+		at = { "functional.automotive.all" },
+		seg = { "dealership" },
+		style = { "modern" },
+		words = "amostra cores pintura rodas painel carro color samples wall",
+	},
+	(function()
+		local pieces = {
+			box("Panel", 7.4, 5.2, 0.4, 0, 2.9, -1.4),
+			box("Foot", 7.4, 0.3, 1.8, 0, 0.15, -0.9, DARK, "Metal"),
+			box("Ledge", 7, 0.14, 0.9, 0, 1.5, -0.8, STEEL, "Metal"),
+		}
+		for i, c in
+			{
+				{ 200, 40, 44 },
+				{ 236, 190, 52 },
+				{ 40, 104, 190 },
+				{ 30, 120, 84 },
+				{ 236, 238, 242 },
+				{ 30, 32, 38 },
+			} :: { Rgb }
+		do
+			local x = -2.9 + (i - 1) * 1.16
+			table.insert(
+				pieces,
+				box(`Sample{i}`, 0.95, 1.3, 0.16, x, 4.3, -1.12, c, "SmoothPlastic")
+			)
+		end
+		for i = 1, 3 do
+			local p = cyl(`Rim{i}`, 1.3, 0.3, -2.3 + (i - 1) * 2.3, 2.35, -0.95, STEEL, "Metal")
+			p.r = { math.pi / 2, 0, 0 }
+			table.insert(pieces, p)
+			local hub = cyl(`Hub{i}`, 0.5, 0.36, -2.3 + (i - 1) * 2.3, 2.35, -0.95, DARK, "Metal")
+			hub.r = { math.pi / 2, 0, 0 }
+			table.insert(pieces, hub)
+		end
+		return pieces
+	end)()
+)
+
+-- Oficina -----------------------------------------------------------------
+
+do
+	local function bay(
+		id: string,
+		color: Rgb,
+		lift: { Piece },
+		y: number,
+		style: string,
+		words: string
+	)
+		car(lift, y, 0, { 60, 110, 180 })
+		add(id, "store", 2, 3, 6, 3_200, color, "Metal", {
+			at = { "functional.automotive.all" },
+			seg = { "workshop" },
+			style = { style },
+			words = "oficina box elevador carro conserto mecanico service bay lift " .. words,
+			family = "service_bay",
+		}, lift)
+	end
+	-- Elevador de tesoura: baixo, sem colunas.
+	bay("service_bay_scissor", { 46, 120, 200 }, {
+		box("Base", 8, 0.2, 12, 0, 0.1, 0, { 78, 82, 90 }, "Concrete"),
+		box("HazardL", 0.3, 0.04, 11.4, -3.7, 0.22, 0, { 244, 200, 40 }, "SmoothPlastic"),
+		box("HazardR", 0.3, 0.04, 11.4, 3.7, 0.22, 0, { 244, 200, 40 }, "SmoothPlastic"),
+		box("RampL", 1.3, 0.25, 8.6, -1.7, 1.55, 0),
+		box("RampR", 1.3, 0.25, 8.6, 1.7, 1.55, 0),
+		box("FootL", 1.2, 0.2, 6, -1.7, 0.3, 0, DARK, "Metal"),
+		box("FootR", 1.2, 0.2, 6, 1.7, 0.3, 0, DARK, "Metal"),
+		tilt(box("ScissorLA", 0.25, 0.3, 4.6, -1.7, 0.92, 0, STEEL, "Metal"), 0.24),
+		tilt(box("ScissorLB", 0.25, 0.3, 4.6, -1.3, 0.92, 0, STEEL, "Metal"), -0.24),
+		tilt(box("ScissorRA", 0.25, 0.3, 4.6, 1.7, 0.92, 0, STEEL, "Metal"), 0.24),
+		tilt(box("ScissorRB", 0.25, 0.3, 4.6, 1.3, 0.92, 0, STEEL, "Metal"), -0.24),
+		box("Console", 0.7, 2.6, 0.6, 3.4, 1.5, -5.4, DARK, "Metal"),
+		glow(box("ConsoleGreen", 0.25, 0.25, 0.06, 3.4, 2.5, -5.08, GREEN)),
+		box("Post", 0.2, 4, 0.2, -2.7, 2.2, 5.6, DARK, "Metal"),
+		box("Sign", 2.4, 1.2, 0.12, -2.7, 4.8, 5.6, WHITE, "SmoothPlastic"),
+	}, 1.4, "modern", "tesoura pantografico scissor")
+	-- Estética e lavagem: piso de grelha, pórtico com escovas.
+	bay("service_bay_wash", { 40, 168, 190 }, {
+		box("Base", 8, 0.2, 12, 0, 0.1, 0, { 150, 160, 168 }, "Concrete"),
+		box("DrainL", 1, 0.05, 10.6, -1.9, 0.23, 0, DARK, "DiamondPlate"),
+		box("DrainR", 1, 0.05, 10.6, 1.9, 0.23, 0, DARK, "DiamondPlate"),
+		box("GateL", 0.7, 5, 1, -3.6, 2.7, -2.6),
+		box("GateR", 0.7, 5, 1, 3.6, 2.7, -2.6),
+		box("GateTop", 7.9, 0.7, 1, 0, 5.5, -2.6),
+		cyl("BrushL", 0.7, 3.6, -3, 2.3, -1.8, { 60, 140, 230 }, "Fabric"),
+		cyl("BrushR", 0.7, 3.6, 3, 2.3, -1.8, { 60, 140, 230 }, "Fabric"),
+		glow(box("GateLight", 6.4, 0.14, 0.1, 0, 5.3, -2.06, { 150, 230, 255 })),
+		cyl("Bucket", 0.9, 0.8, -3.3, 0.6, 3.6, { 230, 70, 60 }, "SmoothPlastic"),
+		box("Hose", 0.5, 1.2, 1.2, 3.5, 2.4, -3.75, { 230, 180, 50 }, "SmoothPlastic"),
+		box("Post", 0.2, 4, 0.2, -2.7, 2.2, 5.6, STEEL_DARK, "Metal"),
+		box("Sign", 2.4, 1.2, 0.12, -2.7, 4.8, 5.6, WHITE, "SmoothPlastic"),
+	}, 0.2, "modern", "lavagem estetica lava rapido car wash")
+end
+
+do
+	-- Estante de autopeças: vende avulso o que a oficina também usa.
+	local pieces = {
+		box("Back", 7.6, 5.3, 0.15, 0, 2.75, -1.5, { 200, 52, 46 }, "Metal"),
+		box("SideL", 0.25, 5.4, 3, -3.75, 2.7, 0),
+		box("SideR", 0.25, 5.4, 3, 3.75, 2.7, 0),
+		box("Header", 7.75, 0.6, 0.3, 0, 5.3, 1.35, { 200, 52, 46 }, "SmoothPlastic"),
+	}
+	for i, y in { 0.4, 2, 3.6 } do
+		table.insert(pieces, box(`Board{i}`, 7.25, 0.2, 2.8, 0, y, 0, STEEL_DARK, "DiamondPlate"))
+	end
+	add("parts_shelf", "store", 2, 1, 5.6, 230, { 52, 56, 64 }, "Metal", {
+		at = { "functional.displays.shelves", "functional.automotive.all" },
+		seg = { "workshop" },
+		style = { "industrial" },
+		words = "autopecas oleo filtro pneu bateria estante pecas auto parts shelf",
+	}, pieces)
+end
+
+add("mechanic_bench", "furniture", 2, 1, 6, 520, { 190, 44, 40 }, "Metal", {
+	at = { "functional.automotive.all", "vehicles.workshop.all" },
+	seg = { "workshop" },
+	style = { "industrial" },
+	words = "bancada ferramentas morsa mecanico oficina workbench vise",
+}, {
+	box("Top", 7.8, 0.3, 3.2, 0, 3, 0, { 150, 110, 70 }, "WoodPlanks"),
+	box("CabinetL", 2.4, 2.8, 2.8, -2.6, 1.45, 0),
+	box("CabinetR", 2.4, 2.8, 2.8, 2.6, 1.45, 0),
+	box("DrawerL1", 2.1, 0.1, 0.1, -2.6, 2.3, 1.43, STEEL, "Metal"),
+	box("DrawerL2", 2.1, 0.1, 0.1, -2.6, 1.5, 1.43, STEEL, "Metal"),
+	box("DrawerR1", 2.1, 0.1, 0.1, 2.6, 2.3, 1.43, STEEL, "Metal"),
+	box("DrawerR2", 2.1, 0.1, 0.1, 2.6, 1.5, 1.43, STEEL, "Metal"),
+	box("ToolBoard", 7.6, 2.6, 0.15, 0, 4.6, -1.5, { 60, 66, 76 }, "Metal"),
+	box("ViseBase", 1, 0.5, 0.9, -2.9, 3.4, 0.9, { 40, 90, 160 }, "Metal"),
+	box("ViseJaw", 1, 0.5, 0.3, -2.9, 3.85, 1.1, STEEL, "Metal"),
+	box("WrenchA", 0.2, 1.6, 0.1, -2.8, 4.7, -1.38, STEEL, "Metal"),
+	box("WrenchB", 0.2, 1.3, 0.1, -2.2, 4.8, -1.38, STEEL, "Metal"),
+	box("WrenchC", 0.2, 1, 0.1, -1.6, 4.9, -1.38, STEEL, "Metal"),
+	box("HammerHandle", 0.16, 1.4, 0.1, -0.5, 4.6, -1.38, { 170, 110, 60 }, "Wood"),
+	box("HammerHead", 0.8, 0.35, 0.2, -0.5, 5.3, -1.34, DARK, "Metal"),
+	box("DrillBody", 1, 0.4, 0.3, 1.2, 5, -1.3, { 244, 196, 48 }, "SmoothPlastic"),
+	box("DrillGrip", 0.35, 0.8, 0.3, 1.5, 4.5, -1.3, DARK, "SmoothPlastic"),
+	cyl("OilCan", 0.7, 0.9, 0.9, 3.6, 0.3, { 40, 130, 80 }, "Metal"),
+	box("PartsTray", 1.8, 0.2, 1, 2.6, 3.25, 0.6, STEEL, "Metal"),
+})
+
+add("tire_balancer", "furniture", 1, 1, 5, 640, { 44, 104, 184 }, "Metal", {
+	at = { "functional.automotive.all", "vehicles.workshop.all" },
+	seg = { "workshop" },
+	style = { "industrial" },
+	words = "balanceadora pneu roda alinhamento maquina tire wheel balancer",
+}, {
+	box("Body", 2.6, 2.6, 2, -0.3, 1.35, -0.6),
+	box("Tray", 2.6, 0.2, 2, -0.3, 2.75, -0.6, DARK, "Metal"),
+	box("Arm", 0.3, 1.7, 0.3, -1.2, 3.6, -1.2, DARK, "Metal"),
+	box("Display", 1.5, 0.8, 0.2, -0.8, 4.4, -1.2, DARK, "SmoothPlastic"),
+	glow(box("Digits", 1.2, 0.45, 0.04, -0.8, 4.4, -1.08, { 255, 90, 60 })),
+	(function(): Piece
+		local p = cyl("Tire", 2.2, 0.8, 0.4, 2, 0.9, { 28, 28, 32 }, "SmoothPlastic")
+		p.r = { math.pi / 2, 0, 0 }
+		return p
+	end)(),
+	(function(): Piece
+		local p = cyl("TireRim", 1.2, 0.9, 0.4, 2, 0.9, STEEL, "Metal")
+		p.r = { math.pi / 2, 0, 0 }
+		return p
+	end)(),
+})
+
+add("car_scanner", "furniture", 1, 1, 4.8, 460, { 52, 58, 70 }, "Metal", {
+	at = { "functional.automotive.all", "vehicles.workshop.all" },
+	seg = { "workshop" },
+	style = { "modern" },
+	words = "scanner diagnostico computador carro oficina diagnostic",
+}, {
+	box("Cart", 2.4, 2.4, 1.8, 0, 1.6, -0.2),
+	box("DrawerLine1", 2, 0.08, 0.08, 0, 2.2, 0.74, STEEL, "Metal"),
+	box("DrawerLine2", 2, 0.08, 0.08, 0, 1.5, 0.74, STEEL, "Metal"),
+	box("WheelsF", 2.2, 0.4, 0.4, 0, 0.2, 0.5, DARK),
+	box("WheelsB", 2.2, 0.4, 0.4, 0, 0.2, -0.9, DARK),
+	box("Top", 2.6, 0.16, 2, 0, 2.88, -0.2, STEEL, "Metal"),
+	box("Neck", 0.2, 0.7, 0.2, 0, 3.3, -0.6, DARK, "Metal"),
+	box("Monitor", 2.2, 1.2, 0.16, 0, 4.1, -0.6, DARK, "SmoothPlastic"),
+	glow(box("Screen", 2, 1, 0.04, 0, 4.1, -0.5, { 30, 70, 110 })),
+	glow(box("WaveA", 1.4, 0.08, 0.03, 0, 4.25, -0.47, GREEN)),
+	glow(box("WaveB", 0.9, 0.08, 0.03, -0.2, 3.95, -0.47, { 255, 200, 70 })),
+	box("Plug", 0.5, 0.2, 0.6, 0.7, 3.05, 0.3, { 244, 196, 48 }),
+})
+
+-- Hotel -------------------------------------------------------------------
+
+-- Cama com a cabeceira em -Z. O servidor usa "Bed" (arrumar) e "Sign" (estado).
+local function bed(out: { Piece }, n: string, x: number, w: number, back: number, blanket: Rgb?)
+	table.insert(out, box("Frame" .. n, w, 0.5, 7.2, x, 0.4, back + 3.8, { 92, 62, 42 }, "Wood"))
+	table.insert(out, box("Bed" .. n, w - 0.3, 0.8, 6.9, x, 1.05, back + 3.8, WHITE, "Fabric"))
+	table.insert(
+		out,
+		box("Blanket" .. n, w - 0.1, 0.22, 4.2, x, 1.5, back + 5.1, blanket, "Fabric")
+	)
+	table.insert(
+		out,
+		box("Pillow" .. n, w - 0.9, 0.4, 1.2, x, 1.62, back + 1.1, { 250, 250, 252 }, "Fabric")
+	)
+end
+
+local function room(
+	id: string,
+	w: number,
+	d: number,
+	price: number,
+	color: Rgb,
+	family: string,
+	style: string,
+	words: string,
+	pieces: { Piece }
+)
+	add(id, "store", w, d, 5, price, color, "Fabric", {
+		at = { "functional.hotel.all" },
+		seg = { "hotel" },
+		style = { style },
+		words = "quarto hotel cama hospede room bed guest " .. words,
+		family = family,
+	}, pieces)
+end
+
+do
+	local pieces = {
+		box("Rug", 7.6, 0.1, 11.6, 0, 0.05, 0, { 196, 168, 136 }, "WoodPlanks"),
+		box("Headboard", 7.4, 3.4, 0.3, 0, 1.8, -5.7, { 120, 82, 54 }, "WoodPlanks"),
+		box("Nightstand", 1.5, 1.5, 1.4, 2.9, 0.85, -4.8, { 92, 62, 42 }, "Wood"),
+		cyl("LampBase", 0.3, 0.7, 2.9, 1.95, -4.8, GOLD, "Metal"),
+		glow(cyl("LampShade", 0.8, 0.6, 2.9, 2.55, -4.8, { 255, 232, 190 })),
+		box("Chair", 1.7, 0.4, 1.6, 2.7, 1.3, 3.9, { 60, 110, 96 }, "Fabric"),
+		box("ChairBack", 1.7, 1.7, 0.3, 2.7, 2.2, 4.6, { 60, 110, 96 }, "Fabric"),
+		box("ChairLegs", 1.3, 1, 1.2, 2.7, 0.6, 3.9, { 92, 62, 42 }, "Wood"),
+		box("Sign", 2, 0.8, 0.12, 0, 4.1, -5.55, { 250, 246, 236 }, "SmoothPlastic"),
+	}
+	bed(pieces, "", -0.9, 4.2, -5.5, nil)
+	room(
+		"hotel_room_single_wood",
+		2,
+		3,
+		2_200,
+		{ 60, 110, 96 },
+		"hotel_room_single",
+		"rustic",
+		"solteiro madeira single wood",
+		pieces
+	)
+end
+
+do
+	local pieces = {
+		box("Rug", 11.6, 0.1, 11.6, 0, 0.05, 0, { 210, 212, 218 }, "Carpet"),
+		box("Headboard", 11.4, 3.2, 0.3, 0, 1.7, -5.7, { 46, 50, 60 }, "Fabric"),
+		glow(box("HeadLight", 11, 0.1, 0.1, 0, 3.4, -5.62, { 255, 226, 180 })),
+		box("NightstandL", 1.6, 1.3, 1.4, -4.9, 0.75, -4.8, { 46, 50, 60 }, "SmoothPlastic"),
+		box("NightstandR", 1.6, 1.3, 1.4, 4.9, 0.75, -4.8, { 46, 50, 60 }, "SmoothPlastic"),
+		glow(cyl("LampL", 0.6, 0.8, -4.9, 1.85, -4.8, { 255, 232, 190 })),
+		glow(cyl("LampR", 0.6, 0.8, 4.9, 1.85, -4.8, { 255, 232, 190 })),
+		box("DeskTop", 1.8, 0.2, 4.4, 4.8, 2.4, 1.6, { 190, 150, 108 }, "Wood"),
+		box("DeskLegs", 1.4, 2.2, 0.2, 4.8, 1.2, 3.6, DARK, "Metal"),
+		box("DeskLegsB", 1.4, 2.2, 0.2, 4.8, 1.2, -0.4, DARK, "Metal"),
+		box("TV", 0.14, 1.7, 3, 5.7, 3.6, 1.6, DARK, "SmoothPlastic"),
+		box("Sign", 2, 0.8, 0.12, 0, 4.1, -5.55, { 46, 50, 60 }, "SmoothPlastic"),
+	}
+	bed(pieces, "", 0, 6.4, -5.5, nil)
+	room(
+		"hotel_room_double_modern",
+		3,
+		3,
+		3_200,
+		{ 44, 98, 150 },
+		"hotel_room_double",
+		"modern",
+		"casal duplo moderno double modern",
+		pieces
+	)
+end
+
+do
+	local pieces = {
+		box("Rug", 15.6, 0.1, 15.6, 0, 0.05, 0, { 236, 230, 218 }, "Marble"),
+		box("RugBed", 11, 0.06, 9, 0, 0.13, -2.4, { 120, 34, 44 }, "Carpet"),
+		box("Headboard", 13.4, 4, 0.4, 0, 2.1, -7.65, { 120, 34, 44 }, "Fabric"),
+		box("HeadTrim", 13.6, 0.2, 0.5, 0, 4.2, -7.6, GOLD, "Metal"),
+		box("Nightstand", 1.5, 1.5, 1.4, 0, 0.85, -6.7, { 74, 46, 34 }, "Wood"),
+		glow(cyl("Lamp", 0.7, 0.9, 0, 2.1, -6.7, { 255, 228, 180 })),
+		box("SofaSeat", 6, 0.9, 2.2, -3.8, 0.9, 5.4, { 196, 170, 120 }, "Fabric"),
+		box("SofaBack", 6, 1.5, 0.6, -3.8, 1.8, 6.5, { 196, 170, 120 }, "Fabric"),
+		box("SofaArmL", 0.6, 1.3, 2.2, -6.9, 1.2, 5.4, { 196, 170, 120 }, "Fabric"),
+		box("SofaArmR", 0.6, 1.3, 2.2, -0.7, 1.2, 5.4, { 196, 170, 120 }, "Fabric"),
+		box("CoffeeTable", 2.6, 0.15, 1.3, -3.8, 1.2, 3.2, { 236, 236, 238 }, "Marble"),
+		box("CoffeeLegs", 1.8, 1, 0.7, -3.8, 0.65, 3.2, GOLD, "Metal"),
+		box("Minibar", 2, 2.6, 1.8, 6.4, 1.45, 4.6, { 74, 46, 34 }, "Wood"),
+		cyl("BottleA", 0.3, 0.9, 6, 3.2, 4.6, { 40, 110, 70 }, "Glass"),
+		cyl("BottleB", 0.3, 0.8, 6.6, 3.15, 4.6, { 150, 40, 50 }, "Glass"),
+		box("Sign", 2.2, 0.8, 0.12, 0, 4.75, -7.5, { 74, 46, 34 }, "SmoothPlastic"),
+	}
+	bed(pieces, "", -3.6, 5.4, -7.3, nil)
+	bed(pieces, "2", 3.6, 5.4, -7.3, nil)
+	room(
+		"hotel_suite_royal",
+		4,
+		4,
+		5_600,
+		{ 150, 44, 54 },
+		"hotel_suite",
+		"luxury",
+		"suite familia luxo real royal suite",
+		pieces
+	)
+end
+
+add(
+	"hotel_reception",
+	"furniture",
+	3,
+	1,
+	6.4,
+	1_450,
+	{ 112, 70, 44 },
+	"WoodPlanks",
+	{
+		at = { "functional.hotel.all" },
+		seg = { "hotel" },
+		style = { "luxury" },
+		words = "recepcao hotel balcao chaves sino front desk keys bell",
+	},
+	(function()
+		local pieces = {
+			box("Body", 11.4, 3, 1.4, 0, 1.6, 0.9),
+			box("Top", 11.8, 0.22, 1.9, 0, 3.2, 0.9, { 240, 236, 228 }, "Marble"),
+			box("Kick", 11, 0.2, 1.1, 0, 0.1, 0.9, DARK, "Metal"),
+			box("TrimGold", 11.5, 0.12, 0.08, 0, 2.7, 1.64, GOLD, "Metal"),
+			box("KeyWall", 11.4, 3.2, 0.25, 0, 4.6, -1.7, { 74, 46, 34 }, "Wood"),
+			box("WallBase", 11.4, 3, 0.25, 0, 1.5, -1.7, { 74, 46, 34 }, "Wood"),
+			cyl("Bell", 0.5, 0.3, 2, 3.46, 1.2, GOLD, "Metal"),
+			box("GuestBook", 1.1, 0.12, 0.8, -1.4, 3.37, 1.1, { 120, 34, 44 }, "Fabric"),
+			box("MonitorNeck", 0.14, 0.4, 0.14, -3.6, 3.5, 0.6, DARK, "Metal"),
+			box("Monitor", 1.5, 0.9, 0.12, -3.6, 4.1, 0.6, DARK, "SmoothPlastic"),
+			glow(box("OperatorView", 1.3, 0.7, 0.04, -3.6, 4.1, 0.52, SCREEN)),
+			cyl("Vase", 0.6, 0.7, 4.6, 3.65, 0.9, { 240, 240, 244 }, "SmoothPlastic"),
+			box("Flowers", 0.9, 0.8, 0.9, 4.6, 4.3, 0.9, { 226, 110, 140 }, "Grass"),
+		}
+		for i = 1, 12 do
+			local x = -4.6 + ((i - 1) % 6) * 1.84
+			local y = if i <= 6 then 5.4 else 4.2
+			table.insert(
+				pieces,
+				box(`KeySlot{i}`, 1.4, 0.9, 0.06, x, y, -1.54, { 50, 30, 22 }, "Wood")
+			)
+			if i % 3 ~= 0 then
+				table.insert(pieces, box(`Key{i}`, 0.2, 0.5, 0.06, x, y, -1.48, GOLD, "Metal"))
+			end
+		end
+		return pieces
+	end)()
+)
+
+add("housekeeping_cart", "furniture", 1, 1, 4.6, 340, { 232, 228, 218 }, "SmoothPlastic", {
+	at = { "functional.hotel.all", "functional.cleaning.all" },
+	seg = { "hotel" },
+	words = "camareira limpeza carrinho toalhas governanca housekeeping towels",
+}, {
+	box("FrameBottom", 3, 0.2, 2, 0, 0.6, 0, STEEL_DARK, "Metal"),
+	box("WheelsF", 2.8, 0.45, 0.4, 0, 0.25, 0.7, DARK),
+	box("WheelsB", 2.8, 0.45, 0.4, 0, 0.25, -0.7, DARK),
+	box("Cabinet", 1.9, 2.2, 1.9, -0.5, 1.8, 0),
+	box("Top", 3, 0.15, 2, 0, 3, 0, STEEL, "Metal"),
+	box("LinenBag", 0.9, 2.2, 1.8, 1, 1.85, 0, { 60, 110, 170 }, "Fabric"),
+	box("TowelsA", 1.1, 0.7, 1.2, -0.8, 3.43, 0, WHITE, "Fabric"),
+	box("TowelsB", 1, 0.5, 1.1, -0.8, 4, 0, { 150, 200, 230 }, "Fabric"),
+	cyl("SprayA", 0.35, 0.8, 0.4, 3.5, 0.3, { 60, 170, 220 }, "SmoothPlastic"),
+	cyl("SprayB", 0.35, 0.8, 0.9, 3.5, -0.3, { 240, 130, 60 }, "SmoothPlastic"),
+	box("Handle", 0.15, 0.15, 1.9, 1.6, 3.6, 0, DARK, "Metal"),
+})
+
+-- Escritório --------------------------------------------------------------
+
+-- Salas para alugar a empresas (Store.MALL_UNITS e MallLogic.OFFICE_TENANTS).
+do
+	local function office(
+		id: string,
+		cells: number,
+		price: number,
+		color: Rgb,
+		words: string,
+		extra: { Piece }
+	)
+		local half = cells * 2
+		local pieces = {
+			box("Base", half * 2, 0.15, half * 2, 0, 0.08, 0, { 120, 128, 140 }, "Carpet"),
+			box("Back", half * 2, 7.6, 0.3, 0, 3.9, -half + 0.15),
+			box("SideL", 0.3, 7.6, half * 2, -half + 0.15, 3.9, 0),
+			box("SideR", 0.3, 7.6, half * 2, half - 0.15, 3.9, 0),
+			box("Fascia", half * 2, 1.2, 0.3, 0, 7.1, half - 0.15, DARK, "Metal"),
+			box(
+				"Sign",
+				half * 1.5,
+				0.9,
+				0.1,
+				0,
+				7.1,
+				half - 0.05,
+				{ 244, 246, 250 },
+				"SmoothPlastic"
+			),
+		}
+		-- Frente de vidro com vão de 4 para entrar.
+		local paneW = half - 2.3
+		for _, sx in { -1, 1 } do
+			local side = if sx < 0 then "L" else "R"
+			local x = sx * (2 + paneW / 2)
+			table.insert(pieces, glass("Glass" .. side, paneW, 6.2, 0.12, x, 3.3, half - 0.2))
+			table.insert(
+				pieces,
+				box("Jamb" .. side, 0.2, 6.4, 0.3, sx * 2, 3.3, half - 0.2, DARK, "Metal")
+			)
+		end
+		for _, p in extra do
+			table.insert(pieces, p)
+		end
+		add(id, "store", cells, cells, 8, price, color, "SmoothPlastic", {
+			at = { "functional.office.all" },
+			seg = { "office" },
+			style = { "modern" },
+			words = "escritorio sala comercial aluguel empresa coworking office rent " .. words,
+		}, pieces)
+	end
+	office("office_room", 3, 4_000, { 226, 230, 236 }, "sala reuniao grande", {
+		box("DeskL", 2, 0.18, 4.6, -4.5, 2.9, -2.4, { 206, 160, 106 }, "Wood"),
+		box("DeskLegL", 1.6, 2.8, 0.2, -4.5, 1.5, -0.3, DARK, "Metal"),
+		box("DeskLegLB", 1.6, 2.8, 0.2, -4.5, 1.5, -4.5, DARK, "Metal"),
+		box("ScreenL", 0.14, 1.1, 2, -5.1, 3.8, -2.4, DARK, "SmoothPlastic"),
+		glow(box("ViewL", 0.04, 0.9, 1.8, -5.01, 3.8, -2.4, SCREEN)),
+		box("DeskR", 2, 0.18, 4.6, 4.5, 2.9, -2.4, { 206, 160, 106 }, "Wood"),
+		box("DeskLegR", 1.6, 2.8, 0.2, 4.5, 1.5, -0.3, DARK, "Metal"),
+		box("DeskLegRB", 1.6, 2.8, 0.2, 4.5, 1.5, -4.5, DARK, "Metal"),
+		box("ScreenR", 0.14, 1.1, 2, 5.1, 3.8, -2.4, DARK, "SmoothPlastic"),
+		glow(box("ViewR", 0.04, 0.9, 1.8, 5.01, 3.8, -2.4, SCREEN)),
+		box("Board", 4, 2.2, 0.1, 0, 4.6, -5.6, WHITE, "SmoothPlastic"),
+		box("BoardNote", 1.2, 0.8, 0.06, -0.9, 4.9, -5.53, { 250, 214, 90 }, "SmoothPlastic"),
+	})
+	office("office_booth", 2, 1_800, { 206, 214, 226 }, "cabine pequena booth small", {
+		box("Desk", 5, 0.18, 1.8, 0, 2.9, -2.6, { 206, 160, 106 }, "Wood"),
+		box("DeskLegL", 0.2, 2.8, 1.5, -2.3, 1.5, -2.6, DARK, "Metal"),
+		box("DeskLegR", 0.2, 2.8, 1.5, 2.3, 1.5, -2.6, DARK, "Metal"),
+		box("Monitor", 2, 1.1, 0.14, 0, 3.8, -3.2, DARK, "SmoothPlastic"),
+		glow(box("View", 1.8, 0.9, 0.04, 0, 3.8, -3.11, SCREEN)),
+	})
+end
+
+add(
+	"office_workstation",
+	"furniture",
+	2,
+	2,
+	5,
+	760,
+	{ 214, 218, 226 },
+	"SmoothPlastic",
+	{
+		at = { "furniture.tables.work" },
+		seg = { "office" },
+		style = { "modern" },
+		words = "estacao trabalho mesa quatro computador baia workstation cubicle",
+	},
+	(function()
+		local pieces = {
+			box("DividerX", 7.6, 4.2, 0.2, 0, 2.2, 0, { 84, 120, 168 }, "Fabric"),
+			box("DividerZ", 0.2, 4.2, 7.6, 0, 2.2, 0, { 84, 120, 168 }, "Fabric"),
+		}
+		for _, sx in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				local n = `{if sx < 0 then "L" else "R"}{if sz < 0 then "B" else "F"}`
+				local function put(p: Piece)
+					p.n ..= n
+					table.insert(pieces, p)
+				end
+				put(box("Top", 3.5, 0.16, 1.7, sx * 1.95, 2.8, sz * 1))
+				put(box("Leg", 0.16, 2.7, 1.5, sx * 3.5, 1.4, sz * 1, DARK, "Metal"))
+				put(box("Monitor", 1.5, 0.9, 0.1, sx * 1.9, 3.6, sz * 0.4, DARK, "SmoothPlastic"))
+				put(glow(box("Glow", 1.3, 0.7, 0.04, sx * 1.9, 3.6, sz * 0.47, SCREEN)))
+				put(box("Keys", 1.1, 0.06, 0.4, sx * 1.9, 2.92, sz * 1.3, { 60, 64, 72 }))
+				put(box("Seat", 1.4, 0.3, 1.2, sx * 1.9, 1.6, sz * 2.7, DARK, "Fabric"))
+				put(box("SeatBack", 1.4, 1.4, 0.2, sx * 1.9, 2.5, sz * 3.3, DARK, "Fabric"))
+				put(box("Stem", 0.3, 1.4, 0.3, sx * 1.9, 0.75, sz * 2.7, STEEL, "Metal"))
+			end
+		end
+		return pieces
+	end)()
+)
+
+add(
+	"meeting_table",
+	"furniture",
+	3,
+	2,
+	4.2,
+	980,
+	{ 124, 84, 54 },
+	"Wood",
+	{
+		at = { "furniture.tables.work" },
+		seg = { "office", "bank" },
+		style = { "modern" },
+		words = "mesa reuniao sala cadeiras conferencia meeting conference table",
+	},
+	(function()
+		local pieces = {
+			box("Top", 9, 0.25, 3.4, 0, 2.95, 0),
+			box("LegL", 0.5, 2.8, 2, -3, 1.4, 0, DARK, "Metal"),
+			box("LegR", 0.5, 2.8, 2, 3, 1.4, 0, DARK, "Metal"),
+			box("Cable", 2.4, 0.05, 0.5, 0, 3.1, 0, DARK, "Metal"),
+			box("Laptop", 1.1, 0.08, 0.8, -2.4, 3.12, 0.9, STEEL, "Metal"),
+			box("Papers", 0.8, 0.04, 1.1, 1.8, 3.1, -0.8, WHITE),
+			cyl("Jug", 0.5, 0.8, 0, 3.5, 0, { 180, 220, 240 }, "Glass"),
+		}
+		for i = -1, 1 do
+			for _, sz in { -1, 1 } do
+				local n = `{i + 2}{if sz < 0 then "B" else "F"}`
+				local x = i * 3
+				table.insert(
+					pieces,
+					box("Seat" .. n, 1.5, 0.3, 1.3, x, 1.65, sz * 2.7, DARK, "Fabric")
+				)
+				table.insert(
+					pieces,
+					box("SeatBack" .. n, 1.5, 1.7, 0.2, x, 2.7, sz * 3.4, DARK, "Fabric")
+				)
+				table.insert(
+					pieces,
+					box("SeatStem" .. n, 0.3, 1.4, 0.3, x, 0.8, sz * 2.7, STEEL, "Metal")
+				)
+			end
+		end
+		return pieces
+	end)()
+)
+
+add("executive_desk", "furniture", 2, 2, 5, 1_200, { 84, 50, 34 }, "Wood", {
+	at = { "furniture.tables.work" },
+	seg = { "office", "bank" },
+	style = { "luxury" },
+	words = "mesa diretor presidente chefe couro executiva executive boss desk",
+}, {
+	box("Top", 7.4, 0.3, 3, 0, 3, 0.4),
+	box("PedestalL", 1.9, 2.8, 2.6, -2.6, 1.45, 0.4),
+	box("PedestalR", 1.9, 2.8, 2.6, 2.6, 1.45, 0.4),
+	box("Modesty", 3.4, 2.2, 0.15, 0, 1.75, 1.5),
+	box("TrimGold", 7.2, 0.1, 0.06, 0, 2.75, 1.72, GOLD, "Metal"),
+	box("Blotter", 2.6, 0.05, 1.5, 0, 3.18, 0, { 30, 64, 52 }, "Fabric"),
+	box("Laptop", 1.3, 0.08, 0.9, 0, 3.24, 0, STEEL, "Metal"),
+	glow(tilt(box("LaptopView", 1.3, 0.8, 0.06, 0, 3.65, 0.5, SCREEN), 0.2)),
+	cyl("LampBase", 0.6, 0.12, -2.7, 3.2, 0.4, GOLD, "Metal"),
+	cyl("LampStem", 0.12, 1, -2.7, 3.7, 0.4, GOLD, "Metal"),
+	box("LampShade", 1.3, 0.35, 0.6, -2.7, 4.25, 0.4, { 34, 110, 74 }, "SmoothPlastic"),
+	box("NamePlate", 1.4, 0.3, 0.2, 2.3, 3.3, 1.2, GOLD, "Metal"),
+	box("ChairSeat", 2, 0.5, 1.8, 0, 1.8, -2.4, { 46, 30, 26 }, "Fabric"),
+	box("ChairBack", 2, 2.9, 0.4, 0, 3.4, -3.4, { 46, 30, 26 }, "Fabric"),
+	box("ChairArmL", 0.3, 0.9, 1.6, -1.1, 2.4, -2.4, { 46, 30, 26 }, "Fabric"),
+	box("ChairArmR", 0.3, 0.9, 1.6, 1.1, 2.4, -2.4, { 46, 30, 26 }, "Fabric"),
+	box("ChairStem", 0.4, 1.5, 0.4, 0, 0.8, -2.4, STEEL, "Metal"),
+})
+
+add(
+	"server_rack",
+	"furniture",
+	1,
+	1,
+	7,
+	850,
+	{ 34, 38, 46 },
+	"Metal",
+	{
+		at = { "functional.tech.all" },
+		seg = { "office", "bank" },
+		style = { "modern" },
+		words = "servidor computador rede armario dados server rack network",
+	},
+	(function()
+		local pieces = {
+			box("Body", 2.8, 6.8, 2.8, 0, 3.5, 0),
+			box("FeetL", 0.4, 0.1, 2.6, -1.1, 0.05, 0, DARK),
+			box("FeetR", 0.4, 0.1, 2.6, 1.1, 0.05, 0, DARK),
+		}
+		for i = 1, 7 do
+			local y = 0.9 + (i - 1) * 0.85
+			table.insert(
+				pieces,
+				box(`Unit{i}`, 2.4, 0.65, 0.1, 0, y, 1.44, { 62, 68, 80 }, "Metal")
+			)
+			table.insert(
+				pieces,
+				glow(
+					box(
+						`Led{i}`,
+						0.14,
+						0.14,
+						0.05,
+						0.95,
+						y,
+						1.5,
+						if i % 3 == 0 then SCREEN else GREEN
+					)
+				)
+			)
+			table.insert(
+				pieces,
+				glow(
+					box(
+						`LedB{i}`,
+						0.14,
+						0.14,
+						0.05,
+						0.65,
+						y,
+						1.5,
+						if i % 2 == 0 then SCREEN else GREEN
+					)
+				)
+			)
+		end
+		return pieces
+	end)()
+)
+
 local SegmentKits = { LIST = LIST }
 
 local byId: { [string]: Kit } = {}

@@ -82,6 +82,50 @@ return function(t: any)
 			end
 		end)
 
+		t.it("leva 3: variações de quarto, box e vaga valem como a peça original", function()
+			for _, pair in
+				{
+					{ Store.HOTEL_ROOMS, "hotel_room_single_wood", "hotel_room_single", "Bed" },
+					{ Store.HOTEL_ROOMS, "hotel_room_double_modern", "hotel_room_double", "Bed" },
+					{ Store.HOTEL_ROOMS, "hotel_suite_royal", "hotel_suite", "Bed" },
+					{ Store.WORKSHOP_BAYS, "service_bay_scissor", "service_bay" },
+					{ Store.WORKSHOP_BAYS, "service_bay_wash", "service_bay" },
+					{ Store.DEALER_SPOTS, "car_showcase_premium", "car_showcase", "Base" },
+					{ Store.DEALER_SPOTS, "car_showcase_lot", "car_showcase", "Base" },
+				} :: { any }
+			do
+				local list, id, old, part = pair[1], pair[2], pair[3], pair[4]
+				t.eq(list[id], list[old], id)
+				t.eq((Catalog.get(id) :: any).price, (Catalog.get(old) :: any).price, id)
+				-- Nome de peça que o servidor procura (limpeza do quarto, compra do carro).
+				if part then
+					local found = false
+					for _, p in (Catalog.get(id) :: any).kit or {} do
+						found = found or p.n == part
+					end
+					for _, kit in SegmentKits.LIST do
+						if kit.id == id then
+							for _, p in kit.pieces do
+								found = found or p.n == part
+							end
+						end
+					end
+					t.truthy(found, `{id} sem {part}`)
+				end
+			end
+		end)
+
+		t.it("estante de autopeças recebe as peças da oficina", function()
+			local n = 0
+			for _, p in Products.LIST :: any do
+				if p.cat == "autoparts" or p.category == "autoparts" then
+					t.eq(p.display, Store.DISPLAYS.parts_shelf.kind, p.id)
+					n += 1
+				end
+			end
+			t.truthy(n >= 5, `{n} autopeças`)
+		end)
+
 		t.it("fruta e verdura têm a cor do alimento, nunca sorteada", function()
 			for _, p in Products.LIST :: any do
 				if GoodsLayout.formOf(p) == "fruit" then

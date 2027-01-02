@@ -49,6 +49,7 @@ Store.DISPLAYS = table.freeze({
 	jewel_case_modern = { kind = "jewel", units = 20 },
 	jewel_tower = { kind = "jewel", units = 10 },
 	accessory_shelf = { kind = "shelf", units = 48 },
+	parts_shelf = { kind = "shelf", units = 48 },
 	demo_table_wood = { kind = "demo", units = 1 },
 	demo_table_computers = { kind = "demo", units = 1 },
 	-- Mesa de demonstração: um aparelho exposto (não é vendido).
@@ -194,19 +195,34 @@ Store.CINEMA_SCREENS = table.freeze({ cinema_screen = true })
 Store.CINEMA_ROWS = table.freeze({ cinema_seats = 6 })
 Store.CINEMA_GROUP_SECONDS = 8
 -- Hotel: quartos (capacidade) e ritmo dos hóspedes.
-Store.HOTEL_ROOMS = table.freeze({ hotel_room_single = 1, hotel_room_double = 2, hotel_suite = 4 })
+Store.HOTEL_ROOMS = table.freeze({
+	hotel_room_single = 1,
+	hotel_room_double = 2,
+	hotel_suite = 4,
+	hotel_room_single_wood = 1,
+	hotel_room_double_modern = 2,
+	hotel_suite_royal = 4,
+})
 Store.HOTEL_GUEST_SECONDS = 25
 -- Academia: aparelhos (um aluno por vez) e armários (lotação).
 Store.GYM_MACHINES = table.freeze({ treadmill = true, exercise_bike = true, weight_bench = true })
 Store.GYM_LOCKERS = table.freeze({ locker_bank = true })
 Store.GYM_VISIT_SECONDS = 12
 -- Oficina: boxes de serviço e ritmo dos clientes com carro.
-Store.WORKSHOP_BAYS = table.freeze({ service_bay = true })
+Store.WORKSHOP_BAYS = table.freeze({
+	service_bay = true,
+	service_bay_scissor = true,
+	service_bay_wash = true,
+})
 Store.WORKSHOP_VISIT_SECONDS = 30
 Store.WORKSHOP_ACCEPT_CHANCE = 0.85
 Store.WORKSHOP_MAX_ORDERS = 6
 -- Concessionária: vagas de exposição e ritmo dos compradores fictícios.
-Store.DEALER_SPOTS = table.freeze({ car_showcase = true })
+Store.DEALER_SPOTS = table.freeze({
+	car_showcase = true,
+	car_showcase_premium = true,
+	car_showcase_lot = true,
+})
 -- Onde cada função trabalha: sem um desses itens no terreno, contratar é
 -- recusado (QA de tela 0as: o funcionário ficava parado na calçada).
 -- Finanças: para qual negócio vai o salário de cada função (as outras são
@@ -236,7 +252,14 @@ Store.DEALER_LOOK_SECONDS = 10
 Store.DEALER_TEST_SECONDS = 25
 Store.DEALER_BUY_CHANCE = 0.55
 -- Shopping: unidades alugáveis (área em células) e totem de diretório.
-Store.MALL_UNITS = table.freeze({ mall_store = 9, mall_kiosk = 4 })
+Store.MALL_UNITS = table.freeze({
+	mall_store = 9,
+	mall_kiosk = 4,
+	office_room = 9,
+	office_booth = 4,
+})
+-- Salas de escritório: mesmas regras de aluguel, com empresas no lugar de lojas.
+Store.OFFICE_UNITS = table.freeze({ office_room = true, office_booth = true })
 Store.DIRECTORY = table.freeze({ directory_totem = true })
 -- Peças de área comum do shopping (MallLogic.common): item -> tipo.
 Store.MALL_COMMON = table.freeze({
