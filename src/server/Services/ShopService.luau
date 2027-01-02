@@ -54,6 +54,7 @@ local FleetLogic = require(ReplicatedStorage.Shared.Logic.FleetLogic)
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 local CampaignLogic = require(ReplicatedStorage.Shared.Logic.CampaignLogic)
 local RewardLogic = require(ReplicatedStorage.Shared.Logic.RewardLogic)
+local LayoutView = require(ReplicatedStorage.Shared.Logic.LayoutView)
 local MallLogic = require(ReplicatedStorage.Shared.Logic.MallLogic)
 local UniformLogic = require(ReplicatedStorage.Shared.Logic.UniformLogic)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
@@ -3924,7 +3925,13 @@ local function simulate(player: Player, dt: number)
 	)
 	local changed = false
 	syncDirty(player, rt, layout)
-	local sharedRoads = {} -- ruas do terreno, para todos os carros deste passo
+	-- A vaga depende do asfalto e das paredes: só o layout completo serve. As
+	-- ruas ficam prontas até a planta mudar.
+	local plan = profile.estate.layout
+	local revision = LayoutView.revision(plan)
+	if not rt.roads or rt.roads.plan ~= plan or rt.roads.revision ~= revision then
+		rt.roads = { plan = plan, revision = revision, shared = {} }
+	end
 	for _, e in events do
 		if e.kind == "arrive" then
 			shop.stats.customers += 1
@@ -3939,7 +3946,7 @@ local function simulate(player: Player, dt: number)
 			local territory = territoryEntry(player)
 			-- A cena de compra única começa na calçada (sem carro), perto da porta.
 			local trip = if territory and not rt.solo
-				then ShopService.carTrip(territory, layout, rt.visuals.busy, nil, sharedRoads)
+				then ShopService.carTrip(territory, plan, rt.visuals.busy, nil, rt.roads.shared)
 				else nil
 			if trip then
 				local delayTime =

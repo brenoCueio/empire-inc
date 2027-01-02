@@ -3720,15 +3720,15 @@ do
 		run(1)
 		check(mall.shop.fuel.l == tank + 500, "posto: caminhão descarregou no tanque")
 		-- Diesel: pedido, entrega e venda próprios.
-		local _, before = books()
 		task.wait(3) -- limite de pedidos por segundo
+		local _, before = books()
 		A:fire(p2, "BuyFuel", 250, "querosene")
 		A:fire(p2, "BuyFuel", 250, "diesel")
 		task.wait(0.2)
 		local _, after = books()
 		local due = mall.shop.fuel.due
 		check(
-			#due == 1 and due[1].k == "diesel" and after - before == 1550,
+			#due == 1 and due[1].k == "diesel" and math.abs(after - before - 1550) <= 8, -- salário da loja viva pode cair no meio
 			`posto: diesel pedido, tipo inventado recusado ({after - before})`
 		)
 		due[1].at = 0
@@ -3846,6 +3846,17 @@ do
 			local b = mall.businesses.parking
 			return if b then b.revenue else 0
 		end
+		-- Movimento de verdade: o cliente da loja chega de carro, estaciona e
+		-- paga na saída. Chamar o serviço direto não pegou a vaga procurada num
+		-- layout sem o asfalto (c03cb50).
+		local quiet = earned()
+		for _ = 1, 400 do
+			ShopService._simulate(p2, 0.5)
+			if earned() > quiet then
+				break
+			end
+		end
+		check(earned() > quiet, "estacionamento: cliente da loja chega de carro e paga")
 		-- Perfil à parte do movimento da loja: números grandes de cliente.
 		-- Antes, fecha a conta dos carros da loja viva: com 45 dentro, o totem
 		-- não atende mais ninguém.
