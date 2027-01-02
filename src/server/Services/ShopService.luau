@@ -210,6 +210,21 @@ local function noteVisit(rt: Runtime, what: string, cause: string?)
 	rt.reportAt = now
 	pcall(function()
 		ReplicatedStorage:SetAttribute("EmpireVisits", NavLogic.format(report, now))
+		-- Ritmo de cada caixa (s por cliente), tempo escolhendo e o portão da
+		-- entrada: mostra se a lotação baixa vem dos caixas ou do portão.
+		local sim = rt.sim
+		local lanes = {}
+		for lane, avg in sim.laneAvg or {} do
+			table.insert(lanes, `{lane}={math.floor(avg + 0.5)}s`)
+		end
+		table.sort(lanes)
+		local g = sim.gateNow
+		ReplicatedStorage:SetAttribute(
+			"EmpireLanes",
+			`caixas {table.concat(lanes, " ")} | escolhendo {math.floor((sim.shopAvg or 0) + 0.5)}s | portão {if g
+				then math.floor(g.pipeline)
+				else 0}/{if g then math.floor(g.gate) else 0} | na loja {#sim.customers}`
+		)
 	end)
 end
 
@@ -2587,6 +2602,9 @@ local function newRng(): () -> number
 	return math.random
 end
 
+-- Lotação do Modo de teste escolhida por jogador (ShopService.devCrowd).
+local crowdChoice: { [Player]: number } = {}
+
 local function runtimeOf(player: Player): Runtime?
 	local rt = runtimes[player]
 	if rt then
@@ -2609,6 +2627,11 @@ local function runtimeOf(player: Player): Runtime?
 		rng = newRng(),
 	}
 	rt.visuals.ghosts = Store.CROWD_ON_DEVICE
+	local chosen = crowdChoice[player]
+	if chosen and DataService.inSandbox(player) then
+		rt.sim.crowdCap = chosen
+		rt.sim.crowdBoost = chosen / Store.MAX_CUSTOMERS * 6
+	end
 	-- Rodada 15:40: sem caminho pelo PathfindingService, o NPC segue a rota
 	-- em células do Diagnóstico (contorna paredes e móveis; usa escadas).
 	rt.visuals.reserve = function(from: Vector3, to: Vector3, who: string): { Vector3 }?
@@ -4082,7 +4105,16 @@ end
 -- Modo de teste: quantos clientes ao mesmo tempo (12, 20, 30 ou 40) para
 -- medir o fps no PC. Só vale no perfil de teste em memória; a loja de
 -- verdade continua com Store.MAX_CUSTOMERS.
+-- Lotação escolhida no Modo de teste (nil = a do jogo normal).
+function ShopService.devCrowdChoice(player: Player): number?
+	return crowdChoice[player]
+end
+
 function ShopService.devCrowd(player: Player, n: number)
+	-- Teste de tela adf62c0: "simulados=12" fixo com 100 escolhidos. Montar o
+	-- shopping recarrega o terreno, a loja ganha uma simulação nova e a
+	-- escolha se perdia. Fica guardada e volta em cada simulação nova.
+	crowdChoice[player] = if n == Store.MAX_CUSTOMERS then nil else n
 	local rt = runtimeOf(player)
 	if not rt then
 		return
@@ -4507,7 +4539,10 @@ function ShopService.start()
 	EstateService.onReleased(function(player: Player)
 		dropRuntime(player)
 	end)
-	Players.PlayerRemoving:Connect(dropRuntime)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		crowdChoice[player] = nil
+		dropRuntime(player)
+	end)
 
 	-- Ao entrar, entregas que venceram enquanto o jogador estava fora chegam.
 	EstateService.onMaterialized(function(player: Player)

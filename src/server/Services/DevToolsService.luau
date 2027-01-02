@@ -722,10 +722,16 @@ function DevToolsService.start()
 				end
 			end)
 		elseif command == "mall" then
+			-- Teste de tela adf62c0: montar o shopping sai e volta ao modo de
+			-- teste, e a lotação escolhida (100) voltava a 12 sem aviso.
+			local crowd = ShopService.devCrowdChoice(player)
 			if DataService.inSandbox(player) then
 				exitSandbox(player)
 			end
 			enterSandbox(player, "mall")
+			if crowd and DataService.inSandbox(player) then
+				ShopService.devCrowd(player, crowd)
+			end
 		elseif command == "crowdDevice" then
 			if DataService.inSandbox(player) then
 				ShopService.devCrowdOnDevice(player, amount == 1)

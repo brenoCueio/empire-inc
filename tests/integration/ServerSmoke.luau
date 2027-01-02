@@ -2673,8 +2673,16 @@ do
 	task.wait(0.1)
 	-- Shopping demonstrativo, parte 1: montado pelas regras do jogador, sem
 	-- nenhum item recusado, com expositores cheios e vendas no térreo.
+	-- Teste de tela adf62c0: a lotação escolhida antes de montar o shopping
+	-- se perdia (12 fixos com 100 escolhidos).
+	A:fire(p2, "DevCommand", "crowd", 100)
+	task.wait(0.1)
 	A:fire(p2, "DevCommand", "mall")
 	task.wait(0.3)
+	check(
+		ShopService._sim(p2).crowdCap == 100,
+		`lotação do teste continua depois de montar o shopping ({ShopService._sim(p2).crowdCap})`
+	)
 	local mall = DataService.getProfile(p2)
 	local mallItems, mallSpots = 0, 0
 	for _, e in mall.estate.layout do
