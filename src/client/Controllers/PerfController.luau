@@ -28,9 +28,11 @@ local WINDOW = 600
 local frames: { number } = table.create(WINDOW, 0)
 local head = 0
 local filled = 0
+local gui: ScreenGui
 local panel: Frame
 local label: TextLabel
 local visible = false
+local covered = false -- painel grande aberto: o medidor sai da frente
 local counts = { territory = 0, workspace = 0, npcs = 0, at = 0 }
 
 local function percentile(sorted: { number }, q: number): number
@@ -145,37 +147,45 @@ function PerfController.isVisible(): boolean
 	return visible
 end
 
-function PerfController.toggle()
-	visible = not visible
-	if panel then
+local function show()
+	if gui then
+		gui.Enabled = visible and not covered and Mode.get() ~= "build"
 		panel.Visible = visible
 	end
+end
+
+function PerfController.setCovered(on: boolean)
+	covered = on
+	show()
+end
+
+function PerfController.toggle()
+	visible = not visible
+	show()
 	if visible then
 		recount()
 	end
 end
 
--- No Construir as setas de andar ficam na borda direita: o medidor vai para o
--- lado delas (elas têm até 72 px vezes a escala máxima de 1,15, mais a margem).
-local function place()
-	panel.Position = UDim2.new(1, if Mode.get() == "build" then -104 else -10, 0, 60)
-end
-
 function PerfController.init()
-	local gui = Instance.new("ScreenGui")
+	gui = Instance.new("ScreenGui")
+	gui.Enabled = false
 	gui.Name = "EmpirePerf"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 1 -- acima do Construir (0), embaixo dos painéis (9)
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	panel = Instance.new("Frame")
-	panel.AnchorPoint = Vector2.new(1, 0)
-	place()
-	Mode.subscribe(place)
+	-- Embaixo, à esquerda, ao lado do menu: a faixa direita perdia cliques com
+	-- o medidor nela (reteste em c4b61f1). No Construir ele sai da tela.
+	panel.AnchorPoint = Vector2.new(0, 1)
+	panel.Position = UDim2.new(0, 200, 1, -10)
+	Mode.subscribe(show)
 	panel.Size = UDim2.fromOffset(300, 0)
 	panel.AutomaticSize = Enum.AutomaticSize.Y
 	panel.BackgroundColor3 = Theme.colors.background
 	panel.BackgroundTransparency = 0.15
 	panel.Visible = false
+	panel.Active = false
 	Theme.corner(panel, 10)
 	Theme.padding(panel, 8)
 	panel.Parent = gui

@@ -359,7 +359,7 @@ function OrderGuideController.init()
 	act = Theme.button(card, "Act")
 	act.LayoutOrder = 4
 	act.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
-	act.Activated:Connect(function()
+	Theme.onPress(act, function()
 		local remote = step and ACTIONS[step]
 		if remote then
 			Net.fire(remote)
