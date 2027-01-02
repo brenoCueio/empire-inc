@@ -10,13 +10,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PaidParking = require(ReplicatedStorage.Shared.Config.PaidParking)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
-local PromptText = require(ReplicatedStorage.Shared.Logic.PromptText)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local ClientState = require(script.Parent.Parent.ClientState)
 local Modal = require(script.Parent.Parent.Modal)
 local Mode = require(script.Parent.Parent.Mode)
 local Net = require(script.Parent.Parent.Net)
-local Territory = require(script.Parent.Parent.Territory)
+local PiecePrompt = require(script.Parent.Parent.PiecePrompt)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
 local ParkingController = {}
@@ -71,51 +70,6 @@ function ParkingController.open()
 	panel.Visible = true
 end
 
-local function decorate(model: Instance)
-	local itemId = model:GetAttribute("ItemId")
-	if not model:IsA("Model") or type(itemId) ~= "string" or not PaidParking.METERS[itemId] then
-		return
-	end
-	local anchor = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
-	if not anchor or anchor:FindFirstChild("Parking") then
-		return
-	end
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "Parking"
-	PromptText.set(prompt, "parking.configure", "parking.title")
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.MaxActivationDistance = 8
-	prompt.RequiresLineOfSight = false
-	prompt.Parent = anchor
-	prompt.Triggered:Connect(function()
-		if Mode.get() == "play" then
-			ParkingController.open()
-		end
-	end)
-end
-
-local watched: Instance? = nil
-local added: RBXScriptConnection? = nil
-local function watch()
-	local items = Territory.items()
-	if items == watched then
-		return
-	end
-	if added then
-		added:Disconnect()
-		added = nil
-	end
-	watched = items
-	if items then
-		for _, model in items:GetChildren() do
-			decorate(model)
-		end
-		added = items.ChildAdded:Connect(function(model)
-			task.defer(decorate, model)
-		end)
-	end
-end
-
 function ParkingController.init()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "EmpireParking"
@@ -168,7 +122,6 @@ end
 
 function ParkingController.start()
 	ClientState.subscribe(function()
-		watch()
 		if panel.Visible then
 			render()
 		end
@@ -178,13 +131,15 @@ function ParkingController.start()
 			panel.Visible = false
 		end
 	end)
-	-- O terreno pode chegar depois, pelo streaming.
-	task.spawn(function()
-		while true do
-			task.wait(3)
-			watch()
-		end
-	end)
+	PiecePrompt.start({
+		name = "ParkingPrompt",
+		action = "parking.configure",
+		object = "parking.title",
+		accepts = function(itemId)
+			return PaidParking.METERS[itemId] ~= nil
+		end,
+		open = ParkingController.open,
+	})
 end
 
 return ParkingController

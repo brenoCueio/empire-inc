@@ -10,6 +10,7 @@ local SPECS = {
 	"./specs/ProfileSessionSpec",
 	"./specs/LedgerSpec",
 	"./specs/FuelSpec",
+	"./specs/PiecePromptSpec",
 	"./specs/DriveThruSpec",
 	"./specs/ParkingFeeSpec",
 	"./specs/ReceiptProcessorSpec",
