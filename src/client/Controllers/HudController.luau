@@ -1368,6 +1368,41 @@ local function followSolo(from: Vector3, at: Vector3)
 	end)
 end
 
+-- Some, só neste aparelho, com quem está entre a câmera e a peça mostrada, e
+-- com o próprio jogador (teste de tela 3c8d10b: o boneco tampava a peça).
+-- Quem está encostado na peça continua aparecendo.
+local function clearView(from: Vector3, at: Vector3, cleared: { [BasePart]: boolean })
+	local line = Vector3.new(at.X - from.X, 0, at.Z - from.Z)
+	local length = line.Magnitude
+	local own = Players.LocalPlayer.Character
+	local now: { [BasePart]: boolean } = {}
+	for _, d in workspace:GetDescendants() do
+		if d.Name == "HumanoidRootPart" and d:IsA("BasePart") and d.Parent then
+			local offset = Vector3.new(d.Position.X - from.X, 0, d.Position.Z - from.Z)
+			local along = if length > 0 then offset:Dot(line) / length else 0
+			local side = math.sqrt(math.max(0, offset.Magnitude ^ 2 - along ^ 2))
+			local covers = along > -2 and along < length * 0.6 and side < 4
+			if d.Parent == own or covers then
+				for _, p in d.Parent:GetDescendants() do
+					if p:IsA("BasePart") then
+						now[p] = true
+						p.LocalTransparencyModifier = 1
+					end
+				end
+			end
+		end
+	end
+	for p in cleared do
+		if not now[p] then
+			p.LocalTransparencyModifier = 0
+		end
+	end
+	table.clear(cleared)
+	for p in now do
+		cleared[p] = true
+	end
+end
+
 -- Câmera parada num ponto do Modo de teste até o jogador andar ou sair dele.
 local function holdCamera(from: Vector3, at: Vector3)
 	followToken += 1
@@ -1380,7 +1415,13 @@ local function holdCamera(from: Vector3, at: Vector3)
 	camera.CFrame = CFrame.lookAt(from, at)
 	task.spawn(function()
 		local started = os.clock()
+		local cleared: { [BasePart]: boolean } = {}
+		local nextClear = 0
 		while token == followToken do
+			if os.clock() >= nextClear then
+				nextClear = os.clock() + 0.5
+				clearView(from, at, cleared)
+			end
 			task.wait(0.1)
 			local character = Players.LocalPlayer.Character
 			local own = character and character:FindFirstChildOfClass("Humanoid")
@@ -1392,6 +1433,9 @@ local function holdCamera(from: Vector3, at: Vector3)
 			then
 				break
 			end
+		end
+		for p in cleared do
+			p.LocalTransparencyModifier = 0
 		end
 		if token == followToken then
 			freeCamera()

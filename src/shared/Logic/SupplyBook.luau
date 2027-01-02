@@ -10,6 +10,7 @@
 	  sold  = { d = dia, a = { [id] = un. hoje }, b = { [id] = un. ontem } },
 	  lists = { { n = nome, l = { { p, u } } } },
 	  last  = { { p, u } } (último pedido),
+	  cart  = { { p, u } } (carrinho ainda não enviado; nil = vazio),
 	  view  = { sort = string?, f = { string } } (filtros salvos),
 	}
 	Módulo PURO.
@@ -69,6 +70,21 @@ function SupplyBook.setFavorite(book: any, id: string, on: boolean): boolean
 	end
 	book.fav[id] = if on then true else nil
 	return true
+end
+
+-- Guarda o carrinho, só com produtos que existem (`known`).
+function SupplyBook.setCart(
+	book: any,
+	lines: { { p: string, u: number } },
+	known: (id: string) -> boolean
+)
+	local copy = {}
+	for _, line in lines do
+		if known(line.p) then
+			table.insert(copy, { p = line.p, u = line.u })
+		end
+	end
+	book.cart = if #copy > 0 then copy else nil
 end
 
 -- Registra a compra: número novo, último pedido e data de cada produto.
@@ -231,6 +247,7 @@ function SupplyBook.isValid(book: any): boolean
 		or type(book.lists) ~= "table"
 		or not counts(book.got, 0)
 		or (book.last ~= nil and not linesValid(book.last))
+		or (book.cart ~= nil and not linesValid(book.cart))
 		or (book.view ~= nil and SupplyBook.cleanView(book.view) == nil)
 	then
 		return false

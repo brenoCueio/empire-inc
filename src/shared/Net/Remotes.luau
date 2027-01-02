@@ -120,6 +120,7 @@ return table.freeze({
 	SaveSupplyList = "toServer" :: Direction,
 	RemoveSupplyList = "toServer" :: Direction,
 	SaveSupplyView = "toServer" :: Direction,
+	SaveSupplyCart = "toServer" :: Direction,
 	SupplySync = "toClient" :: Direction,
 	OrderPlaced = "toClient" :: Direction,
 })

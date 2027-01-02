@@ -124,6 +124,14 @@ function OrderLogic.parse(raw: any): { Line }?
 	return out
 end
 
+-- Carrinho para guardar: como o pedido, mas pode estar vazio.
+function OrderLogic.parseCart(raw: any): { Line }?
+	if type(raw) == "table" and next(raw) == nil then
+		return {}
+	end
+	return OrderLogic.parse(raw)
+end
+
 export type QuoteOptions = {
 	vehicle: Vehicle?, -- pickup e driver
 	driver: any?, -- Vehicles.DRIVER

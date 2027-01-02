@@ -34,7 +34,7 @@ Tire um print em cada passo marcado com 📷.
 ## C. Eu busco
 
 11. Novo pedido, modo "Eu busco". O painel fecha e aparece o cartão
-    "Pedido nº …" à direita. 📷
+    "Pedido nº …" à esquerda, ao lado do menu (no celular, à direita). 📷
 12. Chame o veículo pelo cartão ou pela tecla N: ele brilha em dourado. 📷
 13. Entre e dirija. A rota dourada segue as ruas no minimapa e o feixe aponta
     para a próxima curva. 📷 Saia do caminho: a rota se refaz.
@@ -54,3 +54,10 @@ Tire um print em cada passo marcado com 📷.
 18. Com um pedido esperando no centro, saia e entre. O pedido continua na aba
     Pedidos e "Iniciar rota" retoma o guia.
 19. No celular: repita 1, 6 e 11. 📷 Nada cortado, botões fáceis de tocar.
+
+## Reteste do carrinho e do cartão (depois da 322d5b1)
+
+- Pôr 5 refrigerantes e 5 águas no carrinho, esperar 2 s, parar e dar Play de
+  novo: o carrinho volta igual. Entrar e sair do Modo de teste não o muda.
+- Fazer um pedido "Eu busco" e clicar em "Chamar veículo" no cartão, agora à
+  esquerda: o veículo aparece. Se falhar, copiar a linha "[Painel] clique".

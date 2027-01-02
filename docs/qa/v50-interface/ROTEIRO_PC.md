@@ -72,7 +72,8 @@ Foto de cada tela em PC e no emulador de celular (deitado).
 
 **0sm. Equipamentos novos, leva 3**
 - Atalho: painel Dev, "Vitrine dos equipamentos". O primeiro clique monta as 21 peças num Modo de teste próprio, com carros nas duas vagas, autopeças na estante e vendedor, mecânico, recepcionista, faxineiro e caixa contratados. Cada clique leva a câmera, parada e de frente, à próxima peça; o botão mostra o nome dela. Um print por peça (21). Andar devolve a câmera.
-- Depois dos prints, deixar correr 5 minutos e abrir Finanças: a oficina e o hotel têm receita. Um carro vendido deixa a vaga vazia, o que é normal.
+- Depois dos prints, deixar correr 5 minutos e abrir Finanças: a oficina e o hotel têm receita. Um carro vendido deixa a vaga vazia, o que é normal: no jogo, o dono compra cada carro pelo aviso da vaga. Na vitrine, voltar às vagas (peças 1 e 2) põe outro carro.
+- Nenhum boneco entre a câmera e a peça (visto em 3c8d10b nas peças 1, 7 e 9). O seu some enquanto a câmera está parada e volta ao andar.
 - Ao entrar no Construir, o quadro fixo no canto direito de baixo traz as 16 cores e o botão "Acabamentos: Padrão"; isso é normal. Defeito seria a janela solta "Acabamentos", com Prontos, Materiais e Mais cores, aparecer sem clique nesse botão: nesse caso, um print.
 - Empresa, lista de expositores: a banca aparece como "Banca de hortifrúti", não "Prateleira". Duas iguais vêm numeradas.
 - Construir: colocar a banca e a ilha, apertar Desfazer uma vez. Só a ilha sai, e a Saída mostra uma linha "Desfazer: 1 passo".
@@ -111,7 +112,7 @@ Foto de cada tela em PC e no emulador de celular (deitado).
 - Busca do Construir: clicar na caixa e digitar "banca" na mesma hora; o texto sai inteiro.
 - Botão Dev de abastecer: a banca e os freezers recebem mercadoria nos dois níveis, e o interior das peças geladas aparece escuro.
 - Medidor de desempenho: ligar e desligar pelo painel Dev; some de verdade. Com ele ligado, abrir o Fornecedor: o medidor sai da tela e volta ao fechar. Ele agora fica embaixo, à esquerda.
-- Clicar na faixa direita da tela (os últimos 350 px) com um painel aberto: toda vez sai uma linha "[Painel] clique". Se vier "processed= engolido", copiar a linha.
+- Clicar na faixa direita da tela (os últimos 350 px) com um painel aberto: toda vez sai uma linha "[Painel] clique". Se vier "processed= engolido" ou "processed= só soltou", copiar a linha. Se não sair linha nenhuma, repetir segurando o botão do mouse por meio segundo: se assim funcionar, o clique da ferramenta era curto demais.
 - Retirada ("Eu busco"), sem painel aberto: "Chamar veículo" responde no meio do botão, com o medidor ligado e desligado.
 - Faixa direita, com o painel Dev em "Lista de jogadores": nos três modos (automática, sempre ligada, sempre desligada), abrir o Fornecedor e clicar 3 vezes no X (reabrindo) e no meio do Adicionar da linha 1, com quantidade 5. Anotar, por modo, se respondeu e a linha do log.
 - Com um aviso cobrindo um filtro do Fornecedor: clicar no aviso o dispensa e o filtro responde.
