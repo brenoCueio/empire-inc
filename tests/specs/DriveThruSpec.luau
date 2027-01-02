@@ -7,6 +7,7 @@ local Store = require("../../src/shared/Config/Store")
 local Build = require("../../src/shared/Logic/BuildLogic")
 local Logic = require("../../src/shared/Logic/DriveThruLogic")
 local Parking = require("../../src/shared/Logic/Parking")
+local RecipeLogic = require("../../src/shared/Logic/RecipeLogic")
 local ShopLogic = require("../../src/shared/Logic/ShopLogic")
 
 local N = Estate.gridCells()
@@ -179,6 +180,35 @@ return function(t: any)
 			}, 1, DriveThru)
 			t.eq(#sim.cars, 0)
 			t.eq(saved.r, 0)
+		end)
+		t.it("3 opções pagam o atendente com folga até no movimento mais baixo", function()
+			for item, station in { icecream_freezer = "icecream", griddle = "snack" } do
+				local layout = { s = { i = item, x = 0, z = 0, f = 0, r = 0 } }
+				local costs = RecipeLogic.MENUS[station].cost
+				local stock, x = {}, 7919
+				local shop: any = { station = { s = stock } }
+				local function rng(): number
+					x = (x * 16807) % 2147483647
+					return x / 2147483647
+				end
+				local profit, orders = 0, 400
+				for _ = 1, orders do
+					for k in costs do
+						stock[k] = Store.STATION_CAP[k]
+					end
+					local choices = ShopLogic.recipeChoices(shop, layout, Store)
+					t.eq(#choices, 3)
+					local line = ShopLogic.recipeOrder(shop, choices, rng, Store)
+					profit += (ShopLogic.assembleLine(shop, line) :: any).price
+					for k, each in costs do
+						profit -= (Store.STATION_CAP[k] - stock[k]) * each
+					end
+				end
+				-- 8% a menos de movimento: cobrando estacionamento de todos.
+				local cars = DriveThru.PULL * 0.92 * 3 / DriveThru.MENU_FULL
+				local left = profit / orders * cars - Store.STAFF.drivethru.salary
+				t.truthy(left > 5, `{item}: sobra {left} por minuto`)
+			end
 		end)
 		t.it("o pedido sai da estação, baixa ingrediente e respeita o cardápio", function()
 			local layout = { g = { i = "griddle", x = 0, z = 0, f = 0, r = 0 } }

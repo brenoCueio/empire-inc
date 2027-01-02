@@ -382,7 +382,7 @@ Store.STAFF = table.freeze({
 	seller = table.freeze({ salary = 8, max = 2, icon = "🚗" }),
 	boxoffice = table.freeze({ salary = 5, max = 2, icon = "🎬" }),
 	-- Drive-thru: sem ninguém na janela ele não abre (Config/DriveThru).
-	drivethru = table.freeze({ salary = 6, max = 2, icon = "🍔" }),
+	drivethru = table.freeze({ salary = 6, max = 1, icon = "🍔" }),
 })
 Store.STAFF_ROLES = table.freeze({
 	"cashier",

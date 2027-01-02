@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-02
+- Drive-thru, balanceamento (docs/DRIVE_THRU.md, `lune run tools/drive_sim`): uma estação inteira paga o atendente de $6/min com sobra de $8 a $57 por minuto em todo movimento possível. O segundo atendente nunca se pagava e saiu: o máximo agora é 1, e quem tinha 2 fica com 1. O painel avisa quando o cardápio tem menos de 4 opções.
 - Shopping demonstrativo: 4 cadeiras em volta de cada mesa do restaurante e da praça de alimentação (de cima só apareciam as mesas).
 - Drive-thru, ciclo básico: totem de pedidos ($2.400), janela de retirada ($3.600) e janela de pagamento opcional ($2.800). O carro entra pela rua, espera na fila, pede no totem, paga, recebe o saquinho na janela e sai pela pista. A pista passa dois blocos à frente das peças, tem 3 blocos de largura e precisa chegar e voltar à rua sem ré; sem isso não funciona, e o painel diz em que trecho parou. Vende o que as estações de lanches, pratos, açaí e sorvete têm, com o mesmo cardápio, preço e ingredientes, e a receita entra no negócio da comida. Precisa do novo atendente do drive-thru ($6/min). Uma volta completa no shopping de teste, na parcela da frente à direita. Roteiro 0dt.
 - Finanças: além do lucro (caixa), o "lucro sobre o vendido" por negócio e no total. A mercadoria conta só quando vende, pelo preço de tabela do fornecedor; a comprada e parada fica fora. Campos opcionais cogs e bought em cada negócio, só estatística (o saldo e os preços não mudam). O "?" de Finanças explica a diferença.

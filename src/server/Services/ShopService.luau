@@ -3354,7 +3354,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 					elseif role == "receptionist" then spotAt(Store.HOTEL_ROOMS, i)
 					elseif role == "seller" then spotAt(Store.DEALER_SPOTS, i)
 					elseif role == "boxoffice" then spotAt(Store.CINEMA_SCREENS, i)
-					elseif role == "drivethru" then DriveThruService.post(player, layout, i)
+					elseif role == "drivethru" then DriveThruService.post(player, layout)
 					else storagePos
 				if not CustomerVisuals.has(rt.visuals, key) then
 					local member = shop.crew[role] and shop.crew[role][i]

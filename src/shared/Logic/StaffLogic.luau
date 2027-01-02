@@ -119,7 +119,11 @@ function StaffLogic.reconcile(shop: any, roles: { string }, specs: any)
 	shop.crew = shop.crew or {}
 	for _, role in roles do
 		local list = shop.crew[role] or {}
-		local count = shop.staff[role] or 0
+		-- O máximo da função pode ter diminuído: quem sobra sai da folha.
+		local count = math.min(shop.staff[role] or 0, specs[role].max or math.huge)
+		if (shop.staff[role] or 0) > count then
+			shop.staff[role] = count
+		end
 		while #list > count do
 			table.remove(list)
 		end

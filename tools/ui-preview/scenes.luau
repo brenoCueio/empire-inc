@@ -406,7 +406,7 @@ local function driveThru(missing)
 	return company("DriveThruController", function(C, ctx)
 		local ClientState = ctx.load("src/client/ClientState")
 		local s = ClientState.get()
-		s.drive = { missing = missing, off = false, queue = 3, menu = 6, n = 48, r = 1250 }
+		s.drive = { missing = missing, off = false, queue = 3, menu = if missing then 1 else 6, full = 4, n = 48, r = 1250 }
 		ClientState.set(s)
 		C.open()
 	end)

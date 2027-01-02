@@ -28,7 +28,6 @@ DriveThru.ORDER_SECONDS = 6
 DriveThru.PAY_SECONDS = 3
 DriveThru.PREP_SECONDS = 8 -- preparo, contado do pagamento
 DriveThru.HAND_SECONDS = 2
-DriveThru.HELPER_RATE = 0.4 -- cada atendente além do primeiro no preparo
 
 -- Carros por minuto com MENU_FULL opções no cardápio; com menos, vem menos.
 DriveThru.PULL = 2
