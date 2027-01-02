@@ -1433,6 +1433,10 @@ waitFor(function()
 	return bobShop.menuOff ~= nil and bobShop.menuOff[acaiPid] ~= nil
 end, 3, "cardápio do balcão: 700 ml desligado")
 check(bobShop.menuOff[acaiPid].acai_300 == nil, "valor inválido não mexe no cardápio")
+A:fire(p2, "SetMenuItem", acaiPid, "cream_milk", false)
+waitFor(function()
+	return (bobShop.menuOff[acaiPid] or {}).cream_milk == true
+end, 3, "sabor desligado no cardápio")
 local acaiRevenueBefore = bobProfile.businesses.acai and bobProfile.businesses.acai.revenue or 0
 -- Primeiro o repositor abastece (a empresa pode estar fechada); depois abre.
 for _ = 1, 120 do

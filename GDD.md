@@ -1051,6 +1051,9 @@ auditar o catálogo e dar função ao que já existe.
   **fábricas e produção própria**, atacado, aluguel de lojas, publicidade,
   manutenção, energia e água, melhorias e painel por equipamento, novas
   profissões e personalização dos funcionários.
+  Açaiteria implementada em 2027-01-02: 6 tamanhos, 9 sabores, 16
+  complementos, estoque em ml e g, cardápio ligado e desligado pelo jogador e
+  preço oficial fixo.
 - **Fornecedor reformulado**: compra por unidades, categorias e subcategorias,
   filtros, compatibilidade, carrinho, entrega e retirada autoexplicativas,
   GPS do pedido; missões permanentes saem da tela; ajuda contextual.

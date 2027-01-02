@@ -22,17 +22,38 @@ export type Size = {
 	extrasMax: number, -- gramas de complementos permitidos
 	price: number, -- preço de venda (sem adicionais)
 }
-export type Order = { size: string, extras: { [string]: number }?, remove: { [string]: boolean }? }
+export type Order = {
+	size: string,
+	flavor: string?, -- só em cardápio com sabores; nil = o tradicional
+	extras: { [string]: number }?,
+	remove: { [string]: boolean }?,
+}
 
 -- Açaí no copo (ml de açaí e creme; complementos em g). Custos em $ por unidade.
+-- Sabor = o creme que entra no lugar do creme comum ("cream", o tradicional),
+-- na mesma quantidade; por ml de creme com sabor o cliente paga flavorPrice.
 RecipeLogic.ACAI = table.freeze({
 	sizes = {
+		{
+			id = "acai_150",
+			cup = "cup_150",
+			base = { acai = 110, cream = 30 },
+			extrasMax = 20,
+			price = 8,
+		},
 		{
 			id = "acai_300",
 			cup = "cup_300",
 			base = { acai = 220, cream = 60 },
 			extrasMax = 40,
 			price = 14,
+		},
+		{
+			id = "acai_400",
+			cup = "cup_400",
+			base = { acai = 290, cream = 80 },
+			extrasMax = 60,
+			price = 18,
 		},
 		{
 			id = "acai_500",
@@ -48,8 +69,47 @@ RecipeLogic.ACAI = table.freeze({
 			extrasMax = 80,
 			price = 29,
 		},
+		{
+			id = "acai_1000",
+			cup = "cup_1000",
+			base = { acai = 720, cream = 200 },
+			extrasMax = 120,
+			price = 40,
+		},
 	} :: { Size },
-	extras = { granola = 0.04, banana = 0.03, condensed = 0.05, pacoca = 0.06 },
+	ref = "acai_500", -- tamanho usado para explicar o rendimento
+	flavorBase = "cream",
+	flavors = {
+		"cream",
+		"cream_banana",
+		"cream_strawberry",
+		"cream_passion",
+		"cream_cupuacu",
+		"cream_milk",
+		"cream_choco",
+		"cream_pacoca",
+		"cream_special",
+	},
+	flavorPrice = 0.02,
+	extras = {
+		granola = 0.04,
+		banana = 0.03,
+		condensed = 0.05,
+		pacoca = 0.06,
+		strawberry = 0.03,
+		milk_powder = 0.05,
+		peanut = 0.04,
+		sprinkles = 0.04,
+		cereal = 0.03,
+		marshmallow = 0.04,
+		gummies = 0.04,
+		choco_balls = 0.05,
+		hazelnut = 0.07,
+		syrup = 0.03,
+		syrup_strawberry = 0.03,
+		syrup_caramel = 0.03,
+	},
+	extraPicks = 3, -- complementos diferentes num copo, se couberem
 	extraPrice = 0.1, -- $ por grama de adicional cobrado do cliente
 	cost = {
 		acai = 0.018,
@@ -61,6 +121,29 @@ RecipeLogic.ACAI = table.freeze({
 		banana = 0.03,
 		condensed = 0.05,
 		pacoca = 0.06,
+		cup_150 = 0.3,
+		cup_400 = 0.45,
+		cup_1000 = 0.8,
+		cream_banana = 0.026,
+		cream_strawberry = 0.026,
+		cream_passion = 0.026,
+		cream_cupuacu = 0.026,
+		cream_milk = 0.026,
+		cream_choco = 0.026,
+		cream_pacoca = 0.026,
+		cream_special = 0.034,
+		strawberry = 0.03,
+		milk_powder = 0.05,
+		peanut = 0.04,
+		sprinkles = 0.04,
+		cereal = 0.03,
+		marshmallow = 0.04,
+		gummies = 0.04,
+		choco_balls = 0.05,
+		hazelnut = 0.07,
+		syrup = 0.03,
+		syrup_strawberry = 0.03,
+		syrup_caramel = 0.03,
 	},
 })
 
@@ -185,9 +268,29 @@ RecipeLogic.MENUS = table.freeze({
 	dish = RecipeLogic.DISH,
 })
 
+-- Porção de complemento num pedido (g).
+RecipeLogic.EXTRA_GRAMS = 20
+
+-- Unidade de medida de cada ingrediente; o que não está aqui é em gramas.
+local UNITS: { [string]: string } = { acai = "ml", cream = "ml" }
+for _, id in RecipeLogic.ACAI.flavors do
+	UNITS[id] = "ml"
+end
+for _, menu in RecipeLogic.MENUS :: any do
+	for _, s in menu.sizes do
+		UNITS[s.cup] = "un"
+	end
+end
+for _, id in { "patty", "cheese", "sausage", "beef", "chicken" } do
+	UNITS[id] = "un"
+end
+function RecipeLogic.unitOf(key: string): string
+	return UNITS[key] or "g"
+end
+
 -- Quantos copos de um tamanho a estação ainda monta (sem adicionais).
-function RecipeLogic.servings(stock: Stock, menu: any, sizeId: string): number
-	local need = RecipeLogic.needs(menu, { size = sizeId })
+function RecipeLogic.servings(stock: Stock, menu: any, sizeId: string, flavor: string?): number
+	local need = RecipeLogic.needs(menu, { size = sizeId, flavor = flavor })
 	if not need then
 		return 0
 	end
@@ -213,10 +316,15 @@ function RecipeLogic.needs(menu: any, order: Order): ({ [string]: number }?, str
 	if not size then
 		return nil, "bad_size"
 	end
+	local flavor = order.flavor
+	if flavor and not (menu.flavors and table.find(menu.flavors, flavor)) then
+		return nil, "bad_flavor"
+	end
 	local need: { [string]: number } = { [size.cup] = 1 }
 	for k, q in size.base do
 		if not (order.remove and order.remove[k]) then
-			need[k] = (need[k] or 0) + q
+			local key = if flavor and k == menu.flavorBase then flavor else k
+			need[key] = (need[key] or 0) + q
 		end
 	end
 	local extrasTotal = 0
@@ -257,6 +365,90 @@ function RecipeLogic.check(stock: Stock, menu: any, order: Order): (boolean, str
 	return true, nil
 end
 
+-- Preço oficial do pedido: tamanho + sabor + complementos.
+function RecipeLogic.price(menu: any, order: Order): number
+	local size = sizeOf(menu, order.size)
+	if not size then
+		return 0
+	end
+	local grams = 0
+	for _, g in order.extras or {} do
+		grams += g
+	end
+	local flavor = 0
+	if order.flavor and order.flavor ~= menu.flavorBase then
+		flavor = math.floor((size.base[menu.flavorBase] or 0) * menu.flavorPrice + 0.5)
+	end
+	return size.price + flavor + math.floor(grams * menu.extraPrice + 0.5)
+end
+
+-- Custo dos ingredientes do pedido.
+function RecipeLogic.cost(menu: any, order: Order): number
+	local cost = 0
+	for k, q in RecipeLogic.needs(menu, order) or {} do
+		cost += q * (menu.cost[k] or 0)
+	end
+	return math.floor(cost * 100 + 0.5) / 100
+end
+
+-- Quanto deste ingrediente vai num pedido, para explicar o rendimento:
+-- (quantidade, tamanho) ou (quantidade, nil) numa porção de complemento.
+function RecipeLogic.portion(menu: any, key: string): (number, string?)
+	local ref = sizeOf(menu, menu.ref or "")
+	local base = key
+	if menu.flavors and table.find(menu.flavors, key) then
+		base = menu.flavorBase
+	end
+	if ref and ref.base[base] then
+		return ref.base[base], ref.id
+	end
+	for _, s in menu.sizes do
+		if s.cup == key then
+			return 1, s.id
+		elseif s.base[base] then
+			return s.base[base], s.id
+		end
+	end
+	return RecipeLogic.EXTRA_GRAMS, nil
+end
+
+-- Faltou algo na hora de montar: o pedido mais parecido que ainda sai. Tenta
+-- sem complementos, depois outro sabor, depois os tamanhos menores. allowed
+-- diz o que está ligado no cardápio.
+function RecipeLogic.substitute(
+	stock: Stock,
+	menu: any,
+	order: Order,
+	allowed: (string) -> boolean
+): Order?
+	local wanted = sizeOf(menu, order.size)
+	if not wanted then
+		return nil
+	end
+	local sizes: { any } = { wanted }
+	for i = #menu.sizes, 1, -1 do
+		local s = menu.sizes[i]
+		if s.id ~= wanted.id and s.price <= wanted.price and allowed(s.id) then
+			table.insert(sizes, s)
+		end
+	end
+	local flavors: { any } = { order.flavor or menu.flavorBase or false }
+	for _, f in menu.flavors or {} do
+		if f ~= flavors[1] and allowed(f) then
+			table.insert(flavors, f)
+		end
+	end
+	for _, s in sizes do
+		for _, f in flavors do
+			local try: Order = { size = s.id, flavor = f or nil, remove = order.remove }
+			if RecipeLogic.check(stock, menu, try) then
+				return try
+			end
+		end
+	end
+	return nil
+end
+
 -- Monta (atômico). Devolve custo, preço e nil; ou nil, motivo, alternativa.
 function RecipeLogic.assemble(stock: Stock, menu: any, order: Order): (any?, string?, string?)
 	local ok, why = RecipeLogic.check(stock, menu, order)
@@ -275,16 +467,11 @@ function RecipeLogic.assemble(stock: Stock, menu: any, order: Order): (any?, str
 	end
 	local need = RecipeLogic.needs(menu, order) :: { [string]: number }
 	local cost = 0
-	local extrasG = 0
 	for k, q in need do
 		stock[k] -= q
 		cost += q * (menu.cost[k] or 0)
-		if menu.extras[k] then
-			extrasG += q
-		end
 	end
-	local size = sizeOf(menu, order.size) :: Size
-	local price = size.price + math.floor(extrasG * menu.extraPrice + 0.5)
+	local price = RecipeLogic.price(menu, order)
 	return {
 		cost = math.floor(cost * 100 + 0.5) / 100,
 		price = price,

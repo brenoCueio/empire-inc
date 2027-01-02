@@ -23,7 +23,6 @@ local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local Store = require(ReplicatedStorage.Shared.Config.Store)
 local UniformLogic = require(ReplicatedStorage.Shared.Logic.UniformLogic)
 local ShopLogic = require(ReplicatedStorage.Shared.Logic.ShopLogic)
-local RecipeLogic = require(ReplicatedStorage.Shared.Logic.RecipeLogic)
 local BrandLogic = require(ReplicatedStorage.Shared.Logic.BrandLogic)
 local CampaignLogic = require(ReplicatedStorage.Shared.Logic.CampaignLogic)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
@@ -61,6 +60,7 @@ local showBrand = false
 local brandTab: TextButton
 local machineTab: TextButton
 local openMachines: (() -> ())? = nil
+local openMenu: ((pid: string) -> ())? = nil -- RecipeMenuController
 local brandPane: ScrollingFrame
 local brandTitle: TextLabel
 local brandHint: TextLabel
@@ -186,56 +186,6 @@ local function openAssign(pid: string, kind: string)
 		end
 	end
 	pickerTitle.Text = t("store.assignTitle")
-	pickerClose.Text = t("common.close")
-	picker.Visible = true
-end
-
--- Cardápio da estação (personalização no balcão): cada toque liga ou
--- desliga um tamanho ou adicional; o servidor valida e o painel se refaz.
-local function openMenu(pid: string, menuId: string, off: { string })
-	for _, c in pickerList:GetChildren() do
-		if c:IsA("GuiObject") then
-			c:Destroy()
-		end
-	end
-	local menu = (RecipeLogic.MENUS :: any)[menuId]
-	if not menu then
-		return
-	end
-	local isOff: { [string]: boolean } = {}
-	for _, id in off do
-		isOff[id] = true
-	end
-	local order = 0
-	local function option(text: string, id: string)
-		order += 1
-		local on = not isOff[id]
-		local b = Theme.button(
-			pickerList,
-			"Opt" .. order,
-			if on then Theme.colors.action else Theme.colors.panelLight
-		)
-		b.LayoutOrder = order
-		b.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
-		b.TextSize = 15
-		b.Text = `{text} · {t(if on then "store.menuOn" else "store.menuOff")}`
-		b.Activated:Connect(function()
-			picker.Visible = false
-			Net.fire("SetMenuItem", pid, id, not on)
-		end)
-	end
-	for _, size in menu.sizes do
-		option(productLabel(size.id), size.id)
-	end
-	local extras = {}
-	for id in menu.extras do
-		table.insert(extras, id)
-	end
-	table.sort(extras)
-	for _, id in extras do
-		option(t("store.menuExtra", { name = t(`recipe.extra.{id}`) }), id)
-	end
-	pickerTitle.Text = t("store.menuTitle")
 	pickerClose.Text = t("common.close")
 	picker.Visible = true
 end
@@ -568,7 +518,7 @@ function decorate(model: Instance)
 	local function promptText()
 		PromptText.set(
 			prompt,
-			"store.restock",
+			if isStation then "store.restockOrMenu" else "store.restock",
 			if isStation then "store.station" else "store.display"
 		)
 	end
@@ -587,6 +537,8 @@ function decorate(model: Instance)
 		end
 		if carrying() then
 			Net.fire("FillShelf", pid)
+		elseif isStation and openMenu then
+			openMenu(pid)
 		else
 			HudController.toast(t("notify.carry.needBox"))
 		end
@@ -948,9 +900,11 @@ local function render()
 		button.Text = if #st.off > 0
 			then t("store.menuOffCount", { n = #st.off })
 			else t("store.menu")
-		local pid, menuId, off = st.pid, st.menu, st.off
+		local pid = st.pid
 		button.Activated:Connect(function()
-			openMenu(pid, menuId, off)
+			if openMenu then
+				openMenu(pid)
+			end
 		end)
 	end
 	for n, s in store.shelves do
@@ -1273,6 +1227,11 @@ end
 
 function StoreController.setMachinesOpen(callback: () -> ())
 	openMachines = callback
+end
+
+-- Cardápio das estações de receita (RecipeMenuController).
+function StoreController.setMenuOpen(callback: (pid: string) -> ())
+	openMenu = callback
 end
 
 function StoreController.toggle()

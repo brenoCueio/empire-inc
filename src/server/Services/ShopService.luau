@@ -3703,6 +3703,7 @@ local function simulate(player: Player, dt: number)
 	)
 	local changed = false
 	syncDirty(player, rt, layout)
+	local sharedRoads = {} -- ruas do terreno, para todos os carros deste passo
 	for _, e in events do
 		if e.kind == "arrive" then
 			shop.stats.customers += 1
@@ -3717,7 +3718,7 @@ local function simulate(player: Player, dt: number)
 			local territory = territoryEntry(player)
 			-- A cena de compra única começa na calçada (sem carro), perto da porta.
 			local trip = if territory and not rt.solo
-				then ShopService.carTrip(territory, layout, rt.visuals.busy)
+				then ShopService.carTrip(territory, layout, rt.visuals.busy, nil, sharedRoads)
 				else nil
 			if trip then
 				local delayTime =
@@ -4199,13 +4200,14 @@ function ShopService.carTrip(
 	territory: any,
 	layout: any,
 	busy: { [string]: boolean },
-	only: string?
+	only: string?, -- só esta vaga ou baia (pid)
+	shared: any? -- Parking.find: vários carros no mesmo passo
 ): {
 	pid: string,
 	route: { Vector3 },
 	out: { points: { Vector3 }, reverse: number }?,
 }?
-	local spot = Parking.find(layout, Catalog, BuildLogic, Estate.gridCells(), busy, only)
+	local spot = Parking.find(layout, Catalog, BuildLogic, Estate.gridCells(), busy, only, shared)
 	if not spot then
 		return nil
 	end
@@ -4415,7 +4417,12 @@ function ShopService.init()
 				table.insert(off, id)
 			end
 			table.sort(off)
-			table.insert(stations, { pid = st.pid, menu = st.menu, off = off })
+			table.insert(stations, {
+				pid = st.pid,
+				menu = st.menu,
+				off = off,
+				stock = (shop.station and shop.station[st.pid]) or {},
+			})
 		end
 		-- Preços só do que o negócio tem (com centenas de SKUs, mandar todos
 		-- pesaria a sincronização): estoque, prateleiras e caixa aberta.

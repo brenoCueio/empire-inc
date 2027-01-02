@@ -16,6 +16,12 @@ Atualizado em 2027-01-01.
 - Entretenimento por ficha (13 peças que já existiam) e máquina de pelúcia sem sorteio: implementados e com testes automáticos. Falta ver na tela (roteiro 0mr, docs/qa/v50-maquinas/ROTEIRO_FICHAS.md).
 - Próximo: bilheteria com totem de ingressos e brinquedos de parque com lotação. O totem de estacionamento é da frente de ruas e vagas.
 
+## Açaiteria (frente de máquinas, 2027-01-02)
+
+- Tamanhos, sabores, complementos, estoque por volume e cardápio configurável: implementados e com testes automáticos. Falta ver na tela (docs/qa/v50-acai/ROTEIRO.md).
+- Simulação (`lune run tools/acai_sim`, 1 caixa e 1 estação cheia): lucro bruto de $57 para $63 por minuto com o cardápio inteiro. Não inclui salário nem custo de loja aberta.
+- Falta: equipamentos extras (balança, liquidificador, dispensadores com função), montagem em camadas visível e quiosque pronto.
+
 ## Ruas, vagas e rampas (frente própria, 2026-12-29)
 
 - Parte 1, asfalto e manobra: implementada e com testes automáticos. Falta ver na tela (holograma da vaga girando e mudando de andar, aba "Ruas" no celular, estacionamento novo do shopping).
