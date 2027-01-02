@@ -23,4 +23,17 @@ function LostKeys.missing(pressed: string, typed: string): string
 	return string.sub(pressed, 1, lost)
 end
 
+export type Key = { char: string, at: number }
+
+-- Letras apertadas até `window` segundos antes de `now`, em ordem.
+function LostKeys.recent(keys: { Key }, now: number, window: number): string
+	local out = ""
+	for _, key in keys do
+		if now - key.at < window then
+			out ..= key.char
+		end
+	end
+	return out
+end
+
 return LostKeys

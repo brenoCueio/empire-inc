@@ -99,10 +99,12 @@ Foto de cada tela em PC e no emulador de celular (deitado).
 
 **0sr. Vender nos móveis novos**
 - Colocar a peça (banca, ilha, freezer, açougue, pães, roupas, joias), um caixa e uma porta; no painel Dev, apertar "Abastecer móveis colocados". O aviso diz quantas peças e unidades; a banca recebe hortifrúti e os freezers, congelados.
+- Testar só com a peça nova no terreno, sem outra gôndola que venda o mesmo produto: em e9eab85 a maçã vendida era da Gôndola larga. Conferir a quantidade na linha com o nome da peça, em Empresa, Expositores.
 - Abrir a loja e esperar: o cliente pega o produto, a quantidade na peça cai e ele paga no caixa. Com repositor, a peça volta a encher pelo depósito.
 - Fornecedor: "Voltar", no canto esquerdo, fecha o painel; a tecla P também.
 
 **0sq. Correções do teste em adf62c0**
+- Busca do Construir: clicar e digitar "banca" na hora, 5 vezes, apagando entre elas. Esperar 2 s e anotar o texto. Se faltar letra, copiar as linhas "[Campo]" da Saída.
 - Busca do Construir: clicar na caixa e digitar "banca" na mesma hora; o texto sai inteiro.
 - Botão Dev de abastecer: a banca e os freezers recebem mercadoria nos dois níveis, e o interior das peças geladas aparece escuro.
 - Medidor de desempenho: ligar e desligar pelo painel Dev; some de verdade. Com ele ligado, abrir o Fornecedor: o medidor sai da tela e volta ao fechar. Ele agora fica embaixo, à esquerda.
