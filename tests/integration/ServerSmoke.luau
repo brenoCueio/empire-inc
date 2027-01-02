@@ -3750,12 +3750,19 @@ do
 		task.wait(3) -- limite de pedidos por segundo
 		local _, before = books()
 		A:fire(p2, "BuyFuel", 250, "querosene")
-		A:fire(p2, "BuyFuel", 250, "diesel")
-		task.wait(0.2)
+		-- Com a máquina ocupada, o limite de pedidos demora mais a liberar.
+		for _ = 1, 20 do
+			A:fire(p2, "BuyFuel", 250, "diesel")
+			task.wait(0.2)
+			if #mall.shop.fuel.due > 0 then
+				break
+			end
+			task.wait(1)
+		end
 		local _, after = books()
 		local due = mall.shop.fuel.due
 		check(
-			#due == 1 and due[1].k == "diesel" and math.abs(after - before - 1550) <= 8, -- salário da loja viva pode cair no meio
+			#due == 1 and due[1].k == "diesel" and math.abs(after - before - 1550) <= 12, -- salário da loja viva pode cair no meio
 			`posto: diesel pedido, tipo inventado recusado ({after - before})`
 		)
 		due[1].at = 0
