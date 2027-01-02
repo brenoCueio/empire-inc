@@ -77,12 +77,31 @@ end
 local function network(layout: { [string]: any }, catalog: any, build: any, size: number): Net
 	local net: Net =
 		{ size = size, floors = {}, blocked = {}, wallH = {}, wallV = {}, spots = {}, ramps = {} }
+	-- Andares por onde um carro pode passar: a rua, os que têm asfalto e as
+	-- bocas das rampas. Paredes e móveis dos outros não atrapalham ninguém, e
+	-- num prédio cheio são a maior parte das peças.
+	local drive: { [number]: boolean } = { [0] = true }
+	for _, e in layout do
+		local item = catalog.get(e.i)
+		if item and item.special == "ramp" then
+			drive[e.f or 0] = true
+			drive[(e.f or 0) + 1] = true
+		elseif item and item.layer == "floor" and not drive[e.f or 0] then
+			local s = Infra.surface(e.i)
+			if s and (s.vehicles or s.parking) then
+				drive[e.f or 0] = true
+			end
+		end
+	end
 	for pid, e in layout do
 		local item = catalog.get(e.i)
 		if not item then
 			continue
 		end
 		local f = e.f or 0
+		if not drive[f] and not Infra.SPOTS[e.i] and item.special ~= "elevator" then
+			continue
+		end
 		if item.layer == "edge" then
 			if not Infra.VEHICLE_OPENINGS[e.i] then
 				for _, c in build.cells(item, e.x, e.z, e.r) do
@@ -554,15 +573,19 @@ function Parking.find(
 	build: any,
 	size: number,
 	occupied: { [string]: any },
-	only: string?
+	only: string?,
+	-- Mesma tabela para vários carros do mesmo instante (layout igual): as ruas
+	-- são calculadas uma vez só.
+	shared: { net: any, map: any }?
 ): { pid: string, route: { Point }, exit: { Point }? }?
-	local net = network(layout, catalog, build, size)
-	local map: Roads? = nil
+	local kept: { net: any, map: any } = shared or {}
+	kept.net = kept.net or network(layout, catalog, build, size)
+	local net: Net = kept.net
 	for _, pid in net.spots do
 		local mine = if only then pid == only else Infra.SPOTS[layout[pid].i] ~= nil
 		if mine and not occupied[pid] then
-			map = map or roads(net, layout, catalog)
-			local state = stateOf(net, map :: Roads, catalog, pid, layout[pid])
+			kept.map = kept.map or roads(net, layout, catalog)
+			local state = stateOf(net, kept.map, catalog, pid, layout[pid])
 			if state.ok then
 				return { pid = pid, route = state.route :: { Point }, exit = state.exit }
 			end

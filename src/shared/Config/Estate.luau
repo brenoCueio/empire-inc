@@ -78,8 +78,15 @@ Estate.PREMIUM_FLOOR_PASS = "skyscraper"
 -- depende do chão recortado e do perfil novo: ver docs/BASEMENT_PLAN.md.
 Estate.BASEMENT_FLOORS = 0
 
--- Limites de desempenho (10 jogadores com construções grandes).
-Estate.MAX_ITEMS = 1500
+-- Limites do terreno. Medidas e contas: docs/ITEM_LIMIT.md.
+-- MAX_ITEMS protege o salvamento: cheio, o perfil fica bem abaixo do máximo de
+-- uma chave do Roblox (4 MB), mesmo com todas as peças pintadas.
+-- MAX_PARTS protege o aparelho: são as peças 3D que o dono sempre carrega. É o
+-- que pesa de verdade (um piso usa 2, um caixa usa 33).
+-- Baixar um destes números nunca tira o que já foi construído: só impede pôr
+-- mais.
+Estate.MAX_ITEMS = 10_000
+Estate.MAX_PARTS = 50_000
 
 function Estate.gridCells(): number
 	return Estate.PARCELS * Estate.PARCEL_CELLS

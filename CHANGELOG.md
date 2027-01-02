@@ -6,6 +6,12 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-02
+- Açaiteria completa, na estação de açaí que já existia: seis tamanhos (150 ml a 1 litro), nove sabores e dezesseis complementos, com 21 ingredientes novos no fornecedor. O sabor é um creme que entra no lugar do tradicional e soma no preço; cada copo aceita até três complementos. Preços dos tamanhos antigos não mudaram. Faltou ingrediente na hora: o cliente leva outro sabor antes de diminuir o copo.
+- Cardápio das estações de receita (açaí, sorvete, chapa e pratos) em painel próprio (RecipeMenuController), por categorias: preço, margem, quanto ainda sai e liga/desliga. Aba de estoque em litros, quilos e unidades, com o rendimento por caixa (10 L de polpa = 28 copos de 500 ml). Abre com E na estação, de mãos vazias.
+- Desempenho: quando muitos clientes chegam de carro no mesmo instante (shopping de teste cheio), as ruas do terreno são calculadas uma vez, e não uma por carro. O passo mais lento da loja caiu de cerca de 430 ms para menos de 100 ms no teste do servidor.
+- Correção: o repositor nunca levava granola, banana, batata palha, parmesão e outros ingredientes cujo pote é menor que meia caixa. Agora leva, e põe base e embalagem antes de sabores e complementos.
+- Cartão da retirada: a tecla N faz o passo do botão (chamar veículo, carregar, descarregar).
+- Limite de itens por terreno: de 1.500 para 10.000, com um segundo limite de 50.000 peças 3D, que é o que pesa no celular (docs/ITEM_LIMIT.md). O Construir, a loja, o acesso e as vagas deixaram de percorrer o terreno inteiro a cada conta. Progresso e formato do salvamento iguais. Modo de teste ganhou "Montar terreno cheio" (3.000, 6.000 e 10.000 itens) para medir no aparelho. Ainda não visto no Roblox; roteiro docs/qa/v50-limite.
 - Fornecedor, teste de tela c4b61f1: "Adicionar" ficou maior, encostado na quantidade, com o valor dentro, e sem quantidade escolhida soma 1 unidade. Os atalhos agora somam (+5, +50, +100). Todos os botões do fornecedor agem ao apertar o mouse e aceitam cliques seguidos; a atualização da tela não perde mais o clique. "Limpar filtros" fica sempre no lugar. Com painel aberto, os avisos aparecem no cabeçalho. O clique se perdia porque uma faixa no lado direito da tela engole cliques em qualquer painel; essa correção é da frente do catálogo.
 - Teste de tela adf62c0: a lotação escolhida no Modo de teste não se perde mais ao montar o shopping (ficava em 12). Ritmo medido por caixa; atributo EmpireLanes com ritmo, tempo escolhendo e portão da entrada.
 - Restaurante: quem paga no 3º piso senta nas mesas do mesmo andar (antes ia para a praça de alimentação e saía pela escada).
@@ -14,6 +20,8 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ## 2027-01-01
 - Campos de texto: as letras digitadas logo depois do clique são devolvidas mesmo quando o campo demora a receber o teclado ("banca" virava "nca").
+- Cliques engolidos na faixa direita da tela: os botões de fechar e as setas de andar respondem mesmo quando o Roblox não entrega o clique ao jogo, e o log de teste registra "engolido". O medidor de desempenho some por inteiro ao ser desligado e sai da frente quando um painel ou o Construir abre; ele passou da direita para a esquerda da tela. O botão do guia da retirada (Chamar veículo) também responde ao clique engolido.
+- Painel Dev: botão que prende a lista de jogadores do Roblox ligada ou desligada, para achar quem engole os cliques da faixa direita.
 - Avisos no topo da tela: não seguram mais o clique do que está embaixo, e um toque no aviso o dispensa.
 - Mercadoria: com pouco estoque, a fila da frente de todas as prateleiras aparece primeiro; a banca e a ilha enchiam só um lado. O interior das peças geladas ficou mais escuro.
 - Ferramenta de teste: abastecer a empresa demo também pede bananas e pizza congelada.

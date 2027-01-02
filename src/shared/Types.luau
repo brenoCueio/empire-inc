@@ -16,6 +16,8 @@ export type EstateState = {
 	nextFloorPrice: number?,
 	itemCount: number,
 	maxItems: number,
+	partCount: number, -- peças 3D (o que pesa no aparelho)
+	maxParts: number,
 	passes: { string }, -- Game Passes de território já entregues
 	spots: number, -- vagas compradas (direito permanente)
 	spotsInstalled: number, -- vagas que estão no terreno agora
@@ -134,7 +136,7 @@ export type ClientState = {
 				assign: string?,
 			}
 		},
-		stations: { { pid: string, menu: string, off: { string } } }?,
+		stations: { { pid: string, menu: string, off: { string }, stock: { [string]: number } } }?,
 	}?,
 	-- Máquinas que vendem sozinhas (MachineService).
 	machines: {

@@ -112,9 +112,9 @@ return function(t)
 			t.eq(spots, 40)
 			t.eq(checkouts, 6) -- 4 no supermercado + 2 no restaurante
 			t.eq(outside, 1)
-			-- Planta inteira (partes 1 a 3) dentro do teto de 1.500 do terreno,
-			-- com folga para ajustes.
-			t.truthy(items <= 1430, `{items} itens nas partes 1 a 3`)
+			-- Teto da planta: o terreno aceita muito mais (Estate.MAX_ITEMS), mas
+			-- ela precisa abrir rápido no Modo de teste.
+			t.truthy(items <= 3000, `{items} itens nas partes 1 a 3`)
 		end)
 
 		t.it(

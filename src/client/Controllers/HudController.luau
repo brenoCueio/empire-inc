@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -55,7 +56,12 @@ local devRush: TextButton
 local devPerf: TextButton
 local devSandbox: TextButton
 local devMall: TextButton
+local devFill: TextButton
+-- Terreno cheio (medição do limite de itens): cada toque monta o próximo.
+local fillSizes = { 3_000, 6_000, Estate.MAX_ITEMS }
+local fillIndex = 0
 local devDusk: TextButton
+local devPlayers: TextButton
 local devScenes: { TextButton } = {}
 local devCrowd: TextButton
 local crowdSizes = { 12, 20, 30, 40, 60, 100, 150, 200 }
@@ -437,6 +443,20 @@ local function buildCard()
 		Net.fire("DevCommand", "mall")
 	end)
 
+	devFill = Theme.button(dev, "DevFill", Theme.colors.panelLight)
+	devFill.LayoutOrder = 8
+	devFill.Size = UDim2.new(1, 0, 0, 28)
+	devFill.TextSize = 12
+	devFill.Visible = false
+	devFill.Activated:Connect(function()
+		fillIndex = fillIndex % #fillSizes + 1
+		Net.fire("DevCommand", "fill", fillSizes[fillIndex])
+		devFill.Text = t("dev.fill", { n = fillSizes[fillIndex % #fillSizes + 1] })
+		if not PerfController.isVisible() then
+			PerfController.toggle()
+		end
+	end)
+
 	devRush = Theme.button(dev, "DevRush", Theme.colors.actionDark)
 	devRush.LayoutOrder = 4
 	devRush.Size = UDim2.new(1, 0, 0, 32)
@@ -451,7 +471,7 @@ local function buildCard()
 	devPerf.Size = UDim2.new(1, 0, 0, 32)
 	devPerf.TextSize = 13
 	devPerf.Visible = false
-	devPerf.Activated:Connect(function()
+	Theme.onPress(devPerf, function()
 		PerfController.toggle()
 	end)
 
@@ -463,6 +483,12 @@ local function buildCard()
 	devDusk.Activated:Connect(function()
 		Net.fire("DevCommand", "dusk")
 	end)
+
+	devPlayers = Theme.button(dev, "DevPlayers", Theme.colors.actionDark)
+	devPlayers.LayoutOrder = 6
+	devPlayers.Size = UDim2.new(1, 0, 0, 32)
+	devPlayers.TextSize = 13
+	devPlayers.Visible = false
 
 	-- Lotação de teste (12 -> 20 -> 30 -> 40): abre também o medidor de fps.
 	devCrowd = Theme.button(dev, "DevCrowd", Theme.colors.panelLight)
@@ -513,6 +539,25 @@ local function buildCard()
 		end)
 		table.insert(devScenes, b)
 	end
+end
+
+-- Lista de jogadores do Roblox. Suspeita de engolir cliques na faixa direita
+-- depois de desligada: o painel Dev a prende ligada ou desligada para o teste.
+local LIST_MODES = { "auto", "on", "off" }
+local listMode = 1
+local listWanted = true
+local function playerList(on: boolean)
+	listWanted = on
+	local mode = LIST_MODES[listMode]
+	local show = if mode == "auto" then on else mode == "on"
+	pcall(function()
+		game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, show)
+	end)
+end
+local function cyclePlayerList()
+	listMode = listMode % #LIST_MODES + 1
+	playerList(listWanted)
+	devPlayers.Text = t(`dev.players.{LIST_MODES[listMode]}`)
 end
 
 -- Atalhos de teclado (só jogando a pé, sem caixa de texto em foco).
@@ -576,10 +621,7 @@ function HudController.setHidden(on: boolean)
 		end
 	end
 	game:GetService("ProximityPromptService").Enabled = not on
-	pcall(function()
-		game:GetService("StarterGui")
-			:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, not on and not focused)
-	end)
+	playerList(not on and not focused)
 end
 
 local function onKey(input: InputObject, processed: boolean)
@@ -874,7 +916,9 @@ local function render(state: Types.ClientState)
 	devPerf.Text = t("dev.perf")
 	devSandbox.Text = t(if state.sandbox then "dev.sandboxExit" else "dev.sandbox")
 	devMall.Text = t("dev.mall")
+	devFill.Text = t("dev.fill", { n = fillSizes[fillIndex % #fillSizes + 1] })
 	devDusk.Text = t("dev.dusk")
+	devPlayers.Text = t(`dev.players.{LIST_MODES[listMode]}`)
 	for n, b in devScenes do
 		b.Text = t(`dev.scene.{n}`)
 	end
@@ -887,10 +931,7 @@ function renderMode(mode: Mode.Name)
 		envLabel.Visible = mode == "play"
 	end
 	-- A lista de jogadores do Roblox some nos modos de edição (não cobre os painéis).
-	pcall(function()
-		game:GetService("StarterGui")
-			:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, mode == "play" and not focused)
-	end)
+	playerList(mode == "play" and not focused)
 	-- Joystick e pulo do celular somem nos modos de edição (cobriam o catálogo).
 	pcall(function()
 		game:GetService("GuiService").TouchControlsEnabled = mode == "play"
@@ -919,7 +960,9 @@ function renderMode(mode: Mode.Name)
 	devPerf.Visible = devCash.Visible
 	devSandbox.Visible = devCash.Visible
 	devMall.Visible = devCash.Visible
+	devFill.Visible = devCash.Visible
 	devDusk.Visible = devCash.Visible
+	devPlayers.Visible = devCash.Visible
 	for _, b in devScenes do
 		b.Visible = devCash.Visible and state ~= nil and state.sandbox == true
 	end
@@ -946,6 +989,7 @@ function HudController.setFocus(on: boolean)
 		on = true
 	end
 	focused = on
+	PerfController.setCovered(on)
 	renderMode(Mode.get())
 	for _, listener in focusListeners do
 		task.spawn(listener, on)
@@ -978,6 +1022,7 @@ function HudController.init()
 	rescale()
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
 	buildCard()
+	Theme.onPress(devPlayers, cyclePlayerList)
 	finance = FinancePanel.init(function()
 		HudController.setFocus(true)
 	end, function()

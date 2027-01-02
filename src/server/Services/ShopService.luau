@@ -304,7 +304,7 @@ local function checkoutShow(player: Player, rt: any, lane: number, attrs: { [str
 	local pid = points and points.lanePids and points.lanePids[lane]
 	local _, estate = EstateService.territoryOf(player)
 	local items = estate and estate:FindFirstChild("Items")
-	local model = pid and items and items:FindFirstChild(pid)
+	local model = pid and items and BuildService.modelOf(items, pid)
 	if model then
 		for k, v in attrs do
 			model:SetAttribute(k, v)
@@ -321,8 +321,9 @@ local function productName(id: string): string
 	return `@product.{id}`
 end
 
+-- Só as peças que funcionam (sem piso, parede e forro). Não mude a tabela.
 local function layoutOf(profile: any): { [string]: any }
-	return profile.estate and profile.estate.layout or {}
+	return BuildService.workingLayout(profile)
 end
 
 local refreshReceiving: (Player, any) -> () -- definida mais abaixo
@@ -337,10 +338,14 @@ local function refreshVisual(player: Player)
 	end
 	local storages = {}
 	local models: { [string]: Instance } = {}
-	for _, child in items:GetChildren() do
-		local itemId = child:GetAttribute("ItemId")
-		local capacity = type(itemId) == "string" and Products.STORAGE[itemId]
-		if capacity then
+	local working: { Instance } = {}
+	for pid, entry in layoutOf(profile) do
+		local child = BuildService.modelOf(items, pid)
+		if child then
+			table.insert(working, child)
+		end
+		local capacity = Products.STORAGE[entry.i]
+		if child and capacity then
 			table.insert(storages, { pid = child.Name, capacity = capacity })
 			models[child.Name] = child
 		end
@@ -349,7 +354,7 @@ local function refreshVisual(player: Player)
 		return a.pid < b.pid
 	end)
 	-- Expositores: produto e unidades (o cliente mostra uma etiqueta).
-	for _, child in items:GetChildren() do
+	for _, child in working do
 		local itemId = child:GetAttribute("ItemId")
 		if type(itemId) == "string" and Store.DISPLAYS[itemId] then
 			-- Gôndola com seções: Product/Units = seção 1, Product2/Units2 = seção 2.
@@ -2415,13 +2420,12 @@ end
 function ShopService.servableLayout(profile: any): { [string]: any }
 	local layout = layoutOf(profile)
 	local ctx: any = nil
-	local occ = nil
 	local walled: { string }? = nil
 	for pid, entry in layout do
 		if type(entry) == "table" and Store.CHECKOUTS[entry.i] then
+			-- As paredes em volta só aparecem no layout completo.
 			ctx = ctx or BuildService.ctxFor(profile.estate)
-			occ = occ or BuildLogic.occupancy(layout, ctx)
-			if BuildLogic.frontBlocked(layout, ctx, pid, isDoor, occ) then
+			if BuildLogic.frontBlocked(profile.estate.layout, ctx, pid, isDoor) then
 				walled = walled or {}
 				table.insert(walled :: { string }, pid)
 			end
@@ -3703,6 +3707,7 @@ local function simulate(player: Player, dt: number)
 	)
 	local changed = false
 	syncDirty(player, rt, layout)
+	local sharedRoads = {} -- ruas do terreno, para todos os carros deste passo
 	for _, e in events do
 		if e.kind == "arrive" then
 			shop.stats.customers += 1
@@ -3717,7 +3722,7 @@ local function simulate(player: Player, dt: number)
 			local territory = territoryEntry(player)
 			-- A cena de compra única começa na calçada (sem carro), perto da porta.
 			local trip = if territory and not rt.solo
-				then ShopService.carTrip(territory, layout, rt.visuals.busy)
+				then ShopService.carTrip(territory, layout, rt.visuals.busy, nil, sharedRoads)
 				else nil
 			if trip then
 				local delayTime =
@@ -3775,7 +3780,7 @@ local function simulate(player: Player, dt: number)
 			local function onPick(pid: string)
 				local _, estate = EstateService.territoryOf(player)
 				local items = estate and estate:FindFirstChild("Items")
-				local item = items and items:FindFirstChild(pid)
+				local item = items and BuildService.modelOf(items, pid)
 				local product = item and item:GetAttribute("Product")
 				if type(product) == "string" and product ~= "" then
 					table.insert(picked, `{product}:1`)
@@ -4199,13 +4204,14 @@ function ShopService.carTrip(
 	territory: any,
 	layout: any,
 	busy: { [string]: boolean },
-	only: string?
+	only: string?, -- só esta vaga ou baia (pid)
+	shared: any? -- Parking.find: vários carros no mesmo passo
 ): {
 	pid: string,
 	route: { Vector3 },
 	out: { points: { Vector3 }, reverse: number }?,
 }?
-	local spot = Parking.find(layout, Catalog, BuildLogic, Estate.gridCells(), busy, only)
+	local spot = Parking.find(layout, Catalog, BuildLogic, Estate.gridCells(), busy, only, shared)
 	if not spot then
 		return nil
 	end
@@ -4415,7 +4421,12 @@ function ShopService.init()
 				table.insert(off, id)
 			end
 			table.sort(off)
-			table.insert(stations, { pid = st.pid, menu = st.menu, off = off })
+			table.insert(stations, {
+				pid = st.pid,
+				menu = st.menu,
+				off = off,
+				stock = (shop.station and shop.station[st.pid]) or {},
+			})
 		end
 		-- Preços só do que o negócio tem (com centenas de SKUs, mandar todos
 		-- pesaria a sincronização): estoque, prateleiras e caixa aberta.
@@ -4702,7 +4713,7 @@ function ShopService.start()
 							-- Clientes por vaga operante (3 / +5 por vaga / 200), atrás
 							-- da chave Store.SPOT_CAPACITY até a medição fechar.
 							if Store.SPOT_CAPACITY then
-								local plan = layoutOf(profile)
+								local plan = profile.estate.layout
 								local survey =
 									Parking.survey(plan, Catalog, BuildLogic, Estate.gridCells())
 								local operating = 0

@@ -122,9 +122,33 @@ Store.STATION_CAP = table.freeze({
 	greens = 3000,
 	farofa = 2000,
 	parmesan = 1000,
+	-- Açaiteria completa: copos, sabores e complementos
+	cup_150 = 100,
+	cup_400 = 100,
+	cup_1000 = 100,
+	cream_banana = 3000,
+	cream_strawberry = 3000,
+	cream_passion = 3000,
+	cream_cupuacu = 3000,
+	cream_milk = 3000,
+	cream_choco = 3000,
+	cream_pacoca = 3000,
+	cream_special = 3000,
+	strawberry = 2000,
+	milk_powder = 2000,
+	peanut = 2000,
+	cereal = 2000,
+	marshmallow = 2000,
+	gummies = 2000,
+	choco_balls = 2000,
+	hazelnut = 2000,
+	syrup_strawberry = 3000,
+	syrup_caramel = 3000,
 })
 -- Chance de o cliente pedir um adicional (20 g) no copo.
 Store.RECIPE_EXTRA_CHANCE = 0.6
+-- Chance de cada complemento a mais, onde o copo aceita vários.
+Store.RECIPE_MORE_CHANCE = 0.35
 -- Chance de pedir sem um ingrediente removível (sem tomate, sem calda...).
 Store.RECIPE_REMOVE_CHANCE = 0.15
 -- Salão do restaurante: lugares por mesa. Quem compra prato (dine) come

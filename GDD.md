@@ -113,7 +113,7 @@ Decisão central: o progresso fica no perfil do jogador, não numa posição do 
 - Estados visuais no modo Expandir: sua (dourado), à venda (verde), bloqueada (cinza) e premium (roxo). Parcela não comprada é gramado natural com arbustos e árvores; ao comprar, vira piso.
 - **Andares:** até 10. O térreo é grátis; andares 2 a 7 são comprados com $ em ordem ($15.000 a $210.000); andares 8 a 10 vêm do Game Pass *Arranha-céu*. Altura de 12 studs por andar. Subsolos: previstos na configuração (`BASEMENT_FLOORS`), ainda sem uso.
 - Escadas (ocupam o piso do andar de cima) e elevadores (coluna em todos os andares, com seletor de andar).
-- Limite de 1.500 itens por território (`Estate.MAX_ITEMS`). Teste de desempenho: servidor cheio com 10 territórios no limite = cerca de 59 mil peças no servidor.
+- Limites por território: 10.000 itens (`Estate.MAX_ITEMS`, protege o salvamento) e 50.000 peças 3D (`Estate.MAX_PARTS`, protege o celular; é o que pesa de verdade). Medidas em `docs/ITEM_LIMIT.md`. Falta medir no aparelho.
 - Tudo configurável em `src/shared/Config/Estate.luau` e `Passes.luau`. Expansão territorial é uma das principais formas de progressão e de monetização.
 
 ### Renda offline
@@ -1051,6 +1051,9 @@ auditar o catálogo e dar função ao que já existe.
   **fábricas e produção própria**, atacado, aluguel de lojas, publicidade,
   manutenção, energia e água, melhorias e painel por equipamento, novas
   profissões e personalização dos funcionários.
+  Açaiteria implementada em 2027-01-02: 6 tamanhos, 9 sabores, 16
+  complementos, estoque em ml e g, cardápio ligado e desligado pelo jogador e
+  preço oficial fixo.
 - **Fornecedor reformulado**: compra por unidades, categorias e subcategorias,
   filtros, compatibilidade, carrinho, entrega e retirada autoexplicativas,
   GPS do pedido; missões permanentes saem da tela; ajuda contextual.

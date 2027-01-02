@@ -488,6 +488,7 @@ function Access.update(
 	rest()
 	local extra: { Issue } = {}
 	local spots = Parking.survey(frozen, deps.catalog, deps.build, deps.size)
+	rest()
 	local pids = {}
 	for pid, s in spots do
 		if not s.ok then

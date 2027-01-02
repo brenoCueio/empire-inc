@@ -16,6 +16,12 @@ Atualizado em 2027-01-01.
 - Entretenimento por ficha (13 peças que já existiam) e máquina de pelúcia sem sorteio: implementados e com testes automáticos. Falta ver na tela (roteiro 0mr, docs/qa/v50-maquinas/ROTEIRO_FICHAS.md).
 - Próximo: bilheteria com totem de ingressos e brinquedos de parque com lotação. O totem de estacionamento é da frente de ruas e vagas.
 
+## Açaiteria (frente de máquinas, 2027-01-02)
+
+- Tamanhos, sabores, complementos, estoque por volume e cardápio configurável: implementados e com testes automáticos. Falta ver na tela (docs/qa/v50-acai/ROTEIRO.md).
+- Simulação (`lune run tools/acai_sim`, 1 caixa e 1 estação cheia): lucro bruto de $57 para $63 por minuto com o cardápio inteiro. Não inclui salário nem custo de loja aberta.
+- Falta: equipamentos extras (balança, liquidificador, dispensadores com função), montagem em camadas visível e quiosque pronto.
+
 ## Ruas, vagas e rampas (frente própria, 2026-12-29)
 
 - Parte 1, asfalto e manobra: implementada e com testes automáticos. Falta ver na tela (holograma da vaga girando e mudando de andar, aba "Ruas" no celular, estacionamento novo do shopping).
@@ -35,6 +41,10 @@ Atualizado em 2027-01-01.
 - Telas em client/Supply, conferidas só na prévia de layout (PC, celular e tablet). Falta ver tudo no Roblox: docs/qa/v50-fornecedor/ROTEIRO.md.
 - O caminhão de entrega é desenhado no aparelho de quem comprou: os outros jogadores não o veem, e ele não desvia de obstáculos.
 - Produto novo entra sozinho na árvore pelo nome; o que não casa cai em "Outros" e o SupplyIndexSpec acusa quando passa de 2%.
+
+## Limite de itens por terreno (2027-01-02)
+
+🟡 10.000 itens (era 1.500) e 50.000 peças 3D por terreno, prontos no código e com testes. Medidas e limites reais em docs/ITEM_LIMIT.md. Falta medir no PC e no celular: docs/qa/v50-limite/ROTEIRO.md.
 
 ## O que falta para a V50 (lista curta, 2026-12-29)
 
@@ -252,7 +262,7 @@ demonstração pelo 🧪. Tudo salva e volta em outro servidor.
 | Interface: Construir (câmera livre), Expandir, HUD novo, finanças com últimas movimentações, minimapa, mapa com destino, elevador, placas | **Reprovada no Studio; sendo refeita (R1)** |
 | Persistência: perfil v3 com migração v1/v2 → v3; território, andares e construções voltam em outro servidor | Pronta e testada (integração, 2 servidores) |
 | Biblioteca de assets (`assets/`, `Config/Assets.luau`, auditoria sem scripts no CI) | Primeiro pacote completo: 15 modelos auditados |
-| Desempenho: 10 territórios com 1.500 itens cada | ~59 mil peças no servidor (orçamento 90 mil); StreamingEnabled ligado |
+| Desempenho: terreno cheio de teste com 10.000 itens | 38 mil peças 3D por terreno (teto 50 mil); StreamingEnabled ligado; falta medir no aparelho |
 | Testes automáticos | 103 de unidade + 66 verificações de integração do servidor |
 | Teste manual no Studio (docs/SETUP_WINDOWS.md, seção 6) | **Pendente: dono do projeto** |
 

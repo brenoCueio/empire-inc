@@ -9,6 +9,7 @@
 	- Fora do Studio em lugar desconhecido ("dev"), ninguém.
 ]]
 
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -34,6 +35,9 @@ local VehicleService = require(script.Parent.VehicleService)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
+local PartCount = require(ReplicatedStorage.Shared.Build.PartCount)
+local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
+local DemoFill = require(ReplicatedStorage.Shared.Logic.DemoFill)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local TrafficLogic = require(ReplicatedStorage.Shared.Logic.TrafficLogic)
 
@@ -56,6 +60,7 @@ local COMMANDS = {
 	crowd = true,
 	crowdDevice = true,
 	mall = true,
+	fill = true,
 	tour = true,
 	reward = true,
 }
@@ -70,6 +75,9 @@ local CROWD_SIZES = {
 	[150] = true,
 	[200] = true,
 }
+
+-- Tamanhos do terreno cheio (docs/qa/v50-limite/ROTEIRO.md).
+local FILL_SIZES = { [3_000] = true, [6_000] = true, [Estate.MAX_ITEMS] = true }
 
 local function isAllowed(player: Player): boolean
 	return Environment.devToolsAllowedFor(
@@ -107,13 +115,13 @@ local function placeFirst(
 	return false
 end
 
-local buildMall: (Player, any) -> ()
+local buildMall: (Player, any, number?) -> ()
 
 -- Montagem da demo recusada: o abastecimento que o botão pede em seguida
 -- também é ignorado.
 local demoBlocked: { [Player]: boolean } = {}
 
-local function enterSandbox(player: Player, variant: string?)
+local function enterSandbox(player: Player, variant: string?, fill: number?)
 	local real = DataService.getProfile(player)
 	if not real or DataService.inSandbox(player) then
 		return
@@ -128,7 +136,7 @@ local function enterSandbox(player: Player, variant: string?)
 	DataService.setSandbox(player, data)
 	EstateService.reload(player)
 	if variant == "mall" then
-		buildMall(player, data)
+		buildMall(player, data, fill)
 		return
 	end
 	EstateService.devGrant(player, SANDBOX_PARCELS, DemoStore.FLOORS)
@@ -265,9 +273,44 @@ end
 -- Shopping demonstrativo (docs/DEMO_MALL_PLAN.md): só ele no terreno de
 -- teste, montado pelas regras do jogador, com todo expositor cheio, equipe
 -- completa e o jogador na calçada de frente para a entrada.
-buildMall = function(player: Player, data: any)
+-- `fill`: terreno cheio, com essa quantidade de itens (medição no aparelho).
+buildMall = function(player: Player, data: any, fill: number?)
 	EstateService.devGrant(player, DemoMall.PARCELS, DemoMall.FLOORS)
-	local placed, skipped = BuildService.devBuild(player, DemoMall.entries())
+	local placed, skipped = 0, 0
+	if fill then
+		EstateService.devUnlockPremium(player)
+		local all = {}
+		for px = 0, Estate.PARCELS - 1 do
+			for pz = 0, Estate.PARCELS - 1 do
+				table.insert(all, `{px},{pz}`)
+			end
+		end
+		EstateService.devGrant(player, all, Estate.MAX_FLOORS)
+		local started = os.clock()
+		placed = BuildService.devFill(
+			player,
+			DemoFill.entries(
+				DemoMall.entries(),
+				BuildLogic,
+				Catalog.get,
+				Estate.gridCells(),
+				Estate.MAX_FLOORS,
+				fill
+			)
+		)
+		if DataService.getProfile(player) ~= data then
+			return
+		end
+		local bytes = #HttpService:JSONEncode(data)
+		local parts = BuildLogic.partTotal(data.estate.layout, PartCount.ofId)
+		print(
+			`[Terreno cheio] {placed} itens, {parts} peças 3D, {bytes} bytes para salvar, {math.floor(
+				(os.clock() - started) * 10
+			) / 10} s para montar`
+		)
+	else
+		placed, skipped = BuildService.devBuild(player, DemoMall.entries())
+	end
 	if skipped > 0 then
 		warn(`[DevTools] shopping: {skipped} itens recusados pelas regras ({placed} postos)`)
 	end
@@ -313,6 +356,13 @@ buildMall = function(player: Player, data: any)
 					-- lacrado do depósito. Teste de tela adf62c0: eletrônicos
 					-- sem nenhuma venda (depósito vazio).
 					local product = Products.get(pick)
+					-- Teste de tela c4b61f1: o movimento caía com o tempo e "faltou
+					-- produto" virou o 2º motivo. O depósito começava vazio e os
+					-- repositores não tinham o que repor. Três reposições de cada.
+					if product and product.unitsPerBox > 0 and not product.sealed then
+						data.shop.stock[pick] = (data.shop.stock[pick] or 0)
+							+ math.ceil(3 * d.units / sections / product.unitsPerBox)
+					end
 					if product and product.sealed then
 						data.shop.stock[pick] = (data.shop.stock[pick] or 0) + 20
 						for _, addonId in product.addons or {} do
@@ -341,7 +391,7 @@ buildMall = function(player: Player, data: any)
 	end
 	for role, n in
 		pairs(
-			{ cashier = 6, restocker = 2, stocker = 1, cleaner = 1, boxoffice = 1 } :: { [string]: number }
+			{ cashier = 6, restocker = 3, stocker = 1, cleaner = 1, boxoffice = 1 } :: { [string]: number }
 		)
 	do
 		local spec = (Store.STAFF :: any)[role]
@@ -668,6 +718,9 @@ function DevToolsService.start()
 			if command == "reward" then
 				return Validate.integer(amount, 1, RewardService.SIMS)
 			end
+			if command == "fill" then
+				return Validate.integer(amount, 1, Estate.MAX_ITEMS) and FILL_SIZES[amount] == true
+			end
 			if command == "scene" then
 				return Validate.integer(amount, 1, SCENE_COUNT)
 			end
@@ -780,6 +833,11 @@ function DevToolsService.start()
 			if crowd and DataService.inSandbox(player) then
 				ShopService.devCrowd(player, crowd)
 			end
+		elseif command == "fill" then
+			if DataService.inSandbox(player) then
+				exitSandbox(player)
+			end
+			enterSandbox(player, "mall", amount)
 		elseif command == "crowdDevice" then
 			if DataService.inSandbox(player) then
 				ShopService.devCrowdOnDevice(player, amount == 1)

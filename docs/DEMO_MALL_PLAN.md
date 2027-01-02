@@ -56,11 +56,11 @@ Terreno usado: 6 parcelas, x de 1 a 3 e z de 0 a 1, que dão 240 × 160 studs
 
 | Limite | Valor hoje | Efeito no shopping | Proposta |
 | --- | --- | --- | --- |
-| Itens por terreno (`Estate.MAX_ITEMS`) | 1.500 | Estimativa de 1.250 a 1.450 itens (paredes ~420, pisos ~230, móveis e equipamentos ~550, paisagismo e estacionamento ~150). Cabe, mas fica no limite | Manter 1.500 para o jogador e fechar a planta em no máximo 1.350 (folga de 150). Para caber, usar fachadas de 3 células e pisos grandes onde der |
+| Itens por terreno (`Estate.MAX_ITEMS`) | 10.000 (era 1.500) | A planta usa 1.424 itens e 6.843 peças 3D | Sem problema. O teste da planta aceita até 3.000 itens, para ela abrir rápido no Modo de teste |
 | Clientes ao mesmo tempo (`Store.MAX_CUSTOMERS`) | 12 por jogador | Shopping "cheio" com 12 bonecos parece vazio | Medir antes de decidir: no Modo de teste há um botão que passa por 12, 20, 30 e 40 clientes (roteiro 0bn). A economia normal continua com 12 até haver medição |
 | Andares (`Estate.MAX_FLOORS`) | 10 | Usa 4 mais a cobertura | Sem problema |
 | Terreno (5 × 5 parcelas de 80 studs) | 400 × 400 | Usa 6 de 25 parcelas | Sem problema |
-| Peças no servidor (`PerformanceSpec`) | 90.000 | ~1.400 itens × ~15 peças ≈ 21.000 | Sem problema; medir fps no PC |
+| Peças 3D por terreno (`Estate.MAX_PARTS`) | 50.000 | 6.843 | Sem problema; medir fps no PC e no celular |
 
 ## O que falta nas ferramentas do jogador
 

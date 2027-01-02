@@ -1433,6 +1433,10 @@ waitFor(function()
 	return bobShop.menuOff ~= nil and bobShop.menuOff[acaiPid] ~= nil
 end, 3, "cardápio do balcão: 700 ml desligado")
 check(bobShop.menuOff[acaiPid].acai_300 == nil, "valor inválido não mexe no cardápio")
+A:fire(p2, "SetMenuItem", acaiPid, "cream_milk", false)
+waitFor(function()
+	return (bobShop.menuOff[acaiPid] or {}).cream_milk == true
+end, 3, "sabor desligado no cardápio")
 local acaiRevenueBefore = bobProfile.businesses.acai and bobProfile.businesses.acai.revenue or 0
 -- Primeiro o repositor abastece (a empresa pode estar fechada); depois abre.
 for _ = 1, 120 do
@@ -2942,6 +2946,15 @@ do
 			end
 		end
 		check(sealed > 0, `shopping: lacrados de eletrônicos no depósito ({sealed})`)
+		-- Depósito com reposição para o que está exposto.
+		local backed, shown = 0, 0
+		for _, shelf in mall.shop.shelves do
+			shown += 1
+			if (mall.shop.stock[shelf.p] or 0) > 0 then
+				backed += 1
+			end
+		end
+		check(backed >= shown * 0.9, `shopping: depósito com reposição ({backed}/{shown})`)
 	end
 	local mallPts = ShopService._points(p2)
 	local doorAt: any = nil
@@ -3072,6 +3085,12 @@ do
 				premiumFloors = false,
 			},
 		})
+		-- O Lune não tem estes sinais; aqui o cliente lê o terreno uma vez só.
+		for _, name in { "ChildAdded", "ChildRemoved" } do
+			roblox.implementProperty("Folder", name, function()
+				return Signal.new()
+			end)
+		end
 		local Guide = A.require(clientRoot.UI.ParkingGuide)
 		local spot = A.require(A.place:GetService("ReplicatedStorage").Shared.Config.Catalog)
 			.get("parking_spot")
@@ -3465,6 +3484,39 @@ do
 		check(Premium.buy(p2, "vip") == "soon", "oferta em preparação não vende")
 		check(Premium.buy(p2, "diamonds") == "off", "oferta desconhecida recusada")
 		check(real.store == nil and real.personal.cash == realCash, "perfil de verdade intacto")
+	end
+	-- Terreno cheio (limite de itens): monta aos poucos, a loja continua girando
+	-- e sair devolve o progresso de verdade.
+	task.wait(3)
+	A:fire(p2, "DevCommand", "fill", 2500)
+	A:fire(p2, "DevCommand", "fill", 3000)
+	local function fillCount(): number
+		local n = 0
+		for _ in DataService.getProfile(p2).estate.layout do
+			n += 1
+		end
+		return n
+	end
+	waitFor(function()
+		return fillCount() == 3000
+	end, 150, "terreno cheio de teste com 3.000 itens")
+	do
+		local Build = A:service("BuildService")
+		local filled = DataService.getProfile(p2)
+		local _, model = A:service("EstateService").territoryOf(p2)
+		local items = model:FindFirstChild("Items")
+		local missing = 0
+		for pid in filled.estate.layout do
+			missing += if Build.modelOf(items, pid) then 0 else 1
+		end
+		check(
+			#items:GetChildren() == 3000,
+			`terreno cheio: nenhuma peça do terreno anterior sobrou ({#items:GetChildren()})`
+		)
+		check(missing == 0, `terreno cheio: toda peça tem modelo ({missing} sem)`)
+		local pid = next(Build.workingLayout(filled))
+		check(pid ~= nil, "terreno cheio: a loja enxerga as peças que funcionam")
+		task.wait(2)
 	end
 	A:fire(p2, "DevCommand", "sandboxExit")
 	waitFor(function()

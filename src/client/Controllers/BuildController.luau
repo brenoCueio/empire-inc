@@ -310,6 +310,10 @@ local function drawGrid()
 end
 
 -- Andares acima do atual ficam quase invisíveis (só para este jogador).
+-- Guarda o que já foi aplicado: só mexe nas peças que mudaram, porque um
+-- terreno cheio tem dezenas de milhares.
+-- Por pid: a peça refeita pelo servidor chega sem transparência.
+local faded: { [string]: { model: Instance, fade: number } } = {}
 local function applyFloorFade(reset: boolean?)
 	local items = Territory.items()
 	if not items then
@@ -324,11 +328,19 @@ local function applyFloorFade(reset: boolean?)
 		if carrying and model == carrying.model and not reset then
 			fade = 0.75
 		end
-		for _, p in model:GetDescendants() do
-			if p:IsA("BasePart") then
-				p.LocalTransparencyModifier = fade
+		local was = faded[model.Name]
+		local now = if was and was.model == model then was.fade else 0
+		if now ~= fade then
+			faded[model.Name] = if fade ~= 0 then { model = model, fade = fade } else nil
+			for _, p in model:GetDescendants() do
+				if p:IsA("BasePart") then
+					p.LocalTransparencyModifier = fade
+				end
 			end
 		end
+	end
+	if reset then
+		table.clear(faded)
 	end
 end
 
@@ -628,12 +640,11 @@ local function updateGhost()
 		showReason()
 	end
 	local state = ClientState.get()
-	-- Revalida só quando algo mudou: o layout pode ter 1.500 itens.
-	local items = Territory.items()
+	-- Revalida só quando algo mudou: o layout pode ter milhares de itens.
 	local signature =
 		`{item.id}|{carrying and carrying.pid or ""}|{x}|{z}|{floor}|{rotation}|{state and state.personalCash or 0}|{giftsOf(
 			item.id
-		)}|{items and #items:GetChildren() or 0}|{outside}`
+		)}|{Territory.revision()}|{outside}`
 	if signature == lastSignature then
 		return
 	end
@@ -1036,8 +1047,7 @@ local function refreshMulti()
 end
 
 local function highlightPid(pid: string)
-	local items = Territory.items()
-	local model = items and items:FindFirstChild(pid)
+	local model = Territory.modelOf(pid)
 	local old = selection[pid]
 	if old and old.Parent == model then
 		return
@@ -1455,7 +1465,14 @@ function BuildController.refresh()
 	floorUp.BackgroundTransparency = if floor < top then 0 else 0.6
 	floorDown.BackgroundTransparency = if floor > 0 then 0 else 0.6
 	cashLabel.Text = money(state and state.personalCash or 0)
-	countLabel.Text = if e then t("build.items", { count = e.itemCount, max = e.maxItems }) else ""
+	-- Mostra o limite que está mais perto de chegar.
+	if not e then
+		countLabel.Text = ""
+	elseif e.partCount / e.maxParts > e.itemCount / e.maxItems then
+		countLabel.Text = t("build.parts", { count = e.partCount, max = e.maxParts })
+	else
+		countLabel.Text = t("build.items", { count = e.itemCount, max = e.maxItems })
+	end
 	exitButton.Text = t("build.exit")
 	placeButton.Text = t("build.place")
 	for _, name in { "Undo", "Redo" } do

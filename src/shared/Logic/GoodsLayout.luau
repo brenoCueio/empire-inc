@@ -54,6 +54,7 @@ GoodsLayout.SHAPES = table.freeze({
 
 -- Palavras do id/família -> forma. A primeira regra que casar vale.
 local RULES: { { string | Form } } = {
+	{ "^acai_cream_", "tub" }, -- creme com sabor: pote, não fruta
 	{ "cookie", "pack" },
 	{ "cracker", "pack" },
 	{ "chips", "pack" },
