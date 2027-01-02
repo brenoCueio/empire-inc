@@ -41,6 +41,9 @@ local DecorKits = if script ~= nil
 local SegmentKits = if script ~= nil
 	then require(script.Parent.Parent.Config.SegmentKits)
 	else (require :: any)("../Config/SegmentKits")
+local VendingKits = if script ~= nil
+	then require(script.Parent.Parent.Config.VendingKits)
+	else (require :: any)("../Config/VendingKits")
 
 local ItemModel = {}
 
@@ -1904,20 +1907,6 @@ function ItemModel.build(
 				"Neon"
 			)
 		end
-	elseif shape == "vendingMachine" then
-		part("Body", W - 0.6, h, D - 0.8, 0, h / 2, -0.2, c, "Metal")
-		part(
-			"Front",
-			W - 1.4,
-			h - 2.4,
-			0.1,
-			0,
-			h / 2 + 0.6,
-			D / 2 - 0.55,
-			{ 200, 230, 255 },
-			"Neon"
-		)
-		part("Slot", W - 1.6, 0.8, 0.1, 0, 1, D / 2 - 0.55, { 20, 20, 24 }, "Metal")
 	elseif shape == "cactus" then
 		part("Pot", 1.4, 1.2, 1.4, 0, 0.6, 0, { 190, 110, 70 }, "Slate")
 		part("Stem", 0.8, h - 1.2, 0.8, 0, 1.2 + (h - 1.2) / 2, 0, c, "Grass")
@@ -2176,80 +2165,12 @@ function ItemModel.build(
 					* rbx.CFrame.Angles(-0.25, 0, 0)
 			end
 		end
-	elseif shape == "gumballMachine" then
-		part("Stand", 0.4, 1.8, 0.4, 0, 0.9, 0, dark, "Metal")
-		part("Body", 1.4, 1, 1.4, 0, 2.3, 0, c, "SmoothPlastic")
-		part(
-			"Globe",
-			1.8,
-			1.8,
-			1.8,
-			0,
-			3.6,
-			0,
-			{ 220, 235, 240 },
-			"Glass",
-			{ Shape = rbx.Enum.PartType.Ball, Transparency = 0.5 }
-		)
-		for k, rgb in
-			{
-				{ 240, 60, 60 },
-				{ 60, 200, 90 },
-				{ 250, 210, 60 },
-				{ 70, 120, 230 },
-				{ 240, 130, 200 },
-			}
-		do
-			part(
-				"Gum",
-				0.4,
-				0.4,
-				0.4,
-				math.cos(k * 1.3) * 0.4,
-				3.2 + (k % 3) * 0.25,
-				math.sin(k * 1.3) * 0.4,
-				rgb,
-				"SmoothPlastic",
-				{ Shape = rbx.Enum.PartType.Ball }
-			)
-		end
-		part("Cap", 0.8, 0.3, 0.8, 0, 4.6, 0, c, "SmoothPlastic")
 	elseif shape == "arcadeCabinet" then
 		part("Cabinet", W - 1, h - 0.4, D - 1.4, 0, (h - 0.4) / 2, -0.3, c, "SmoothPlastic")
 		part("Screen", W - 1.8, 1.8, 0.1, 0, h - 2, D / 2 - 0.95, { 40, 200, 230 }, "Neon")
 		part("Panel", W - 1.2, 0.3, 1, 0, 2.8, D / 2 - 0.6, dark, "SmoothPlastic")
 		part("Stick", 0.15, 0.5, 0.15, -0.6, 3.2, D / 2 - 0.5, { 220, 40, 40 }, "SmoothPlastic")
 		part("Marquee", W - 1, 0.6, 0.1, 0, h - 0.6, D / 2 - 0.95, { 250, 200, 60 }, "Neon")
-	elseif shape == "clawMachine" then
-		part("Base", W - 0.6, 2.4, D - 0.6, 0, 1.2, 0, c, "SmoothPlastic")
-		part(
-			"Glass",
-			W - 0.8,
-			h - 3.4,
-			D - 0.8,
-			0,
-			2.4 + (h - 3.4) / 2,
-			0,
-			{ 220, 235, 245 },
-			"Glass",
-			{ Transparency = 0.7 }
-		)
-		part("Top", W - 0.6, 1, D - 0.6, 0, h - 0.5, 0, c, "SmoothPlastic")
-		part("Claw", 0.4, 0.6, 0.4, 0.4, h - 1.6, 0, dark, "Metal")
-		for k, rgb in { { 250, 200, 80 }, { 120, 200, 250 }, { 250, 150, 190 }, { 150, 230, 140 } } do
-			part(
-				"Plush",
-				0.8,
-				0.8,
-				0.8,
-				(k - 2.5) * 0.7,
-				2.8,
-				((k % 2) - 0.5) * 0.8,
-				rgb,
-				"Fabric",
-				{ Shape = rbx.Enum.PartType.Ball }
-			)
-		end
 	elseif shape == "drinkingFountain" then
 		-- Bebedouro de coluna (QA 0k: a versão de parede parecia um caixote no
 		-- chão): base, coluna, cuba redonda com bico e botão na frente (+Z).
@@ -2520,36 +2441,6 @@ function ItemModel.build(
 				D / 2 - 0.95,
 				{ 80, 200, 255 },
 				"Neon"
-			)
-		end
-	elseif shape == "popcornCart" then
-		part("Cart", W - 0.8, 2.6, D - 1.2, 0, 1.6, 0, c, "SmoothPlastic")
-		part(
-			"Case",
-			W - 1,
-			2,
-			D - 1.4,
-			0,
-			3.9,
-			0,
-			{ 230, 240, 245 },
-			"Glass",
-			{ Transparency = 0.5 }
-		)
-		part("Popcorn", W - 1.4, 0.8, D - 1.8, 0, 3.3, 0, { 250, 240, 200 }, "SmoothPlastic")
-		part("Roof", W - 0.6, 0.4, D - 1, 0, 5.1, 0, c, "SmoothPlastic")
-		for _, x in { -1, 1 } do
-			part(
-				"Wheel",
-				0.3,
-				1,
-				1,
-				x * (W / 2 - 0.3),
-				0.5,
-				0,
-				dark,
-				"SmoothPlastic",
-				{ Shape = rbx.Enum.PartType.Cylinder }
 			)
 		end
 	elseif shape == "hotDogCart" then
@@ -12813,7 +12704,7 @@ function ItemModel.build(
 	elseif shape == "kit" then
 		-- Peças de Config/DecorKits e SegmentKits: caixa, bola ou cilindro em
 		-- pé, com giro, cor, material, brilho e luz noturna opcionais.
-		local kit = DecorKits.get(item.id) or SegmentKits.get(item.id)
+		local kit = DecorKits.get(item.id) or SegmentKits.get(item.id) or VendingKits.get(item.id)
 		for _, pc in if kit then kit.pieces else {} do
 			local sx, sy, sz = pc.s[1], pc.s[2], pc.s[3]
 			local extra: { [string]: any } = {}

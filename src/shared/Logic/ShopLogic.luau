@@ -72,6 +72,7 @@ export type Customer = {
 	kind: string?, -- perfil do visitante (ShopLogic.visitorKind)
 	patience: number?, -- multiplica Store.QUEUE_PATIENCE
 	missedId: string?, -- primeiro produto procurado e não achado
+	born: number?, -- sim.clock na chegada (mede o tempo até a fila)
 }
 export type Sim = {
 	-- Só no Modo de teste (medição de desempenho): teto de clientes e
@@ -92,6 +93,14 @@ export type Sim = {
 	-- caminhada do boneco até o balcão): média móvel, em segundos.
 	clock: number?,
 	serviceAvg: number?,
+	-- Tempo medido da entrada até a fila (escolhendo), média móvel.
+	shopAvg: number?,
+	-- Último portão da entrada e quantos compradores contavam contra ele
+	-- (diagnóstico de tela: EmpireLanes).
+	gateNow: { gate: number, pipeline: number }?,
+	-- O mesmo por caixa: o balcão do restaurante (prato preparado) é bem mais
+	-- lento que o do supermercado e não pode baixar a fila dos outros.
+	laneAvg: { [number]: number }?,
 	payStart: { [number]: number }?,
 	-- Restaurante: lugares ocupados e mesas sujas (só nesta sessão).
 	seated: { [string]: number }?,
@@ -436,16 +445,66 @@ function ShopLogic.checkouts(layout: { [string]: any }, config: any): number
 	return n
 end
 
--- Andar de cada caixa, na ordem dos caixas (a mesma dos pids ordenados que o
--- serviço usa para os pontos). Restaurante no 3º piso: quem comprou lá paga
--- no caixa de lá, não desce ao supermercado.
-function ShopLogic.laneFloors(layout: { [string]: any }, config: any): { number }
-	local out = {}
+-- Autoatendimento primeiro, depois os caixas com gente, cada grupo na ordem
+-- recebida: as pistas que funcionam ficam sempre contíguas (1..serving).
+-- Devolve também quantas são de autoatendimento.
+function ShopLogic.orderLanes(
+	pids: { string },
+	layout: { [string]: any },
+	config: any
+): ({ string }, number)
+	local own = config.SELF_CHECKOUTS or {}
+	local out, rest = {}, {}
+	for _, pid in pids do
+		table.insert(if own[layout[pid].i] then out else rest, pid)
+	end
+	local selfLanes = #out
+	table.move(rest, 1, #rest, selfLanes + 1, out)
+	return out, selfLanes
+end
+
+-- Pistas na ordem da simulação.
+function ShopLogic.lanePids(layout: { [string]: any }, config: any): ({ string }, number)
+	local pids = {}
 	for _, pid in sortedPids(layout) do
 		local entry = layout[pid]
 		if type(entry) == "table" and config.CHECKOUTS[entry.i] then
-			table.insert(out, entry.f or 0)
+			table.insert(pids, pid)
 		end
+	end
+	return ShopLogic.orderLanes(pids, layout, config)
+end
+
+-- A pista atende esta compra? spec nil = caixa com funcionário: atende tudo.
+function ShopLogic.laneTakes(spec: any, basket: { any }, products: any): boolean
+	if not spec then
+		return true
+	end
+	local units = 0
+	for _, line in basket do
+		local product = products.get(line.p)
+		local made = line.station ~= nil
+			or (product ~= nil and (product.prep == true or product.dine == true))
+		if spec.goods == "food" then
+			if not made then
+				return false
+			end
+		elseif made or line.sealed or line.parts then
+			-- Feito na hora, lacrado e kit dependem de alguém entregar.
+			return false
+		end
+		units += line.u
+	end
+	return units <= spec.units
+end
+
+-- Andar de cada caixa, na ordem dos caixas (a mesma que o serviço usa para
+-- os pontos). Restaurante no 3º piso: quem comprou lá paga
+-- no caixa de lá, não desce ao supermercado.
+function ShopLogic.laneFloors(layout: { [string]: any }, config: any): { number }
+	local out = {}
+	for _, pid in ShopLogic.lanePids(layout, config) do
+		table.insert(out, layout[pid].f or 0)
 	end
 	return out
 end
@@ -736,7 +795,7 @@ function ShopLogic.restockPlan(
 	reserved: { [string]: boolean }?,
 	demand: { [string]: number }?,
 	keep: { [string]: number }?
-): (string?, string?)
+): (string?, string?, number)
 	-- keep: produtos que ordens abertas esperam (peças da oficina): ficam no
 	-- depósito, não vão para o expositor de venda.
 	-- reserved: expositores que outro repositor já está abastecendo (13.2/12.8:
@@ -803,7 +862,7 @@ function ShopLogic.restockPlan(
 			bestPid, bestProduct, bestFill = st.pid, productId, fill
 		end
 	end
-	return bestPid, bestProduct
+	return bestPid, bestProduct, bestFill
 end
 
 -- Põe uma caixa (a aberta primeiro) no expositor escolhido. Valida de novo:
@@ -1487,9 +1546,14 @@ local function checkout(
 	shop: any,
 	c: Customer,
 	products: any
-): (number, number, { [string]: number })
+): (number, number, { [string]: number }, { [string]: number })
 	release(sim, c)
 	local units, amount = 0, 0
+	-- Unidades por produto (vendas recentes no fornecedor).
+	local unitsSold: { [string]: number } = {}
+	local function note(id: string, n: number)
+		unitsSold[id] = (unitsSold[id] or 0) + n
+	end
 	-- Valor por produto: o serviço separa o relatório de cada negócio
 	-- (varejo, cafeteria...) no mesmo saldo.
 	local byProduct: { [string]: number } = {}
@@ -1499,6 +1563,7 @@ local function checkout(
 			-- Lacrado: sai do depósito; o aparelho da mesa não muda.
 			if takeFromDepot(shop, line.p, line.u, products) then
 				units += line.u
+				note(line.p, line.u)
 				amount += line.u * line.price
 				byProduct[line.p] = (byProduct[line.p] or 0) + line.u * line.price
 			else
@@ -1516,6 +1581,7 @@ local function checkout(
 			if ok then
 				for _, part in line.parts do
 					shop.shelves[part.shelf].u -= part.u
+					note(part.p, part.u)
 				end
 				units += 1
 				amount += line.price
@@ -1552,12 +1618,13 @@ local function checkout(
 			local u = math.min(line.u, s.u)
 			s.u -= u
 			units += u
+			note(line.p, u)
 			amount += u * line.price
 			byProduct[line.p] = (byProduct[line.p] or 0) + u * line.price
 		end
 	end
 	c.basket = {}
-	return units, amount, byProduct
+	return units, amount, byProduct, unitsSold
 end
 
 local function basketUnits(c: Customer): (number, number)
@@ -1590,10 +1657,18 @@ local function findCustomer(sim: Sim, id: number): Customer?
 end
 
 -- Caixa com a menor fila (quem paga conta como um na frente).
-function ShopLogic.shortestLane(sim: Sim, lanes: number, allowed: ((number) -> boolean)?): number
+-- selfLanes: as primeiras são de autoatendimento, que perdem no empate (o
+-- funcionário livre é mais rápido).
+function ShopLogic.shortestLane(
+	sim: Sim,
+	lanes: number,
+	allowed: ((number) -> boolean)?,
+	selfLanes: number?
+): number
 	local load = table.create(lanes, 0)
 	for lane = 1, lanes do
-		load[lane] = if sim.lanes[lane] ~= nil then 1 else 0
+		load[lane] = (if sim.lanes[lane] ~= nil then 1 else 0)
+			+ (if lane <= (selfLanes or 0) then 0.5 else 0)
 	end
 	for _, qid in sim.queue do
 		local qc = findCustomer(sim, qid)
@@ -1756,8 +1831,34 @@ function ShopLogic.step(
 
 	-- Fila: cabe gente em todos os caixas; atendimento só nos que têm alguém.
 	local lanes = ShopLogic.checkouts(layout, config)
-	local serving = if staffedLanes then math.min(lanes, staffedLanes) else lanes
 	local laneFloors = ShopLogic.laneFloors(layout, config)
+	local lanePids, selfLanes = ShopLogic.lanePids(layout, config)
+	local serving = if staffedLanes
+		then selfLanes + math.min(lanes - selfLanes, staffedLanes)
+		else lanes
+	local laneSpecs: { [number]: any } = {}
+	for lane = 1, selfLanes do
+		laneSpecs[lane] = config.SELF_CHECKOUTS[layout[lanePids[lane]].i]
+	end
+	-- Pista (1..serving) que atende a compra, de preferência no andar dela. Sem
+	-- nenhuma, espera no primeiro caixa sem funcionário (o dono pode assumir).
+	local function laneFor(c: Customer): number?
+		local floor = ShopLogic.shoppedFloor(c, layout)
+		local takes, near = false, false
+		for lane = 1, serving do
+			if ShopLogic.laneTakes(laneSpecs[lane], c.basket, products) then
+				takes = true
+				near = near or laneFloors[lane] == floor
+			end
+		end
+		if not takes then
+			return if lanes > serving then serving + 1 else nil
+		end
+		return ShopLogic.shortestLane(sim, serving, function(lane: number): boolean
+			return (floor == nil or not near or laneFloors[lane] == floor)
+				and ShopLogic.laneTakes(laneSpecs[lane], c.basket, products)
+		end, selfLanes)
+	end
 
 	-- Chegadas (só com a loja aberta e dentro do limite). Teste de 30 min do
 	-- shopping: 71% das desistências eram "fila cheia" de quem entrou, comprou
@@ -1769,16 +1870,38 @@ function ShopLogic.step(
 	-- supunha ~6 s) e uma fila de 5 passava da paciência: "fila lenta" virou
 	-- o maior motivo. A fila de cada caixa agora é a que anda dentro da
 	-- paciência no ritmo MEDIDO do balcão.
-	local perLane = config.QUEUE_PER_CHECKOUT
+	-- Teste de tela adf62c0: com uma média só, o restaurante (balcão lento)
+	-- puxava a fila de todos para 1 por caixa e o shopping ficou com 12
+	-- clientes. Agora cada caixa conta pelo próprio ritmo.
 	local share = config.QUEUE_WAIT_SHARE
-	if share and sim.serviceAvg and sim.serviceAvg > 0 then
-		perLane = math.clamp(
-			math.floor(config.QUEUE_PATIENCE * share / sim.serviceAvg),
+	local function laneCap(lane: number): number
+		local avg = sim.laneAvg and sim.laneAvg[lane]
+		if not (share and avg and avg > 0) then
+			return config.QUEUE_PER_CHECKOUT
+		end
+		return math.clamp(
+			math.floor(config.QUEUE_PATIENCE * share / avg),
 			1,
 			config.QUEUE_PER_CHECKOUT
 		)
 	end
-	local gate = math.max(1, serving) * perLane * (config.ENTRY_GATE or 1)
+	local gate = 0
+	for lane = 1, math.max(1, serving) do
+		gate += laneCap(lane)
+	end
+	gate *= config.ENTRY_GATE or 1
+	-- Quem ainda escolhe nas prateleiras chega ao caixa aos poucos: com o
+	-- portão contando todos como fila, os caixas ficavam ociosos (manhã: 4
+	-- caixas, 464 compras em 30 min; adf62c0: 6 caixas, ~160). Folga de metade
+	-- do que os caixas escoam enquanto um comprador escolhe, sem passar do
+	-- portão de fila cheia (todos os caixas com a fila inteira).
+	if share and sim.shopAvg and sim.serviceAvg and sim.serviceAvg > 0 then
+		local full = math.max(1, serving) * config.QUEUE_PER_CHECKOUT * (config.ENTRY_GATE or 1)
+		gate = math.max(
+			gate,
+			math.min(full, gate + math.max(1, serving) * sim.shopAvg / sim.serviceAvg * 0.5)
+		)
+	end
 	local pipeline = #sim.queue
 	for _, c in sim.customers do
 		local st = c.state
@@ -1789,6 +1912,7 @@ function ShopLogic.step(
 			pipeline += 1
 		end
 	end
+	sim.gateNow = { gate = gate, pipeline = pipeline }
 	if shop.open then
 		sim.acc += ShopLogic.arrivalsPerMinute(shop, config) * (sim.boost or 1) * (sim.crowdBoost or 1) / 60 * dt
 		while
@@ -1817,6 +1941,7 @@ function ShopLogic.step(
 				expensive = 0,
 				kind = kind,
 				patience = if kind == "quick" then 0.5 elseif kind == "regular" then 1.5 else 1,
+				born = sim.clock,
 			})
 			table.insert(events, { kind = "arrive", id = sim.seq })
 		end
@@ -1854,15 +1979,20 @@ function ShopLogic.step(
 				abandon(sim, c, 1, if lanes == 0 then "noCheckout" else "queueFull")
 			)
 		else
+			local lane = laneFor(c)
+			if not lane then
+				-- Só há autoatendimento e ele não aceita esta compra.
+				putBack(sim, c)
+				c.state, c.t, c.stars = "walkOut", config.WALK_OUT, 2
+				table.insert(events, abandon(sim, c, 2, "selfLimit"))
+				return
+			end
 			c.state = "queue"
-			local floor = ShopLogic.shoppedFloor(c, layout)
-			c.qlane = ShopLogic.shortestLane(
-				sim,
-				math.max(1, serving),
-				function(lane: number): boolean
-					return floor == nil or laneFloors[lane] == floor
-				end
-			)
+			c.qlane = lane
+			if c.born then
+				local took = (sim.clock or 0) - c.born
+				sim.shopAvg = if sim.shopAvg then sim.shopAvg * 0.9 + took * 0.1 else took
+			end
 			table.insert(sim.queue, c.id)
 			table.insert(events, { kind = "queue", id = c.id })
 		end
@@ -2026,7 +2156,7 @@ function ShopLogic.step(
 						dines = true
 					end
 				end
-				local units, amount, byProduct = checkout(sim, shop, c, products)
+				local units, amount, byProduct, sold = checkout(sim, shop, c, products)
 				local started = sim.payStart and sim.payStart[c.id]
 				if started then
 					(sim.payStart :: { [number]: number })[c.id] = nil
@@ -2034,6 +2164,13 @@ function ShopLogic.step(
 					sim.serviceAvg = if sim.serviceAvg
 						then sim.serviceAvg * 0.9 + took * 0.1
 						else took
+					if c.lane then
+						sim.laneAvg = sim.laneAvg or {}
+						local avg = (sim.laneAvg :: { [number]: number })[c.lane];
+						(sim.laneAvg :: { [number]: number })[c.lane] = if avg
+							then avg * 0.9 + took * 0.1
+							else took
+					end
 				end
 				c.stars = starsFor(c, config)
 				if c.lane then
@@ -2061,6 +2198,7 @@ function ShopLogic.step(
 					amount = amount,
 					units = units,
 					byProduct = byProduct,
+					sold = sold,
 					stars = c.stars,
 				})
 				if seat then
@@ -2108,9 +2246,12 @@ function ShopLogic.step(
 					local qc = findCustomer(sim, qid)
 					local from = qc and qc.qlane
 					if
-						not from
-						or laneFloors[from] == laneFloors[lane]
-						or laneFloors[from] == nil
+						(
+							not from
+							or laneFloors[from] == laneFloors[lane]
+							or laneFloors[from] == nil
+						)
+						and (not qc or ShopLogic.laneTakes(laneSpecs[lane], qc.basket, products))
 					then
 						at = k
 						break
@@ -2136,9 +2277,10 @@ function ShopLogic.step(
 							prepared += line.u * (if product.dine then 3 else 1)
 						end
 					end
-					c.t = config.PAY_BASE
-						+ config.PAY_PER_UNIT * units
-						+ (config.PREP_PER_UNIT or 0) * prepared
+					local own = laneSpecs[lane]
+					c.t = (config.PAY_BASE + config.PAY_PER_UNIT * units)
+							* (if own then own.pace else 1)
+						+ (config.PREP_PER_UNIT or 0) * prepared * (if own then own.prep else 1)
 					sim.lanes[lane] = id
 					table.insert(events, { kind = "pay", id = id })
 					break

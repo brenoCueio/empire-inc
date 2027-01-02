@@ -260,6 +260,7 @@ Viagens de NPCs motoristas são simuladas no servidor (tempo calculado pela dist
 
 ### Regras para não punir ninguém
 
+- **Compra por unidade (V50):** o jogador pede unidades (5, 17, 100...) e paga exatamente por elas. O pedido vira caixas físicas sozinho: 17 unidades de um produto com 12 por caixa são 1 caixa cheia e 1 com 5. Um pedido junta vários produtos e escolhe uma forma de receber: entrega do fornecedor (taxa), motorista da frota (custo por viagem) ou retirada pelo próprio jogador (sem custo extra, com rota guiada).
 - **Entrega do fornecedor** sempre existe como alternativa: custa 15% a mais e leva 5 minutos. Quem gosta de dirigir economiza; quem joga no celular não fica preso.
 - A carga é controlada pelo servidor: cada lote de mercadoria tem id único e estados Comprada → Carregada → Em trânsito → Entregue. Só entra no estoque uma vez, e só na doca do dono.
 - Veículo destruído ou jogador que sai do jogo: a carga volta ao fornecedor como “entrega pendente”, sem perda.
@@ -1030,11 +1031,18 @@ auditar o catálogo e dar função ao que já existe.
 - **Máquinas automáticas** (alimentos e conveniência): estoque próprio,
   produtos compatíveis, preço tabelado, reposição física, histórico, estado e
   manutenção; o cliente escolhe, paga, espera e retira.
+  Implementado em 2027-01-01 (docs/MACHINES.md): 11 máquinas, 5 níveis
+  (capacidade, velocidade e procura), iguais dividem a procura e a partir de
+  12 clientes por minuto no terreno o excesso rende 35%. Melhorias voltam ao
+  retirar a máquina.
 - **Autoatendimento**: caixa de supermercado, totens de pedido (restaurante,
   café, sorvete, açaí), ingressos, check-in, estacionamento, informações,
   senhas, consulta de preço; cada um com vantagem e custo (compra, capacidade,
   manutenção).
 - **Entretenimento** por habilidade, sem aposta nem prêmio aleatório pago.
+  Implementado em 2027-01-01 (docs/MACHINES.md): 13 peças cobram ficha por
+  tempo de uso, sem estoque e sem prêmio; a máquina de pelúcia vende o produto
+  escolhido.
 - **Serviços independentes**: lavanderia, lava-rápido, barbearia e salão,
   impressão, estúdio de fotografia. **Posto de combustível** com frentistas e
   combustível comprado de fornecedor.

@@ -37,7 +37,8 @@ local SPECS = {
 	"./specs/IconSpec",
 	"./specs/SoundsSpec",
 	"./specs/ModalSpec",
-	"./specs/PanelSpec",
+	"./specs/ClickReachSpec",
+	"./specs/HelpSpec",
 	"./specs/OrbitCameraSpec",
 	"./specs/PromptTextSpec",
 	"./specs/ManagerLogicSpec",
@@ -49,6 +50,7 @@ local SPECS = {
 	"./specs/CinemaLogicSpec",
 	"./specs/HotelLogicSpec",
 	"./specs/GymLogicSpec",
+	"./specs/MachineLogicSpec",
 	"./specs/ContractLogicSpec",
 	"./specs/RecipeLogicSpec",
 	"./specs/CatalogSpec",
@@ -76,6 +78,9 @@ local SPECS = {
 	"./specs/PremiumSpec",
 	"./specs/EventSpec",
 	"./specs/AdminSpec",
+	"./specs/OrderLogicSpec",
+	"./specs/SupplyIndexSpec",
+	"./specs/PickupGuideSpec",
 }
 
 local kit, results = TestKit.new()

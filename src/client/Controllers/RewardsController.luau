@@ -2,7 +2,8 @@
 --[[
 	RewardsController: painel do presente (V50, P2).
 
-	Abas: Diário (calendário do mês), Sequência (7 dias), Eventos e Códigos.
+	Bônus e Conquistas. Abas: Diário (calendário do mês), Sequência (7 dias),
+	Objetivos, Desafios, Conquistas, Eventos e Códigos.
 	O servidor manda tudo pronto (RewardsSync); aqui só se desenha e se pede o
 	resgate. O painel nunca abre sozinho: o botão do HUD mostra um ponto
 	quando há prêmio esperando.
@@ -12,12 +13,14 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
+local Missions = require(ReplicatedStorage.Shared.Config.Missions)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local ClientState = require(script.Parent.Parent.ClientState)
 local Net = require(script.Parent.Parent.Net)
 local Celebration = require(script.Parent.Parent.UI.Celebration)
 local EventPage = require(script.Parent.Parent.UI.EventPage)
+local GoalPage = require(script.Parent.Parent.UI.GoalPage)
 local ItemView = require(script.Parent.Parent.UI.ItemView)
 local Panel = require(script.Parent.Parent.UI.Panel)
 local Theme = require(script.Parent.Parent.UI.Theme)
@@ -537,7 +540,8 @@ local function renderStreak()
 	setClaim(claimStreak, s.ready, "streak.tomorrow")
 end
 
-local function render()
+local render: () -> ()
+function render()
 	if not panel.isOpen() then
 		return
 	end
@@ -554,6 +558,20 @@ local function render()
 		renderStreak()
 	elseif panel.tab == "codes" then
 		renderCodes()
+	elseif table.find(Missions.TABS, panel.tab) then
+		GoalPage.render(
+			panel.pages[panel.tab],
+			panel.tab,
+			view,
+			t,
+			ClientState.locale(),
+			function(id)
+				-- Muda na hora; o servidor confirma em seguida.
+				view.track = if id ~= "" then id else nil
+				Net.fire("TrackGoal", id)
+				render()
+			end
+		)
 	elseif panel.tab == "events" then
 		EventPage.render(panel.pages.events, view, {
 			text = t,
@@ -627,11 +645,15 @@ function RewardsController.init()
 		name = "EmpireRewards",
 		size = Vector2.new(960, 600),
 		title = "reward.title",
+		help = "bonus",
 		tabKey = "reward.tab.",
 		text = t,
 		tabs = {
 			{ id = "daily", icon = "📅" },
 			{ id = "streak", icon = "🔥" },
+			{ id = "goals", icon = "🎯" },
+			{ id = "challenges", icon = "📈" },
+			{ id = "achievements", icon = "🏆" },
 			{ id = "events", icon = "🎉" },
 			{ id = "codes", icon = "🎟" },
 		},

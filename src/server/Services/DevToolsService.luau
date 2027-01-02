@@ -30,7 +30,9 @@ local WorldService = require(script.Parent.WorldService)
 local ShopService = require(script.Parent.ShopService)
 local RewardService = require(script.Parent.RewardService)
 local VehicleService = require(script.Parent.VehicleService)
+local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local City = require(ReplicatedStorage.Shared.Config.City)
+local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local TrafficLogic = require(ReplicatedStorage.Shared.Logic.TrafficLogic)
 
@@ -213,8 +215,9 @@ end
 -- abrindo, 4 cinema em exibição, 5 picape carregando, 6 geladeiras meio
 -- vazia/vazia, 7 cena piloto ao entardecer.
 -- 8 compra de um cliente, 9 reposição de perto, 10 escada rolante e átrio,
--- 11 enfeites animados da praça.
-local SCENE_COUNT = 11
+-- 11 enfeites animados da praça, 12 carro de cliente na rampa, 13 picape e 14
+-- caminhão na rampa (sobem sozinhos e avisam o que foi medido).
+local SCENE_COUNT = 14
 -- Volta por todas as cenas: segundos em cada uma (tempo de um print).
 local TOUR_SECONDS = 14
 local tourToken: { [Player]: number } = {}
@@ -360,6 +363,7 @@ local function scene(player: Player, n: number)
 	if not profile or not territory then
 		return
 	end
+	VehicleService.devRampEnd(player)
 	local up = Vector3.new(0, 4, 0)
 	if n == 1 then
 		local routes = {}
@@ -532,6 +536,42 @@ local function scene(player: Player, n: number)
 			NetService.get("Notify"):FireClient(player, "notify.dev.sceneMissing")
 			return
 		end
+	elseif n >= 12 then
+		-- Rampa de carro do estacionamento. A câmera acompanha de lado, por baixo
+		-- da laje e depois por cima dela.
+		local pid, cf = firstOf(profile, territory, { ramp_straight = true })
+		local ramp = pid and Catalog.get(profile.estate.layout[pid].i)
+		local eye = cf and cf:VectorToWorldSpace(Vector3.new(22, 3, 5))
+		local ok = false
+		if cf and ramp and eye then
+			local run = ramp.d * Estate.CELL
+			local foot = (cf * CFrame.new(0, 3, run / 2)).Position
+			if n == 12 then
+				local route = ShopService.devUpperCar(player)
+				if route then
+					look(
+						player,
+						(cf * CFrame.new(16, 4, run / 2)).Position,
+						foot,
+						foot + eye,
+						"solo"
+					)
+					ok = true
+				end
+			else
+				local id = if n == 13 then "pickup" else "truck"
+				local chassis = VehicleService.devRamp(player, id, cf, run, Estate.FLOOR_HEIGHT)
+				if chassis then
+					local at = chassis.CFrame.Position
+					NetService.get("DevCamera"):FireClient(player, at + eye, at, "solo")
+					ok = true
+				end
+			end
+		end
+		if not ok then
+			NetService.get("Notify"):FireClient(player, "notify.dev.sceneMissing")
+			return
+		end
 	end
 	NetService.get("Notify"):FireClient(player, "notify.dev.scene", { n = n })
 end
@@ -682,10 +722,16 @@ function DevToolsService.start()
 				end
 			end)
 		elseif command == "mall" then
+			-- Teste de tela adf62c0: montar o shopping sai e volta ao modo de
+			-- teste, e a lotação escolhida (100) voltava a 12 sem aviso.
+			local crowd = ShopService.devCrowdChoice(player)
 			if DataService.inSandbox(player) then
 				exitSandbox(player)
 			end
 			enterSandbox(player, "mall")
+			if crowd and DataService.inSandbox(player) then
+				ShopService.devCrowd(player, crowd)
+			end
 		elseif command == "crowdDevice" then
 			if DataService.inSandbox(player) then
 				ShopService.devCrowdOnDevice(player, amount == 1)

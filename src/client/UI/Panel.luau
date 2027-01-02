@@ -12,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Modal = require(script.Parent.Parent.Modal)
+local HelpButton = require(script.Parent.HelpButton)
 local Theme = require(script.Parent.Theme)
 
 local Panel = {}
@@ -33,6 +34,8 @@ export type Options = {
 	onOpen: (() -> ())?,
 	onHide: (() -> ())?,
 	onTab: ((id: string) -> ())?,
+	help: string?, -- tema do botão "?"
+	overlay: boolean?, -- abre por cima do painel atual, sem fechá-lo
 }
 
 export type Panel = {
@@ -70,21 +73,6 @@ function Panel.autoScale(gui: ScreenGui): UIScale
 	return scale
 end
 
--- O X fecha mesmo com algo por cima dele que não se vê (de outra tela ou do
--- próprio Roblox): confere o lugar do clique em vez de esperar o botão. Uma
--- peça visível por cima, ou outra camada deste painel, continua valendo.
-function Panel.hits(close: GuiObject, gui: ScreenGui, under: { GuiObject }): boolean
-	for _, object in under do
-		if object == close or object:IsDescendantOf(close) then
-			return true
-		end
-		if object:IsDescendantOf(gui) or object.BackgroundTransparency < 1 then
-			return false
-		end
-	end
-	return false
-end
-
 function Panel.new(options: Options): Panel
 	local gui = Instance.new("ScreenGui")
 	gui.Name = options.name
@@ -118,12 +106,17 @@ function Panel.new(options: Options): Panel
 	header.Size = UDim2.new(1, 0, 0, HEADER)
 	header.Parent = frame
 	local title = Theme.label(header, "Title", 22, Theme.fonts.title, Theme.colors.gold)
-	title.Size = UDim2.new(1, -56, 1, 0)
+	title.Size = UDim2.new(1, -104, 1, 0)
 	local close = Theme.button(header, "Close", Theme.colors.panelLight)
 	close.AnchorPoint = Vector2.new(1, 0)
 	close.Position = UDim2.fromScale(1, 0)
 	close.Size = UDim2.fromOffset(Theme.TOUCH_MIN, Theme.TOUCH_MIN)
 	close.Text = "X"
+	if options.help then
+		local help = HelpButton.new(header, options.help)
+		help.AnchorPoint = Vector2.new(1, 0)
+		help.Position = UDim2.new(1, -Theme.TOUCH_MIN - 6, 0, 0)
+	end
 
 	local tabs = options.tabs or {}
 	local top = HEADER + 6
@@ -220,6 +213,18 @@ function Panel.new(options: Options): Panel
 			if options.onTab then
 				options.onTab(self.tab)
 			end
+			-- Aba fora da vista (muitas abas ou tela pequena): rola até ela.
+			task.defer(function()
+				local b = tabButtons[self.tab]
+				local bar = b and b.Parent
+				if bar and bar:IsA("ScrollingFrame") then
+					local x = b.AbsolutePosition.X - bar.AbsolutePosition.X
+					if x < 0 or x + b.AbsoluteSize.X > bar.AbsoluteSize.X then
+						bar.CanvasPosition =
+							Vector2.new(math.max(0, bar.CanvasPosition.X + x - 60), 0)
+					end
+				end
+			end)
 		end,
 		close = function()
 			if not self.isOpen() then
@@ -247,18 +252,12 @@ function Panel.new(options: Options): Panel
 		end,
 	}
 	Theme.onPress(close, self.close)
-	Modal.register(frame, options.onHide)
-	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui") :: PlayerGui
-	UserInputService.InputBegan:Connect(function(input)
-		if input.UserInputType ~= Enum.UserInputType.MouseButton1 or not self.isOpen() then
-			return
-		end
-		local at = input.Position
-		if Panel.hits(close, gui, playerGui:GetGuiObjectsAtPosition(at.X, at.Y) :: any) then
-			self.close()
-		end
-	end)
-	gui.Parent = playerGui
+	if options.overlay then
+		Modal.needsMouse(frame)
+	else
+		Modal.register(frame, options.onHide)
+	end
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	return self
 end
 

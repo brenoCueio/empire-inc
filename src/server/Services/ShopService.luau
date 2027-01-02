@@ -54,9 +54,12 @@ local RewardLogic = require(ReplicatedStorage.Shared.Logic.RewardLogic)
 local MallLogic = require(ReplicatedStorage.Shared.Logic.MallLogic)
 local UniformLogic = require(ReplicatedStorage.Shared.Logic.UniformLogic)
 local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
+local OrderLogic = require(ReplicatedStorage.Shared.Logic.OrderLogic)
+local SupplyBook = require(ReplicatedStorage.Shared.Logic.SupplyBook)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
 local AccessService = require(script.Parent.AccessService)
 local BuildService = require(script.Parent.BuildService)
+local MachineService = require(script.Parent.MachineService)
 local Validate = require(ReplicatedStorage.Shared.Logic.Validate)
 local Strings = require(ReplicatedStorage.Shared.Localization.Strings)
 local DataService = require(script.Parent.DataService)
@@ -209,6 +212,21 @@ local function noteVisit(rt: Runtime, what: string, cause: string?)
 	rt.reportAt = now
 	pcall(function()
 		ReplicatedStorage:SetAttribute("EmpireVisits", NavLogic.format(report, now))
+		-- Ritmo de cada caixa (s por cliente), tempo escolhendo e o portão da
+		-- entrada: mostra se a lotação baixa vem dos caixas ou do portão.
+		local sim = rt.sim
+		local lanes = {}
+		for lane, avg in sim.laneAvg or {} do
+			table.insert(lanes, `{lane}={math.floor(avg + 0.5)}s`)
+		end
+		table.sort(lanes)
+		local g = sim.gateNow
+		ReplicatedStorage:SetAttribute(
+			"EmpireLanes",
+			`caixas {table.concat(lanes, " ")} | escolhendo {math.floor((sim.shopAvg or 0) + 0.5)}s | portão {if g
+				then math.floor(g.pipeline)
+				else 0}/{if g then math.floor(g.gate) else 0} | na loja {#sim.customers}`
+		)
 	end)
 end
 
@@ -2074,6 +2092,7 @@ local function setDriver(player: Player, productId: string, on: boolean)
 			fleet.owned[v.id]
 			and fleet.active ~= v.id
 			and not (shop.drivers and shop.drivers[v.id])
+			and not DriverLogic.onTrip(shop, v.id)
 			and (best == nil or v.capacity > best.capacity)
 		then
 			best = v
@@ -2481,14 +2500,19 @@ local function computePoints(player: Player, profile: any, focus: Vector3?): Cus
 			return dist[a] < dist[b]
 		end)
 	end
+	-- Mesma ordem da simulação: autoatendimento primeiro.
+	local selfLanes
+	pids, selfLanes = ShopLogic.orderLanes(pids, layout, Store)
 	local lanePids = {}
 	local laneDirs = {}
-	for _, pid in pids do
+	for n, pid in pids do
 		local cf, depth = cframe(pid)
 		if cf then
 			table.insert(lanePids, pid)
 			table.insert(lanes, (cf * CFrame.new(0, 0, depth / 2 + 2)).Position)
-			table.insert(cashiers, (cf * CFrame.new(0, 0, -depth / 2 - 1.5)).Position)
+			if n > selfLanes then
+				table.insert(cashiers, (cf * CFrame.new(0, 0, -depth / 2 - 1.5)).Position)
+			end
 			-- Fila sai pela frente do caixa (para dentro da loja), não na
 			-- direção da porta: no shopping ela atravessava os outros caixas
 			-- e a parede até a entrada (QA de tela cb7785a).
@@ -2538,6 +2562,7 @@ local function computePoints(player: Player, profile: any, focus: Vector3?): Cus
 			lanes = lanes,
 			cashiers = cashiers,
 			lanePids = lanePids,
+			selfLanes = selfLanes,
 			laneDirs = laneDirs,
 			faces = faces,
 		}
@@ -2562,6 +2587,7 @@ local function computePoints(player: Player, profile: any, focus: Vector3?): Cus
 		lanes = lanes,
 		cashiers = cashiers,
 		lanePids = lanePids,
+		selfLanes = selfLanes,
 		laneDirs = laneDirs,
 	}
 end
@@ -2578,6 +2604,9 @@ local function newRng(): () -> number
 	end
 	return math.random
 end
+
+-- Lotação do Modo de teste escolhida por jogador (ShopService.devCrowd).
+local crowdChoice: { [Player]: number } = {}
 
 local function runtimeOf(player: Player): Runtime?
 	local rt = runtimes[player]
@@ -2601,6 +2630,11 @@ local function runtimeOf(player: Player): Runtime?
 		rng = newRng(),
 	}
 	rt.visuals.ghosts = Store.CROWD_ON_DEVICE
+	local chosen = crowdChoice[player]
+	if chosen and DataService.inSandbox(player) then
+		rt.sim.crowdCap = chosen
+		rt.sim.crowdBoost = chosen / Store.MAX_CUSTOMERS * 6
+	end
 	-- Rodada 15:40: sem caminho pelo PathfindingService, o NPC segue a rota
 	-- em células do Diagnóstico (contorna paredes e móveis; usa escadas).
 	rt.visuals.reserve = function(from: Vector3, to: Vector3, who: string): { Vector3 }?
@@ -2940,6 +2974,17 @@ local function fillShelf(player: Player, pid: string)
 	end
 	local layout = layoutOf(profile)
 	local entry = layout[pid]
+	-- Máquina de venda: mesmo gesto, regra própria (MachineLogic).
+	if MachineService.isMachine(entry) then
+		local pos = itemPosition(player, profile, pid)
+		if not pos or not near(player, pos) then
+			notify(player, "notify.carry.far")
+		elseif MachineService.fill(player, profile, pid) then
+			refreshCarry(player)
+			refreshVisual(player)
+		end
+		return
+	end
 	-- Gôndola com seções: o aviso é da peça; vai para a seção do mesmo
 	-- produto da mão, senão para a primeira vazia que aceite.
 	local d = entry and Store.DISPLAYS[entry.i]
@@ -3135,7 +3180,11 @@ local function staffedLanes(player: Player, profile: any): number
 	local rt = runtimes[player]
 	local n = if rt and rt.unpaid then 0 else profile.shop.staff.cashier or 0
 	for pid, entry in layoutOf(profile) do
-		if type(entry) == "table" and Store.CHECKOUTS[entry.i] then
+		if
+			type(entry) == "table"
+			and Store.CHECKOUTS[entry.i]
+			and not Store.SELF_CHECKOUTS[entry.i]
+		then
 			local pos = itemPosition(player, profile, pid)
 			local root = rootOf(player)
 			if pos and root and (root.Position - pos).Magnitude <= Store.CASHIER_REACH then
@@ -3198,6 +3247,14 @@ end
 -- Desistências seguidas até avisar "caminho bloqueado" e intervalo entre avisos.
 local STAFF_BLOCKED_AFTER = 3
 local STAFF_BLOCKED_COOLDOWN = 120
+
+-- O repositor chegou: expositor, estação ou máquina de venda.
+local function restockApply(shop: any, layout: any, pid: string, productId: string): boolean
+	if MachineService.isSlot(layout, pid) then
+		return MachineService.restockApply(shop, layout, pid, productId)
+	end
+	return ShopLogic.restockApply(shop, layout, Products, Store, pid, productId)
+end
 
 local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 	local shop = profile.shop
@@ -3328,14 +3385,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 								Products,
 								job.product
 							)
-							else ShopLogic.restockApply(
-								shop,
-								layout,
-								Products,
-								Store,
-								job.pid :: string,
-								job.product
-							)
+							else restockApply(shop, layout, job.pid :: string, job.product)
 						rt.fails[key] = nil
 						if ok then
 							changed = true
@@ -3436,7 +3486,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 									busy[other.pid] = true
 								end
 							end
-							local pid, id = ShopLogic.restockPlan(
+							local pid, id, fill = ShopLogic.restockPlan(
 								shop,
 								layout,
 								Products,
@@ -3445,7 +3495,13 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 								rt.sim.demand,
 								WorkshopLogic.reservedParts(shop.workshop)
 							)
-							if pid and id then
+							-- Máquina: pedido do dono na frente; senão, o mais vazio.
+							local vend, mid =
+								MachineService.restockPlan(profile, busy, i, count, fill)
+							if vend and mid then
+								plan = { role = role, product = mid, pid = vend }
+								from, to = storagePos, MachineService.front(player, profile, vend)
+							elseif pid and id then
 								plan = { role = role, product = id, pid = pid }
 								from, to = storagePos, points and points.shelves[pid]
 							end
@@ -3498,14 +3554,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 									Products,
 									plan.product
 								)
-								else ShopLogic.restockApply(
-									shop,
-									layout,
-									Products,
-									Store,
-									plan.pid,
-									plan.product
-								)
+								else restockApply(shop, layout, plan.pid, plan.product)
 							if ok then
 								changed = true
 							end
@@ -3622,6 +3671,7 @@ local function simulate(player: Player, dt: number)
 	cinemaTick(player, profile, rt, dt)
 	hotelTick(player, profile, rt, dt)
 	gymTick(player, profile, rt, dt)
+	MachineService.tick(player, profile, rt, dt)
 	contractTick(player, profile)
 	driverTick(player, profile)
 	local now = os.time()
@@ -3662,39 +3712,13 @@ local function simulate(player: Player, dt: number)
 				end
 			end
 			local territory = territoryEntry(player)
-			local spot =
-				Parking.find(layout, Catalog, BuildLogic, Estate.gridCells(), rt.visuals.busy)
 			-- A cena de compra única começa na calçada (sem carro), perto da porta.
-			if spot and territory and not rt.solo then
-				local function waypoint(x, z, y: number?): Vector3
-					local wx, wz = City.localToWorld(territory, x, z)
-					return Vector3.new(
-						wx,
-						City.GROUND_Y + (if z >= 0 then 1.22 else 0.25) + (y or 0),
-						wz
-					)
-				end
-				local function trail(points: { Parking.Point }): { Vector3 }
-					local list = {}
-					for _, p in points do
-						table.insert(
-							list,
-							waypoint((p.x + 0.5) * Estate.CELL, (p.z + 0.5) * Estate.CELL, p.y)
-						)
-					end
-					return list
-				end
-				local street =
-					waypoint(City.TERRITORY / 2, -math.min(65, territory.driveLength + 16))
-				local route = trail(spot.route)
-				table.insert(route, 1, street)
-				local out = nil
-				if spot.exit then
-					local points = trail(spot.exit)
-					table.insert(points, street)
-					out = { points = points, reverse = Parking.backing(spot.exit) }
-				end
-				local delayTime = CustomerVisuals.arrival(rt.visuals, e.id, spot.pid, route, out)
+			local trip = if territory and not rt.solo
+				then ShopService.carTrip(territory, layout, rt.visuals.busy)
+				else nil
+			if trip then
+				local delayTime =
+					CustomerVisuals.arrival(rt.visuals, e.id, trip.pid, trip.route, trip.out)
 				for _, visitor in rt.sim.customers do
 					if visitor.id == e.id then
 						visitor.t += delayTime
@@ -3889,12 +3913,21 @@ local function simulate(player: Player, dt: number)
 						extra = extra,
 					})
 					-- Funcionário do caixa passa o item (gesto curto).
-					CustomerVisuals.gesture(rt.visuals, `staff_cashier_{e.lane or 1}`, "scan")
+					-- No autoatendimento quem passa é o próprio cliente.
+					local cashier = (e.lane or 1) - (points and points.selfLanes or 0)
+					CustomerVisuals.gesture(
+						rt.visuals,
+						if cashier > 0 then `staff_cashier_{cashier}` else e.id,
+						if cashier > 0 then "scan" else "pick"
+					)
 					checkoutShow(player, rt, e.lane or 1, {
 						Paid = amount,
 						PaidAt = serverNow(),
 					})
 					shop.stats.units += e.units or 0
+					if e.sold and next(e.sold) then
+						SupplyBook.noteSold(SupplyBook.of(profile), e.sold, os.time())
+					end
 					local ups = ShopLogic.addXp(
 						shop,
 						Store.XP_PER_SALE + (e.units or 0) * Store.XP_PER_UNIT,
@@ -3972,11 +4005,24 @@ function ShopService.deliver(player: Player): number
 	if not profile then
 		return 0
 	end
-	local delivered = StockLogic.deliverDue(profile.shop, os.time())
+	local delivered = StockLogic.deliverDue(profile.shop, os.time(), Products)
+	-- Pedido com vários produtos: um aviso só, com o número dele.
+	local orders: { [number]: number } = {}
 	for _, d in delivered do
+		if d.o then
+			orders[d.o] = (orders[d.o] or 0) + d.b
+			continue
+		end
 		notify(player, "notify.supply.delivered", {
 			boxes = d.b,
 			name = productName(d.p),
+			point = receivingPoints(player, profile)[1],
+		})
+	end
+	for number, boxes in orders do
+		notify(player, "notify.order.arrived", {
+			n = OrderLogic.code(number),
+			boxes = boxes,
 			point = receivingPoints(player, profile)[1],
 		})
 	end
@@ -4003,6 +4049,15 @@ function ShopService.cinemaShowing(player: Player): boolean
 	return c ~= nil and CinemaLogic.showing(c) ~= nil
 end
 
+-- Testes e modo de teste: tudo que está a caminho chega agora.
+function ShopService.devRush(player: Player)
+	local profile = DataService.getProfile(player)
+	if profile then
+		StockLogic.rushAll(profile.shop, os.time())
+		ShopService.deliver(player)
+	end
+end
+
 function ShopService.devStock(player: Player)
 	local profile = DataService.getProfile(player)
 	if not profile then
@@ -4026,12 +4081,19 @@ function ShopService.devStock(player: Player)
 		StockLogic.stockerMove(profile.shop, layout, Products)
 	end
 	restockAll(player)
+	MachineService.devFill(profile)
 	StateService.markDirty(player)
 end
 
 -- Atualiza o visual do depósito e dos expositores (ex.: depois da picape descarregar).
 function ShopService.refresh(player: Player)
 	refreshVisual(player)
+end
+
+-- Área de recebimento da primeira doca (orientação de onde descarregar).
+function ShopService.receivingPoint(player: Player): Vector3?
+	local profile = DataService.getProfile(player)
+	return if profile then receivingPoints(player, profile)[1] else nil
 end
 
 -- Testes de integração: pontos da área de recebimento.
@@ -4077,7 +4139,16 @@ end
 -- Modo de teste: quantos clientes ao mesmo tempo (12, 20, 30 ou 40) para
 -- medir o fps no PC. Só vale no perfil de teste em memória; a loja de
 -- verdade continua com Store.MAX_CUSTOMERS.
+-- Lotação escolhida no Modo de teste (nil = a do jogo normal).
+function ShopService.devCrowdChoice(player: Player): number?
+	return crowdChoice[player]
+end
+
 function ShopService.devCrowd(player: Player, n: number)
+	-- Teste de tela adf62c0: "simulados=12" fixo com 100 escolhidos. Montar o
+	-- shopping recarrega o terreno, a loja ganha uma simulação nova e a
+	-- escolha se perdia. Fica guardada e volta em cada simulação nova.
+	crowdChoice[player] = if n == Store.MAX_CUSTOMERS then nil else n
 	local rt = runtimeOf(player)
 	if not rt then
 		return
@@ -4104,6 +4175,67 @@ function ShopService.devCrowdOnDevice(player: Player, on: boolean)
 	if rt then
 		rt.visuals.ghosts = on
 	end
+end
+
+-- Trajeto de um carro de cliente até uma vaga livre, da rua à vaga e de volta.
+function ShopService.carTrip(
+	territory: any,
+	layout: any,
+	busy: { [string]: boolean }
+): {
+	pid: string,
+	route: { Vector3 },
+	out: { points: { Vector3 }, reverse: number }?,
+}?
+	local spot = Parking.find(layout, Catalog, BuildLogic, Estate.gridCells(), busy)
+	if not spot then
+		return nil
+	end
+	local function waypoint(x, z, y: number?): Vector3
+		local wx, wz = City.localToWorld(territory, x, z)
+		return Vector3.new(wx, City.GROUND_Y + (if z >= 0 then 1.22 else 0.25) + (y or 0), wz)
+	end
+	local function trail(points: { Parking.Point }): { Vector3 }
+		local list = {}
+		for _, p in points do
+			table.insert(list, waypoint((p.x + 0.5) * Estate.CELL, (p.z + 0.5) * Estate.CELL, p.y))
+		end
+		return list
+	end
+	local street = waypoint(City.TERRITORY / 2, -math.min(65, territory.driveLength + 16))
+	local route = trail(spot.route)
+	table.insert(route, 1, street)
+	local out = nil
+	if spot.exit then
+		local points = trail(spot.exit)
+		table.insert(points, street)
+		out = { points = points, reverse = Parking.backing(spot.exit) }
+	end
+	return { pid = spot.pid, route = route, out = out }
+end
+
+-- Cena do Modo de teste: um carro de cliente sobe até uma vaga de cima, espera
+-- e desce. Devolve o trajeto, ou nil se não há vaga livre com rampa.
+function ShopService.devUpperCar(player: Player): { Vector3 }?
+	local rt = runtimeOf(player)
+	local profile = DataService.getProfile(player)
+	local territory = territoryEntry(player)
+	if not rt or not profile or not territory then
+		return nil
+	end
+	local layout = profile.estate.layout
+	local busy = table.clone(rt.visuals.busy)
+	for pid, e in layout do
+		if (e.f or 0) == 0 then
+			busy[pid] = true
+		end
+	end
+	local trip = ShopService.carTrip(territory, layout, busy)
+	if not trip then
+		return nil
+	end
+	CustomerVisuals.demoCar(rt.visuals, trip.pid, trip.route, trip.out)
+	return trip.route
 end
 
 function ShopService.devSolo(player: Player, productId: string, focusPid: string?)
@@ -4182,7 +4314,16 @@ function ShopService.init()
 		local now = os.time()
 		local pending = {}
 		for lot, d in shop.deliveries do
-			table.insert(pending, { lot = lot, p = d.p, b = d.b, eta = math.max(0, d.due - now) })
+			table.insert(pending, {
+				lot = lot,
+				p = d.p,
+				b = d.b,
+				eta = math.max(0, d.due - now),
+				u = d.u,
+				o = d.o,
+				s = d.s,
+				d = d.d,
+			})
 		end
 		table.sort(pending, function(a, b)
 			return a.eta < b.eta
@@ -4195,6 +4336,7 @@ function ShopService.init()
 			local s = shop.shelves[d.pid]
 			table.insert(shelves, {
 				pid = d.pid,
+				i = layout[d.pid] and layout[d.pid].i, -- item do catálogo
 				kind = d.kind,
 				capacity = d.units,
 				p = if s and s.u > 0 then s.p else nil,
@@ -4285,7 +4427,12 @@ function ShopService.init()
 			partial = table.clone(shop.partial or {}),
 			hand = if shop.hand then table.clone(shop.hand) else nil,
 			stored = StockLogic.stored(shop),
-			pendingBoxes = pendingBoxes + StockLogic.cargoBoxes(shop.cargo),
+			pendingBoxes = pendingBoxes + StockLogic.cargoCount(shop),
+			-- Espaço livre de verdade: já desconta tudo que foi pago.
+			free = math.max(0, capacity - StockLogic.reserved(shop) - pendingBoxes),
+			dockOpen = table.clone(shop.dockOpen or {}),
+			orders = shop.orders,
+			deliverySeconds = StockLogic.deliverySeconds(layout, Products),
 			capacity = capacity,
 			hasDock = dock,
 			pending = pending,
@@ -4441,7 +4588,10 @@ function ShopService.start()
 	EstateService.onReleased(function(player: Player)
 		dropRuntime(player)
 	end)
-	Players.PlayerRemoving:Connect(dropRuntime)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		crowdChoice[player] = nil
+		dropRuntime(player)
+	end)
 
 	-- Ao entrar, entregas que venceram enquanto o jogador estava fora chegam.
 	EstateService.onMaterialized(function(player: Player)

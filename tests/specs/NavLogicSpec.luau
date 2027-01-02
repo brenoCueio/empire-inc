@@ -89,7 +89,8 @@ return function(t)
 		-- A simulação reproduz a lotação de teste (crowdCap 100, crowdBoost
 		-- 100/12*6) e o tempo que o boneco leva até a prateleira e o balcão.
 		-- Dinheiro dos últimos 30 min simulados: faturamento e custo da mercadoria.
-		local lastMoney = { revenue = 0, goods = 0 }
+		local lastMoney: any = { revenue = 0, goods = 0, byBiz = {} }
+		local lastShop: any = nil
 		local function mall30(open: any, payHold: number): NavLogic.Report
 			local layout = mallLayout()
 			local shop: any = {
@@ -111,8 +112,9 @@ return function(t)
 			sim.crowdCap, sim.crowdBoost = 100, 100 / Store.MAX_CUSTOMERS * 6
 			local rng = rngFrom(4242)
 			local report = NavLogic.newReport(0)
-			local money = { revenue = 0, goods = 0 }
+			local money: any = { revenue = 0, goods = 0, byBiz = {} }
 			lastMoney = money
+			lastShop = shop
 			local holds: { [number]: number } = {}
 			local function hold(id: number, seconds: number)
 				for _, c in sim.customers do
@@ -123,7 +125,9 @@ return function(t)
 				end
 			end
 			ShopLogic.restockAll(shop, layout, Products, open)
+			local crowdSum = 0
 			for second = 1, 30 * 60 do
+				crowdSum += #sim.customers
 				if second % 30 == 0 then
 					ShopLogic.restockAll(shop, layout, Products, open)
 				end
@@ -146,6 +150,8 @@ return function(t)
 						report.bought += 1
 						money.revenue += e.amount or 0
 						for pid, value in (e.byProduct or {}) :: any do
+							local biz = Products.businessOf(pid)
+							money.byBiz[biz] = (money.byBiz[biz] or 0) + value
 							local p = Products.get(pid)
 							if p and p.refPrice and p.refPrice > 0 then
 								money.goods += value * (p.boxCost / p.unitsPerBox) / p.refPrice
@@ -160,6 +166,7 @@ return function(t)
 					end
 				end
 			end
+			lastMoney.crowd = crowdSum / (30 * 60)
 			return report
 		end
 
@@ -180,7 +187,11 @@ return function(t)
 			print(`    tela, sem medir: {NavLogic.format(slow, 1800)}`)
 			t.truthy((slow.left.slowQueue or 0) > 60, `fila lenta {slow.left.slowQueue}`)
 			local fixed = mall30(Store, 10)
-			print(`    tela, medindo o balcão: {NavLogic.format(fixed, 1800)}`)
+			print(
+				`    tela, medindo o balcão: {NavLogic.format(fixed, 1800)} | na loja em média {math.floor(
+					lastMoney.crowd
+				)}`
+			)
 			local all, technical = NavLogic.totals(fixed)
 			t.eq(technical, 0)
 			t.truthy(
@@ -222,6 +233,18 @@ return function(t)
 				)} salários+funcionamento {costs} lucro {math.floor(profit)}`
 			)
 			t.truthy(profit > 0, `lucro {profit}`)
+			-- Auditoria V50 (Finanças por negócio): nenhum negócio do shopping
+			-- fica só com custo. Faturamento de 30 min cobre o funcionamento
+			-- das peças dele.
+			local open = ShopLogic.openCostByBusiness(mallLayout(), Store, lastShop, Products)
+			local lines = {}
+			for biz, perMin in open do
+				local revenue = lastMoney.byBiz[biz] or 0
+				table.insert(lines, `{biz} {math.floor(revenue)}/{perMin * 30}`)
+				t.truthy(revenue > perMin * 30, `{biz}: faturou {revenue}, custo {perMin * 30}`)
+			end
+			table.sort(lines)
+			print(`    por negócio (faturamento/funcionamento): {table.concat(lines, " ")}`)
 		end)
 	end)
 end

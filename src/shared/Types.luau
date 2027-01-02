@@ -29,6 +29,7 @@ export type ClientState = {
 	favorites: { [string]: boolean }?, -- itens favoritos do catálogo do Construir
 	swatches: { { c: number, m: number? } }?, -- cores salvas do pincel
 	graphics: { p: string, o: { [string]: number }, v: { [string]: number } }?, -- Ajustes
+	ui: { map: number, fold: boolean }?, -- minimapa (0 a 2) e menu recolhido
 	personalCash: number,
 	diamonds: number,
 	devTools: boolean,
@@ -49,7 +50,23 @@ export type ClientState = {
 		pendingBoxes: number,
 		capacity: number,
 		hasDock: boolean,
-		pending: { { lot: string, p: string, b: number, eta: number } },
+		-- u unidades, o nº do pedido, s segundos de viagem, d veículo do motorista.
+		pending: {
+			{
+				lot: string,
+				p: string,
+				b: number,
+				eta: number,
+				u: number?,
+				o: number?,
+				s: number?,
+				d: string?,
+			}
+		},
+		free: number?,
+		dockOpen: { [string]: number }?,
+		orders: { { o: number, l: { { p: string, u: number, g: number, c: number } } } }?,
+		deliverySeconds: number?,
 		pickup: { p: string, n: number, got: number, state: string? }?,
 		level: number,
 	}?,
@@ -61,6 +78,8 @@ export type ClientState = {
 		capacity: number,
 		nearDC: boolean,
 		nearDock: boolean,
+		cargoOpen: { [string]: number }?,
+		dock: { x: number, y: number, z: number }?,
 	}?,
 	-- Recompensas: quantas esperam hoje, presentes guardados e impulsos.
 	rewards: {
@@ -81,15 +100,12 @@ export type ClientState = {
 		spots: number,
 		hist: { { id: string, o: string, a: number, r: number, t: number, s: boolean } },
 	}?,
-	-- Missão de introdução atual (nil quando todas acabaram).
+	-- Objetivo que o jogador escolheu acompanhar na tela (nil = nenhum).
 	mission: {
 		id: string,
 		icon: string,
 		progress: number,
 		target: number,
-		reward: number,
-		index: number,
-		total: number,
 	}?,
 	-- Operação da loja (V0.3): aberta, requisitos, nota, clientes, expositores.
 	store: {
@@ -119,6 +135,28 @@ export type ClientState = {
 			}
 		},
 		stations: { { pid: string, menu: string, off: { string } } }?,
+	}?,
+	-- Máquinas que vendem sozinhas (MachineService).
+	machines: {
+		{
+			pid: string,
+			item: string,
+			num: number, -- nº entre as iguais
+			status: string, -- on, off, blocked, empty
+			level: number,
+			cap: number, -- unidades por espaço
+			seconds: number,
+			rate: number, -- clientes por minuto
+			slots: { { p: string?, u: number, f: string? } },
+			price: number?, -- ficha (uso pago, sem mercadoria)
+			by: number?,
+			ask: boolean,
+			upgrade: number?, -- preço do próximo nível
+			today: { n: number, r: number, c: number },
+			week: { n: number, r: number, c: number },
+			total: { n: number, r: number, c: number },
+			days: { { d: number, n: number, r: number, c: number } },
+		}
 	}?,
 }
 

@@ -17,6 +17,9 @@ local Products = if script ~= nil
 local Store = if script ~= nil
 	then require(script.Parent.Parent.Config.Store)
 	else (require :: any)("../Config/Store")
+local Machines = if script ~= nil
+	then require(script.Parent.Parent.Config.Machines)
+	else (require :: any)("../Config/Machines")
 local SpotLogic = if script ~= nil
 	then require(script.Parent.SpotLogic)
 	else (require :: any)("./SpotLogic")
@@ -43,6 +46,18 @@ function ItemFacts.of(item: any, at: { string }, seg: { string }, models: number
 	end
 	if Products.STORAGE[item.id] then
 		add("boxes", { n = Products.STORAGE[item.id] })
+	end
+	local machine = Machines.LIST[item.id]
+	if machine and machine.play then
+		add("play", { price = machine.play.price, s = machine.seconds, n = machine.play.seats })
+	elseif machine then
+		add("vending", { slots = machine.slots, n = machine.slots * machine.units })
+		add("vendingStock")
+	end
+	local own = Store.SELF_CHECKOUTS[item.id]
+	if own then
+		add(`self.{own.goods}`, { n = own.units })
+		add("self.speed")
 	end
 	if Store.STATIONS[item.id] then
 		add("station")

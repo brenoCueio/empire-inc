@@ -9,6 +9,10 @@
 	  stock      = { [productId] = caixas no depósito }
 	  deliveries = { [lotId] = { p = productId, b = caixas, due = os.time(), cost = $ } }
 	  lotSeq     = contador de lotes (ids nunca se repetem)
+	Compra por unidade: um lote pode trazer a última caixa incompleta
+	(u = unidades do lote; sem u, todas as caixas são cheias) e um número de
+	pedido (o). Caixas incompletas na doca e no veículo ficam em dockOpen e
+	cargoOpen ({ [productId] = unidades }), como as sobras em partial.
 
 	Regras:
 	- Mercadoria só entra no estoque quando o lote chega à doca (deliverDue).
@@ -18,7 +22,16 @@
 
 local StockLogic = {}
 
-export type Delivery = { p: string, b: number, due: number, cost: number }
+export type Delivery = {
+	p: string,
+	b: number, -- caixas (a incompleta conta como uma)
+	due: number,
+	cost: number,
+	u: number?, -- unidades, quando a última caixa é incompleta
+	o: number?, -- número do pedido
+	d: string?, -- veículo do motorista
+	s: number?, -- segundos da viagem (para o mapa)
+}
 export type Shop = {
 	stock: { [string]: number },
 	deliveries: { [string]: Delivery },
@@ -54,6 +67,34 @@ function StockLogic.capacity(layout: { [string]: any }, config: any): (number, b
 	return total, dock
 end
 
+-- Junta unidades num lugar (cheias + caixa incompleta do mesmo produto).
+-- Ao completar uma caixa, ela vira caixa cheia: nada se perde nem duplica.
+function StockLogic.addUnits(
+	full: { [string]: number },
+	open: { [string]: number },
+	id: string,
+	units: number,
+	perBox: number
+)
+	local total = (open[id] or 0) + units
+	local boxes = total // perBox
+	if boxes > 0 then
+		full[id] = (full[id] or 0) + boxes
+	end
+	local rest = total - boxes * perBox
+	open[id] = if rest > 0 then rest else nil
+end
+
+function StockLogic.openBoxes(open: { [string]: number }?): number
+	local n = 0
+	for _, units in open or {} do
+		if units > 0 then
+			n += 1
+		end
+	end
+	return n
+end
+
 function StockLogic.stored(shop: Shop): number
 	local n = 0
 	for _, boxes in shop.stock do
@@ -64,9 +105,16 @@ end
 
 function StockLogic.pending(shop: Shop): (number, number)
 	local boxes, lots = 0, 0
+	-- Um pedido com vários produtos conta uma vez só no limite de pedidos.
+	local seen: { [number]: boolean } = {}
 	for _, d in shop.deliveries do
 		boxes += d.b
-		lots += 1
+		if d.o == nil then
+			lots += 1
+		elseif not seen[d.o] then
+			seen[d.o] = true
+			lots += 1
+		end
 	end
 	return boxes, lots
 end
@@ -163,7 +211,11 @@ end
 
 -- Entrega os lotes vencidos: tira de deliveries e põe na ÁREA DE RECEBIMENTO
 -- da doca (uma vez só). De lá alguém leva caixa por caixa ao depósito.
-function StockLogic.deliverDue(shop: Shop, now: number): { { lot: string, p: string, b: number } }
+function StockLogic.deliverDue(
+	shop: Shop,
+	now: number,
+	products: any?
+): { { lot: string, p: string, b: number, o: number? } }
 	local delivered = {}
 	local ids = {}
 	for lotId, d in shop.deliveries do
@@ -175,13 +227,17 @@ function StockLogic.deliverDue(shop: Shop, now: number): { { lot: string, p: str
 	for _, lotId in ids do
 		local d = shop.deliveries[lotId]
 		shop.deliveries[lotId] = nil
-		local dock = (shop :: any).dock
-		if dock then
-			dock[d.p] = (dock[d.p] or 0) + d.b
+		local any = shop :: any
+		local product = products and products.get(d.p)
+		if d.u and product and any.dock then
+			any.dockOpen = any.dockOpen or {}
+			StockLogic.addUnits(any.dock, any.dockOpen, d.p, d.u, product.unitsPerBox)
+		elseif any.dock then
+			any.dock[d.p] = (any.dock[d.p] or 0) + d.b
 		else
 			shop.stock[d.p] = (shop.stock[d.p] or 0) + d.b
 		end
-		table.insert(delivered, { lot = lotId, p = d.p, b = d.b })
+		table.insert(delivered, { lot = lotId, p = d.p, b = d.b, o = d.o })
 	end
 	return delivered
 end
@@ -299,6 +355,33 @@ function StockLogic.addressCode(plan: RackPlan): string
 	return string.format("A-%02d-%02d", plan.corridor, plan.rack)
 end
 
+local function whole(v: any, min: number): boolean
+	return type(v) == "number" and v == math.floor(v) and v >= min and v < 1e9
+end
+
+-- Campos opcionais do lote (compra por unidade).
+function StockLogic.isLotExtraValid(d: any): boolean
+	return (d.u == nil or whole(d.u, 1))
+		and (d.o == nil or whole(d.o, 1))
+		and (d.s == nil or whole(d.s, 0))
+end
+
+-- Caixas incompletas salvas (dockOpen, cargoOpen): unidades inteiras.
+function StockLogic.isOpenValid(open: any): boolean
+	if open == nil then
+		return true
+	end
+	if type(open) ~= "table" then
+		return false
+	end
+	for k, v in open do
+		if type(k) ~= "string" or not whole(v, 1) then
+			return false
+		end
+	end
+	return true
+end
+
 -- Confere o formato salvo (usado pelo ProfileSchema.validate via cópia própria).
 function StockLogic.isValid(shop: any): boolean
 	if type(shop) ~= "table" or type(shop.stock) ~= "table" or type(shop.deliveries) ~= "table" then
@@ -325,6 +408,7 @@ function StockLogic.isValid(shop: any): boolean
 			or d.b < 1
 			or type(d.due) ~= "number"
 			or type(d.cost) ~= "number"
+			or not StockLogic.isLotExtraValid(d)
 		then
 			return false
 		end
@@ -364,6 +448,11 @@ function StockLogic.cargoBoxes(cargo: { [string]: number }): number
 	return n
 end
 
+-- Caixas no veículo ativo, contando as incompletas.
+function StockLogic.cargoCount(shop: any): number
+	return StockLogic.cargoBoxes(shop.cargo or {}) + StockLogic.openBoxes(shop.cargoOpen)
+end
+
 function StockLogic.loadCost(product: any, boxes: number): number
 	return product.boxCost * boxes
 end
@@ -394,7 +483,7 @@ function StockLogic.validateLoad(
 	then
 		return false, "invalid_boxes", nil
 	end
-	local inTruck = StockLogic.cargoBoxes(shop.cargo)
+	local inTruck = StockLogic.cargoCount(shop)
 	if inTruck >= vehicleCapacity then
 		return false, "truck_full", nil
 	end
@@ -435,7 +524,7 @@ function StockLogic.loadCargo(
 	orderId: string?
 ): number
 	local free = if vehicleCapacity
-		then math.max(0, vehicleCapacity - StockLogic.cargoBoxes(shop.cargo))
+		then math.max(0, vehicleCapacity - StockLogic.cargoCount(shop))
 		else boxes
 	local now = math.min(boxes, free)
 	if now > 0 then
@@ -460,7 +549,7 @@ function StockLogic.collectPickup(shop: any, vehicleCapacity: number): number
 	if not o then
 		return 0
 	end
-	local free = math.max(0, vehicleCapacity - StockLogic.cargoBoxes(shop.cargo))
+	local free = math.max(0, vehicleCapacity - StockLogic.cargoCount(shop))
 	local now = math.min(o.n - o.got, free)
 	if now > 0 then
 		shop.cargo[o.p] = (shop.cargo[o.p] or 0) + now
@@ -470,6 +559,91 @@ function StockLogic.collectPickup(shop: any, vehicleCapacity: number): number
 		shop.pickup = nil
 	end
 	return now
+end
+
+-- Pedidos do carrinho esperando no centro (pagos): shop.orders é uma lista de
+--   { o = número, l = { { p = produto, u = unidades, g = já retiradas, c = un. por caixa } } }
+-- c é guardado na compra, então a caixa paga não muda de tamanho depois.
+function StockLogic.orderLeft(order: any): (number, number)
+	local boxes, units = 0, 0
+	for _, line in order.l do
+		local left = line.u - line.g
+		units += left
+		boxes += math.ceil(left / line.c)
+	end
+	return boxes, units
+end
+
+-- Caixas pagas que ainda esperam no centro (pedidos do carrinho).
+function StockLogic.ordersLeft(shop: any): number
+	local boxes = 0
+	for _, order in shop.orders or {} do
+		boxes += (StockLogic.orderLeft(order))
+	end
+	return boxes
+end
+
+-- Carrega no veículo o que couber dos pedidos pagos, na ordem de compra,
+-- caixa por caixa. Nunca cobra. Devolve caixas carregadas e os números dos
+-- pedidos que terminaram de sair do centro.
+function StockLogic.collectOrders(shop: any, vehicleCapacity: number): (number, { number })
+	local moved = StockLogic.collectPickup(shop, vehicleCapacity)
+	local done = {}
+	shop.cargoOpen = shop.cargoOpen or {}
+	local full = false
+	while shop.orders and shop.orders[1] and not full do
+		local order = shop.orders[1]
+		for _, line in order.l do
+			while line.g < line.u do
+				if StockLogic.cargoCount(shop) >= vehicleCapacity then
+					full = true
+					break
+				end
+				local units = math.min(line.c, line.u - line.g)
+				StockLogic.addUnits(shop.cargo, shop.cargoOpen, line.p, units, line.c)
+				line.g += units
+				moved += 1
+			end
+			if full then
+				break
+			end
+		end
+		if (StockLogic.orderLeft(order)) == 0 then
+			table.insert(done, order.o)
+			table.remove(shop.orders, 1)
+		end
+	end
+	if shop.orders and #shop.orders == 0 then
+		shop.orders = nil
+	end
+	return moved, done
+end
+
+function StockLogic.isOrdersValid(orders: any): boolean
+	if orders == nil then
+		return true
+	end
+	if type(orders) ~= "table" then
+		return false
+	end
+	for _, order in orders do
+		if type(order) ~= "table" or not whole(order.o, 1) or type(order.l) ~= "table" then
+			return false
+		end
+		for _, line in order.l do
+			if
+				type(line) ~= "table"
+				or type(line.p) ~= "string"
+				or not whole(line.u, 1)
+				or not whole(line.g, 0)
+				or not whole(line.c, 1)
+				or line.g > line.u
+			then
+				return false
+			end
+		end
+	end
+	return true
 end
 
 -- Confere o pedido de retirada salvo (12.2): inteiros, 0 <= got < n <= 60.
@@ -503,7 +677,7 @@ end
 function StockLogic.unloadCargo(
 	shop: any,
 	_layout: { [string]: any },
-	_config: any
+	config: any
 ): { { p: string, b: number } }
 	local ids = {}
 	for id in shop.cargo do
@@ -516,6 +690,21 @@ function StockLogic.unloadCargo(
 		shop.cargo[id] = nil
 		shop.dock[id] = (shop.dock[id] or 0) + n
 		table.insert(out, { p = id, b = n })
+	end
+	local open: { string } = {}
+	for id in shop.cargoOpen or {} do
+		table.insert(open, id)
+	end
+	table.sort(open)
+	for _, id in open do
+		local units = shop.cargoOpen[id]
+		local product = config.get(id)
+		if product then
+			shop.cargoOpen[id] = nil
+			shop.dockOpen = shop.dockOpen or {}
+			StockLogic.addUnits(shop.dock, shop.dockOpen, id, units, product.unitsPerBox)
+			table.insert(out, { p = id, b = 1 })
+		end
 	end
 	return out
 end
@@ -552,15 +741,16 @@ function StockLogic.dockBoxes(shop: any): number
 	for _, b in shop.dock or {} do
 		n += b
 	end
-	return n
+	return n + StockLogic.openBoxes(shop.dockOpen)
 end
 
 -- Caixas que já vão ocupar o depósito: guardadas, na doca, na picape, na mão.
 function StockLogic.reserved(shop: any): number
 	return StockLogic.stored(shop)
 		+ StockLogic.dockBoxes(shop)
-		+ StockLogic.cargoBoxes(shop.cargo or {})
+		+ StockLogic.cargoCount(shop)
 		+ StockLogic.pickupLeft(shop)
+		+ StockLogic.ordersLeft(shop)
 		+ (if shop.hand then 1 else 0)
 end
 
@@ -583,6 +773,12 @@ function StockLogic.take(
 	if from ~= "dock" and (partial[productId] or 0) > 0 then
 		shop.hand = { p = productId, u = partial[productId] }
 		partial[productId] = nil
+		return true, nil
+	end
+	-- Da doca também: a caixa incompleta sai primeiro.
+	if from == "dock" and shop.dockOpen and (shop.dockOpen[productId] or 0) > 0 then
+		shop.hand = { p = productId, u = shop.dockOpen[productId] }
+		shop.dockOpen[productId] = nil
 		return true, nil
 	end
 	local bucket = if from == "dock" then shop.dock else shop.stock
@@ -668,9 +864,6 @@ function StockLogic.stockerPlan(
 	inFlight: { [string]: number }?
 ): string?
 	-- inFlight: caixas que outro estoquista já carrega (não planeja a mesma).
-	if StockLogic.stored(shop) + 1 > StockLogic.capacity(layout, config) then
-		return nil
-	end
 	-- Prioridade (13.2 do prompt mestre): primeiro o que uma ordem espera
 	-- (peças da oficina), depois o que acabou no depósito e está num
 	-- expositor, depois o que tem menos caixas guardadas. Empate: id.
@@ -689,10 +882,24 @@ function StockLogic.stockerPlan(
 	for _, n in inFlight or {} do
 		carrying += n
 	end
-	if StockLogic.stored(shop) + carrying + 1 > StockLogic.capacity(layout, config) then
-		return nil
+	-- Depósito cheio: só a caixa incompleta ainda entra (junta com as sobras).
+	local capacity = StockLogic.capacity(layout, config)
+	local full = StockLogic.stored(shop) + carrying + 1 > capacity
+	local open = shop.dockOpen or {}
+	local waiting: { [string]: number } = {}
+	if not full then
+		for id, n in shop.dock do
+			waiting[id] = n
+		end
 	end
-	for id, n in shop.dock do
+	if capacity > 0 then
+		for id, units in open do
+			if units > 0 then
+				waiting[id] = (waiting[id] or 0) + 1
+			end
+		end
+	end
+	for id, n in waiting do
 		if n - (if inFlight then inFlight[id] or 0 else 0) > 0 then
 			local stored = shop.stock[id] or 0
 			local score = -stored
@@ -716,10 +923,19 @@ function StockLogic.stockerApply(
 	config: any,
 	id: string
 ): boolean
+	local capacity = StockLogic.capacity(layout, config)
+	local units = shop.dockOpen and shop.dockOpen[id] or 0
+	local product = config.get(id)
+	if units > 0 and product and capacity > 0 then
+		shop.dockOpen[id] = nil
+		shop.partial = shop.partial or {}
+		StockLogic.addUnits(shop.stock, shop.partial, id, units, product.unitsPerBox)
+		return true
+	end
 	if (shop.dock[id] or 0) < 1 then
 		return false
 	end
-	if StockLogic.stored(shop) + 1 > StockLogic.capacity(layout, config) then
+	if StockLogic.stored(shop) + 1 > capacity then
 		return false
 	end
 	shop.dock[id] -= 1

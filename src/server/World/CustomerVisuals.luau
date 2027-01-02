@@ -144,6 +144,7 @@ type Npc = {
 	pickPause: number?,
 	token: number,
 	walking: boolean,
+	stood: CFrame?, -- onde estava antes de sentar numa peça (sitOn)
 	lastWalk: number,
 	lastProgress: number?,
 	reached: boolean?,
@@ -846,6 +847,36 @@ function CustomerVisuals.arrival(
 	return seconds
 end
 
+-- Cena do Modo de teste: um carro vai até a vaga, espera e volta, sem cliente.
+local DEMO_CAR = -1
+function CustomerVisuals.demoCar(
+	ctx: Context,
+	pid: string,
+	route: { Vector3 },
+	out: { points: { Vector3 }, reverse: number }?
+): boolean
+	release(ctx, DEMO_CAR)
+	if CustomerVisuals.arrival(ctx, DEMO_CAR, pid, route, out) == 0 then
+		return false
+	end
+	local trip = ctx.cars[DEMO_CAR]
+	local body = trip.model:FindFirstChildWhichIsA("BasePart", true)
+	if body then
+		body:SetAttribute("Solo", true) -- a câmera acompanha
+	end
+	task.spawn(function()
+		drive(trip, false)
+		task.wait(4)
+		if ctx.cars[DEMO_CAR] == trip then
+			drive(trip, true)
+			if ctx.cars[DEMO_CAR] == trip then
+				release(ctx, DEMO_CAR)
+			end
+		end
+	end)
+	return true
+end
+
 -- Rodada 15:40: todos entravam pelo mesmo ponto (amontoado na porta). Cada
 -- cliente usa uma das cinco faixas da porta, fixa pelo número.
 local function entryPath(points: Points, id: number): { Vector3 }
@@ -1336,6 +1367,32 @@ function CustomerVisuals.pose(ctx: Context, key: any, name: string?, face: Vecto
 			end
 		end
 	end)
+end
+
+-- Senta na peça (poltrona de massagem), que fica a um passo de quem está em
+-- pé na frente dela. cf = chão do assento, olhando para -Z local.
+function CustomerVisuals.sitOn(ctx: Context, key: any, cf: CFrame)
+	local npc = ctx.npcs[key]
+	local root = npc and npc.model.PrimaryPart
+	if not npc or not root or npc.ghost then
+		return
+	end
+	npc.stood = root.CFrame
+	root.Anchored = true
+	root.CFrame = cf * CFrame.new(0, 3.2, 0)
+	npc.model:SetAttribute("Pose", "sit")
+end
+
+-- Levanta: volta ao lugar de antes de sentar.
+function CustomerVisuals.stand(ctx: Context, key: any)
+	local npc = ctx.npcs[key]
+	local root = npc and npc.model.PrimaryPart
+	if npc and root and npc.stood then
+		root.CFrame = npc.stood
+		root.Anchored = false
+		npc.stood = nil
+		npc.model:SetAttribute("Pose", nil)
+	end
 end
 
 -- Fala curta sobre a cabeça (ex.: motivo de sair sem comprar). O texto é

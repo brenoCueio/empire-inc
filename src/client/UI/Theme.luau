@@ -4,10 +4,13 @@
 	Azul-noite com dourado. Toda tela usa estas cores e fontes, nunca valores soltos.
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local ClickReach = require(ReplicatedStorage.Shared.Logic.ClickReach)
+local ClientState = require(script.Parent.Parent.ClientState)
 local LostKeys = require(ReplicatedStorage.Shared.Logic.LostKeys)
 
 local Theme = {}
@@ -105,23 +108,84 @@ end
 -- Botão de fechar ou sair: age assim que o mouse aperta. Activated espera
 -- soltar em cima do mesmo botão, e se a tela muda nesse meio tempo o clique
 -- se perde (o X das Finanças ignorava cliques). Toque e controle seguem no
--- Activated; o par aperta e solta conta uma vez só.
-function Theme.onPress(button: GuiButton, act: () -> ())
+-- Activated. Se o clique chega ao jogo e não ao botão, vale o lugar dele
+-- (ClickReach). Os três caminhos contam uma vez só.
+local pressable: { [any]: () -> () } = {}
+-- Para o log de cliques de DEV e TESTE: onde estão os botões de fechar da tela
+-- `screen`.
+local function pressRects(screen: Instance?): string
+	local out = {}
+	for button in pressable do
+		if screen and button:IsDescendantOf(screen) and button.AbsoluteSize.X > 0 then
+			local p, s = button.AbsolutePosition, button.AbsoluteSize
+			table.insert(out, string.format("%s %d,%d %dx%d", button.Name, p.X, p.Y, s.X, s.Y))
+		end
+	end
+	return table.concat(out, "; ")
+end
+
+local watching = false
+local function watchClicks()
+	if watching then
+		return
+	end
+	watching = true
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if input.UserInputType ~= Enum.UserInputType.MouseButton1 then
+			return
+		end
+		local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		if playerGui then
+			local at = input.Position
+			local under = playerGui:GetGuiObjectsAtPosition(at.X, at.Y) :: any
+			local button = ClickReach.find(under, pressable)
+				or ClickReach.near(at.X, at.Y, under, pressable)
+			-- Só DEV e TESTE: um clique perdido diz no log onde caiu e em quê.
+			local state = ClientState.get()
+			if state and state.devTools then
+				print(
+					"[Painel] clique",
+					math.floor(at.X),
+					math.floor(at.Y),
+					"processed=",
+					processed,
+					UserInputService.MouseBehavior,
+					under[1] and under[1]:GetFullName() or "nada",
+					"fechar=",
+					pressRects(under[1] and under[1]:FindFirstAncestorWhichIsA("LayerCollector"))
+				)
+			end
+			if button then
+				pressable[button]()
+			end
+		end
+	end)
+end
+
+-- `gap` é a espera entre dois cliques (menor em botões de repetir).
+function Theme.onPress(button: GuiButton, act: () -> (), gap: number?)
 	local pressed = false
+	local function press()
+		if pressed then
+			return
+		end
+		pressed = true
+		task.delay(gap or 0.6, function()
+			pressed = false
+		end)
+		act()
+	end
+	watchClicks()
+	pressable[button] = press
+	button.Destroying:Once(function()
+		pressable[button] = nil
+	end)
 	button.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			pressed = true
-			task.delay(0.6, function()
-				pressed = false
-			end)
-			act()
+			press()
 		end
 	end)
-	button.Activated:Connect(function()
-		if not pressed then
-			act()
-		end
-	end)
+	button.Activated:Connect(press)
 end
 
 -- Campo de texto: recebe o teclado ao apertar o mouse, não ao soltar. A tecla

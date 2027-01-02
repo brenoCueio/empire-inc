@@ -71,6 +71,8 @@ Sounds.LIST = table.freeze({
 	fry = sfx(6377822658, nil, 0.25, nil, 3), -- SPF_SP, 28/12/2026
 	blend = sfx(365965609, nil, 0.25, nil, 3), -- Roblox, 28/12/2026
 	espresso = sfx(9119625937, nil, 0.2, nil, 6), -- Pro Sound Effects, 29/12/2026 (10 s, cortado em 6 s; não ouvido)
+	-- Produto caindo na saída da máquina: o mesmo áudio de caixa pousando, mais agudo.
+	vendDrop = sfx(9113579415, SWITCH, 0.2, 1.5, 0.3), -- Pro Sound Effects, 28/12/2026
 	popcorn = sfx(100428402717954, nil, 0.15, nil, 3), -- mar_Winters, 28/12/2026
 	gym = sfx(9119562986, nil, 0.25, nil, 3), -- Pro Sound Effects, 28/12/2026
 	bell = sfx(138704534210583, PING, 0.25, 1, 2), -- AleksiakPolice, 28/12/2026
@@ -99,6 +101,7 @@ Sounds.LIST = table.freeze({
 Sounds.NOTIFY = table.freeze({
 	["notify.shop.levelUp"] = "levelUp",
 	["notify.mission.done"] = "levelUp",
+	["notify.mission.many"] = "levelUp",
 	["notify.code.ok"] = "money",
 	["notify.loan.taken"] = "money",
 	["notify.dealer.sold"] = "money",

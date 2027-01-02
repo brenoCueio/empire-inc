@@ -25,11 +25,28 @@ function Format.integer(n: number, locale: string?): string
 	return if negative then "-" .. text else text
 end
 
+-- Até uma casa decimal: 8 -> "8", 7.25 -> "7,3" (pt-br) ou "7.3".
+function Format.decimal(n: number, locale: string?): string
+	local s = string.gsub(string.format("%.1f", n), "%.0$", "")
+	return if locale == "en" then s else (string.gsub(s, "%.", ","))
+end
+
 -- Valores do jogo são inteiros; os centavos aparecem sempre como ,00 / .00.
 function Format.money(n: number, locale: string?): string
 	local decimal = if locale == "pt-br" then "," else "."
 	local text = Format.integer(math.abs(n), locale)
 	return (if n < 0 then "-$" else "$") .. text .. decimal .. "00"
+end
+
+-- Preço de UMA unidade: pode ter centavos (caixa de $50 com 12 = $4,17).
+function Format.unitMoney(n: number, locale: string?): string
+	local cents = math.floor(math.abs(n) * 100 + 0.5)
+	local decimal = if locale == "pt-br" then "," else "."
+	local text = Format.integer(cents // 100, locale)
+	return `{if n < 0 and cents > 0 then "-$" else "$"}{text}{decimal}{string.format(
+		"%02d",
+		cents % 100
+	)}`
 end
 
 -- Valor curto para eixos e etiquetas: "$1,5 mil", "$2 mi" ("$1.5K", "$2M").

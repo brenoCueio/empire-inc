@@ -349,6 +349,60 @@ return function(t)
 			t.truthy(gaveUp > 0 or sold == 1, "nenhuma disputa aconteceu")
 		end)
 
+		t.it("autoatendimento: vende sem funcionário só o que aceita", function()
+			local own = Store.SELF_CHECKOUTS
+			local function line(p: string, u: number): any
+				return { p = p, u = u, price = 1, shelf = "s1" }
+			end
+			local market, totem = own.self_checkout, own.self_kiosk
+			t.truthy(ShopLogic.laneTakes(market, { line("pasta", 6) }, Products))
+			t.falsy(ShopLogic.laneTakes(market, { line("pasta", 7) }, Products))
+			t.falsy(ShopLogic.laneTakes(market, { line("espresso", 1) }, Products))
+			t.truthy(ShopLogic.laneTakes(totem, { line("espresso", 1) }, Products))
+			t.falsy(ShopLogic.laneTakes(totem, { line("espresso", 1), line("pasta", 1) }, Products))
+			t.truthy(ShopLogic.laneTakes(nil, { line("pasta", 99) }, Products))
+
+			-- Ordem: autoatendimento primeiro, caixas depois.
+			local lanes, selfLanes = ShopLogic.lanePids({
+				a = { i = "checkout", x = 1, z = 1, r = 0 },
+				b = { i = "self_kiosk", x = 2, z = 1, r = 0 },
+				c = { i = "counter", x = 3, z = 1, r = 0 },
+				d = { i = "self_checkout", x = 4, z = 1, r = 0 },
+			}, Store)
+			t.eq(table.concat(lanes, ","), "b,d,a,c")
+			t.eq(selfLanes, 2)
+
+			-- Ninguém no balcão: só o autoatendimento vende; totem não passa macarrão.
+			for item, sells in { self_checkout = true, self_kiosk = false } do
+				local shop = newShop()
+				shop.open = true
+				shop.shelves.s1 = { p = "pasta", u = 48 }
+				local layout = store()
+				for _, e in layout do
+					if Store.CHECKOUTS[e.i] then
+						e.i = item
+					end
+				end
+				local sim, rng = ShopLogic.newSim(), rngFrom(11)
+				local sold, limited = 0, 0
+				for _ = 1, 600 do
+					for _, e in ShopLogic.step(sim, shop, layout, 0.5, rng, Products, Store, 0) do
+						if e.kind == "sale" then
+							sold += e.units or 0
+							t.truthy((e.units or 0) <= market.units, "passou do limite")
+						elseif e.cause == "selfLimit" then
+							limited += 1
+						end
+					end
+				end
+				t.eq(sold > 0, sells, item)
+				if not sells then
+					t.truthy(limited > 0, "recusa com motivo")
+					t.eq(shop.shelves.s1.u, 48)
+				end
+			end
+		end)
+
 		t.it("perfis de visitante e motivo verificável de quem sai sem comprar", function()
 			local kinds = {}
 			for id = 1, 80 do
@@ -634,6 +688,59 @@ return function(t)
 				local buns = (before.bun - gr.bun) + (before.hotdog_bun - gr.hotdog_bun)
 				t.truthy(buns > 0)
 				t.truthy(gr.patty <= before.patty and gr.sausage <= before.sausage)
+			end
+		)
+
+		t.it(
+			"restaurante: fogão de pratos monta por receita e vende no negócio restaurante",
+			function()
+				local RecipeLogic = require("../../src/shared/Logic/RecipeLogic")
+				local shop = newShop()
+				shop.open = true
+				local layout = {
+					door = { i = "wall_door", x = 1, z = 0, r = 0, t = 1 },
+					till = { i = "checkout", x = 2, z = 2, r = 0, t = 1 },
+					kl = { i = "kitchen_line", x = 6, z = 3, r = 0, t = 1 },
+				}
+				for _, p in Products.LIST do
+					if p.ingredient and p.category == "meals" then
+						shop.hand = { p = p.id, u = p.unitsPerBox }
+						t.truthy(ShopLogic.fillFromHand(shop, layout, "kl", Products, Store), p.id)
+					end
+				end
+				shop.hand = nil
+				-- Cada prato custa menos que o preço de venda (margem positiva).
+				for _, size in RecipeLogic.DISH.sizes do
+					local cost = 0
+					for k, q in RecipeLogic.needs(RecipeLogic.DISH, { size = size.id }) do
+						cost += q * RecipeLogic.DISH.cost[k]
+					end
+					t.truthy(cost > 0 and cost < size.price * 0.5, size.id)
+				end
+				local before = table.clone(shop.station.kl)
+				local events = run(ShopLogic.newSim(), shop, layout, 600, rngFrom(29))
+				local sold = 0
+				for _, e in events do
+					if e.kind == "sale" then
+						for id, v in e.byProduct do
+							if Products.businessOf(id) == "restaurant" then
+								sold += v
+							end
+						end
+					end
+				end
+				t.truthy(sold > 0, "vendeu prato")
+				-- Cada prato gasta um prato descartável e arroz ou massa.
+				local kl = shop.station.kl
+				t.truthy(before.plate - kl.plate > 0)
+				t.truthy(kl.rice < before.rice or kl.pasta < before.pasta)
+				-- Sem prato: indisponível antes de pagar.
+				local stock = table.clone(kl)
+				stock.plate = 0
+				t.eq(
+					select(2, RecipeLogic.check(stock, RecipeLogic.DISH, { size = "dish_pf" })),
+					"no_cup"
+				)
 			end
 		)
 
