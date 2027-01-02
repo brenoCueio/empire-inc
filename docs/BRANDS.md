@@ -41,6 +41,11 @@ Lidas por cópia resumida; conferir o texto na íntegra antes de qualquer public
 - **Serviço financeiro** em anúncio independente: proibido. VE Crédito não entra como
   marca real.
 - Por isso marca real fica fora da produção (`envs`), e lá aparece a fictícia.
+- Para 13 anos ou mais não há regra própria de comida nas páginas lidas. Caminho provável
+  para a produção (interpretação): registrar no Ads Manager, enviar as artes, rotular e
+  mostrar a marca só a 13+, com a fictícia para os menores. O bloqueio por idade não existe ainda.
+- As páginas não isentam experiência privada de teste. Para deixar a marca só no Studio, tirar
+  `test` de `envs`.
 
 ## Estado
 
