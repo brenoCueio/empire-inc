@@ -3065,6 +3065,43 @@ do
 		stocked += 1
 	end
 	check(stocked >= 20, `shopping: {stocked} expositores abastecidos`)
+	-- Partida longa e9eab85: uma caixa por viagem não dava conta. O repositor
+	-- leva um carrinho e enche o expositor de uma vez.
+	do
+		local Products = require("../../src/shared/Config/Products")
+		local key: string? = nil
+		local keys = {}
+		for k in mall.shop.shelves do
+			table.insert(keys, k)
+		end
+		table.sort(keys)
+		for _, k in keys do
+			local sh = mall.shop.shelves[k]
+			local product = Products.get(sh.p)
+			if
+				product
+				and not product.sealed
+				and sh.u >= 3 * product.unitsPerBox
+				and (mall.shop.stock[sh.p] or 0) >= 3
+			then
+				key = k
+				break
+			end
+		end
+		check(key ~= nil, "carrinho: gôndola com espaço para 3 caixas")
+		local sh = mall.shop.shelves[key :: string]
+		local per = Products.get(sh.p).unitsPerBox
+		sh.u = 0
+		local best = 0
+		for _ = 1, 20 do
+			ShopService._simulate(p2, 1)
+			best = math.max(best, mall.shop.shelves[key :: string].u)
+		end
+		check(
+			best >= 2 * per,
+			`carrinho: uma viagem põe mais de uma caixa ({best}, caixa de {per})`
+		)
+	end
 	-- "Ir ao ponto" (teste a1621de): leva às mesas do restaurante, no 3º piso.
 	do
 		local root = p2.Character:FindFirstChild("HumanoidRootPart")

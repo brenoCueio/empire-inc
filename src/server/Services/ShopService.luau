@@ -116,6 +116,7 @@ type Runtime = {
 	jobs: { [string]: any },
 	idle: { [string]: number }, -- rodadas sem tarefa por funcionário (ronda)
 	fails: { [string]: number }, -- desistências seguidas por funcionário
+	skipUntil: { [string]: number }?, -- expositor deixado de lado após desistência
 	blockedNotice: number?, -- último aviso de caminho bloqueado
 	managerAcc: number?,
 	managerLast: string?,
@@ -3327,6 +3328,8 @@ end
 
 -- Medidor: tarefas de funcionário concluídas e desistidas por função, na
 -- janela de 10 s (partida longa e9eab85: faltou produto só na tela).
+-- Expositor onde um funcionário desistiu fica de lado por este tempo.
+local STAFF_SKIP_SECONDS = 45
 local staffDone: { [string]: number } = {}
 local staffFailed: { [string]: number } = {}
 
@@ -3369,7 +3372,7 @@ local STAFF_BLOCKED_AFTER = 3
 local STAFF_BLOCKED_COOLDOWN = 120
 
 -- O repositor chegou: expositor, estação, forno ou máquina de venda.
-local function restockApply(shop: any, layout: any, pid: string, productId: string): boolean
+local function restockOne(shop: any, layout: any, pid: string, productId: string): boolean
 	if MachineService.isSlot(layout, pid) then
 		return MachineService.restockApply(shop, layout, pid, productId)
 	end
@@ -3377,6 +3380,24 @@ local function restockApply(shop: any, layout: any, pid: string, productId: stri
 		return BakeryService.restockApply(shop, layout, pid, productId)
 	end
 	return ShopLogic.restockApply(shop, layout, Products, Store, pid, productId)
+end
+
+-- Uma viagem do repositor leva um carrinho: até Store.RESTOCK_CART_BOXES
+-- caixas do mesmo produto, até encher o expositor. Partida longa e9eab85: com
+-- uma caixa por viagem, andando de verdade, os três repositores não davam
+-- conta e as gôndolas zeraram com o depósito cheio.
+local function restockApply(shop: any, layout: any, pid: string, productId: string): boolean
+	if MachineService.isSlot(layout, pid) or BakeryService.takesProduct(layout[pid], productId) then
+		return restockOne(shop, layout, pid, productId)
+	end
+	local ok = false
+	for _ = 1, Store.RESTOCK_CART_BOXES do
+		if not restockOne(shop, layout, pid, productId) then
+			break
+		end
+		ok = true
+	end
+	return ok
 end
 
 local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
@@ -3556,6 +3577,12 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 								point = CustomerVisuals.positionOf(rt.visuals, key),
 							})
 						end
+						-- Não volta ao mesmo expositor logo em seguida: se o caminho
+						-- até ele está travado, a equipe seguia presa nele.
+						if job.pid then
+							rt.skipUntil = rt.skipUntil or {}
+							rt.skipUntil[job.pid] = os.clock() + STAFF_SKIP_SECONDS
+						end
 						rt.jobs[key] = nil
 						CustomerVisuals.carry(rt.visuals, key, false)
 						CustomerVisuals.ensureAt(rt.visuals, key, home or waiting)
@@ -3626,6 +3653,13 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 							for _, other in rt.jobs do
 								if other.role == "restocker" and other.pid then
 									busy[other.pid] = true
+								end
+							end
+							for spid, untilAt in rt.skipUntil or {} do
+								if os.clock() < untilAt then
+									busy[spid] = true
+								else
+									rt.skipUntil[spid] = nil
 								end
 							end
 							local pid, id, fill = ShopLogic.restockPlan(
