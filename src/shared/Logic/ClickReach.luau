@@ -30,7 +30,12 @@ function ClickReach.find(under: { any }, buttons: { [any]: any }): any?
 	local screen = target:FindFirstAncestorWhichIsA("LayerCollector")
 	for n = 1, depth - 1 do
 		local above = under[n]
-		if above.BackgroundTransparency < 1 or (screen and above:IsDescendantOf(screen)) then
+		-- Aviso da tela (Interactable desligado) não é alvo de clique.
+		local passive = above.Interactable == false
+		if
+			not passive
+			and (above.BackgroundTransparency < 1 or (screen and above:IsDescendantOf(screen)))
+		then
 			return nil
 		end
 	end
