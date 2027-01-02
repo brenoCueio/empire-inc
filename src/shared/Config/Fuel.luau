@@ -4,7 +4,7 @@
 	Regras em Logic/FuelLogic, mundo e dinheiro em FuelService. A baia fica em
 	Infra.BAYS: o carro chega pela mesma malha de ruas das vagas.
 
-	Um tipo só de combustível por enquanto: gasolina comum, com preço tabelado.
+	Gasolina, etanol e diesel: preço tabelado e um tanque próprio para cada um.
 	Na mesma baia, o equipamento encostado decide o serviço: bomba, carregador
 	elétrico ou calibrador. A lavagem é uma baia própria. Números conferidos por
 	simulação: docs/FUEL.md, tools/fuel_sim.luau.
@@ -15,7 +15,16 @@ local Fuel = {}
 Fuel.BUSINESS = "fuel"
 
 Fuel.PUMPS = table.freeze({ gas_pump = true }) :: { [string]: boolean }
-Fuel.TANKS = table.freeze({ fuel_tank = 1000 }) :: { [string]: number } -- litros
+Fuel.TANKS = table.freeze({
+	fuel_tank = 1000,
+	ethanol_tank = 1000,
+	diesel_tank = 1000,
+}) :: { [string]: number } -- litros
+Fuel.TANK_KIND = table.freeze({
+	fuel_tank = "fuel",
+	ethanol_tank = "ethanol",
+	diesel_tank = "diesel",
+}) :: { [string]: string }
 
 -- $ por litro: venda e compra (fornecedor, já com a entrega).
 Fuel.PRICE = 6
@@ -52,7 +61,7 @@ Fuel.SERVICES = table.freeze({
 	air = table.freeze({ min = 1, max = 1, price = 6, pull = 0.5, seconds = 12, hose = true }),
 	wash = table.freeze({ min = 1, max = 1, price = 25, pull = 0.6, seconds = 18 }),
 }) :: { [string]: Service }
-Fuel.ORDER_KINDS = table.freeze({ "fuel", "ev", "air", "wash" }) :: { string }
+Fuel.ORDER_KINDS = table.freeze({ "fuel", "ethanol", "diesel", "ev", "air", "wash" }) :: { string }
 -- Equipamento encostado na baia -> serviço.
 Fuel.EQUIPMENT = table.freeze({ gas_pump = "fuel", ev_charger = "ev", air_pump = "air" }) :: {
 	[string]: string,
@@ -72,6 +81,23 @@ Fuel.CANOPIES = table.freeze({ fuel_canopy = true }) :: { [string]: boolean }
 Fuel.SIGNS = table.freeze({ price_totem = true }) :: { [string]: boolean }
 Fuel.CANOPY_LURE = 0.15
 Fuel.SIGN_LURE = 0.1
+
+-- Combustíveis. "fuel" é a gasolina (nome antigo, está nos perfis salvos).
+-- price e cost por litro; pull como o de Fuel.PULL. Todos usam as mesmas
+-- baias e bombas, então disputam lugar quando o posto enche.
+export type Type = { price: number, cost: number, min: number, max: number, pull: number }
+Fuel.TYPES = table.freeze({
+	fuel = table.freeze({
+		price = Fuel.PRICE,
+		cost = Fuel.COST,
+		min = Fuel.MIN_LITERS,
+		max = Fuel.MAX_LITERS,
+		pull = Fuel.PULL,
+	}),
+	ethanol = table.freeze({ price = 4, cost = 3.5, min = 15, max = 35, pull = 0.3 }),
+	diesel = table.freeze({ price = 7, cost = 6.2, min = 30, max = 60, pull = 0.2 }),
+}) :: { [string]: Type }
+Fuel.TYPE_ORDER = table.freeze({ "fuel", "ethanol", "diesel" }) :: { string }
 
 -- Peças que o aparelho acompanha: atributos FuelAt, FuelDur, FuelLiters e
 -- FuelKind.

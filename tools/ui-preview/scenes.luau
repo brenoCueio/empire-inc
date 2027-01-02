@@ -391,8 +391,11 @@ local function fuel(state)
 	end)
 end
 scenes.fuel = fuel({
-	l = 620,
-	capacity = 1000,
+	types = {
+		fuel = { l = 620, cap = 1000 },
+		ethanol = { l = 300, cap = 1000 },
+		diesel = { l = 900, cap = 1000 },
+	},
 	bays = 2,
 	working = 2,
 	count = { fuel = 2, ev = 1, wash = 1 },
@@ -401,9 +404,9 @@ scenes.fuel = fuel({
 	n = 48,
 	r = 5760,
 	c = 5184,
-	way = { { l = 250, eta = 84 } },
+	way = { { l = 250, k = "fuel", eta = 84 } },
 })
-scenes.fuelMissing = fuel({ missing = "bay", count = {} })
+scenes.fuelMissing = fuel({ missing = "bay", count = {}, types = {} })
 scenes.parkingMissing = parking("meter")
 local function driveThru(missing)
 	return company("DriveThruController", function(C, ctx)

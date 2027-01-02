@@ -7,6 +7,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 ## 2027-01-02
 - Correção vista no teste de tela: os avisos "Ver posto", "Ver drive-thru" e "Configurar" do estacionamento não apareciam. O modelo chega ao aparelho antes das partes, e o aviso só tentava uma vez. Agora tenta de novo a cada parte que chega (PiecePrompt), em todo terreno, e alcança 10 studs em vez de 8. O elevador tinha a mesma falha e recebeu a mesma correção. Roteiro 0ps passo 3, 0dt passo 4, 0ep passo 1.
+- Posto: etanol e diesel, cada um com tanque ($2.000 e $3.400), preço e pedido próprios, nas mesmas baias e bombas. Etanol vende a $4,00 e custa $3,50 o litro; diesel, $7,00 e $6,20, com menos carros e tanques maiores. O painel escolhe o combustível em abas. A gasolina guardada e os preços dela não mudaram. Simulação em docs/FUEL.md. Roteiro 0pd.
 - Campos de texto: letras que chegam até 0,15 s antes do clique também voltam ao campo ("banca" ainda virava "anca" às vezes), com uma linha "[Campo]" no log de teste para achar a causa se acontecer de novo.
 - Marcas próprias (docs/BRANDS.md): registro central em Config/Brands, com Big Açaí liberado só no Studio. Na TESTE e na produção entra uma marca fictícia, por causa das regras de publicidade do Roblox. A logomarca entra por um id de imagem ainda provisório.
 - Big Açaí: 12 peças novas no Construir (balcão, quiosque, freezer, mesa, guarda-sol, letreiro, totem, cardápio digital, banner, painel, placa e copo gigante), 7 produtos especiais e 3 complementos. Lucro bruto simulado de $63 para $67 por minuto.

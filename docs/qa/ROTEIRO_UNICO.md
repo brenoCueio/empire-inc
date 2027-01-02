@@ -27,6 +27,12 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   5. No Construir, tirar um trecho da pista depois das janelas: o painel diz que os carros não voltam à rua, e nenhum carro novo entra. Desfazer.
   6. Finanças: no extrato aparece "Venda do drive-thru".
 
+0pd. Etanol e diesel (Modo de teste, montar o shopping de novo; uns 3 minutos; junto com 0ps).
+  1. Atrás das baias, três tanques brancos: faixa vermelha (gasolina), verde (etanol) e azul (diesel). Print.
+  2. "Ver posto": três abas em cima. Trocar de aba muda o tanque, o preço e os três botões de compra. Print de uma aba.
+  3. Esperar uns 5 minutos: Finanças mostra "Venda de etanol" e "Venda de diesel".
+  4. Na aba Diesel, comprar 250 L: o aviso diz o combustível e o caminhão-tanque vem.
+
 0px. Posto, segunda parte (Modo de teste, montar o shopping de novo; uns 5 minutos; junto com 0ps e 0dt).
   1. Sobre as duas baias de gasolina, cobertura vermelha e branca com dois pilares no fundo; atrás, totem escuro com três preços legíveis. Os pilares não atravessam carro nem bomba. Print de dia e, se der, à noite com a cobertura acesa.
   2. Frentista de macacão vermelho: quando um carro para, ele vai até lá e abastece. Nenhum motorista desce na gasolina. Ele não fica preso nem parado na frente do carro. Print.
