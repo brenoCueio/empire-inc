@@ -147,26 +147,76 @@ end
 -- Marcas fictícias das mercadorias: cor da embalagem e da faixa. A faixa muda
 -- com o tipo do produto, mas a cor principal é sempre a da marca.
 Brands.PACKAGING = table.freeze({
-	["Aurel"] = { main = { 205, 164, 74 }, accent = { 40, 36, 44 } },
-	["Bravana"] = { main = { 196, 52, 44 }, accent = { 250, 222, 120 } },
-	["Brincalar"] = { main = { 250, 150, 40 }, accent = { 50, 120, 210 } },
-	["Brisamar"] = { main = { 40, 150, 190 }, accent = { 240, 246, 250 } },
-	["Brisol"] = { main = { 252, 200, 50 }, accent = { 220, 70, 50 } },
-	["Dona Célia"] = { main = { 150, 40, 60 }, accent = { 250, 238, 214 } },
-	["Escriba"] = { main = { 44, 62, 110 }, accent = { 240, 200, 80 } },
-	["FarmaVida"] = { main = { 238, 244, 242 }, accent = { 30, 150, 110 } },
-	["Fornalha"] = { main = { 176, 104, 50 }, accent = { 252, 226, 170 } },
-	["Limpáx"] = { main = { 40, 110, 210 }, accent = { 250, 250, 250 } },
-	["Ludo & Cia"] = { main = { 120, 80, 190 }, accent = { 250, 210, 70 } },
-	["Lumarê"] = { main = { 236, 160, 180 }, accent = { 250, 246, 240 } },
-	["Nortense"] = { main = { 30, 100, 80 }, accent = { 240, 214, 140 } },
-	["Oca Viva"] = { main = { 120, 160, 60 }, accent = { 250, 244, 220 } },
-	["Petuxa"] = { main = { 240, 120, 70 }, accent = { 60, 60, 70 } },
-	["Pratávio"] = { main = { 84, 92, 104 }, accent = { 240, 190, 70 } },
-	["Quintalzinho"] = { main = { 70, 150, 70 }, accent = { 252, 236, 160 } },
-	["Traço"] = { main = { 36, 40, 48 }, accent = { 90, 200, 220 } },
-	["Vitális"] = { main = { 150, 210, 200 }, accent = { 250, 250, 250 } },
-} :: { [string]: { main: Rgb, accent: Rgb } })
+	["Aurel"] = { font = "Garamond", main = { 205, 164, 74 }, accent = { 40, 36, 44 } },
+	["Bravana"] = { font = "Bangers", main = { 196, 52, 44 }, accent = { 250, 222, 120 } },
+	["Brincalar"] = { font = "LuckiestGuy", main = { 250, 150, 40 }, accent = { 50, 120, 210 } },
+	["Brisamar"] = { font = "Oswald", main = { 40, 150, 190 }, accent = { 240, 246, 250 } },
+	["Brisol"] = { font = "FredokaOne", main = { 252, 200, 50 }, accent = { 220, 70, 50 } },
+	["Dona Célia"] = { font = "Kalam", main = { 150, 40, 60 }, accent = { 250, 238, 214 } },
+	["Escriba"] = { font = "SpecialElite", main = { 44, 62, 110 }, accent = { 240, 200, 80 } },
+	["FarmaVida"] = { font = "Nunito", main = { 238, 244, 242 }, accent = { 30, 150, 110 } },
+	["Fornalha"] = { font = "Merriweather", main = { 176, 104, 50 }, accent = { 252, 226, 170 } },
+	["Limpáx"] = { font = "TitilliumWeb", main = { 40, 110, 210 }, accent = { 250, 250, 250 } },
+	["Ludo & Cia"] = { font = "Cartoon", main = { 120, 80, 190 }, accent = { 250, 210, 70 } },
+	["Lumarê"] = { font = "Bodoni", main = { 236, 160, 180 }, accent = { 250, 246, 240 } },
+	["Nortense"] = { font = "Fondamento", main = { 30, 100, 80 }, accent = { 240, 214, 140 } },
+	["Oca Viva"] = { font = "AmaticSC", main = { 120, 160, 60 }, accent = { 250, 244, 220 } },
+	["Petuxa"] = { font = "PatrickHand", main = { 240, 120, 70 }, accent = { 60, 60, 70 } },
+	["Pratávio"] = { font = "Michroma", main = { 84, 92, 104 }, accent = { 240, 190, 70 } },
+	["Quintalzinho"] = { font = "IndieFlower", main = { 70, 150, 70 }, accent = { 252, 236, 160 } },
+	["Traço"] = { font = "Jura", main = { 36, 40, 48 }, accent = { 90, 200, 220 } },
+	["Vitális"] = { font = "JosefinSans", main = { 150, 210, 200 }, accent = { 250, 250, 250 } },
+} :: { [string]: { main: Rgb, accent: Rgb, font: string } })
+
+-- Produtos do começo do jogo, sem marca no nome: só a embalagem leva uma.
+Brands.BASIC = table.freeze({
+	soda_can = "Bravana",
+	water_bottle = "Brisamar",
+	juice_box = "Quintalzinho",
+	rice_bag = "Nortense",
+	pasta = "Dona Célia",
+	cookies = "Petuxa",
+	ice_cream = "Brisamar",
+	frozen_pizza = "Bravana",
+	frozen_fries = "Pratávio",
+} :: { [string]: string })
+
+function Brands.nameOf(product: any): string?
+	return product.brand or Brands.BASIC[product.id or ""]
+end
+
+-- Contraste entre duas cores (WCAG): 1 a 21.
+local function light(c: Rgb): number
+	local sum = 0
+	for i, k in { 0.2126, 0.7152, 0.0722 } do
+		local v = c[i] / 255
+		sum += k * (if v <= 0.03928 then v / 12.92 else ((v + 0.055) / 1.055) ^ 2.4)
+	end
+	return sum
+end
+function Brands.contrast(a: Rgb, b: Rgb): number
+	local x, y = light(a), light(b)
+	return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05)
+end
+
+-- Rótulo de uma mercadoria: nome da marca na letra dela, com a cor da marca
+-- sobre a cor de apoio. Sem contraste para ler, a letra vira preta ou branca.
+export type Label = { text: string, font: string, ink: Rgb, paper: Rgb }
+function Brands.label(product: any): Label?
+	local name = Brands.nameOf(product)
+	local p = name and Brands.PACKAGING[name]
+	if not p then
+		return nil
+	end
+	local ink: Rgb = p.main
+	if Brands.contrast(ink, p.accent) < 3 then
+		local dark: Rgb, white: Rgb = { 24, 24, 28 }, { 255, 255, 255 }
+		ink = if Brands.contrast(dark, p.accent) > Brands.contrast(white, p.accent)
+			then dark
+			else white
+	end
+	return { text = name :: string, font = p.font, ink = ink, paper = p.accent }
+end
 
 -- Embalagem de um produto: cor da marca e, se houver, a marca do rótulo.
 function Brands.packaging(product: any): (Rgb?, Rgb?, string?)
@@ -174,7 +224,8 @@ function Brands.packaging(product: any): (Rgb?, Rgb?, string?)
 		local b = Brands.LIST.bigacai
 		return b.main, b.accent, b.id
 	end
-	local p = Brands.PACKAGING[product.brand or ""]
+	local name = Brands.nameOf(product)
+	local p = name and Brands.PACKAGING[name]
 	if p then
 		return p.main, p.accent, nil
 	end

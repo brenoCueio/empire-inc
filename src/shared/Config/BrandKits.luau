@@ -16,6 +16,7 @@ local function need(name: string): any
 end
 local SegmentKits = need("SegmentKits")
 local Brands = need("Brands")
+local Dimensions = need("Dimensions")
 
 type Rgb = { number }
 type Piece = any
@@ -47,6 +48,7 @@ local function branded(p: Piece, mark: string?, both: boolean?): Piece
 end
 
 local LIST: { Kit } = {}
+local EDGE = Dimensions.WALL_THICKNESS
 local function add(
 	id: string,
 	category: string,
@@ -58,7 +60,7 @@ local function add(
 	table.insert(LIST, {
 		id = id,
 		category = category,
-		layer = "object",
+		layer = if category == "walls" then "edge" else "object",
 		w = size[1],
 		d = size[2],
 		h = size[3],
@@ -321,6 +323,173 @@ add("bigacai_giant_cup", "decor", { 1, 1, 8 }, 900, {
 	box("Berry", { 0.8, 0.8, 0.8 }, { 0.6, 6.3, 0.4 }, { 220, 40, 54 }),
 	box("Spoon", { 0.3, 2.4, 0.2 }, { 0.9, 6.7, -0.6 }, YELLOW),
 })
+
+-- Parede com o papel da marca dos dois lados. A parede fica na borda de trás
+-- do bloco e passa meia espessura de cada ponta, como as outras.
+local function wall(w: number): { Piece }
+	local W, z = w * 4, -2
+	local out = {
+		box("Wall", { W + EDGE, 12, EDGE }, { 0, 6, z }, PAPER),
+		box("Skirt", { W, 2.6, EDGE + 0.1 }, { 0, 1.3, z }, PURPLE),
+		box("Line", { W, 0.2, EDGE + 0.14 }, { 0, 2.7, z }, YELLOW),
+		box("Crown", { W, 1, EDGE + 0.1 }, { 0, 11.46, z }, PURPLE),
+	}
+	for i = 0, w - 1 do
+		local x = -W / 2 + 2 + i * 4
+		table.insert(
+			out,
+			box(`Stripe{i}`, { 0.9, 8.2, EDGE + 0.06 }, { x - 1, 6.9, z }, { 246, 232, 244 })
+		)
+		table.insert(
+			out,
+			box(
+				`Leaf{i}`,
+				{ 0.9, 0.4, EDGE + 0.1 },
+				{ x + 1, 5 + (i % 2) * 3, z },
+				{ 140, 190, 70 }
+			)
+		)
+	end
+	return out
+end
+add("bigacai_wall", "walls", { 1, 1, 12 }, 160, {
+	at = { "structure.walls.finished" },
+	seg = { "icecream" },
+	words = "parede papel de parede acai big acai marca wallpaper wall",
+}, wall(1))
+
+-- Fachada: três blocos de parede com letreiro e faixa de luz nas duas faces.
+do
+	local pieces = wall(3)
+	table.insert(pieces, box("Fascia", { 11.6, 4, EDGE + 0.3 }, { 0, 8.8, -2 }, PURPLE))
+	table.insert(pieces, glow(box("GlowTop", { 11.6, 0.14, EDGE + 0.4 }, { 0, 10.85, -2 }, YELLOW)))
+	table.insert(pieces, glow(box("GlowLow", { 11.6, 0.14, EDGE + 0.4 }, { 0, 6.75, -2 }, YELLOW)))
+	table.insert(
+		pieces,
+		branded(box("FasciaLogo", { 3.6, 3.6, EDGE + 0.5 }, { 0, 8.8, -2 }, PAPER), "logo", true)
+	)
+	add("bigacai_facade", "walls", { 3, 1, 12 }, 1_250, {
+		at = { "structure.walls.finished", "signs.brand.all" },
+		seg = { "icecream", "mall" },
+		words = "fachada parede letreiro acai big acai marca storefront facade",
+	}, pieces)
+end
+
+-- Veículos estacionados da marca (decoração; frente = +Z).
+local function wheel(n: string, d: number, x: number, z: number, w: number): Piece
+	local p = cyl(n, d, w, { x, d / 2, z }, { 26, 26, 30 }, "SmoothPlastic")
+	p.r = { 0, 0, math.pi / 2 }
+	return p
+end
+-- Logotipo na lateral: a placa gira para a marca olhar para os dois lados.
+local function side(n: string, size: number, wide: number, p: { number }): Piece
+	local plate = branded(box(n, { size, size, wide }, p, PAPER), "logo", true)
+	plate.r = { 0, math.pi / 2, 0 }
+	return plate
+end
+
+add("bigacai_moto", "decor", { 1, 2, 4.9 }, 2_100, {
+	at = { "vehicles.parked.all" },
+	seg = { "icecream", "outdoor" },
+	words = "moto motocicleta delivery entrega bau mochila termica acai big acai marca motorcycle",
+}, {
+	wheel("WheelF", 2.1, 0, 2.3, 0.45),
+	wheel("WheelB", 2.1, 0, -2.1, 0.45),
+	box("Frame", { 0.7, 0.9, 3 }, { 0, 1.7, 0.1 }, DARK, "Metal"),
+	box("Tank", { 1, 0.9, 1.4 }, { 0, 2.5, 0.7 }, PURPLE),
+	box("TankLine", { 1.04, 0.16, 1.42 }, { 0, 2.5, 0.7 }, YELLOW),
+	box("Seat", { 0.9, 0.3, 1.6 }, { 0, 2.65, -0.7 }, DARK, "Fabric"),
+	box("Fork", { 0.5, 2, 0.3 }, { 0, 2.3, 2 }, STEEL, "Metal"),
+	box("Bars", { 2, 0.15, 0.15 }, { 0, 3.5, 1.8 }, DARK, "Metal"),
+	glow(box("Lamp", { 0.5, 0.5, 0.2 }, { 0, 3, 2.25 }, { 255, 250, 220 })),
+	box("Bag", { 1.9, 1.9, 1.7 }, { 0, 3.85, -2.1 }, PURPLE, "Fabric"),
+	box("BagTop", { 1.94, 0.14, 1.74 }, { 0, 4.8, -2.1 }, YELLOW, "Fabric"),
+	side("BagLogo", 1.4, 1.98, { 0, 3.8, -2.1 }),
+	branded(box("BagBack", { 1.4, 1.4, 1.78 }, { 0, 3.8, -2.1 }, PAPER), "logo", true),
+})
+
+add("bigacai_backpack", "decor", { 1, 1, 5 }, 240, {
+	at = { "signs.brand.all" },
+	seg = { "icecream" },
+	words = "mochila termica entregador delivery suporte acai big acai marca thermal bag",
+}, {
+	cyl("Base", 2, 0.2, { 0, 0.1, 0 }, DARK, "Metal"),
+	cyl("Pole", 0.25, 2.4, { 0, 1.3, 0 }, STEEL, "Metal"),
+	box("Bag", { 2.3, 2.4, 1.8 }, { 0, 3.6, 0 }, PURPLE, "Fabric"),
+	box("Top", { 2.34, 0.16, 1.84 }, { 0, 4.85, 0 }, YELLOW, "Fabric"),
+	box("StrapL", { 0.25, 2, 0.1 }, { -0.6, 3.6, -0.95 }, DARK, "Fabric"),
+	box("StrapR", { 0.25, 2, 0.1 }, { 0.6, 3.6, -0.95 }, DARK, "Fabric"),
+	branded(box("Logo", { 1.7, 1.7, 0.06 }, { 0, 3.6, 0.93 }, PAPER)),
+})
+
+-- Furgão e caminhão: cabine, baú com a marca dos lados e atrás.
+local function hauler(w: number, l: number, h: number, cold: boolean): { Piece }
+	local front = l / 2
+	local cab = l * 0.28
+	local boxL = l - cab - 0.3
+	local boxZ = -front + boxL / 2 + 0.1
+	local boxH = h - 1.7
+	local logo = math.min(boxH - 1, 4.4)
+	local out = {
+		box("Chassis", { w - 0.6, 0.6, l - 0.6 }, { 0, 1.5, 0 }, DARK, "Metal"),
+		box("Cab", { w - 0.2, h * 0.5, cab }, { 0, 1.5 + h * 0.25, front - cab / 2 - 0.1 }, PURPLE),
+		box(
+			"Glass",
+			{ w - 0.1, h * 0.2, cab * 0.5 },
+			{ 0, 1.5 + h * 0.37, front - cab * 0.25 - 0.02 },
+			{ 60, 84, 104 }
+		),
+		box("Bumper", { w - 0.2, 0.6, 0.3 }, { 0, 1.5, front - 0.16 }, DARK),
+		box("Box", { w - 0.2, boxH, boxL }, { 0, 1.6 + boxH / 2, boxZ }, PAPER),
+		box("BoxBand", { w - 0.14, 0.5, boxL + 0.04 }, { 0, 2.2, boxZ }, PURPLE),
+		box("BoxLine", { w - 0.12, 0.16, boxL + 0.05 }, { 0, 2.55, boxZ }, YELLOW),
+		side("SideLogo", logo, w - 0.08, { 0, 1.9 + boxH / 2, boxZ }),
+	}
+	-- A marca sai na face +Z: a placa de trás gira meia volta.
+	local back = branded(
+		box(
+			"BackLogo",
+			{ logo * 0.7, logo * 0.7, 0.08 },
+			{ 0, 1.9 + boxH / 2, -front + 0.06 },
+			PAPER
+		)
+	)
+	back.r = { 0, math.pi, 0 }
+	table.insert(out, back)
+	for _, sx in { -1, 1 } do
+		table.insert(
+			out,
+			glow(
+				box(
+					`Light{sx}`,
+					{ 0.9, 0.5, 0.1 },
+					{ sx * (w / 2 - 0.8), 2.2, front - 0.06 },
+					{ 255, 250, 220 }
+				)
+			)
+		)
+		for i, z in { front - cab * 0.6, -front + l * 0.2 } do
+			table.insert(out, wheel(`Wheel{i}{sx}`, 2.5, sx * (w / 2 - 0.55), z, 0.9))
+		end
+	end
+	if cold then
+		table.insert(
+			out,
+			box("Cooler", { w * 0.6, 1.3, 1 }, { 0, h - 0.9, front - cab + 0.35 }, STEEL, "Metal")
+		)
+	end
+	return out
+end
+add("bigacai_van", "decor", { 2, 4, 7.6 }, 5_200, {
+	at = { "vehicles.parked.all" },
+	seg = { "icecream", "outdoor" },
+	words = "van furgao abastecimento entrega acai big acai marca delivery van",
+}, hauler(6.6, 15.4, 7.6, false))
+add("bigacai_truck", "decor", { 2, 5, 9.4 }, 8_400, {
+	at = { "vehicles.parked.all" },
+	seg = { "icecream", "outdoor" },
+	words = "caminhao refrigerado frio bau entrega acai big acai marca refrigerated truck",
+}, hauler(7.6, 19.6, 9.4, true))
 
 local BrandKits = { LIST = LIST }
 local byId: { [string]: Kit } = {}

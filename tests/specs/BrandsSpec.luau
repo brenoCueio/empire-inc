@@ -67,14 +67,14 @@ return function(t: any)
 				for _, p in kit.pieces do
 					local where = `{kit.id}.{p.n}`
 					spots += if p.brand then 1 else 0
-					if p.r == nil then
+					if p.r == nil and kit.layer ~= "edge" then
 						t.truthy(math.abs(p.p[1]) + p.s[1] / 2 <= W + 0.01, `{where}: largura`)
 						t.truthy(math.abs(p.p[3]) + p.s[3] / 2 <= D + 0.01, `{where}: fundura`)
 						t.truthy(p.p[2] - p.s[2] / 2 >= -0.01, `{where}: abaixo do piso`)
 						t.truthy(p.p[2] + p.s[2] / 2 <= Estate.FLOOR_HEIGHT, `{where}: na laje`)
 					end
 				end
-				t.truthy(spots > 0 or kit.id == "bigacai_table", kit.id)
+				t.truthy(spots > 0 or kit.id == "bigacai_table" or kit.id == "bigacai_wall", kit.id)
 				if Store.STATIONS[kit.id] then
 					local top = false
 					for _, p in kit.pieces do
@@ -91,6 +91,70 @@ return function(t: any)
 					t.truthy(Brands.PACKAGING[p.brand], `{p.brand} sem cor em Brands.PACKAGING`)
 				end
 			end
+		end)
+
+		t.it("rótulo: cada marca tem letra própria e contraste para ler", function()
+			local fonts: { [string]: string } = {}
+			for name, pack in Brands.PACKAGING do
+				local look = Brands.label({ brand = name }) :: any
+				t.eq(look.text, name)
+				t.falsy(fonts[pack.font], `{name} repete a letra de {fonts[pack.font]}`)
+				fonts[pack.font] = name
+				t.truthy((roblox.Enum.Font :: any)[pack.font], `{name}: letra {pack.font}`)
+				t.truthy(Brands.contrast(look.ink, look.paper) >= 3, `{name}: contraste`)
+			end
+			t.eq(Brands.label({ id = "sem_marca" }), nil)
+			for id, name in Brands.BASIC do
+				t.truthy(Products.get(id) and Brands.PACKAGING[name], id)
+			end
+		end)
+
+		t.it("parede e fachada da marca fecham como as outras paredes", function()
+			for _, id in { "bigacai_wall", "bigacai_facade" } do
+				local kit = BrandKits.get(id) :: any
+				local body = kit.pieces[1]
+				t.eq(kit.layer, "edge")
+				t.truthy(math.abs(body.s[1] - kit.w * Estate.CELL - 0.8) < 0.001)
+				t.eq(body.p[3], -kit.d * Estate.CELL / 2)
+				t.eq(body.s[2], 12)
+			end
+		end)
+
+		t.it("balde de festa: um por cliente e margem parecida com a do mercado", function()
+			local p = Products.get("acai_party_bucket") :: any
+			t.eq(p.most, 1)
+			t.truthy(p.refPrice - p.boxCost / p.unitsPerBox <= 20)
+			t.eq(Products.businessOf(p.id), "acai")
+			local shop: any = {
+				open = true,
+				shelves = { fz = { p = p.id, u = 40 } },
+				stock = {},
+				prices = {},
+				xp = 0,
+				level = 5,
+				rating = { avg = 5, n = 0 },
+				stats = { sales = 0, units = 0, customers = 0, lost = 0 },
+			}
+			local layout: any = {
+				door = { i = "wall_door", x = 1, z = 0, r = 0, t = 1 },
+				till = { i = "checkout", x = 2, z = 2, r = 0, t = 1 },
+				fz = { i = "bigacai_freezer", x = 6, z = 3, r = 0, t = 1 },
+			}
+			local sim, x, sales = ShopLogic.newSim(), 7919, 0
+			local function rng(): number
+				x = (x * 16807) % 2147483647
+				return x / 2147483647
+			end
+			for _ = 1, 900 do
+				shop.shelves.fz.u = 40
+				for _, e in ShopLogic.step(sim, shop, layout, 1, rng, Products, Store) :: any do
+					if e.kind == "sale" and e.units > 0 then
+						sales += 1
+						t.truthy(e.units <= 3, "no máximo um por ida à prateleira")
+					end
+				end
+			end
+			t.truthy(sales > 5, `{sales} vendas`)
 		end)
 	end)
 

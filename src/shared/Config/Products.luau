@@ -712,6 +712,20 @@ Products.RECIPES = table.freeze({
 		recipe = "acai",
 		unlockLevel = 1,
 	},
+	-- Big na Festa: balde lacrado de 10 litros, vendido no freezer. Custa o
+	-- mesmo que 10 litros de polpa e embalagem; margem baixa e um por cliente.
+	{
+		id = "acai_party_bucket",
+		category = "acai",
+		icon = "🧊",
+		unitsPerBox = 2,
+		boxCost = 370,
+		refPrice = 205,
+		display = "freezer",
+		segment = "acai",
+		most = 1,
+		unlockLevel = 3,
+	},
 	{
 		id = "acai_big_copao",
 		category = "acai",

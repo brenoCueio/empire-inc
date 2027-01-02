@@ -2854,6 +2854,18 @@ do
 			Goods.step(eye)
 		end
 		local n1 = if fm then Goods.shown(fm) else 0
+		if fm and eye then
+			local wrote = Goods.labels(eye)
+			local again = Goods.labels(eye)
+			check(wrote > 0 and wrote <= 36 and again == wrote, `rótulos dentro do teto ({wrote})`)
+			check(Goods.shown(fm) == n1, "rótulo não conta como mercadoria")
+			Goods.labels(eye + roblox.Vector3.new(500, 0, 0))
+			local left = 0
+			for _, d in fm:GetDescendants() do
+				left += if d.Name == "PackLabel" then 1 else 0
+			end
+			check(left == 0, "rótulos somem de longe")
+		end
 		check(
 			fm ~= nil and fm:FindFirstChild("Goods") ~= nil and n1 > 0 and n1 <= 60 and want > 0,
 			`cena 8: geladeira com mercadoria no cliente ({n1} peças para {want}; modelo importado: {hasAsset}; estado {fm and fm:GetAttribute(

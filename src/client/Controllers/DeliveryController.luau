@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 
 local AssetLibrary = require(ReplicatedStorage.Shared.Build.AssetLibrary)
 local City = require(ReplicatedStorage.Shared.Config.City)
+local Products = require(ReplicatedStorage.Shared.Config.Products)
 local Vehicles = require(ReplicatedStorage.Shared.Config.Vehicles)
 local RoadRoute = require(ReplicatedStorage.Shared.Logic.RoadRoute)
 local ClientState = require(script.Parent.Parent.ClientState)
@@ -34,6 +35,7 @@ type Trip = {
 	total: number,
 	path: { RoadRoute.Point }?,
 	model: Model?,
+	acai: boolean?, -- leva mercadoria da açaiteria: baú com a marca
 }
 local trips: { [string]: Trip } = {}
 
@@ -54,7 +56,7 @@ end
 
 -- Modelo da biblioteca quando existe; senão, um baú simples. Frente em -Z,
 -- rodas no Y 0 da peça base.
-local function build(id: string): Model
+local function build(id: string, acai: boolean?): Model
 	local spec = Vehicles.get(id) or Vehicles.TRUCK
 	local model = Instance.new("Model")
 	model.Name = "EmpireDelivery"
@@ -92,6 +94,21 @@ local function build(id: string): Model
 		end
 	else
 		base.Transparency = 1
+	end
+	if acai then
+		-- Placa da marca dos dois lados do baú, do tamanho do modelo que veio.
+		local size = model:GetExtentsSize()
+		local side = math.min(h * 0.45, 4.5)
+		local plate = part(
+			model,
+			"Livery",
+			Vector3.new(side, side, size.X + 0.1),
+			CFrame.new(0, h * 0.58 + 0.5, l * 0.14) * CFrame.Angles(0, math.pi / 2, 0),
+			Color3.new(1, 1, 1)
+		)
+		plate:SetAttribute("Brand", "bigacai")
+		plate:SetAttribute("BrandBoth", true)
+		plate:AddTag("EmpireBrand")
 	end
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
@@ -171,6 +188,15 @@ local function sync()
 				total = math.max(d.s or d.eta, d.eta, 1),
 			}
 		end
+		local product = Products.get(d.p)
+		if product and product.segment == "acai" and not trips[key].acai then
+			local trip = trips[key]
+			trip.acai = true
+			if trip.model then
+				trip.model:Destroy()
+				trip.model = nil
+			end
+		end
 		trips[key].arrives = arrives
 		seen[key] = true
 	end
@@ -207,7 +233,7 @@ local function step()
 		local camera = Workspace.CurrentCamera
 		local near = camera and (camera.CFrame.Position - Vector3.new(x, 0, z)).Magnitude < 700
 		if near then
-			local model = trip.model or build(trip.vehicle)
+			local model = trip.model or build(trip.vehicle, trip.acai)
 			trip.model = model
 			local at = Vector3.new(x, City.GROUND_Y + 0.3, z)
 			model:PivotTo(CFrame.lookAt(at, at + Vector3.new(dx, 0, dz)))

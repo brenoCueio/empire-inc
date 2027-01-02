@@ -10,6 +10,9 @@ Versões publicadas na experiência pública só existem com autorização do do
 - Big Açaí: 12 peças novas no Construir (balcão, quiosque, freezer, mesa, guarda-sol, letreiro, totem, cardápio digital, banner, painel, placa e copo gigante), 7 produtos especiais e 3 complementos. Lucro bruto simulado de $63 para $67 por minuto.
 - Copo de açaí montado em camadas conforme o pedido: no balcão por etapas, na mão do cliente e à mesa. Quem compra açaí senta se sobrar mesa e não a suja; sem mesa, leva na mão.
 - Atendente de açaí ($5/min, até 3, um por balcão): monta e entrega o copo atrás do balcão ou dentro do quiosque. Oferece complementos e o produto maior; numa loja de 1 caixa a simulação dá $5,8 a mais por minuto, antes do salário. O balcão segue funcionando sem ele.
+- Rótulos: as 19 marcas fictícias têm letra própria, escrita nas mercadorias da frente da prateleira e na miniatura do fornecedor.
+- Açaiteria: fachada, parede com papel da marca, moto com caixa térmica, mochila, furgão e caminhão frigorífico no Construir. O veículo do fornecedor leva a marca quando traz mercadoria de açaí. Balde de festa de 10 litros para o freezer ($205, um por cliente, nível 3).
+- Franquias: plano e primeiros números em docs/FRANCHISE.md. Nada no jogo ainda.
 - Embalagens da açaiteria: sacola da marca com copos tampados para quem compra mais de um, guardanapos e tampas no balcão, caixa de festa no quiosque. O atendente segura o copo pronto e o entrega.
 - Uniformes: camiseta como peça nova e a cor "Marca", que põe o logotipo no peito ou no avental e no boné de qualquer função.
 - Mercadorias: a cor principal da embalagem é sempre a da marca (19 marcas fictícias), igual no fornecedor, na prateleira, na cesta e no caixa.
