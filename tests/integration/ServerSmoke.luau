@@ -4094,6 +4094,51 @@ do
 			`vitrine aberta e vendendo ({data.shop.stats.sales - sales})`
 		)
 	end
+	-- Vitrine dos equipamentos: troca a das marcas e deixa tudo funcionando.
+	do
+		local DemoEquip = require("../../src/shared/Config/DemoEquip")
+		local AccessService = A:service("AccessService")
+		local cams = A:remote("DevCamera").sent
+		local seen, lastAt = 0, nil
+		for n, spot in DemoEquip.SPOTS do
+			local had = #(cams[p2] or {})
+			A:fire(p2, "DevCommand", "equip", n)
+			task.wait(0.6)
+			local list = cams[p2] or {}
+			local last = list[#list]
+			if #list == had + 1 and last[3] == "hold" and last[2] ~= lastAt then
+				seen += 1
+				lastAt = last[2]
+			else
+				print(`  equipamento sem câmera: {spot.key}`)
+			end
+		end
+		local data = DataService.getProfile(p2)
+		local items, cars, off = 0, 0, {}
+		for pid, e in data.estate.layout do
+			items += 1
+			cars += if data.shop.dealer and data.shop.dealer.lot[pid] then 1 else 0
+			if AccessService.inoperative(data)[pid] then
+				table.insert(off, e.i)
+			end
+		end
+		check(
+			seen == #DemoEquip.SPOTS and items == #DemoEquip.entries() and cars == 2 and #off == 0,
+			`vitrine dos equipamentos: {seen} pontos, {items} itens, {cars} carros, sem acesso: {table.concat(
+				off,
+				" "
+			)}`
+		)
+		for _ = 1, 240 do
+			ShopService._simulate(p2, 1)
+		end
+		local earned = {}
+		for _, id in { "workshop", "hotel" } do
+			local b = data.businesses[id]
+			earned[id] = b ~= nil
+		end
+		check(earned.workshop and earned.hotel, "oficina e hotel da vitrine atendendo")
+	end
 	-- Terreno cheio (limite de itens): monta aos poucos, a loja continua girando
 	-- e sair devolve o progresso de verdade.
 	task.wait(3)

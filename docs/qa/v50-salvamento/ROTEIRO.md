@@ -20,5 +20,7 @@ app, na experiência TESTE.
 
 Anote também qualquer aviso de "salvamento" ou "dados" que aparecer.
 Testes automáticos já conferem: o perfil volta igual do DataStore, campo por
-campo (teste do servidor); um shopping operando passa na validação e cabe numa
+campo (teste do servidor), mas só o que está no perfil: o carrinho do
+Fornecedor só passa a ser salvo com a correção da frente do fornecedor (até lá,
+o passo 6 do carrinho deve falhar); um shopping operando passa na validação e cabe numa
 chave; 10 mil peças usam menos da metade de uma chave.
