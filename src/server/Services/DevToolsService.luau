@@ -65,6 +65,7 @@ local COMMANDS = {
 	tour = true,
 	reward = true,
 	spot = true,
+	emptyLot = true,
 }
 -- Lotação de teste que o painel oferece (medição de fps, roteiro 0bn).
 local CROWD_SIZES = {
@@ -145,6 +146,12 @@ local function enterSandbox(player: Player, variant: string?, fill: number?)
 		return
 	end
 	EstateService.devGrant(player, SANDBOX_PARCELS, DemoStore.FLOORS)
+	-- "Terreno vazio": o mesmo perfil de teste em memória, sem nenhuma loja,
+	-- para testar uma peça sozinha. Nunca toca no perfil real.
+	if variant == "empty" then
+		NetService.get("Notify"):FireClient(player, "notify.dev.emptyOn")
+		return
+	end
 	BuildService.devBuild(player, DemoStore.entries())
 	-- Oficina (parcela 1,0): dois boxes e peças no depósito.
 	placeFirst(player, "service_bay", 0, 21, 37, 2, 16)
@@ -884,6 +891,11 @@ function DevToolsService.start()
 			if crowd and DataService.inSandbox(player) then
 				ShopService.devCrowd(player, crowd)
 			end
+		elseif command == "emptyLot" then
+			if DataService.inSandbox(player) then
+				exitSandbox(player)
+			end
+			enterSandbox(player, "empty")
 		elseif command == "fill" then
 			if DataService.inSandbox(player) then
 				exitSandbox(player)

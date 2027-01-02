@@ -3020,6 +3020,34 @@ do
 	-- nenhum item recusado, com expositores cheios e vendas no térreo.
 	-- Teste de tela adf62c0: a lotação escolhida antes de montar o shopping
 	-- se perdia (12 fixos com 100 escolhidos).
+	-- Terreno vazio (pedido do PC): perfil de teste sem nenhuma peça; o real
+	-- continua igual.
+	do
+		local realCash = real.personal.cash
+		local realItems = 0
+		for _ in real.estate.layout do
+			realItems += 1
+		end
+		A:fire(p2, "DevCommand", "emptyLot")
+		task.wait(0.2)
+		local lot = DataService.getProfile(p2)
+		local n = 0
+		for _ in lot.estate.layout do
+			n += 1
+		end
+		local after = 0
+		for _ in real.estate.layout do
+			after += 1
+		end
+		check(
+			DataService.inSandbox(p2) and lot ~= real and n == 0,
+			`terreno vazio: modo de teste sem peças ({n})`
+		)
+		check(
+			real.personal.cash == realCash and after == realItems,
+			"terreno vazio: perfil real intacto"
+		)
+	end
 	A:fire(p2, "DevCommand", "crowd", 100)
 	task.wait(0.1)
 	A:fire(p2, "DevCommand", "mall")
@@ -3101,6 +3129,61 @@ do
 			best >= 2 * per,
 			`carrinho: uma viagem põe mais de uma caixa ({best}, caixa de {per})`
 		)
+	end
+	-- Item 9 (salvamento): o shopping depois de minutos de operação tem tudo o
+	-- que entrou desde a última validação (padaria, açaí, posto, drive-thru,
+	-- estacionamento pago, máquinas, banco, carrinho do fornecedor). Se um
+	-- jogador tivesse isso no perfil real, ele precisa passar na validação e
+	-- caber no DataStore: tabela é lista 1..n ou só chaves de texto, sem NaN,
+	-- infinito, Vector3 ou Instance.
+	do
+		for _ = 1, 240 do
+			ShopService._simulate(p2, 1)
+		end
+		local ProfileSchema = require("../../src/server/Core/ProfileSchema")
+		local function storable(v: any, path: string): string?
+			local kind = type(v)
+			if kind == "number" then
+				return if v ~= v or v == math.huge or v == -math.huge then `{path}: {v}` else nil
+			elseif kind == "string" or kind == "boolean" then
+				return nil
+			elseif kind ~= "table" then
+				return `{path}: {typeof(v)}`
+			end
+			local n, strings, others = #v, 0, 0
+			for k in v do
+				if type(k) == "string" then
+					strings += 1
+				elseif not (type(k) == "number" and k % 1 == 0 and k >= 1 and k <= n) then
+					others += 1
+				end
+			end
+			if others > 0 or (strings > 0 and n > 0) then
+				return `{path}: mistura lista e chaves`
+			end
+			for k, child in v do
+				local bad = storable(child, `{path}.{tostring(k)}`)
+				if bad then
+					return bad
+				end
+			end
+			return nil
+		end
+		local mp = DataService.getProfile(p2)
+		local shopKeys = {}
+		for k in mp.shop do
+			table.insert(shopKeys, k)
+		end
+		table.sort(shopKeys)
+		print("    chaves da loja no shopping:", table.concat(shopKeys, " "))
+		local ok, why = ProfileSchema.validate(mp)
+		check(ok, `salvamento: perfil do shopping passa na validação ({why or "ok"})`)
+		local bad = storable(mp, "perfil")
+		check(bad == nil, `salvamento: perfil do shopping cabe no DataStore ({bad or "ok"})`)
+		local serde = require("@lune/serde")
+		local back = serde.decode("json", serde.encode("json", mp))
+		local ok2, why2 = ProfileSchema.validate(back)
+		check(ok2, `salvamento: perfil do shopping volta do JSON válido ({why2 or "ok"})`)
 	end
 	-- "Ir ao ponto" (teste a1621de): leva às mesas do restaurante, no 3º piso.
 	do
@@ -4265,6 +4348,20 @@ do
 			end
 		end
 		return nil
+	end
+	do
+		local keys = {}
+		for k in profileBob.shop do
+			table.insert(keys, k)
+		end
+		table.sort(keys)
+		print("    chaves da loja de Bob:", table.concat(keys, " "))
+		local top = {}
+		for k in profileBob do
+			table.insert(top, k)
+		end
+		table.sort(top)
+		print("    chaves do perfil de Bob:", table.concat(top, " "))
 	end
 	local where = s2 and diff(profileBob, s2.data, "perfil")
 	check(s2 ~= nil and where == nil, `perfil inteiro recuperado igual ({where or "ok"})`)

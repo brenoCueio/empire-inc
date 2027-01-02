@@ -248,6 +248,7 @@ local EARLY = 0.15
 local keys: { LostKeys.Key } = {}
 -- Teclas do teclado desde o clique, com letra ou sem: só para o log.
 local heardKeys = 0
+local firstKey = ""
 local listening = false
 local function listen()
 	if listening then
@@ -265,7 +266,15 @@ local function listen()
 				edited = true
 				return
 			end
+			if heardKeys == 1 then
+				firstKey = input.KeyCode.Name
+			end
+			-- Na tela (c9cbdf1) esta consulta voltou vazia em todas as letras: sem
+			-- ela, vale o código da própria tecla (letras e números são ASCII).
 			local char = UserInputService:GetStringForKeyCode(input.KeyCode)
+			if char == "" then
+				char = LostKeys.fromCode(input.KeyCode.Value)
+			end
 			if string.match(char, "^%w$") then
 				char = string.lower(char)
 				pressed ..= char
@@ -309,7 +318,7 @@ function Theme.quickFocus(box: TextBox)
 				local state = ClientState.get()
 				if state and state.devTools and (typed ~= "" or heardKeys > 0) then
 					print(
-						`[Campo] {box.Name} aos {wait}s: teclas={heardKeys} letras="{pressed}" campo="{typed}" devolve="{missing}"`
+						`[Campo] {box.Name} aos {wait}s: teclas={heardKeys} primeira={firstKey} letras="{pressed}" campo="{typed}" devolve="{missing}"`
 					)
 				end
 				if missing ~= "" then
