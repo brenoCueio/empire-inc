@@ -526,7 +526,7 @@ local SHORTCUTS: { [Enum.KeyCode]: string } = {
 }
 
 -- Esconder toda a interface, para olhar a empresa, tirar fotos e gravar. Volta
--- pela tecla F2, por qualquer atalho ou pelo botão apagado do canto.
+-- pela tecla F2, por qualquer atalho ou pelo botão apagado de baixo.
 local hidden: { [ScreenGui]: boolean }? = nil
 local showGui: ScreenGui? = nil
 function HudController.setHidden(on: boolean)
@@ -548,8 +548,8 @@ function HudController.setHidden(on: boolean)
 		back.ResetOnSpawn = false
 		back.DisplayOrder = 60
 		local b = Theme.button(back, "Show", Theme.colors.background)
-		b.AnchorPoint = Vector2.new(1, 0)
-		b.Position = UDim2.new(1, -12, 0, 12)
+		b.AnchorPoint = Vector2.new(0.5, 1)
+		b.Position = UDim2.new(0.5, 0, 1, -12)
 		b.Size = UDim2.fromOffset(190, Theme.TOUCH_MIN)
 		b.TextSize = 13
 		b.Text = t("hud.show")

@@ -4072,6 +4072,10 @@ function ShopService.devStock(player: Player)
 	for _, id in { "soda_can", "water_bottle", "juice_box", "pasta", "cookies", "rice_bag" } do
 		order(player, id, 4)
 	end
+	-- Hortifrúti e congelados: a banca e os freezers também recebem no teste.
+	for _, id in { "bananas", "frozen_pizza" } do
+		order(player, id, 2)
+	end
 	StockLogic.rushAll(profile.shop, os.time())
 	ShopService.deliver(player)
 	-- Metade vai ao depósito e às prateleiras; o resto fica na doca para

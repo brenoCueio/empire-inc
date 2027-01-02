@@ -36,6 +36,18 @@ return function(t)
 			end
 		end)
 
+		t.it("com pouco estoque, todo nível mostra mercadoria na frente", function()
+			local slots = GoodsLayout.slots(LEVELS, 48, 1)
+			local seen, front = {}, slots[1].z
+			for i = 1, 24 do
+				seen[slots[i].y] = true
+				t.eq(slots[i].z, front, "fila da frente primeiro")
+			end
+			for _, lv in LEVELS do
+				t.truthy(seen[lv.y], `nível {lv.y} vazio com metade do estoque`)
+			end
+		end)
+
 		t.it("gôndola de 2 seções: metade das posições em cada lado", function()
 			local slots = GoodsLayout.slots(LEVELS, 96, 2)
 			local left, right = 0, 0
