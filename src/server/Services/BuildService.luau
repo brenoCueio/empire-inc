@@ -158,6 +158,12 @@ local function render(folder: Instance, territory: any, estate: any, pid: string
 	local color = entry.c and Build.PALETTE[entry.c]
 	local material = entry.m and Build.MATERIALS[entry.m]
 	local accent = entry.a and Build.PALETTE[entry.a]
+	-- Piso de andar alto fica logo abaixo do nível do andar. Com ele em cima do
+	-- nível, o fundo das peças do andar coincidia com o fundo da laje e, de
+	-- baixo, aparecia como furo preto no forro (quadros MH e MI, adf62c0).
+	if item.shape == "floor" and (entry.f or 0) > 0 then
+		base = base * CFrame.new(0, -(item.h or 0), 0)
+	end
 	local model = ItemModel.build(RBX, item, Estate.CELL, base, {
 		color = color,
 		material = material,

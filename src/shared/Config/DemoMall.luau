@@ -825,6 +825,34 @@ function DemoMall.entries(): { Entry }
 	add("garden_seat", 45, 30, 0, F4)
 	add("garden_seat", 60, 30, 0, F4)
 	add("brand_fascia", 52, 20, 0, F4)
+	-- Terraço ocupado (quadro MM, adf62c0: só um banco e as luzes): mesas de
+	-- bistrô, espreguiçadeiras, árvores em vaso, fogo de chão, churrasqueira e
+	-- guarda-corpo de vidro em toda a borda da cobertura.
+	for _, spot in { { 34, 27 }, { 38, 27 }, { 34, 30 }, { 38, 30 }, { 63, 27 }, { 63, 30 } } do
+		add("bistro_set", spot[1], spot[2], 0, F4)
+	end
+	for _, x in { 33, 35, 37, 39, 64, 66 } do
+		add("sun_lounger", x, 35, 0, F4)
+	end
+	for _, spot in { { 32, 20 }, { 32, 38 }, { 46, 38 }, { 58, 20 }, { 66, 38 } } do
+		add("potted_tree", spot[1], spot[2], 0, F4)
+	end
+	add("fire_pit", 41, 31, 0, F4)
+	add("patio_heater", 40, 28, 0, F4)
+	add("patio_heater", 62, 33, 0, F4)
+	add("picnic_table", 41, 36, 0, F4)
+	add("bbq_grill", 44, 37, 0, F4)
+	for _, x in { 44, 48, 56 } do
+		add("flower_bed", x, 22, 0, F4)
+	end
+	for x = BX0, BX1 do
+		add("railing_glass", x, BZ0, 0, F4)
+		add("railing_glass", x, BZ1, 2, F4)
+	end
+	for z = BZ0, BZ1 do
+		add("railing_glass", BX0, z, 3, F4)
+		add("railing_glass", BX1, z, 1, F4)
+	end
 
 	return list
 end

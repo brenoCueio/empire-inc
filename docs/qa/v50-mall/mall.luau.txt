@@ -271,7 +271,10 @@ local function make(clock: number, eye: any, at: any, fov: number?): any
 	for n, e in DemoMall.entries() do
 		local item = Catalog.get(e.i)
 		local lx, lz = BuildLogic.localCenter(item, e.x, e.z, e.r, CELL)
-		local base = CF.new(W(lx, lz, (e.f or 0) * Estate.FLOOR_HEIGHT))
+		-- Como no jogo (BuildService.render): piso de andar alto fica logo
+		-- abaixo do nível do andar.
+		local sink = if item.shape == "floor" and (e.f or 0) > 0 then item.h or 0 else 0
+		local base = CF.new(W(lx, lz, (e.f or 0) * Estate.FLOOR_HEIGHT - sink))
 			* CF.Angles(0, -e.r * math.pi / 2, 0)
 		-- Como no jogo: elevador vai até o andar mais alto construído + 1
 		-- (laje no andar 1 = 2 pisos).
@@ -322,11 +325,13 @@ local SHOTS = {
 	{ "MG", 14, cellW(64.5, 30.6, EYE), cellW(60, 38, 3.5), 75 },
 	-- Parte 3: praça de alimentação (2º piso), restaurante e cinema (3º),
 	-- academia e escritório (4º) e o terraço, do saguão de cada andar.
-	{ "MH", 14, cellW(57.5, 30, 12 + EYE), cellW(63, 36, 12 + 3), 75 },
+	-- MH e ML: o olho ficava no plano da parede do saguão (x 57) e o batente
+	-- tapava metade do quadro (adf62c0). Agora fica dentro da sala.
+	{ "MH", 14, cellW(59.5, 30.5, 12 + EYE), cellW(63, 36, 12 + 3), 75 },
 	{ "MI", 14, cellW(49, 31, 24 + EYE), cellW(38, 24, 24 + 3), 75 },
 	{ "MJ", 14, cellW(62, 22, 24 + EYE), cellW(62, 38, 24 + 4), 75 },
 	{ "MK", 14, cellW(49, 31, 36 + EYE), cellW(38, 24, 36 + 3), 75 },
-	{ "ML", 14, cellW(57.5, 30, 36 + EYE), cellW(62, 23, 36 + 3), 75 },
+	{ "ML", 14, cellW(59.2, 33.5, 36 + EYE), cellW(62, 23, 36 + 3), 75 },
 	{ "MM", 20.5, cellW(54, 30, 48 + EYE), cellW(46, 22, 48 + 2), 75 },
 }
 for _, s in SHOTS do

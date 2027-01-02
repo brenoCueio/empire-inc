@@ -185,12 +185,15 @@ local function noteBlock(kind: string, pid: string?, at: Vector3?, far: number?,
 		ReplicatedStorage:SetAttribute(
 			"EmpireLastBlock",
 			string.format(
-				"%s %s %s longe=%s chegou=%s | %s",
+				-- Minuto do servidor: o medidor mostra o último bloqueio até vir
+				-- outro, e no teste adf62c0 um caso só pareceu bloqueio contínuo.
+				"%s %s %s longe=%s chegou=%s no minuto %d | %s",
 				kind,
 				pid or "?",
 				where,
 				if far then string.format("%.1f", far) else "?",
 				tostring(reached),
+				math.floor(os.clock() / 60),
 				table.concat(totals, ", ")
 			)
 		)

@@ -117,6 +117,22 @@ return function(t)
 			t.truthy(items <= 3000, `{items} itens nas partes 1 a 3`)
 		end)
 
+		t.it("terraço ocupado e com guarda-corpo em toda a borda (quadro MM)", function()
+			local objects, rails = 0, 0
+			for _, entry in DemoMall.entries() do
+				if entry.f == 4 then
+					local item = Catalog.get(entry.i)
+					if entry.i == "railing_glass" then
+						rails += 1
+					elseif item and item.layer == "object" then
+						objects += 1
+					end
+				end
+			end
+			t.truthy(objects >= 30, `peças no terraço: {objects}`)
+			t.eq(rails, 2 * (36 + 20))
+		end)
+
 		t.it(
 			"parte 3: praça de alimentação, restaurante, cinema, academia e escritório",
 			function()
