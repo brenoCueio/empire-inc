@@ -313,6 +313,13 @@ buildMall = function(player: Player, data: any)
 					-- lacrado do depósito. Teste de tela adf62c0: eletrônicos
 					-- sem nenhuma venda (depósito vazio).
 					local product = Products.get(pick)
+					-- Teste de tela c4b61f1: o movimento caía com o tempo e "faltou
+					-- produto" virou o 2º motivo. O depósito começava vazio e os
+					-- repositores não tinham o que repor. Três reposições de cada.
+					if product and product.unitsPerBox > 0 and not product.sealed then
+						data.shop.stock[pick] = (data.shop.stock[pick] or 0)
+							+ math.ceil(3 * d.units / sections / product.unitsPerBox)
+					end
 					if product and product.sealed then
 						data.shop.stock[pick] = (data.shop.stock[pick] or 0) + 20
 						for _, addonId in product.addons or {} do
@@ -341,7 +348,7 @@ buildMall = function(player: Player, data: any)
 	end
 	for role, n in
 		pairs(
-			{ cashier = 6, restocker = 2, stocker = 1, cleaner = 1, boxoffice = 1 } :: { [string]: number }
+			{ cashier = 6, restocker = 3, stocker = 1, cleaner = 1, boxoffice = 1 } :: { [string]: number }
 		)
 	do
 		local spec = (Store.STAFF :: any)[role]

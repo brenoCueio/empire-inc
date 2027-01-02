@@ -2942,6 +2942,15 @@ do
 			end
 		end
 		check(sealed > 0, `shopping: lacrados de eletrônicos no depósito ({sealed})`)
+		-- Depósito com reposição para o que está exposto.
+		local backed, shown = 0, 0
+		for _, shelf in mall.shop.shelves do
+			shown += 1
+			if (mall.shop.stock[shelf.p] or 0) > 0 then
+				backed += 1
+			end
+		end
+		check(backed >= shown * 0.9, `shopping: depósito com reposição ({backed}/{shown})`)
 	end
 	local mallPts = ShopService._points(p2)
 	local doorAt: any = nil
