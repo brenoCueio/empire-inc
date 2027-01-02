@@ -300,6 +300,25 @@ return function(t)
 			t.falsy((ProfileSchema.validate(p)))
 		end)
 
+		t.it("carrinho: guarda só produto conhecido e some quando esvazia", function()
+			local p = ProfileSchema.default(0)
+			local book = SupplyBook.of(p)
+			local lines = OrderLogic.parseCart({ { p = "soda_can", u = 5 }, { p = "x", u = 1 } })
+			SupplyBook.setCart(book, lines :: any, function(id)
+				return id == "soda_can"
+			end)
+			t.eq(#book.cart, 1)
+			t.eq(book.cart[1].u, 5)
+			t.truthy((ProfileSchema.validate(p)))
+			SupplyBook.setCart(book, OrderLogic.parseCart({}) :: any, function()
+				return true
+			end)
+			t.eq(book.cart, nil)
+			t.eq(OrderLogic.parseCart({ { p = "soda_can", u = 0 } }), nil)
+			book.cart = { { p = "soda_can", u = 0 } }
+			t.falsy((ProfileSchema.validate(p)))
+		end)
+
 		t.it("vendas recentes somam hoje e ontem e esquecem o resto", function()
 			local book = SupplyBook.new()
 			SupplyBook.noteSold(book, { a = 2 }, 0)

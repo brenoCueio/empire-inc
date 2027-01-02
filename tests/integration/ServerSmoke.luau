@@ -2228,6 +2228,16 @@ do
 	end, 3, "favorito e lista salvos")
 	check(bobProfile.supply.fav.nao_existe == nil, "produto inexistente não vira favorito")
 	check(bobProfile.supply.view.sort == "cheap", "filtros salvos")
+	A:fire(p2, "SaveSupplyCart", { { p = "soda_can", u = 5 }, { p = "nao_existe", u = 2 } })
+	task.wait(0.1)
+	check(
+		#bobProfile.supply.cart == 1 and bobProfile.supply.cart[1].u == 5,
+		"carrinho guardado, sem produto inexistente"
+	)
+	A:fire(p2, "SaveSupplyCart", { { p = "soda_can", u = -5 } })
+	A:fire(p2, "SaveSupplyCart", {})
+	task.wait(0.1)
+	check(bobProfile.supply.cart == nil, "carrinho esvaziado também é guardado")
 	check(
 		(require("../../src/server/Core/ProfileSchema").validate(bobProfile)),
 		"perfil com pedidos novos continua válido"
@@ -4171,6 +4181,8 @@ do
 		BIG
 	)
 	check(Build.devFill(big, entries) == BIG, "Gil tem 2.000 itens no perfil real")
+	A:fire(big, "SaveSupplyCart", { { p = "soda_can", u = 5 }, { p = "water_bottle", u = 7 } })
+	task.wait(0.1)
 	local function count(layout: any): number
 		local n = 0
 		for _ in layout do
@@ -4196,6 +4208,14 @@ do
 	)
 	local saved = DataService.getProfile(back)
 	check(saved ~= nil and count(saved.estate.layout) == BIG, "nenhum item se perde ao sair")
+	-- Teste de tela aa9d6de (0sv): o carrinho voltava vazio. Ele chega ao
+	-- aparelho sem que o aparelho precise pedir.
+	local book = A:remote("SupplySync"):last(back)
+	local cart = book and book[1].cart or {}
+	check(
+		#cart == 2 and cart[1].p == "soda_can" and cart[1].u == 5 and cart[2].u == 7,
+		"carrinho do Fornecedor volta igual ao sair e entrar"
+	)
 	waitFor(function()
 		return models(back) == BIG
 	end, 60, "terreno grande remontado inteiro")

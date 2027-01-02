@@ -6,6 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-02
+- Carrinho do Fornecedor: fica guardado no perfil e volta ao entrar (antes vivia só no aparelho; teste de tela aa9d6de, 0sv). O Modo de teste tem o carrinho dele. Favoritos e filtros também chegam quando o perfil demora a carregar. Chave opcional supply.cart, sem versão nova do perfil.
 - Limpeza de terreno grande: quem entra não espera mais (no Studio, 10.000 itens levavam uns 5 minutos). As peças antigas vão para uma pasta à parte; o jogador recebe um território livre e, com o servidor cheio, espera só o que está nas parcelas dele, com a limpeza até 4 vezes mais rápida. Limpezas grandes escrevem "[Limpeza]" no log, com tempo e custo.
 - Finanças: o pão de queijo e o croissant assados na casa contam na Padaria, que pagou padeiro e ingredientes. Antes a receita ia para a Cafeteria e a Padaria mostrava só despesa.
 - Funcionários: o repositor e o padeiro usam o depósito mais perto do destino, de preferência no mesmo andar. Antes todos usavam o primeiro depósito, no térreo.

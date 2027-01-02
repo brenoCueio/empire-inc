@@ -399,7 +399,13 @@ scenes.fuel = fuel({
 	bays = 2,
 	working = 2,
 	count = { fuel = 2, ev = 1, air = 1, wash = 1, vacuum = 1 },
-	sold = { oil = { n = 6, r = 390 }, air = { n = 5, r = 30 }, vacuum = { n = 7, r = 70 }, ev = { n = 9, r = 228 }, wash = { n = 14, r = 350 } },
+	sold = {
+		oil = { n = 6, r = 390 },
+		air = { n = 5, r = 30 },
+		vacuum = { n = 7, r = 70 },
+		ev = { n = 9, r = 228 },
+		wash = { n = 14, r = 350 },
+	},
 	lure = 20,
 	store = true,
 	visits = 17,
@@ -713,6 +719,34 @@ scenes.guide = company("OrderGuideController", function(C, ctx)
 end)
 scenes.map = company("MapController", function(C)
 	C.toggle()
+end)
+
+-- Carrinho guardado: volta ao entrar, e o Modo de teste tem o dele.
+scenes.supplyCartBack = company("SupplyController", function(C, ctx)
+	local store = ctx.load("src/client/Supply/SupplyStore")
+	local function sync(units, test)
+		ctx.remote("SupplySync").OnClientEvent:Fire({
+			no = 1,
+			fav = {},
+			got = {},
+			sold = {},
+			lists = {},
+			last = {},
+			cart = if units then { { p = "soda_can", u = units } } else {},
+			test = test,
+		})
+	end
+	sync(5, false)
+	assert(store.units("soda_can") == 5, "carrinho volta ao entrar")
+	store.setUnits("soda_can", 8)
+	sync(5, false)
+	assert(store.units("soda_can") == 8, "aviso comum não desfaz a mudança")
+	sync(nil, true)
+	assert(#store.cart() == 0, "Modo de teste começa com o carrinho dele")
+	sync(8, false)
+	assert(store.units("soda_can") == 8, "carrinho real volta ao sair do teste")
+	C.toggle()
+	ctx.press("cart")
 end)
 
 -- Lista em uso: categoria, ordem, filtro, quantidade e adicionar.

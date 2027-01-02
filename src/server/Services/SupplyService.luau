@@ -58,6 +58,9 @@ local function sync(player: Player)
 		lists = book.lists,
 		last = book.last or {},
 		view = book.view,
+		cart = book.cart or {},
+		-- Modo de teste usa outro perfil: o aparelho troca de carrinho junto.
+		test = DataService.inSandbox(player),
 	})
 end
 
@@ -164,6 +167,7 @@ local function place(player: Player, mode: string, raw: any)
 	end
 	local now = os.time()
 	SupplyBook.noteOrder(book, lines, now)
+	book.cart = nil
 	if mode == "delivery" then
 		OrderLogic.placeDelivery(shop, quote, number, now, seconds)
 	elseif mode == "driver" then
@@ -307,6 +311,26 @@ function SupplyService.start()
 		if profile then
 			SupplyBook.of(profile).view = SupplyBook.cleanView(view)
 		end
+	end)
+	SecurityService.listen("SaveSupplyCart", {
+		capacity = 6,
+		perSecond = 3,
+		validate = function(lines: any, ...)
+			return select("#", ...) == 0 and OrderLogic.parseCart(lines) ~= nil
+		end,
+	}, function(player: Player, raw: any)
+		local profile = DataService.getProfile(player)
+		local lines = OrderLogic.parseCart(raw)
+		if profile and lines then
+			SupplyBook.setCart(SupplyBook.of(profile), lines, function(id)
+				return OrderLogic.buyable(Products.get(id))
+			end)
+		end
+	end)
+	-- O aparelho pode pedir o caderno antes de o perfil carregar (e o pedido é
+	-- descartado): manda também quando o terreno entra, e ao trocar de perfil.
+	EstateService.onMaterialized(function(player: Player)
+		sync(player)
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		busy[player] = nil
