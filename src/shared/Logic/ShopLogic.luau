@@ -139,6 +139,7 @@ export type Event = {
 	stars: number?,
 	shelves: { string }?,
 	byProduct: { [string]: number }?,
+	costs: { [string]: number }?, -- custo de tabela do vendido, por produto
 	-- Saída sem compra: motivo verificável (missing, browse, queueFull,
 	-- slowQueue, noCheckout, noCabin, blocked) e produto que faltou.
 	cause: string?,
@@ -1670,7 +1671,9 @@ local function checkout(
 	shop: any,
 	c: Customer,
 	products: any
-): (number, number, { [string]: number }, { [string]: number })
+): (number, number, { [string]: number }, { [string]: number }, {
+	[string]: number,
+})
 	release(sim, c)
 	local units, amount = 0, 0
 	-- Unidades por produto (vendas recentes no fornecedor).
@@ -1681,6 +1684,12 @@ local function checkout(
 	-- Valor por produto: o serviço separa o relatório de cada negócio
 	-- (varejo, cafeteria...) no mesmo saldo.
 	local byProduct: { [string]: number } = {}
+	-- Custo da mercadoria vendida por produto, pelo preço de tabela do
+	-- fornecedor (Finanças: lucro sobre o vendido).
+	local costByProduct: { [string]: number } = {}
+	local function cost(id: string, value: number)
+		costByProduct[id] = (costByProduct[id] or 0) + value
+	end
 	for _, line in c.basket do
 		local s = if line.shelf then shop.shelves[line.shelf] else nil
 		if line.sealed then
@@ -1690,6 +1699,7 @@ local function checkout(
 				note(line.p, line.u)
 				amount += line.u * line.price
 				byProduct[line.p] = (byProduct[line.p] or 0) + line.u * line.price
+				cost(line.p, line.u * ShopLogic.unitCost(line.p, products))
 			else
 				c.missing += 1
 			end
@@ -1706,6 +1716,7 @@ local function checkout(
 				for _, part in line.parts do
 					shop.shelves[part.shelf].u -= part.u
 					note(part.p, part.u)
+					cost(line.p, part.u * ShopLogic.unitCost(part.p, products))
 				end
 				units += 1
 				amount += line.price
@@ -1720,6 +1731,7 @@ local function checkout(
 				units += 1
 				amount += res.price
 				byProduct[sold] = (byProduct[sold] or 0) + res.price
+				cost(sold, res.cost or 0)
 			else
 				c.missing += 1
 			end
@@ -1730,10 +1742,21 @@ local function checkout(
 			note(line.p, u)
 			amount += u * line.price
 			byProduct[line.p] = (byProduct[line.p] or 0) + u * line.price
+			cost(line.p, u * ShopLogic.unitCost(line.p, products))
 		end
 	end
 	c.basket = {}
-	return units, amount, byProduct, unitsSold
+	return units, amount, byProduct, unitsSold, costByProduct
+end
+
+-- Custo de uma unidade pelo preço de tabela do fornecedor (caixa ÷ unidades).
+-- Receita (estação) e serviço não têm caixa: 0 aqui, o custo vem da receita.
+function ShopLogic.unitCost(id: string, products: any): number
+	local p = products.get(id)
+	if not p or (p.unitsPerBox or 0) <= 0 then
+		return 0
+	end
+	return (p.boxCost or 0) / p.unitsPerBox
 end
 
 local function basketUnits(c: Customer): (number, number)
@@ -2265,7 +2288,7 @@ function ShopLogic.step(
 						dines = true
 					end
 				end
-				local units, amount, byProduct, sold = checkout(sim, shop, c, products)
+				local units, amount, byProduct, sold, costs = checkout(sim, shop, c, products)
 				local started = sim.payStart and sim.payStart[c.id]
 				if started then
 					(sim.payStart :: { [number]: number })[c.id] = nil
@@ -2313,6 +2336,7 @@ function ShopLogic.step(
 					units = units,
 					byProduct = byProduct,
 					sold = sold,
+					costs = costs,
 					stars = c.stars,
 				})
 				if seat then
