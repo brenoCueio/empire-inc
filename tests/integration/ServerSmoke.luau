@@ -364,6 +364,9 @@ local function bootServer(dataStores, jobId)
 	function server:service(name)
 		return requireModule(self.services[name])
 	end
+	function server:world(name)
+		return requireModule(self.services.ShopService.Parent.Parent.World[name])
+	end
 	function server:remote(name)
 		return net.get(name)
 	end
@@ -1158,6 +1161,56 @@ do
 	check(refunded == 480, "melhorias devolvidas ao retirar")
 	bobShop.partial = nil
 	bobShop.stock.soda_can = nil
+
+	print("Uso pago: ficha sem estoque, poltrona com o cliente sentado")
+	local chair: string? = nil
+	for x = 40, 59 do
+		for z = 1, 3 do
+			if not chair then
+				A:fire(p2, "PlaceItem", "massage_chair", x, z, 0, 0)
+				task.wait(0.1)
+				chair = pidOf("massage_chair")
+			end
+		end
+	end
+	assert(chair, "sem lugar para a poltrona")
+	local function paid(): any
+		return bobShop.machines and bobShop.machines.list[chair]
+	end
+	waitFor(function()
+		return paid() ~= nil
+	end, 3, "a poltrona entra no registro")
+	check(#paid().s == 0, "uso pago não tem estoque")
+	local xp = bobShop.machines.seq
+	for _ = 1, 300 do
+		ShopService._simulate(p2, 1)
+	end
+	check(paid().n > 0 and bobShop.machines.seq - xp == paid().n, "fichas cobradas uma a uma")
+	check(paid().r == paid().n * 8 and paid().c == 0, "ficha pelo preço tabelado, sem custo")
+	check(bobProfile.businesses.fun ~= nil, "fichas entram em Entretenimento")
+	-- Aqui não há bonecos do Roblox: confere sentar e levantar num falso.
+	local Visuals = A:world("CustomerVisuals")
+	local stood = roblox.CFrame.new(10, 3, 5)
+	local pose: string? = nil
+	local body = { CFrame = stood, Anchored = false }
+	local doll = { PrimaryPart = body }
+	function doll:SetAttribute(_, value)
+		pose = value
+	end
+	local ctx: any = { npcs = { c = { model = doll } } }
+	Visuals.sitOn(ctx, "c", roblox.CFrame.new(10, 0, 2))
+	check(pose == "sit" and body.Anchored and body.CFrame.Z == 2, "cliente senta na poltrona")
+	Visuals.stand(ctx, "c")
+	check(pose == nil and not body.Anchored and body.CFrame == stood, "e levanta onde estava")
+	A:fire(p2, "FillShelf", chair)
+	A:fire(p2, "MachineAction", chair, "product", 1, "soda_can")
+	A:fire(p2, "MachineAction", chair, "restock")
+	task.wait(0.2)
+	check(#paid().s == 0, "abastecer ou escolher produto não muda a ficha")
+	A:fire(p2, "RemoveItem", chair)
+	waitFor(function()
+		return paid() == nil
+	end, 3, "poltrona retirada")
 end
 
 print("Funcionários: estoquista e repositor")

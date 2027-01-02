@@ -1040,6 +1040,9 @@ auditar o catálogo e dar função ao que já existe.
   senhas, consulta de preço; cada um com vantagem e custo (compra, capacidade,
   manutenção).
 - **Entretenimento** por habilidade, sem aposta nem prêmio aleatório pago.
+  Implementado em 2027-01-01 (docs/MACHINES.md): 13 peças cobram ficha por
+  tempo de uso, sem estoque e sem prêmio; a máquina de pelúcia vende o produto
+  escolhido.
 - **Serviços independentes**: lavanderia, lava-rápido, barbearia e salão,
   impressão, estúdio de fotografia. **Posto de combustível** com frentistas e
   combustível comprado de fornecedor.
