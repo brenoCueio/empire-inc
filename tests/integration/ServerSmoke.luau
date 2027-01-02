@@ -3361,6 +3361,85 @@ do
 		run(1)
 		check(mall.shop.fuel.l == tank + 500, "posto: caminhão descarregou no tanque")
 	end
+	-- Drive-thru: caminho de verdade no shopping, comida da estação, venda no
+	-- livro-caixa do negócio da comida, e fecha sem atendente ou sem caminho.
+	do
+		local Drive = A:service("DriveThruService")
+		local BuildLayout =
+			A.require(A.place:GetService("ReplicatedStorage").Shared.Logic.LayoutView)
+		local rt: any = {
+			visuals = { busy = {}, cars = {}, npcs = {} },
+			sim = {},
+			rng = math.random,
+		}
+		-- Sem ceder a vez, para a loja viva não vender no meio da conta.
+		local function run(seconds: number, workers: number)
+			for _ = 1, seconds do
+				Drive.tick(p2, mall, rt, 1, workers)
+			end
+		end
+		local function revenue(): number
+			local total = 0
+			for _, b in mall.businesses do
+				total += b.revenue
+			end
+			return total
+		end
+		check((mall.shop.staff.drivethru or 0) == 1, "drive-thru: shopping tem atendente")
+		check(
+			Drive.post(p2, mall.estate.layout, 1) ~= nil,
+			"drive-thru: atendente tem lugar na janela"
+		)
+		mall.shop.open = true
+		mall.shop.drive = nil
+		run(60, 0)
+		check(
+			mall.shop.drive == nil and rt.driveTrouble == "staff",
+			`drive-thru: sem atendente não recebe carros ({rt.driveTrouble})`
+		)
+		local before, cash = revenue(), mall.personal.cash
+		run(300, 1)
+		local drive = mall.shop.drive
+		check(
+			drive ~= nil
+				and drive.n >= 3
+				and revenue() - before == drive.r
+				and mall.personal.cash - cash == drive.r,
+			`drive-thru: {drive and drive.n} carros pagaram {drive and drive.r} ({rt.driveTrouble})`
+		)
+		-- Obra longe da pista não mexe com quem está na fila.
+		local queued = rt.drive
+		BuildLayout.touch(mall.estate.layout)
+		run(1, 1)
+		check(rt.drive == queued, "drive-thru: obra em outro lugar não desfaz a fila")
+		-- Tira o primeiro trecho da descida: entra, mas não sai.
+		local roadPid
+		for pid, e in mall.estate.layout do
+			if e.i == "road_3" and e.x == 80 and e.z == 6 then
+				roadPid = pid
+			end
+		end
+		local road = mall.estate.layout[roadPid]
+		mall.estate.layout[roadPid] = nil
+		BuildLayout.touch(mall.estate.layout)
+		local sold = mall.shop.drive.n
+		run(120, 1)
+		check(
+			rt.driveTrouble == "exit" and mall.shop.drive.n == sold,
+			`drive-thru: sem volta à rua não funciona ({rt.driveTrouble})`
+		)
+		mall.estate.layout[roadPid] = road
+		BuildLayout.touch(mall.estate.layout)
+		A:fire(p2, "DriveThruOpen", "x")
+		task.wait(0.2)
+		check(not mall.shop.drive.off, "drive-thru: recusa pedido malformado")
+		A:fire(p2, "DriveThruOpen")
+		task.wait(0.2)
+		check(mall.shop.drive.off == true, "drive-thru: dono fecha pelo painel")
+		A:fire(p2, "DriveThruOpen")
+		task.wait(0.2)
+		check(mall.shop.drive.off == nil, "drive-thru: dono reabre pelo painel")
+	end
 	-- Estacionamento pago: acesso ao totem, cobrança pelo livro-caixa e recusa
 	-- quando falta a cancela.
 	do

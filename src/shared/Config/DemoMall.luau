@@ -25,7 +25,7 @@ local DemoMall = {}
 
 export type Entry = { i: string, x: number, z: number, f: number, r: number }
 
-DemoMall.PARCELS = { "1,0", "2,0", "3,0", "1,1", "2,1", "3,1" }
+DemoMall.PARCELS = { "1,0", "2,0", "3,0", "1,1", "2,1", "3,1", "4,0" }
 DemoMall.FLOORS = 5
 
 -- Prédio: x 32..67 (36 células = 144 studs), z 20..39 (80 studs).
@@ -103,6 +103,22 @@ function DemoMall.entries(): { Entry }
 	add("asphalt_dark_3", 23, 19)
 	add("asphalt_dark_3", 20, 19)
 	add("asphalt_dark_3", 20, 16)
+	-- Drive-thru na parcela da direita: entra e sai pela rua da frente, sobe
+	-- pela pista de fora (totem), passa pelas janelas em cima e desce.
+	for x = 80, 92, 3 do
+		add("road_3", x, 0)
+	end
+	for z = 3, 9, 3 do
+		add("road_3", 92, z)
+	end
+	for x = 80, 89, 3 do
+		add("road_3", x, 9)
+	end
+	add("road_3", 80, 3)
+	add("road_3", 80, 6)
+	add("drive_menu", 91, 5, 3)
+	add("drive_pay", 88, 8)
+	add("drive_window", 84, 8)
 	-- Corredor de pedestres da rua até a entrada, e calçada da fachada.
 	for x = 50, 54, 2 do
 		for _, z in { 3, 5, 7, 9, 11, 16, 18 } do

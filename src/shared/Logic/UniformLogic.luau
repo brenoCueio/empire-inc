@@ -34,6 +34,7 @@ UniformLogic.SYMBOLS = table.freeze({
 	receptionist = "key",
 	seller = "star",
 	boxoffice = "ticket",
+	drivethru = "burger",
 })
 
 export type Spec = { p: string, c: number, h: boolean }
@@ -47,6 +48,7 @@ local DEFAULTS: { [string]: Spec } = {
 	receptionist = { p = "shirt", c = 6, h = false },
 	seller = { p = "shirt", c = 5, h = false },
 	boxoffice = { p = "vest", c = 7, h = false },
+	drivethru = { p = "apron", c = 1, h = true },
 }
 
 local function isPiece(p: any): boolean
@@ -303,6 +305,17 @@ function UniformLogic.parts(spec: Spec, role: string): { Piece }
 			offset = { 0.56, 0.35, -0.64 },
 			color = { 90, 30, 30 },
 		})
+	elseif symbol == "burger" then
+		-- Lanche: pão, carne e pão.
+		for k, c in { { 224, 160, 80 }, { 110, 60, 40 }, { 224, 160, 80 } } do
+			table.insert(out, {
+				anchor = "UpperTorso",
+				name = "UniSymbol",
+				size = { 0.2, 0.05, 0.04 },
+				offset = { 0.5, 0.35 + (2 - k) * 0.055, -0.64 },
+				color = c,
+			})
+		end
 	elseif symbol == "gear" then
 		-- Engrenagem: disco com dois dentes cruzados.
 		table.insert(out, {

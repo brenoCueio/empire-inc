@@ -489,6 +489,28 @@ function Parking.freeCells(
 	return out
 end
 
+-- O carro cabe com o centro nesta célula do térreo? Lê o layout uma vez (para
+-- quem faz a própria busca: DriveThruLogic).
+function Parking.open(
+	layout: { [string]: any },
+	catalog: any,
+	build: any,
+	size: number
+): (number, number) -> boolean
+	local net = network(layout, catalog, build, size)
+	local known: { [number]: boolean } = {}
+	return function(x: number, z: number): boolean
+		if z < -2 or x < 1 or x > size - 2 or z > size - 2 then
+			return false
+		end
+		local k = key(size, x, z, 0)
+		if known[k] == nil then
+			known[k] = clear(net, x, z, 0)
+		end
+		return known[k]
+	end
+end
+
 -- Estado de cada vaga do terreno: { [pid] = { ok, reason, route } }.
 function Parking.survey(
 	layout: { [string]: any },

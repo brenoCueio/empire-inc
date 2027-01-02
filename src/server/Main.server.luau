@@ -23,6 +23,7 @@ local ORDER = {
 	"AccessService",
 	"PaidParkingService",
 	"FuelService",
+	"DriveThruService",
 	"MachineService",
 	"ShopService",
 	"VehicleService",

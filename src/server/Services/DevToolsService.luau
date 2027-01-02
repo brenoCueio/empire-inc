@@ -391,7 +391,7 @@ buildMall = function(player: Player, data: any, fill: number?)
 	end
 	for role, n in
 		pairs(
-			{ cashier = 6, restocker = 3, stocker = 1, cleaner = 1, boxoffice = 1 } :: { [string]: number }
+			{ cashier = 6, restocker = 3, stocker = 1, cleaner = 1, boxoffice = 1, drivethru = 1 } :: { [string]: number }
 		)
 	do
 		local spec = (Store.STAFF :: any)[role]

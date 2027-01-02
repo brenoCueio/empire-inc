@@ -1578,6 +1578,67 @@ local function orderRecipe(
 	})
 end
 
+-- Montagem atômica na estação; sem ingrediente, oferece o pedido mais parecido
+-- que ainda dá. Devolve o resultado (nil = faltou) e o tamanho que saiu.
+function ShopLogic.assembleLine(shop: any, line: any): (any?, string)
+	local stock = shop.station and shop.station[line.station]
+	local menu = RecipeLogic.MENUS[line.menu or ""]
+	if not stock or not menu then
+		return nil, line.p
+	end
+	local order = {
+		size = line.p,
+		flavor = line.flavor,
+		extras = line.extras,
+		remove = line.remove,
+	}
+	local res = RecipeLogic.assemble(stock, menu, order)
+	if res then
+		return res, line.p
+	end
+	local other = RecipeLogic.substitute(stock, menu, order, function(id)
+		return ShopLogic.menuOn(shop, line.station, id)
+	end)
+	if other then
+		return RecipeLogic.assemble(stock, menu, other), other.size
+	end
+	return nil, line.p
+end
+
+-- Drive-thru: tudo o que as estações montam agora, com o cardápio ligado.
+function ShopLogic.recipeChoices(
+	shop: any,
+	layout: { [string]: any },
+	config: any
+): { { st: any, size: string } }
+	local out, seen = {}, {}
+	for _, st in ShopLogic.stations(layout, config) do
+		for _, s in ShopLogic.servable(shop, st.pid, st.menu) do
+			if s.n > 0 and not seen[s.id] and ShopLogic.menuOn(shop, st.pid, s.id) then
+				seen[s.id] = true
+				table.insert(out, { st = st, size = s.id })
+			end
+		end
+	end
+	return out
+end
+
+-- Pedido sorteado entre eles, com sabor e complementos como no balcão.
+function ShopLogic.recipeOrder(
+	shop: any,
+	choices: { { st: any, size: string } },
+	rng: () -> number,
+	config: any
+): any?
+	if #choices == 0 then
+		return nil
+	end
+	local pick = choices[1 + math.floor(rng() * #choices) % #choices]
+	local holder: any = { basket = {} }
+	orderRecipe(shop, holder, pick.st, pick.size, rng, config)
+	return holder.basket[1]
+end
+
 local function release(sim: Sim, c: Customer)
 	for _, line in c.basket do
 		local shelf = line.shelf
@@ -1653,30 +1714,8 @@ local function checkout(
 				c.missing += 1
 			end
 		elseif line.station then
-			-- Montagem atômica na estação; sem ingrediente, oferece o
-			-- pedido mais parecido que ainda dá; sem nada, o pedido conta como "faltou".
-			local stock = shop.station and shop.station[line.station]
-			local menu = RecipeLogic.MENUS[line.menu or ""]
-			local res, sold = nil, line.p
-			if stock and menu then
-				local order = {
-					size = line.p,
-					flavor = line.flavor,
-					extras = line.extras,
-					remove = line.remove,
-				}
-				res = RecipeLogic.assemble(stock, menu, order)
-				if not res then
-					local station = line.station :: string
-					local other = RecipeLogic.substitute(stock, menu, order, function(id)
-						return ShopLogic.menuOn(shop, station, id)
-					end)
-					if other then
-						res = RecipeLogic.assemble(stock, menu, other)
-						sold = other.size
-					end
-				end
-			end
+			-- Sem nada que dê para montar, o pedido conta como "faltou".
+			local res, sold = ShopLogic.assembleLine(shop, line)
 			if res then
 				units += 1
 				amount += res.price
