@@ -14,18 +14,23 @@ local REPEAT_FROM = 5 -- primeiro andar sem nada na planta do shopping
 local TWIN_Z = 40 -- segundo shopping, atrás do primeiro
 
 -- `base`: planta do shopping (Config/DemoMall). Devolve até `target` peças.
+-- `pause` é chamado a cada tentativa: o servidor cede o quadro ali.
 function DemoFill.entries(
 	base: { any },
 	build: any,
 	getItem: (string) -> any,
 	gridN: number,
 	maxFloors: number,
-	target: number
+	target: number,
+	pause: (() -> ())?
 ): { any }
 	local out: { any } = {}
 	local used: { [string]: boolean } = {}
 	local tiles: { [string]: boolean } = {}
 	local function put(e: any)
+		if pause then
+			pause()
+		end
 		local item = getItem(e.i)
 		if #out >= target or not item then
 			return

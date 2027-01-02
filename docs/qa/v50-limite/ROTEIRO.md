@@ -20,3 +20,15 @@ Cerca de 10 minutos. Use o Modo de teste: nada é salvo no progresso de verdade.
 
 Bom: 30 quadros ou mais no celular com 10.000 itens. Abaixo disso, anote em qual
 tamanho ficou ruim: é esse número que decide o `MAX_PARTS`.
+
+## Reteste: trocar de terreno cheio sem travar
+
+Defeito visto na c9cbdf1: pedir 10.000 com 6.000 montados dava "Script timeout".
+
+1. Modo de teste, "Montar terreno cheio" com 6.000. Esperar a linha `[Terreno cheio]`.
+2. Pedir 10.000 por cima. O terreno antigo some aos poucos e o novo sobe.
+3. Sair do Modo de teste com os 10.000 montados. O terreno real volta, com os
+   botões Território e Construir.
+4. Conferir que o log não tem "Script timeout" nem `[EstateService] limpeza`.
+
+Anotar quantos segundos o terreno levou para sumir em 2 e 3.
