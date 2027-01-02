@@ -3932,7 +3932,10 @@ do
 		A:service("FuelService").devFill(mall)
 		mall.shop.fuel.v = nil
 		local seen = mall.shop.stats.customers
-		for _ = 1, 1200 do
+		-- Uns 6 entram a cada 10 minutos (metade do tempo a fila não aceita mais
+		-- gente). O tanque fica cheio: a entrega do fornecedor usa o relógio real.
+		for _ = 1, 4800 do
+			mall.shop.fuel.l = 1000
 			ShopService._simulate(p2, 0.5)
 			if (mall.shop.fuel.v or 0) >= 2 then
 				break
