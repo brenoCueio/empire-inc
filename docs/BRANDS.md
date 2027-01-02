@@ -20,6 +20,8 @@ e Big Açaí" (também dona da açaiteria desde 2027-01-02).
 
 ## Enviar a logomarca (uma vez, no PC)
 
+**Não enviar ainda:** espera a decisão do Breno.
+
 1. Creator Dashboard > Creations > Development Items > Images > Upload, na conta dona
    da experiência de TESTE. Arquivo: `branding/bigacai/logo-original.png`.
 2. Esperar a moderação e copiar o id da **imagem** (não o do decal).
@@ -40,12 +42,13 @@ Lidas por cópia resumida; conferir o texto na íntegra antes de qualquer public
 - **Comida e bebida** para 5 a 12 anos: só em parceria direta com o Roblox.
 - **Serviço financeiro** em anúncio independente: proibido. VE Crédito não entra como
   marca real.
-- Por isso marca real fica fora da produção (`envs`), e lá aparece a fictícia.
+- Por isso a marca real aparece só no Studio (`envs`). Na TESTE e na produção, nome e
+  logo são os da fictícia Casa Roxa.
 - Para 13 anos ou mais não há regra própria de comida nas páginas lidas. Caminho provável
   para a produção (interpretação): registrar no Ads Manager, enviar as artes, rotular e
   mostrar a marca só a 13+, com a fictícia para os menores. O bloqueio por idade não existe ainda.
-- As páginas não isentam experiência privada de teste. Para deixar a marca só no Studio, tirar
-  `test` de `envs`.
+- As páginas não isentam experiência privada de teste. Quem libera a TESTE é o
+  Breno: acrescentar `test = true` em `envs` troca nome e logo de uma vez.
 
 ## Estado
 

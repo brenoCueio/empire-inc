@@ -1075,9 +1075,9 @@ Texto integral em docs/prompts/DIRETRIZ_2027-01-02_MARCAS.md; plano em docs/BRAN
 
 - O jogo tem um universo próprio de marcas. Marcas reais do Breno entram por um
   registro central, com direitos confirmados; as outras são fictícias.
-- **Big Açaí** é a marca da açaiteria, com a logomarca original. Aparece no Studio e na
-  TESTE. Na produção, só depois de cumprir as regras de publicidade do Roblox; até lá
-  entra uma marca fictícia com as mesmas peças.
+- **Big Açaí** é a marca da açaiteria, com a logomarca original. Aparece só no
+  Studio. Na TESTE, quando o Breno liberar; na produção, só depois de cumprir as regras de
+  publicidade do Roblox. Até lá entra uma marca fictícia com as mesmas peças.
 - O copo mostra o pedido, em camadas reaproveitadas. O cliente o segura, senta se houver
   mesa e consome.
 - A embalagem é a mesma no fornecedor, na prateleira, na cesta e na mão.

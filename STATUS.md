@@ -25,8 +25,8 @@ Atualizado em 2027-01-01.
 ## Marcas próprias e Big Açaí (frente própria, dona também da açaiteria, 2027-01-02)
 
 - Registro de marcas, 12 peças Big Açaí, produtos especiais, copo em camadas e embalagens por marca: implementados e com testes automáticos. Falta ver na tela (docs/qa/v50-marcas/ROTEIRO.md).
-- Falta enviar a imagem da logomarca ao Roblox e pôr o id em Config/Brands. Até lá o nome aparece escrito.
-- Marca real não aparece na produção. Regras, estado e próximos passos: docs/BRANDS.md.
+- Marca real só no Studio; na TESTE e na produção aparece a fictícia Casa Roxa. Liberar a TESTE e enviar a logomarca esperam o Breno.
+- Regras, estado e próximos passos: docs/BRANDS.md.
 
 ## Padaria (frente de máquinas, 2027-01-02)
 

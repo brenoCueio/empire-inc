@@ -3,8 +3,8 @@
 	Brands: registro central de marcas (diretriz de 2027-01-02, docs/BRANDS.md).
 
 	Marca real (empresa do Breno) só aparece onde está liberada em `envs`. Fora
-	dali o jogo mostra a marca fictícia de `standIn`, com as mesmas peças. Produção
-	fica fora da lista até cumprir as regras de publicidade do Roblox.
+	dali o jogo mostra a marca fictícia de `standIn`, com as mesmas peças. TESTE e
+	produção ficam fora da lista até cumprir as regras de publicidade do Roblox.
 	`status = "pending"`: reservada; falta a confirmação dos direitos.
 
 	Logo: `logo` é o id da imagem enviada ao Roblox. 0 = ainda não enviada, e o
@@ -42,7 +42,9 @@ Brands.LIST = table.freeze({
 		name = "Big Açaí",
 		real = true,
 		status = "approved",
-		envs = { dev = true, test = true },
+		-- Só no Studio. Para liberar a TESTE (nome e logo juntos), com a
+		-- autorização do Breno: acrescentar `test = true`.
+		envs = { dev = true },
 		standIn = "casaroxa",
 		logo = 0, -- enviar branding/bigacai/logo-original.png e pôr o id aqui
 		logoRatio = 1,

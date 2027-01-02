@@ -1,15 +1,16 @@
 # Roteiro 0mc: Big Açaí e marcas
 
 Na TESTE, com o Modo de teste ligado e dinheiro. Print de cada passo e o texto exato de
-qualquer aviso vermelho do Output. Antes do envio da imagem, a marca aparece escrita
-("BIG" vermelho, "AÇAÍ" roxo); depois, a logomarca, sem esticar nem cortar.
+qualquer aviso vermelho do Output. Na TESTE a marca é a fictícia ("CASA" verde, "ROXA"
+roxo) e os nomes são genéricos: em nenhum lugar pode aparecer Big Açaí. No Studio a mesma
+peça mostra "BIG" vermelho e "AÇAÍ" roxo.
 
-1. Construir, buscar "big acai": 12 peças, com nome Big Açaí. Colocar balcão, quiosque,
+1. Construir, buscar "marca acai": 12 peças, com nome genérico (Quiosque de açaí...). Colocar balcão, quiosque,
    freezer, duas mesas, letreiro, totem e cardápio digital.
 2. A marca aparece de frente em cada peça (totem, banner e placa, dos dois lados) e some
    de longe. O cardápio mostra sete produtos com preço, sem texto cortado.
-3. Abastecer móveis colocados (Painel Dev). Cardápio do quiosque: Big Copão, Especial,
-   Premium, Família, Shake, Milk-shake e Sundae nos tamanhos.
+3. Abastecer móveis colocados (Painel Dev). Cardápio do quiosque: Copão da casa,
+   especial, premium, família, shake, milk-shake e sundae nos tamanhos.
 4. Abrir a empresa. Quando o cliente chega ao balcão, o copo se monta em etapas: copo,
    açaí, creme, complementos, cobertura, colher.
 5. O cliente vai ao caixa com o copo na mão direita, em pé, rótulo para a frente. Ver de

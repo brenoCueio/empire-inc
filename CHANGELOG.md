@@ -6,7 +6,7 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-02
-- Marcas próprias (docs/BRANDS.md): registro central em Config/Brands, com Big Açaí liberado só no Studio e na TESTE. Na produção entra uma marca fictícia, por causa das regras de publicidade do Roblox. A logomarca entra por um id de imagem ainda provisório.
+- Marcas próprias (docs/BRANDS.md): registro central em Config/Brands, com Big Açaí liberado só no Studio. Na TESTE e na produção entra uma marca fictícia, por causa das regras de publicidade do Roblox. A logomarca entra por um id de imagem ainda provisório.
 - Big Açaí: 12 peças novas no Construir (balcão, quiosque, freezer, mesa, guarda-sol, letreiro, totem, cardápio digital, banner, painel, placa e copo gigante), 7 produtos especiais e 3 complementos. Lucro bruto simulado de $63 para $67 por minuto.
 - Copo de açaí montado em camadas conforme o pedido: no balcão por etapas, na mão do cliente e à mesa. Quem compra açaí senta se sobrar mesa e não a suja; sem mesa, leva na mão.
 - Mercadorias: a cor principal da embalagem é sempre a da marca (19 marcas fictícias), igual no fornecedor, na prateleira, na cesta e no caixa.

@@ -22,14 +22,16 @@ local rbx = {
 
 return function(t: any)
 	t.describe("Marcas próprias", function()
-		t.it("marca real: só no Studio e na TESTE; fora dali entra a fictícia", function()
-			t.truthy(Brands.allowed("bigacai", "test", false))
+		t.it("marca real: só no Studio; na TESTE e na produção entra a fictícia", function()
+			t.falsy(Brands.allowed("bigacai", "test", false))
 			t.truthy(Brands.allowed("bigacai", "dev", true))
 			t.falsy(Brands.allowed("bigacai", "prod", false))
 			-- Lugar desconhecido pode ser a produção sem PlaceId preenchido.
 			t.falsy(Brands.allowed("bigacai", "dev", false))
 			t.eq((Brands.look("bigacai", "prod", false) :: any).id, "casaroxa")
-			t.eq((Brands.look("bigacai", "test", false) :: any).id, "bigacai")
+			t.eq((Brands.look("bigacai", "test", false) :: any).id, "casaroxa")
+			t.eq((Brands.look("bigacai", "dev", true) :: any).id, "bigacai")
+			t.eq(#Brands.enabled("test", false), 0)
 			for id, b in Brands.LIST do
 				t.eq(b.id, id)
 				if b.status == "pending" then
@@ -44,7 +46,7 @@ return function(t: any)
 		t.it("textos: genérico por padrão, nome da marca só quando liberada", function()
 			local key = "product.acai_big_copao"
 			t.eq(Strings.get(key, "pt-br"), "Copão de açaí da casa")
-			Strings.useBrands(Brands.enabled("test", false))
+			Strings.useBrands(Brands.enabled("dev", true))
 			t.eq(Strings.get(key, "pt-br"), "Big Copão")
 			Strings.useBrands(Brands.enabled("prod", false))
 			t.eq(Strings.get(key, "pt-br"), "Copão de açaí da casa")
