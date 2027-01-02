@@ -2893,6 +2893,17 @@ do
 		DataService.inSandbox(p2) and mallItems == #DemoMall.entries() and mallSpots == 40,
 		`shopping: {mallItems}/{#DemoMall.entries()} itens, {mallSpots} vagas`
 	)
+	-- Botão "Comprar e abastecer empresa demo" com o shopping montado: recusa.
+	A:fire(p2, "DevCommand", "buildDemo")
+	task.wait(0.2)
+	local afterDemo = 0
+	for _ in DataService.getProfile(p2).estate.layout do
+		afterDemo += 1
+	end
+	check(
+		afterDemo == mallItems and lastNotify(A, p2)[1] == "notify.dev.demoBlocked",
+		`demo não monta por cima do shopping ({afterDemo}/{mallItems})`
+	)
 	local stocked = 0
 	for _ in mall.shop.shelves do
 		stocked += 1
@@ -2922,6 +2933,15 @@ do
 			end
 		end
 		check(line == 1, `shopping: fogão de pratos abastecido ({line})`)
+		-- Lacrados de eletrônicos no depósito (o exposto é mostruário).
+		local sealed = 0
+		for id, n in mall.shop.stock do
+			local p = Products.get(id)
+			if p and p.sealed and n > 0 then
+				sealed += 1
+			end
+		end
+		check(sealed > 0, `shopping: lacrados de eletrônicos no depósito ({sealed})`)
 	end
 	local mallPts = ShopService._points(p2)
 	local doorAt: any = nil

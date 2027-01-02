@@ -1045,6 +1045,11 @@ return function(t)
 				t.truthy(ShopLogic.clean(sim, "m1"))
 				t.falsy(ShopLogic.clean(sim, "m1"))
 				t.eq((ShopLogic.freeSeat(sim, layout, Store)), "m1")
+				-- Mesa do andar onde pagou primeiro (restaurante do 3º piso).
+				local up = table.clone(layout)
+				up.m9 = { i = "table", x = 20, z = 20, r = 0, t = 1, f = 2 }
+				t.eq((ShopLogic.freeSeat(sim, up, Store, 2)), "m9")
+				t.eq((ShopLogic.freeSeat(sim, up, Store, 0)), "m1")
 				t.eq(Products.businessOf("meal_pf"), "restaurant")
 			end
 		)

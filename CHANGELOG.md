@@ -5,6 +5,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Versões publicadas na experiência pública só existem com autorização do dono.
 
 
+## 2027-01-02
+- Teste de tela adf62c0: a lotação escolhida no Modo de teste não se perde mais ao montar o shopping (ficava em 12). Ritmo medido por caixa; atributo EmpireLanes com ritmo, tempo escolhendo e portão da entrada.
+- Restaurante: quem paga no 3º piso senta nas mesas do mesmo andar (antes ia para a praça de alimentação e saía pela escada).
+- Shopping de teste: eletrônicos com lacrados no depósito (antes nenhuma venda).
+- "Comprar e abastecer empresa demo" recusa quando a área já está ocupada (montava por cima do shopping).
+
 ## 2027-01-01
 - Ajuda: botão "?" em Empresa, Construir, Expandir, Mapa, Finanças, Bônus e Diagnóstico, com perguntas e respostas curtas do tema daquela tela, em português e inglês. São 10 temas (Config/Help), todos também em Ajustes, aba Geral. O tema Fornecedor está pronto; o botão entra com a reforma daquele painel.
 - Interface limpa: F2 (ou Ajustes, aba Geral) esconde tudo, inclusive os avisos de interação, para observar, fotografar e gravar; o menu da esquerda recolhe por uma seta; e o minimapa pode ser desligado, normal ou grande. As escolhas ficam salvas (chave opcional settings.ui).
