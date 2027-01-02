@@ -363,12 +363,6 @@ buildShowcase = function(player: Player, data: any, kind: string)
 		for _, id in DemoEquip.PARTS do
 			data.shop.stock[id] = (data.shop.stock[id] or 0) + 12
 		end
-		for pid, e in data.estate.layout do
-			local car = DemoEquip.CARS[e.i]
-			if car then
-				ShopService.dealerStock(player, pid, car)
-			end
-		end
 	else
 		-- Cor 9 = a da marca, com o logotipo (UniformLogic).
 		data.shop.staff.cupmaker = 1
@@ -382,12 +376,26 @@ buildShowcase = function(player: Player, data: any, kind: string)
 	showcaseKind[player] = kind
 end
 
+-- Carro em toda vaga vazia da vitrine. No jogo é o dono quem compra cada carro;
+-- aqui o vendido volta a cada clique, para a peça não aparecer vazia.
+local function stockCars(player: Player, data: any)
+	for pid, e in data.estate.layout do
+		local car = DemoEquip.CARS[e.i]
+		if car then
+			ShopService.dealerStock(player, pid, car)
+		end
+	end
+end
+
 local function goShowcase(player: Player, kind: string, n: number)
 	local data = DataService.getProfile(player)
 	local territory = EstateService.territoryOf(player)
 	local spot = SHOWCASES[kind].SPOTS[n]
 	if not data or not territory or not spot then
 		return
+	end
+	if kind == "equip" and DemoEquip.CARS[spot.key] then
+		stockCars(player, data)
 	end
 	for _, e in data.estate.layout do
 		local item = Catalog.get(e.i)

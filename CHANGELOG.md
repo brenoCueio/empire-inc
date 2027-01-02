@@ -6,11 +6,16 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-02
+- Cartão da retirada: no computador fica à esquerda, ao lado do menu. À direita o "Chamar veículo" não respondia ao clique (teste 322d5b1). No celular não mudou.
+- Carrinho do Fornecedor: fica guardado no perfil e volta ao entrar (antes vivia só no aparelho; teste de tela aa9d6de, 0sv). O Modo de teste tem o carrinho dele. Favoritos e filtros também chegam quando o perfil demora a carregar. Chave opcional supply.cart, sem versão nova do perfil.
+- Limpeza de terreno grande: quem entra não espera mais (no Studio, 10.000 itens levavam uns 5 minutos). As peças antigas vão para uma pasta à parte; o jogador recebe um território livre e, com o servidor cheio, espera só o que está nas parcelas dele, com a limpeza até 4 vezes mais rápida. Limpezas grandes escrevem "[Limpeza]" no log, com tempo e custo.
+- Cliques na faixa direita: se só o soltar do mouse chega ao jogo, o botão de fechar ou de ação embaixo dele responde, e o log de DEV e TESTE mostra "só soltou". Causa ainda sem confirmação.
+- Vitrines do Modo de teste: bonecos entre a câmera e a peça somem só naquele aparelho, e o seu também, até você andar. Na vitrine dos equipamentos, o carro vendido volta quando a câmera vai às vagas. No jogo nada mudou: o dono compra cada carro.
 - Modo de teste: "Vitrine dos equipamentos" monta as 21 peças da concessionária, oficina, hotel e escritório, com carros, autopeças e equipe, e leva a câmera de frente a cada uma. Roteiro 0sm.
 - Finanças: o pão de queijo e o croissant assados na casa contam na Padaria, que pagou padeiro e ingredientes. Antes a receita ia para a Cafeteria e a Padaria mostrava só despesa.
 - Funcionários: o repositor e o padeiro usam o depósito mais perto do destino, de preferência no mesmo andar. Antes todos usavam o primeiro depósito, no térreo.
 - Shopping de teste: duas estantes de pães e um porta-paletes no 3º piso.
-- Limpeza de terreno grande: quem entra não espera mais (no Studio, 10.000 itens levavam uns 5 minutos). As peças antigas vão para uma pasta à parte; o jogador recebe um território livre e, com o servidor cheio, espera só o que está nas parcelas dele, com a limpeza até 4 vezes mais rápida. Limpezas grandes escrevem "[Limpeza]" no log, com tempo e custo.
+- Máquinas: quando duas vendiam no mesmo instante, a segunda venda era recusada como "duplicate" e o dono não recebia. Cada venda tem agora o seu número. Devolução e melhoria de uma máquina que voltou com "desfazer" também.
 - Posto: gerente ($2 por minuto, opcional) compra combustível sozinho quando o tanque baixa e deixa pelo menos $1.000 no saldo. O frentista vende o óleo de motor exposto na loja a 1 em cada 10 motoristas. Simulação em docs/FUEL.md.
 - Posto: aspirador de carro ($900, cobra $10 por carro) e placa de conveniência ($600). Com a placa, 35% de quem abastece ou recarrega estaciona o mesmo carro e entra na loja para uma compra rápida. Precisa da loja aberta e de vaga livre. Simulação em docs/FUEL.md, sem despesa fixa nova. Painel do posto mais baixo, para caber no celular.
 - Correção: nenhum cliente da loja chegava de carro desde a mudança do limite de itens (c03cb50), em qualquer terreno com vagas, e por isso o estacionamento pago nunca recebia. A loja procurava a vaga numa lista de peças sem o asfalto. Agora usa o terreno completo, com as ruas guardadas até a planta mudar. O painel também mostra quantos carros estão parados agora.

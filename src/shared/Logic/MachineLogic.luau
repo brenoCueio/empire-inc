@@ -58,6 +58,7 @@ export type Event = {
 	u: number?,
 	amount: number?,
 	cause: string?, -- só em leave sem compra
+	n: number?, -- só em sale: número da venda (id no livro-caixa)
 }
 
 -- ----------------------------------------------------------------- estoque
@@ -113,13 +114,14 @@ end
 
 -- Cria o registro das máquinas novas da planta (inclusive as que eram
 -- decoração) e fecha o das retiradas: mercadoria volta ao depósito e o valor
--- das melhorias volta ao dono. Devolve { pid, refund } das retiradas.
+-- das melhorias volta ao dono. Devolve { pid, refund, n } das retiradas (n: número
+-- único; a mesma peça pode voltar com "desfazer" e ser retirada outra vez).
 function MachineLogic.reconcile(
 	shop: any,
 	layout: { [string]: any },
 	products: any,
 	cfg: any
-): { { pid: string, refund: number } }
+): { { pid: string, refund: number, n: number } }
 	local gone = {}
 	local saved: Saved? = shop.machines
 	for pid, entry in layout do
@@ -147,7 +149,8 @@ function MachineLogic.reconcile(
 					end
 				end
 				saved.list[pid] = nil
-				table.insert(gone, { pid = pid, refund = m.paid })
+				saved.seq += 1
+				table.insert(gone, { pid = pid, refund = m.paid, n = saved.seq })
 			end
 		end
 	end
@@ -638,10 +641,14 @@ function MachineLogic.step(
 			MachineLogic.record(m, 1, spec.play.price, 0, day, cfg)
 			shop.machines.seq += 1
 			v.state, v.t = "take", MachineLogic.seconds(spec, m.l, cfg)
-			table.insert(
-				events,
-				{ kind = "sale", id = v.id, pid = v.pid, u = 1, amount = spec.play.price }
-			)
+			table.insert(events, {
+				kind = "sale",
+				id = v.id,
+				pid = v.pid,
+				u = 1,
+				amount = spec.play.price,
+				n = shop.machines.seq,
+			})
 			table.insert(events, { kind = "serve", id = v.id, pid = v.pid })
 		elseif v.state == "look" and v.t <= 0 then
 			local options = {}
@@ -679,10 +686,15 @@ function MachineLogic.step(
 				MachineLogic.record(m, units, amount, cost, day, cfg)
 				shop.machines.seq += 1
 				v.state, v.t = "take", cfg.TAKE_SECONDS
-				table.insert(
-					events,
-					{ kind = "sale", id = v.id, pid = v.pid, p = v.p, u = units, amount = amount }
-				)
+				table.insert(events, {
+					kind = "sale",
+					id = v.id,
+					pid = v.pid,
+					p = v.p,
+					u = units,
+					amount = amount,
+					n = shop.machines.seq,
+				})
 			end
 		end
 		-- A reserva acaba quando o produto sai ou o cliente desiste.

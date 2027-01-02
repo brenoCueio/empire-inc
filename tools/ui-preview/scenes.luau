@@ -721,6 +721,34 @@ scenes.map = company("MapController", function(C)
 	C.toggle()
 end)
 
+-- Carrinho guardado: volta ao entrar, e o Modo de teste tem o dele.
+scenes.supplyCartBack = company("SupplyController", function(C, ctx)
+	local store = ctx.load("src/client/Supply/SupplyStore")
+	local function sync(units, test)
+		ctx.remote("SupplySync").OnClientEvent:Fire({
+			no = 1,
+			fav = {},
+			got = {},
+			sold = {},
+			lists = {},
+			last = {},
+			cart = if units then { { p = "soda_can", u = units } } else {},
+			test = test,
+		})
+	end
+	sync(5, false)
+	assert(store.units("soda_can") == 5, "carrinho volta ao entrar")
+	store.setUnits("soda_can", 8)
+	sync(5, false)
+	assert(store.units("soda_can") == 8, "aviso comum não desfaz a mudança")
+	sync(nil, true)
+	assert(#store.cart() == 0, "Modo de teste começa com o carrinho dele")
+	sync(8, false)
+	assert(store.units("soda_can") == 8, "carrinho real volta ao sair do teste")
+	C.toggle()
+	ctx.press("cart")
+end)
+
 -- Lista em uso: categoria, ordem, filtro, quantidade e adicionar.
 scenes.supplyUse = company("SupplyController", function(C, ctx)
 	C.toggle()

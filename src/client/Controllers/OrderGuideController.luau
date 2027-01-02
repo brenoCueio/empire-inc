@@ -327,8 +327,15 @@ function OrderGuideController.init()
 	Panel.autoScale(gui)
 	card = Instance.new("Frame")
 	card.Name = "Guide"
-	card.AnchorPoint = Vector2.new(1, 0.5)
-	card.Position = UDim2.new(1, -12, 0.5, -40)
+	-- No computador o lado direito perde cliques (testes c4b61f1 e 322d5b1:
+	-- "Chamar veículo" não respondia): o cartão fica à esquerda, ao lado do menu.
+	-- No celular continua à direita, onde não cobre o menu nem o direcional.
+	if UserInputService.MouseEnabled then
+		card.Position = UDim2.fromOffset(134, 100)
+	else
+		card.AnchorPoint = Vector2.new(1, 0.5)
+		card.Position = UDim2.new(1, -12, 0.5, -40)
+	end
 	card.Size = UDim2.fromOffset(270, 0)
 	card.AutomaticSize = Enum.AutomaticSize.Y
 	card.BackgroundColor3 = Theme.colors.background

@@ -3,8 +3,8 @@
 	SupplyStore: dados da tela do fornecedor (carrinho, modo de recebimento,
 	caderno de compras e catálogo indexado). Não desenha nada.
 
-	O carrinho vive só enquanto o jogo está aberto; listas salvas e o último
-	pedido ficam no perfil. Tudo aqui é prévia: o servidor refaz as contas.
+	Carrinho, listas salvas e o último pedido ficam no perfil. Tudo aqui é
+	prévia: o servidor refaz as contas.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -32,6 +32,7 @@ local indexLocale = ""
 local haveFor: any = nil
 local have: { [string]: SupplyIndex.Have } = {}
 local viewTimer = 0
+local cartTimer = 0
 
 SupplyStore.mode = "delivery" :: string
 SupplyStore.view = { sort = nil :: string?, f = {} :: { string } }
@@ -160,6 +161,30 @@ function SupplyStore.units(id: string): number
 	return 0
 end
 
+-- Guarda o carrinho no perfil logo depois da última mudança.
+local function cartChanged()
+	changed("cart")
+	cartTimer += 1
+	local mine = cartTimer
+	task.delay(0.5, function()
+		if mine == cartTimer then
+			Net.fire("SaveSupplyCart", cart)
+		end
+	end)
+end
+
+-- Carrinho guardado no perfil substitui o da tela.
+local function adoptCart(lines: any)
+	cartTimer += 1 -- mudança pendente era do outro perfil
+	table.clear(cart)
+	for _, line in lines or {} do
+		if SupplyStore.index().byId[line.p] then
+			table.insert(cart, { p = line.p, u = line.u })
+		end
+	end
+	changed("cart")
+end
+
 -- Define a quantidade (0 tira a linha). Devolve false se o carrinho encheu.
 function SupplyStore.setUnits(id: string, units: number): boolean
 	units = math.clamp(math.floor(units), 0, OrderLogic.MAX_UNITS)
@@ -170,7 +195,7 @@ function SupplyStore.setUnits(id: string, units: number): boolean
 			else
 				line.u = units
 			end
-			changed("cart")
+			cartChanged()
 			return true
 		end
 	end
@@ -181,13 +206,13 @@ function SupplyStore.setUnits(id: string, units: number): boolean
 		return false
 	end
 	table.insert(cart, { p = id, u = units })
-	changed("cart")
+	cartChanged()
 	return true
 end
 
 function SupplyStore.clear()
 	table.clear(cart)
-	changed("cart")
+	cartChanged()
 end
 
 -- Soma uma lista salva, o último pedido ou a reposição ao carrinho.
@@ -336,8 +361,16 @@ end
 
 function SupplyStore.start(onPlaced: (mode: string, number: number) -> ())
 	local loaded = false
+	local test = false
 	Net.remote("SupplySync").OnClientEvent:Connect(function(book: any)
 		SupplyStore.book = book
+		local swapped = loaded and (book.test == true) ~= test
+		test = book.test == true
+		-- Na entrada, o que o jogador já pôs no carrinho antes de o perfil
+		-- chegar vale mais que o guardado.
+		if swapped or (not loaded and #cart == 0) then
+			adoptCart(book.cart)
+		end
 		if not loaded then
 			loaded = true
 			if type(book.view) == "table" then
@@ -352,6 +385,7 @@ function SupplyStore.start(onPlaced: (mode: string, number: number) -> ())
 		SupplyStore.sending = false
 		if ok == true then
 			table.clear(cart)
+			cartChanged()
 			onPlaced(mode, number)
 		end
 		changed("cart")

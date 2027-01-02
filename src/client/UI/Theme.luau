@@ -169,15 +169,28 @@ local function watchClicks()
 		end
 	end
 	local heard = 0
+	local begun = false
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			heard += 1
+			begun = true
 			clicked(Vector2.new(input.Position.X, input.Position.Y), processed)
 		end
 	end)
 	-- Clique engolido: o botão do mouse desceu e nenhum InputBegan chegou (faixa
 	-- direita da tela, reteste em c4b61f1). O estado do mouse ainda conta: o
 	-- botão registrado responde, e o log de DEV e TESTE mostra "engolido".
+	-- Um clique mais curto que um quadro escapa dessa conferência: se só o soltar
+	-- chegou, vale o lugar dele (suspeita do "Chamar veículo" em 322d5b1).
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			if not begun and not GuiService.MenuIsOpen then
+				heard += 1
+				clicked(Vector2.new(input.Position.X, input.Position.Y), "só soltou")
+			end
+			begun = false
+		end
+	end)
 	local down, before = false, 0
 	RunService.RenderStepped:Connect(function()
 		local now = UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)
@@ -186,6 +199,7 @@ local function watchClicks()
 			local count = before
 			task.delay(0.1, function()
 				if heard == count and not GuiService.MenuIsOpen then
+					begun = down -- ainda apertado: o soltar não conta de novo
 					clicked(at, "engolido")
 				end
 			end)

@@ -313,5 +313,44 @@ return function(t)
 			m.s[1].u = -3
 			t.falsy(MachineLogic.isValid(shop.machines))
 		end)
+
+		t.it("duas vendas no mesmo passo: cada uma com o seu número", function()
+			local shop, layout = shopOf(), layoutOf("vending_machine", "vending_machine")
+			MachineLogic.reconcile(shop, layout, Products, Machines)
+			local sim = MachineLogic.newSim()
+			for id, pid in { "p1", "p2" } do
+				shop.machines.list[pid].s[1] = { p = "soda_can", u = 5 }
+				table.insert(sim.visitors, {
+					id = id,
+					pid = pid,
+					state = "serve",
+					t = 0,
+					waited = 0,
+					slot = 1,
+					p = "soda_can",
+					u = 1,
+				})
+			end
+			local seen, sales = {}, 0
+			local events =
+				MachineLogic.step(sim, shop, layout, 1, fixed(0), Products, Machines, 100)
+			for _, e in events do
+				if e.kind == "sale" then
+					sales += 1
+					t.eq(seen[e.n], nil)
+					seen[e.n] = true
+				end
+			end
+			t.eq(sales, 2)
+			-- Retirar, desfazer e retirar de novo: devoluções com números diferentes.
+			local one = MachineLogic.reconcile(shop, {}, Products, Machines)
+			MachineLogic.reconcile(shop, layout, Products, Machines)
+			local two = MachineLogic.reconcile(shop, {}, Products, Machines)
+			for _, a in one do
+				for _, b in two do
+					t.truthy(a.n ~= b.n)
+				end
+			end
+		end)
 	end)
 end
