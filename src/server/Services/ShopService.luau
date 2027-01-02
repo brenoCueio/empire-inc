@@ -3325,6 +3325,11 @@ local function sandboxRestock(player: Player, profile: any, rt: any, dt: number)
 	end
 end
 
+-- Medidor: tarefas de funcionário concluídas e desistidas por função, na
+-- janela de 10 s (partida longa e9eab85: faltou produto só na tela).
+local staffDone: { [string]: number } = {}
+local staffFailed: { [string]: number } = {}
+
 -- Faz o trabalho dos funcionários (regra) e mexe os bonecos (visual).
 -- Gerente: a cada 45 s olha a empresa e avisa o gargalo mais urgente em
 -- linguagem simples. O mesmo aviso só se repete depois de 5 min.
@@ -3523,6 +3528,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 							else restockApply(shop, layout, job.pid :: string, job.product)
 						rt.fails[key] = nil
 						if ok then
+							staffDone[job.role] = (staffDone[job.role] or 0) + 1
 							changed = true
 							if job.role == "restocker" and rt.sim.demand then
 								rt.sim.demand[job.product] = nil
@@ -3537,6 +3543,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 					then
 						-- Caminho bloqueado ou demorado: desiste sem mover nada.
 						-- Três seguidas: avisa o dono e marca o ponto onde travou.
+						staffFailed[role] = (staffFailed[role] or 0) + 1
 						rt.fails[key] = (rt.fails[key] or 0) + 1
 						if
 							rt.fails[key] >= STAFF_BLOCKED_AFTER
@@ -4991,10 +4998,22 @@ function ShopService.start()
 			if perfAcc >= 10 and DataService.environment ~= "production" then
 				local c = CustomerVisuals.perfTake()
 				local models, openShops = 0, 0
+				local emptyShelves, shelves, emptyDepot = 0, 0, 0
 				for who in runtimes do
 					local pr = DataService.getProfile(who)
 					if pr and pr.shop and pr.shop.open then
 						openShops += 1
+					end
+					for _, sh in pr and pr.shop and pr.shop.shelves or {} do
+						shelves += 1
+						if sh.u <= 0 then
+							emptyShelves += 1
+						end
+					end
+					for _, boxes in pr and pr.shop and pr.shop.stock or {} do
+						if boxes <= 0 then
+							emptyDepot += 1
+						end
 					end
 				end
 				for _, rt in runtimes do
@@ -5007,9 +5026,16 @@ function ShopService.start()
 					ReplicatedStorage:SetAttribute(
 						"EmpirePerf",
 						string.format(
-							"servidor=%dmin lojas_abertas=%d volta=%dms rotas/10s=%d reaproveitadas=%d esperas=%d bonecos_novos=%d modelos=%d",
+							"servidor=%dmin lojas_abertas=%d vazias=%d/%d deposito_zero=%d repor/10s=%d desistiu=%d estocar=%d/%d volta=%dms rotas/10s=%d reaproveitadas=%d esperas=%d bonecos_novos=%d modelos=%d",
 							math.floor((os.time() - SERVER_START) / 60),
 							openShops,
+							emptyShelves,
+							shelves,
+							emptyDepot,
+							staffDone.restocker or 0,
+							staffFailed.restocker or 0,
+							staffDone.stocker or 0,
+							staffFailed.stocker or 0,
 							math.floor(perfSpent / math.max(1, perfLoops) * 1000),
 							c.paths,
 							c.hits,
@@ -5020,6 +5046,8 @@ function ShopService.start()
 					)
 				end)
 				perfAcc, perfSpent, perfLoops = 0, 0, 0
+				table.clear(staffDone)
+				table.clear(staffFailed)
 			end
 			if spent > 0.5 and not slowWarned then
 				slowWarned = true
