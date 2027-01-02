@@ -6,6 +6,8 @@
 	  l    litros no tanque
 	  due  pedidos a caminho { at = hora da chegada, l = litros }
 	  n, r, c  carros atendidos, faturamento e custo do combustível vendido
+	  t    (opcional) { [tipo] = { l, n, r, c } } do etanol e do diesel; os
+	       campos acima são da gasolina
 	  s    (opcional) serviços sem combustível: { [tipo] = { n, r } }
 	Só em memória: os carros (Sim). O litro sai do tanque e o dinheiro entra no
 	mesmo instante, no fim do pagamento; antes disso fica só reservado.
@@ -15,7 +17,8 @@
 
 local FuelLogic = {}
 
-export type Order = { at: number, l: number }
+export type Order = { at: number, l: number, k: string? } -- k: tipo (nil = gasolina)
+export type Tank = { l: number, n: number, r: number, c: number }
 export type Count = { n: number, r: number }
 export type Saved = {
 	l: number,
@@ -24,11 +27,12 @@ export type Saved = {
 	r: number,
 	c: number,
 	s: { [string]: Count }?,
+	t: { [string]: Tank }?,
 }
 export type Car = {
 	id: number,
 	bay: string,
-	kind: string, -- "fuel" ou um tipo de Fuel.SERVICES
+	kind: string, -- tipo de Fuel.TYPES ou de Fuel.SERVICES
 	state: string,
 	t: number,
 	drive: number, -- segundos da rua até a bomba
@@ -42,7 +46,8 @@ export type Survey = {
 	count: { [string]: number }, -- baias em uso por serviço
 	lure: number, -- cobertura e totem de preços (1 = nenhum)
 	total: number, -- baias construídas
-	capacity: number,
+	capacity: number, -- litros, todos os tanques
+	tanks: { [string]: number }, -- litros por tipo
 	missing: string?, -- "bay" | "pump" | "tank" | "access"; nil = pode vender
 	-- (combustível; os outros serviços só precisam da baia)
 }
@@ -60,12 +65,33 @@ function FuelLogic.new(): Saved
 	return { l = 0, due = {}, n = 0, r = 0, c = 0 }
 end
 
+-- Estoque e contas de um tipo. Sem nada guardado, devolve zeros (e só grava se
+-- create).
+function FuelLogic.tank(saved: Saved, kind: string?, create: boolean?): Tank
+	if kind == nil or kind == "fuel" then
+		return saved :: any
+	end
+	local tank = saved.t and saved.t[kind]
+	if not tank then
+		tank = { l = 0, n = 0, r = 0, c = 0 }
+		if create then
+			saved.t = saved.t or {}
+			(saved.t :: any)[kind] = tank
+		end
+	end
+	return tank :: Tank
+end
+
 function FuelLogic.newSim(): Sim
 	return { cars = {}, seq = 0, acc = {} }
 end
 
 local function whole(v: any, min: number): boolean
 	return type(v) == "number" and v >= min and v < 1e15 and math.floor(v) == v
+end
+
+local function validTank(t: any): boolean
+	return whole(t.l, 0) and whole(t.n, 0) and whole(t.r, 0) and whole(t.c, 0)
 end
 
 function FuelLogic.isValid(saved: any): boolean
@@ -75,10 +101,18 @@ function FuelLogic.isValid(saved: any): boolean
 	if type(saved) ~= "table" or type(saved.due) ~= "table" then
 		return false
 	end
-	if
-		not (whole(saved.l, 0) and whole(saved.n, 0) and whole(saved.r, 0) and whole(saved.c, 0))
-	then
+	if not validTank(saved) then
 		return false
+	end
+	if saved.t ~= nil then
+		if type(saved.t) ~= "table" then
+			return false
+		end
+		for kind, tank in saved.t do
+			if type(kind) ~= "string" or type(tank) ~= "table" or not validTank(tank) then
+				return false
+			end
+		end
 	end
 	if saved.s ~= nil then
 		if type(saved.s) ~= "table" then
@@ -94,6 +128,8 @@ function FuelLogic.isValid(saved: any): boolean
 	end
 	for _, o in saved.due do
 		if type(o) ~= "table" or not whole(o.at, 0) or not whole(o.l, 1) then
+			return false
+		elseif o.k ~= nil and type(o.k) ~= "string" then
 			return false
 		end
 	end
@@ -111,7 +147,8 @@ function FuelLogic.survey(
 	cfg: any,
 	off: { [string]: boolean }?
 ): Survey
-	local out: Survey = { bays = {}, kinds = {}, count = {}, lure = 1, total = 0, capacity = 0 }
+	local out: Survey =
+		{ bays = {}, kinds = {}, count = {}, tanks = {}, lure = 1, total = 0, capacity = 0 }
 	local list, pumps = {}, {}
 	local fuelPumps, sign = 0, false
 	local shade: { [string]: boolean } = {}
@@ -131,7 +168,12 @@ function FuelLogic.survey(
 		elseif cfg.SIGNS[e.i] then
 			sign = true
 		end
-		out.capacity += cfg.TANKS[e.i] or 0
+		local liters = cfg.TANKS[e.i]
+		if liters then
+			local kind = cfg.TANK_KIND[e.i]
+			out.tanks[kind] = (out.tanks[kind] or 0) + liters
+			out.capacity += liters
+		end
 	end
 	table.sort(list)
 	table.sort(pumps)
@@ -201,10 +243,10 @@ function FuelLogic.survey(
 end
 
 -- Litros que ainda não estão prometidos a um carro na bomba.
-function FuelLogic.free(saved: Saved, sim: Sim): number
-	local free = saved.l
+function FuelLogic.free(saved: Saved, sim: Sim, kind: string?): number
+	local free = FuelLogic.tank(saved, kind).l
 	for _, car in sim.cars do
-		if car.kind == "fuel" and (car.state == "fill" or car.state == "pay") then
+		if car.kind == (kind or "fuel") and (car.state == "fill" or car.state == "pay") then
 			free -= car.l
 		end
 	end
@@ -213,21 +255,27 @@ end
 
 -- ------------------------------------------------------------- fornecedor
 
-function FuelLogic.cost(liters: number, cfg: any): number
-	return math.floor(liters * cfg.COST + 0.5)
+function FuelLogic.cost(liters: number, cfg: any, kind: string?): number
+	return math.floor(liters * cfg.TYPES[kind or "fuel"].cost + 0.5)
 end
 
-function FuelLogic.onTheWay(saved: Saved): number
+function FuelLogic.onTheWay(saved: Saved, kind: string?): number
 	local sum = 0
 	for _, o in saved.due do
-		sum += o.l
+		sum += if (o.k or "fuel") == (kind or "fuel") then o.l else 0
 	end
 	return sum
 end
 
 -- Pode pedir? Devolve o motivo da recusa (nil = pode). O dinheiro é conferido
--- por quem cobra.
-function FuelLogic.refuse(saved: Saved?, liters: number, capacity: number, cfg: any): string?
+-- por quem cobra. capacity: litros dos tanques desse tipo.
+function FuelLogic.refuse(
+	saved: Saved?,
+	liters: number,
+	capacity: number,
+	cfg: any,
+	kind: string?
+): string?
 	if not table.find(cfg.ORDERS, liters) then
 		return "size"
 	elseif capacity <= 0 then
@@ -235,7 +283,9 @@ function FuelLogic.refuse(saved: Saved?, liters: number, capacity: number, cfg: 
 	elseif saved then
 		if #saved.due >= cfg.MAX_ORDERS then
 			return "busy"
-		elseif saved.l + FuelLogic.onTheWay(saved) + liters > capacity then
+		end
+		local have = FuelLogic.tank(saved, kind).l + FuelLogic.onTheWay(saved, kind)
+		if have + liters > capacity then
 			return "full"
 		end
 	elseif liters > capacity then
@@ -244,22 +294,28 @@ function FuelLogic.refuse(saved: Saved?, liters: number, capacity: number, cfg: 
 	return nil
 end
 
-function FuelLogic.order(saved: Saved, liters: number, now: number, cfg: any)
-	table.insert(saved.due, { at = now + cfg.DELIVERY_SECONDS, l = liters })
+function FuelLogic.order(saved: Saved, liters: number, now: number, cfg: any, kind: string?)
+	table.insert(saved.due, {
+		at = now + cfg.DELIVERY_SECONDS,
+		l = liters,
+		k = if kind ~= "fuel" then kind else nil,
+	})
 end
 
--- Descarrega os pedidos vencidos. Devolve os litros que entraram. Se o tanque
+-- Descarrega os pedidos vencidos. Devolve os litros que entraram, por tipo. Se o tanque
 -- foi vendido no meio do caminho, nada se perde: fica guardado para o próximo.
-function FuelLogic.deliver(saved: Saved, now: number): number
-	local sum = 0
+function FuelLogic.deliver(saved: Saved, now: number): { [string]: number }
+	local landed: { [string]: number } = {}
 	for i = #saved.due, 1, -1 do
-		if saved.due[i].at <= now then
-			sum += saved.due[i].l
+		local o = saved.due[i]
+		if o.at <= now then
+			local kind = o.k or "fuel"
+			landed[kind] = (landed[kind] or 0) + o.l
+			FuelLogic.tank(saved, kind, true).l += o.l
 			table.remove(saved.due, i)
 		end
 	end
-	saved.l += sum
-	return sum
+	return landed
 end
 
 -- ----------------------------------------------------------------- carros
@@ -267,10 +323,9 @@ end
 -- Carros por minuto de um serviço, com essa quantidade de baias.
 function FuelLogic.demand(bays: number, cfg: any, boost: number?, kind: string?): number
 	local sum = 0
-	local service = cfg.SERVICES[kind or "fuel"]
-	local pull = if service then service.pull else cfg.PULL
+	local spec = cfg.SERVICES[kind or "fuel"] or cfg.TYPES[kind or "fuel"]
 	for n = 1, bays do
-		sum += pull * cfg.SAME ^ (n - 1)
+		sum += spec.pull * cfg.SAME ^ (n - 1)
 	end
 	return sum * (boost or 1)
 end
@@ -294,8 +349,8 @@ function FuelLogic.step(
 	local busy = {}
 	for _, car in sim.cars do
 		car.t -= dt
-		local gone = survey.kinds[car.bay] ~= car.kind
 		local service = cfg.SERVICES[car.kind]
+		local gone = survey.kinds[car.bay] ~= (if service then car.kind else "fuel")
 		if car.state == "out" then
 			if car.t > 0 and not gone then
 				table.insert(stay, car)
@@ -312,7 +367,7 @@ function FuelLogic.step(
 			if car.state == "drive" then
 				local l = if service
 					then car.want
-					else math.min(car.want, FuelLogic.free(saved, sim))
+					else math.min(car.want, FuelLogic.free(saved, sim, car.kind))
 				if l <= 0 or not open(car.bay) then
 					car.state, car.t = "out", car.drive
 					table.insert(events, { kind = "leave", id = car.id, bay = car.bay })
@@ -354,19 +409,20 @@ function FuelLogic.step(
 			else
 				-- A reserva é só em memória: se o tanque mudou por fora (troca para
 				-- o perfil de teste), vende o que houver e nunca fica negativo.
-				car.l = math.min(car.l, saved.l)
-				local amount = car.l * cfg.PRICE
+				local tank = FuelLogic.tank(saved, car.kind, true)
+				car.l = math.min(car.l, tank.l)
+				local amount = car.l * cfg.TYPES[car.kind].price
 				car.state, car.t = "out", car.drive
 				if amount > 0 then
-					saved.l -= car.l
-					saved.n += 1
-					saved.r += amount
-					saved.c += FuelLogic.cost(car.l, cfg)
+					tank.l -= car.l
+					tank.n += 1
+					tank.r += amount
+					tank.c += FuelLogic.cost(car.l, cfg, car.kind)
 					table.insert(events, {
 						kind = "sale",
 						id = car.id,
 						bay = car.bay,
-						service = "fuel",
+						service = car.kind,
 						l = car.l,
 						amount = amount,
 					})
@@ -386,12 +442,22 @@ function FuelLogic.step(
 			table.insert(idle[kind], bay)
 		end
 	end
-	for _, kind in cfg.ORDER_KINDS do
+	-- Cada passo começa num tipo diferente: com o posto cheio, a gasolina não
+	-- fica com todas as vagas que abrem.
+	local first = sim.seq % #cfg.ORDER_KINDS
+	for i = 1, #cfg.ORDER_KINDS do
+		local kind = cfg.ORDER_KINDS[(first + i - 1) % #cfg.ORDER_KINDS + 1]
 		local service = cfg.SERVICES[kind]
-		local count = survey.count[kind] or 0
+		local spec = service or cfg.TYPES[kind]
+		local place = if service then kind else "fuel"
+		local count = survey.count[place] or 0
 		-- Sem combustível para um carro, ninguém entra.
 		local dry = not service
-			and (survey.missing ~= nil or FuelLogic.free(saved, sim) < cfg.MIN_LITERS)
+			and (
+				survey.missing ~= nil
+				or not survey.tanks[kind]
+				or FuelLogic.free(saved, sim, kind) < spec.min
+			)
 		if count == 0 or dry then
 			sim.acc[kind] = nil
 			continue
@@ -402,14 +468,14 @@ function FuelLogic.step(
 		end
 		local acc =
 			math.min(1, (sim.acc[kind] or 0) + FuelLogic.demand(count, cfg, lure, kind) / 60 * dt)
-		local free = idle[kind]
-		if acc >= 1 and free then
+		local free = idle[place]
+		if acc >= 1 and free and #free > 0 then
 			acc -= 1
 			sim.seq += 1
 			table.sort(free)
-			local bay = free[1 + math.floor(rng() * #free) % #free]
-			local low = if service then service.min else cfg.MIN_LITERS
-			local high = if service then service.max else cfg.MAX_LITERS
+			-- Sai da lista: o próximo tipo não manda outro carro para a mesma baia.
+			local bay = table.remove(free, 1 + math.floor(rng() * #free) % #free) :: string
+			local low, high = spec.min, spec.max
 			table.insert(sim.cars, {
 				id = sim.seq,
 				bay = bay,

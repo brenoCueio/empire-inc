@@ -11251,7 +11251,12 @@ function ItemModel.build(
 		end
 	elseif shape == "fuelTank" then
 		-- Tanque de combustível: cilindro branco deitado sobre berços, dentro
-		-- de uma bacia de contenção, com faixa, tampa, respiro e medidor.
+		-- de uma bacia de contenção, com faixa, tampa, respiro e medidor. A
+		-- cor da faixa diz o combustível.
+		local stripe = if item.id == "ethanol_tank"
+			then { 60, 170, 90 }
+			elseif item.id == "diesel_tank" then { 50, 90, 180 }
+			else { 210, 40, 40 }
 		part("Basin", W - 0.2, 0.4, D - 0.2, 0, 0.2, 0, { 150, 150, 155 }, "Concrete")
 		for _, sz in { -1, 1 } do
 			part(
@@ -11287,7 +11292,7 @@ function ItemModel.build(
 			part("Cap", 0.5, 4, 4, sx * (W / 2 - 0.9), y, 0, { 205, 208, 214 }, "Metal", cyl)
 			part("Ring", 0.3, 4.72, 4.72, sx * 2.6, y, 0, { 120, 124, 134 }, "Metal", cyl)
 		end
-		part("Stripe", 2.4, 4.66, 4.66, 0, y, 0, { 210, 40, 40 }, "SmoothPlastic", cyl)
+		part("Stripe", 2.4, 4.66, 4.66, 0, y, 0, stripe, "SmoothPlastic", cyl)
 		part("Hatch", 1.2, 0.4, 1.2, -1.9, y + 2.4, 0, { 90, 94, 104 }, "Metal")
 		part("Vent", 0.25, 1.6, 0.25, 3.6, y + 2.9, 0, { 90, 94, 104 }, "Metal")
 		part("VentHat", 0.6, 0.2, 0.6, 3.6, y + 3.7, 0, { 60, 60, 65 }, "Metal")

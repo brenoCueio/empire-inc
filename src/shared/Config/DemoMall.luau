@@ -171,6 +171,8 @@ function DemoMall.entries(): { Entry }
 		add("gas_pump", x + 1, 8, 2)
 	end
 	add("fuel_tank", 74, 10)
+	add("ethanol_tank", 74, 12)
+	add("diesel_tank", 77, 12)
 	add("fuel_canopy", 74, 3)
 	add("price_totem", 79, 10, 2)
 	add("palm_tree", 74, 14)

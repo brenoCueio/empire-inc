@@ -3664,19 +3664,28 @@ do
 				end, attended)
 			end
 		end
+		-- Conta zerada, mas contagem à frente da loja viva: o número da venda é
+		-- a contagem, e o livro-caixa recusa número repetido.
+		local N = 1000
 		mall.shop.fuel = FuelLogicT.new()
 		mall.shop.fuel.l = 100
+		mall.shop.fuel.n = N
+		mall.shop.fuel.s = {
+			ev = { n = N, r = 0 },
+			air = { n = N, r = 0 },
+			wash = { n = N, r = 0 },
+		}
+		mall.shop.fuel.t = {
+			ethanol = { l = 0, n = N, r = 0, c = 0 },
+			diesel = { l = 0, n = N, r = 0, c = 0 },
+		}
 		local sold0, spent0 = books()
 		run(240, true)
 		local sold = books() - sold0
-		local services = mall.shop.fuel.s or {}
-		local extra = (services.ev and services.ev.r or 0)
-			+ (services.wash and services.wash.r or 0)
+		local services = mall.shop.fuel.s
+		local extra = services.ev.r + services.wash.r
 		check(
-			services.ev ~= nil
-				and services.ev.n > 0
-				and services.wash ~= nil
-				and services.wash.n > 0,
+			services.ev.n > N and services.wash.n > N,
 			`posto: recarga e lavagem venderam {extra} sem combustível`
 		)
 		check((mall.shop.staff.attendant or 0) == 1, "posto: shopping tem frentista")
@@ -3685,8 +3694,8 @@ do
 			"posto: frentista tem lugar ao lado da bomba"
 		)
 		check(
-			mall.shop.fuel.n > 0 and sold == mall.shop.fuel.r + extra,
-			`posto: {mall.shop.fuel.n} carros pagaram {sold}`
+			mall.shop.fuel.n > N and sold == mall.shop.fuel.r + extra,
+			`posto: {mall.shop.fuel.n - N} carros pagaram {sold}`
 		)
 		check(
 			mall.shop.fuel.l >= 0 and mall.shop.fuel.l < 10,
@@ -3710,6 +3719,27 @@ do
 		mall.shop.fuel.due[1].at = 0
 		run(1)
 		check(mall.shop.fuel.l == tank + 500, "posto: caminhão descarregou no tanque")
+		-- Diesel: pedido, entrega e venda próprios.
+		local _, before = books()
+		task.wait(3) -- limite de pedidos por segundo
+		A:fire(p2, "BuyFuel", 250, "querosene")
+		A:fire(p2, "BuyFuel", 250, "diesel")
+		task.wait(0.2)
+		local _, after = books()
+		local due = mall.shop.fuel.due
+		check(
+			#due == 1 and due[1].k == "diesel" and after - before == 1550,
+			`posto: diesel pedido, tipo inventado recusado ({after - before})`
+		)
+		due[1].at = 0
+		rt.fuel = nil
+		mall.shop.fuel.l = 0
+		run(600, true)
+		local diesel = mall.shop.fuel.t.diesel
+		check(
+			diesel.n > N and diesel.r == (250 - diesel.l) * 7,
+			`posto: {diesel.n - N} carros a diesel pagaram {diesel.r}`
+		)
 	end
 	-- Drive-thru: caminho de verdade no shopping, comida da estação, venda no
 	-- livro-caixa do negócio da comida, e fecha sem atendente ou sem caminho.

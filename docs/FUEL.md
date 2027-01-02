@@ -45,3 +45,25 @@ o lucro ficar perto do da gasolina.
 
 A rua não entra na conta. Cobertura e totem também valem para os outros
 serviços, então pagam antes num posto completo.
+
+## Etanol e diesel
+
+Quanto cada um acrescenta ao lucro de quem já vende gasolina. Não há despesa
+fixa: só o combustível comprado, que sempre é vendido com margem.
+
+| | 92% | 100% | 130% | 200% |
+|---|---|---|---|---|
+| Etanol, 1 baia | $2,8 | $2,2 | $1,7 | -$0,1 |
+| Diesel, 1 baia | $5,6 | $6,1 | $6,6 | $5,9 |
+| Etanol, 2 baias | $5,9 | $6,2 | $5,3 | $0,4 |
+| Diesel, 2 baias | $11,7 | $12,7 | $14,3 | $12,2 |
+| Os dois, 4 baias | $29,8 | $32,3 | $39,2 | $35,6 |
+
+- Os três combustíveis disputam as mesmas baias. Com uma baia só e movimento no
+  teto, o etanol não acrescenta nada: o caminho é construir mais baias.
+- Com 2 baias e movimento de 100%, o tanque de etanol ($2.000) se paga em cerca
+  de 5 h e o de diesel ($3.400), em 4 h e meia.
+- O frentista vendendo os três acrescenta de $5,9 a $33,2 por minuto, acima do
+  salário de $4 em todos os casos.
+- Com o posto cheio, a vez roda entre os combustíveis. Antes disso a gasolina
+  ficava com todas as vagas, e o frentista com 2 baias no teto daria prejuízo.

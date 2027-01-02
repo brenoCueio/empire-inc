@@ -30,6 +30,9 @@ local close: TextButton
 local orders: Frame
 local warning: TextLabel
 local options: { [number]: TextButton } = {}
+local picker: Frame
+local tabs: { [string]: TextButton } = {}
+local chosen = "fuel"
 
 local function t(key: string, params: { [string]: any }?): string
 	return Strings.get(key, ClientState.locale(), params)
@@ -51,28 +54,58 @@ local function render()
 	local lines = {
 		t("fuel.bays", { ok = fuel.working or 0, total = fuel.bays or 0 }),
 	}
-	local tank = (fuel.capacity or 0) > 0
+	-- Uma aba por combustível com tanque. O escolhido pode ter saído do terreno.
+	if not fuel.types[chosen] then
+		for _, kind in Fuel.TYPE_ORDER do
+			if fuel.types[kind] then
+				chosen = kind
+				break
+			end
+		end
+	end
+	local tank = fuel.types[chosen]
+	local spec = Fuel.TYPES[chosen]
+	local several = 0
+	for kind, tab in tabs do
+		tab.Visible = fuel.types[kind] ~= nil
+		several += if tab.Visible then 1 else 0
+		tab.Text = t(`fuel.type.{kind}`)
+		tab.BackgroundColor3 = if kind == chosen
+			then Theme.colors.action
+			else Theme.colors.panelLight
+	end
+	picker.Visible = several > 1
 	if tank then
+		local name = t(`fuel.type.{chosen}`)
 		table.insert(
 			lines,
 			t("fuel.tank", {
-				l = Format.integer(fuel.l or 0, locale),
-				cap = Format.integer(fuel.capacity, locale),
+				name = name,
+				l = Format.integer(tank.l, locale),
+				cap = Format.integer(tank.cap, locale),
 			})
 		)
 		table.insert(
 			lines,
 			t("fuel.price", {
-				price = money(Fuel.PRICE),
-				cost = Format.unitMoney(Fuel.COST, locale),
+				price = money(spec.price),
+				cost = Format.unitMoney(spec.cost, locale),
 			})
 		)
 	end
 	if (fuel.lure or 0) > 0 then
 		table.insert(lines, t("fuel.lure", { pct = fuel.lure }))
 	end
+	-- Só os caminhões do combustível escolhido, numa linha.
+	local coming, soon = 0, math.huge
 	for _, o in fuel.way or {} do
-		table.insert(lines, t("fuel.way", { l = Format.integer(o.l, locale), s = o.eta }))
+		if o.k == chosen then
+			coming += o.l
+			soon = math.min(soon, o.eta)
+		end
+	end
+	if coming > 0 then
+		table.insert(lines, t("fuel.way", { l = Format.integer(coming, locale), s = soon }))
 	end
 	if (fuel.n or 0) > 0 then
 		table.insert(
@@ -98,28 +131,21 @@ local function render()
 	end
 	info.Text = table.concat(lines, "\n")
 	local problem = fuel.missing
-	if
-		not problem
-		and fuel.count.fuel
-		and (fuel.l or 0) < Fuel.MIN_LITERS
-		and #(fuel.way or {}) == 0
-	then
+	if not problem and fuel.count.fuel and tank and tank.l < spec.min and coming == 0 then
 		problem = "empty"
 	end
 	warning.Visible = problem ~= nil
-	warning.Text = if problem then t(`notify.fuel.{problem}`) else ""
-	orders.Visible = tank
-	local coming = 0
-	for _, o in fuel.way or {} do
-		coming += o.l
-	end
+	warning.Text = if problem
+		then t(`notify.fuel.{problem}`, { name = t(`fuel.type.{chosen}`) })
+		else ""
+	orders.Visible = tank ~= nil
 	for liters, b in options do
 		b.Text = t("fuel.buy", {
 			l = Format.integer(liters, locale),
-			cost = money(math.floor(liters * Fuel.COST + 0.5)),
+			cost = money(math.floor(liters * spec.cost + 0.5)),
 		})
 		-- Não cabe: apagado, e o toque explica (o servidor responde).
-		local fits = (fuel.l or 0) + coming + liters <= (fuel.capacity or 0)
+		local fits = tank ~= nil and tank.l + coming + liters <= tank.cap
 		b.BackgroundColor3 = if fits then Theme.colors.action else Theme.colors.panelLight
 	end
 end
@@ -192,7 +218,7 @@ local function gauge(model: Instance)
 		end
 		local kind = (model:GetAttribute("FuelKind") :: string?) or "fuel"
 		local service = Fuel.SERVICES[kind]
-		local price = if service then service.price else Fuel.PRICE
+		local price = if service then service.price else Fuel.TYPES[kind].price
 		if kind == "wash" then
 			wash(model, seconds, since)
 		end
@@ -228,7 +254,7 @@ local function gauge(model: Instance)
 				done = math.clamp((Workspace:GetServerTimeNow() - since) / seconds, 0, 1)
 				local l = math.floor(liters * done)
 				-- Preço fixo: mostra o valor desde o começo.
-				text.Text = t(`fuel.pump.{kind}`, {
+				text.Text = t(`fuel.pump.{if service then kind else "fuel"}`, {
 					l = l,
 					amount = money(if liters == 1 then price else l * price),
 				})
@@ -269,14 +295,36 @@ function FuelController.init()
 	title = Theme.label(panel, "Title", 18, Theme.fonts.title, Theme.colors.gold)
 	title.LayoutOrder = 1
 	title.Size = UDim2.new(1, 0, 0, 24)
+	picker = Instance.new("Frame")
+	picker.Name = "Types"
+	picker.BackgroundTransparency = 1
+	picker.LayoutOrder = 2
+	picker.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
+	picker.Parent = panel
+	local beside = Instance.new("UIListLayout")
+	beside.FillDirection = Enum.FillDirection.Horizontal
+	beside.SortOrder = Enum.SortOrder.LayoutOrder
+	beside.Padding = UDim.new(0, 8)
+	beside.Parent = picker
+	for i, kind in Fuel.TYPE_ORDER do
+		local tab = Theme.button(picker, `Type_{kind}`, Theme.colors.panelLight)
+		tab.LayoutOrder = i
+		tab.Size = UDim2.new(1 / #Fuel.TYPE_ORDER, -6, 1, 0)
+		tab.TextSize = 14
+		Theme.onPress(tab, function()
+			chosen = kind
+			render()
+		end)
+		tabs[kind] = tab
+	end
 	info = Theme.label(panel, "Info", 14, Theme.fonts.body, Theme.colors.text)
-	info.LayoutOrder = 2
+	info.LayoutOrder = 3
 	info.Size = UDim2.fromScale(1, 0)
 	info.AutomaticSize = Enum.AutomaticSize.Y
 	info.TextWrapped = true
 	info.TextXAlignment = Enum.TextXAlignment.Left
 	warning = Theme.label(panel, "Warning", 14, Theme.fonts.bold, Theme.colors.negative)
-	warning.LayoutOrder = 3
+	warning.LayoutOrder = 4
 	warning.Size = UDim2.fromScale(1, 0)
 	warning.AutomaticSize = Enum.AutomaticSize.Y
 	warning.TextWrapped = true
@@ -285,7 +333,7 @@ function FuelController.init()
 	local row = Instance.new("Frame")
 	row.Name = "Orders"
 	row.BackgroundTransparency = 1
-	row.LayoutOrder = 4
+	row.LayoutOrder = 5
 	row.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN + 8)
 	row.Parent = panel
 	orders = row
@@ -300,7 +348,7 @@ function FuelController.init()
 		b.Size = UDim2.new(1 / #Fuel.ORDERS, -6, 1, 0)
 		b.TextSize = 14
 		Theme.onPress(b, function()
-			Net.fire("BuyFuel", liters)
+			Net.fire("BuyFuel", liters, chosen)
 		end)
 		options[liters] = b
 	end
