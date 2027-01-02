@@ -8,6 +8,7 @@
 	  n, r, c  carros atendidos, faturamento e custo do combustível vendido
 	  t    (opcional) { [tipo] = { l, n, r, c } } do etanol e do diesel; os
 	       campos acima são da gasolina
+	  v    (opcional) motoristas que foram do posto para a loja
 	  s    (opcional) serviços sem combustível: { [tipo] = { n, r } }
 	Só em memória: os carros (Sim). O litro sai do tanque e o dinheiro entra no
 	mesmo instante, no fim do pagamento; antes disso fica só reservado.
@@ -27,6 +28,7 @@ export type Saved = {
 	r: number,
 	c: number,
 	s: { [string]: Count }?,
+	v: number?,
 	t: { [string]: Tank }?,
 }
 export type Car = {
@@ -45,6 +47,7 @@ export type Survey = {
 	kinds: { [string]: string }, -- baia em uso -> serviço
 	count: { [string]: number }, -- baias em uso por serviço
 	lure: number, -- cobertura e totem de preços (1 = nenhum)
+	store: boolean, -- placa de conveniência
 	total: number, -- baias construídas
 	capacity: number, -- litros, todos os tanques
 	tanks: { [string]: number }, -- litros por tipo
@@ -104,6 +107,9 @@ function FuelLogic.isValid(saved: any): boolean
 	if not validTank(saved) then
 		return false
 	end
+	if saved.v ~= nil and not whole(saved.v, 0) then
+		return false
+	end
 	if saved.t ~= nil then
 		if type(saved.t) ~= "table" then
 			return false
@@ -147,8 +153,16 @@ function FuelLogic.survey(
 	cfg: any,
 	off: { [string]: boolean }?
 ): Survey
-	local out: Survey =
-		{ bays = {}, kinds = {}, count = {}, tanks = {}, lure = 1, total = 0, capacity = 0 }
+	local out: Survey = {
+		bays = {},
+		kinds = {},
+		count = {},
+		tanks = {},
+		lure = 1,
+		store = false,
+		total = 0,
+		capacity = 0,
+	}
 	local list, pumps = {}, {}
 	local fuelPumps, sign = 0, false
 	local shade: { [string]: boolean } = {}
@@ -167,6 +181,8 @@ function FuelLogic.survey(
 			end
 		elseif cfg.SIGNS[e.i] then
 			sign = true
+		elseif cfg.STORE_SIGNS[e.i] then
+			out.store = true
 		end
 		local liters = cfg.TANKS[e.i]
 		if liters then
@@ -300,6 +316,39 @@ function FuelLogic.order(saved: Saved, liters: number, now: number, cfg: any, ki
 		l = liters,
 		k = if kind ~= "fuel" then kind else nil,
 	})
+end
+
+-- O que o gerente pede agora: o maior pedido que cabe e que o saldo paga sem
+-- baixar da reserva (nil = nada). O tipo mais vazio vem primeiro.
+function FuelLogic.restock(
+	saved: Saved,
+	tanks: { [string]: number },
+	cash: number,
+	cfg: any
+): (number?, string?)
+	local worst, share = nil, cfg.LOW
+	for _, kind in cfg.TYPE_ORDER do
+		local capacity = tanks[kind] or 0
+		if capacity > 0 then
+			local have = FuelLogic.tank(saved, kind).l + FuelLogic.onTheWay(saved, kind)
+			if have / capacity < share then
+				worst, share = kind, have / capacity
+			end
+		end
+	end
+	if not worst then
+		return nil, nil
+	end
+	for i = #cfg.ORDERS, 1, -1 do
+		local liters = cfg.ORDERS[i]
+		if
+			cash - FuelLogic.cost(liters, cfg, worst) >= cfg.RESERVE
+			and not FuelLogic.refuse(saved, liters, tanks[worst], cfg, worst)
+		then
+			return liters, worst
+		end
+	end
+	return nil, nil
 end
 
 -- Descarrega os pedidos vencidos. Devolve os litros que entraram, por tipo. Se o tanque

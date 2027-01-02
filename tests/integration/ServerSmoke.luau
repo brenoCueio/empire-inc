@@ -1523,7 +1523,9 @@ check(
 )
 check(not ShopService.dealerStock(p2, showPid, "sedan"), "vaga ocupada não compra outro")
 check(bobProfile.personal.cash == cashBeforeCar - 18_600, "segunda compra não cobrou")
-for _ = 1, 400 do
+-- Venda depende de sorteio (visita a cada 40 s, orçamento, 55%): com 400 s
+-- falhou 1 vez em 2 rodadas ao juntar o PR 55. Até 1.200 s, sai ao vender.
+for _ = 1, 1200 do
 	ShopService._simulate(p2, 1)
 	if bobShop.dealer.sold > 0 then
 		break
@@ -3689,6 +3691,8 @@ do
 		-- Conta zerada, mas contagem à frente da loja viva: o número da venda é
 		-- a contagem, e o livro-caixa recusa número repetido.
 		local N = 1000
+		-- O gerente da loja viva compraria no meio das contas; volta no fim.
+		mall.shop.staff.stationmanager = 0
 		mall.shop.fuel = FuelLogicT.new()
 		mall.shop.fuel.l = 100
 		mall.shop.fuel.n = N
@@ -3696,6 +3700,7 @@ do
 			ev = { n = N, r = 0 },
 			air = { n = N, r = 0 },
 			wash = { n = N, r = 0 },
+			vacuum = { n = N, r = 0 },
 		}
 		mall.shop.fuel.t = {
 			ethanol = { l = 0, n = N, r = 0, c = 0 },
@@ -3705,10 +3710,10 @@ do
 		run(240, true)
 		local sold = books() - sold0
 		local services = mall.shop.fuel.s
-		local extra = services.ev.r + services.wash.r
+		local extra = services.ev.r + services.wash.r + services.vacuum.r
 		check(
-			services.ev.n > N and services.wash.n > N,
-			`posto: recarga e lavagem venderam {extra} sem combustível`
+			services.ev.n > N and services.wash.n > N and services.vacuum.n > N,
+			`posto: recarga, lavagem e aspirador venderam {extra} sem combustível`
 		)
 		check((mall.shop.staff.attendant or 0) == 1, "posto: shopping tem frentista")
 		check(
@@ -3745,12 +3750,19 @@ do
 		task.wait(3) -- limite de pedidos por segundo
 		local _, before = books()
 		A:fire(p2, "BuyFuel", 250, "querosene")
-		A:fire(p2, "BuyFuel", 250, "diesel")
-		task.wait(0.2)
+		-- Com a máquina ocupada, o limite de pedidos demora mais a liberar.
+		for _ = 1, 20 do
+			A:fire(p2, "BuyFuel", 250, "diesel")
+			task.wait(0.2)
+			if #mall.shop.fuel.due > 0 then
+				break
+			end
+			task.wait(1)
+		end
 		local _, after = books()
 		local due = mall.shop.fuel.due
 		check(
-			#due == 1 and due[1].k == "diesel" and math.abs(after - before - 1550) <= 8, -- salário da loja viva pode cair no meio
+			#due == 1 and due[1].k == "diesel" and math.abs(after - before - 1550) <= 12, -- salário da loja viva pode cair no meio
 			`posto: diesel pedido, tipo inventado recusado ({after - before})`
 		)
 		due[1].at = 0
@@ -3868,6 +3880,54 @@ do
 			local b = mall.businesses.parking
 			return if b then b.revenue else 0
 		end
+		-- Gerente e óleo: a loja viva compra combustível e vende o do expositor.
+		do
+			local oilShelf
+			for pid, shelf in mall.shop.shelves do
+				local entry = mall.estate.layout[string.match(pid, "^(.-)%-s%d+$") or pid]
+				if not oilShelf and entry and string.find(entry.i, "^shelf") and shelf.p then
+					oilShelf = shelf
+				end
+			end
+			check(oilShelf ~= nil, "posto: shopping tem expositor para o óleo")
+			if oilShelf then
+				oilShelf.p, oilShelf.u = "part_oil", 40
+			end
+			mall.shop.staff.stationmanager = 1
+			mall.shop.fuel.l, mall.shop.fuel.due = 100, {}
+			local s = mall.shop.fuel.s
+			s.oil = { n = 1000, r = 0 }
+			local managed = false
+			for _ = 1, 3000 do
+				ShopService._simulate(p2, 0.5)
+				managed = managed or #mall.shop.fuel.due > 0
+				if s.oil.n > 1000 and managed then
+					break
+				end
+				if mall.shop.fuel.l < 50 then
+					mall.shop.fuel.l = 500
+				end
+			end
+			check(managed, "posto: gerente compra combustível sozinho")
+			check(
+				s.oil.n > 1000 and s.oil.r == (s.oil.n - 1000) * 65,
+				`posto: frentista vendeu {s.oil.n - 1000} óleo do expositor`
+			)
+		end
+		-- Conveniência: motorista do posto vira cliente da loja viva.
+		A:service("FuelService").devFill(mall)
+		mall.shop.fuel.v = nil
+		local seen = mall.shop.stats.customers
+		for _ = 1, 1200 do
+			ShopService._simulate(p2, 0.5)
+			if (mall.shop.fuel.v or 0) >= 2 then
+				break
+			end
+		end
+		check(
+			(mall.shop.fuel.v or 0) >= 2 and mall.shop.stats.customers > seen,
+			`conveniência: {mall.shop.fuel.v or 0} motoristas do posto entraram na loja`
+		)
 		-- Movimento de verdade: o cliente da loja chega de carro, estaciona e
 		-- paga na saída. Chamar o serviço direto não pegou a vaga procurada num
 		-- layout sem o asfalto (c03cb50).

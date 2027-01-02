@@ -59,6 +59,7 @@ local function station(layout: { [string]: any }): { [string]: any }
 				or Fuel.TANKS[e.i]
 				or Fuel.CANOPIES[e.i]
 				or Fuel.SIGNS[e.i]
+				or Fuel.STORE_SIGNS[e.i]
 			then
 				cache.list[pid] = e
 			end
@@ -112,6 +113,21 @@ local function stopHose(rt: any, id: number)
 	rt.fuelStand = nil
 	CustomerVisuals.hose(rt.visuals, `hose_{id}`, nil, nil)
 	CustomerVisuals.remove(rt.visuals, `fuel_{id}`)
+end
+
+-- Lugar do gerente: ao lado do primeiro tanque.
+function FuelService.managerPost(player: Player, layout: any): Vector3?
+	local territory = EstateService.territoryOf(player)
+	local first = nil
+	for pid, e in station(layout) do
+		if Fuel.TANKS[e.i] and (not first or pid < first) then
+			first = pid
+		end
+	end
+	local entry = first and layout[first]
+	local cf = territory and entry and BuildService.itemCFrame(territory, entry)
+	local item = entry and Catalog.get(entry.i)
+	return if cf and item then cf:PointToWorldSpace(Vector3.new(item.w * 2 + 1.5, 0, 0)) else nil
 end
 
 -- Lugar do frentista: no carro que está abastecendo, ou ao lado da bomba.
@@ -221,6 +237,64 @@ local function truck(player: Player, profile: any, rt: any, s: FuelLogic.Survey,
 	end
 end
 
+local function place(
+	player: Player,
+	profile: any,
+	liters: number,
+	kind: string,
+	key: string
+): boolean
+	local shop = profile.shop
+	local cost = FuelLogic.cost(liters, Fuel, kind)
+	business(profile)
+	local ok = EconomyService.transact(player, {
+		from = "personal",
+		business = Fuel.BUSINESS,
+		amount = cost,
+		reason = "fuel.order",
+		category = "expense",
+	})
+	if not ok then
+		return false
+	end
+	shop.fuel = shop.fuel or FuelLogic.new()
+	FuelLogic.order(shop.fuel, liters, os.time(), Fuel, kind)
+	notify(player, key, { l = liters, amount = cost, name = `@fuel.type.{kind}` })
+	StateService.markDirty(player)
+	return true
+end
+
+-- Uma unidade de óleo para quem abasteceu. take tira do expositor e devolve
+-- preço e custo (nil = sem óleo exposto).
+local function oil(
+	player: Player,
+	profile: any,
+	saved: any,
+	point: Vector3?,
+	take: () -> (number?, number?)
+)
+	local price, cost = take()
+	if not price then
+		return
+	end
+	saved.s = saved.s or {}
+	local count = saved.s.oil or { n = 0, r = 0 }
+	saved.s.oil = count
+	count.n += 1
+	count.r += price
+	EconomyService.transact(player, {
+		id = `fuel_oil_{player.UserId}_{count.n}`,
+		to = "personal",
+		business = Fuel.BUSINESS,
+		amount = price,
+		reason = "fuel.oil",
+		category = "revenue",
+	})
+	local b = profile.businesses[Fuel.BUSINESS] :: any
+	b.cogs = (b.cogs or 0) + (cost or 0)
+	notify(player, "fx.sale", { amount = price, point = point })
+end
+
 -- rt: o que o ShopService guarda por loja (desenho, sorteio, divulgação).
 -- attended: frentista trabalhando.
 function FuelService.tick(
@@ -229,7 +303,10 @@ function FuelService.tick(
 	rt: any,
 	dt: number,
 	carTrip: CarTrip,
-	attended: boolean?
+	attended: boolean?,
+	invite: ((number) -> boolean)?, -- leva o carro para a loja (conveniência)
+	takeOil: (() -> (number?, number?))?, -- tira um óleo do expositor
+	managed: boolean? -- gerente do posto trabalhando
 )
 	local saved: FuelLogic.Saved? = profile.shop.fuel
 	if not saved and next(station(profile.estate.layout)) == nil then
@@ -252,9 +329,16 @@ function FuelService.tick(
 		notify(player, "notify.fuel.delivered", { l = liters, name = `@fuel.type.{kind}` })
 		StateService.markDirty(player)
 	end
+	if managed and s.count.fuel then
+		local liters, kind = FuelLogic.restock(saved, s.tanks, profile.personal.cash, Fuel)
+		if liters and kind then
+			place(player, profile, liters, kind, "notify.fuel.manager")
+		end
+	end
 	rt.fuel = rt.fuel or FuelLogic.newSim()
 	local sim: FuelLogic.Sim = rt.fuel
 	local visuals = rt.visuals
+	local paid: { [number]: boolean } = {} -- atendidos neste passo
 	for _, e in FuelLogic.step(sim, saved, s, dt, rt.rng, Fuel, rt.sim.boost, attended) do
 		local id = carId(e.id)
 		if e.kind == "arrive" then
@@ -277,6 +361,7 @@ function FuelService.tick(
 		elseif e.kind == "sale" then
 			local kind = e.service :: string
 			local fuel = Fuel.TYPES[kind] ~= nil
+			paid[e.id] = Fuel.VISITORS[kind] == true
 			-- A gasolina mantém o número antigo das vendas.
 			local count = if fuel then FuelLogic.tank(saved, kind).n else (saved.s :: any)[kind].n
 			business(profile)
@@ -296,10 +381,23 @@ function FuelService.tick(
 			end
 			local car = CustomerVisuals.carAt(visuals, id)
 			notify(player, "fx.sale", { amount = e.amount, point = car and car.Position })
+			if fuel and attended and takeOil and rt.rng() < Fuel.OIL_CHANCE then
+				oil(player, profile, saved, car and car.Position, takeOil)
+			end
 			StateService.markDirty(player)
 		elseif e.kind == "leave" then
 			stopHose(rt, e.id)
-			CustomerVisuals.driveOut(visuals, id)
+			if
+				s.store
+				and paid[e.id]
+				and invite
+				and rt.rng() < Fuel.VISIT_CHANCE
+				and invite(id)
+			then
+				saved.v = (saved.v or 0) + 1
+			else
+				CustomerVisuals.driveOut(visuals, id)
+			end
 		elseif e.kind == "gone" then
 			stopHose(rt, e.id)
 			CustomerVisuals.releaseCar(visuals, id)
@@ -335,27 +433,9 @@ function FuelService.buy(player: Player, liters: number, kind: string?)
 		notify(player, `notify.fuel.{err}`)
 		return
 	end
-	local cost = FuelLogic.cost(liters, Fuel, fuel)
-	business(profile)
-	local ok = EconomyService.transact(player, {
-		from = "personal",
-		business = Fuel.BUSINESS,
-		amount = cost,
-		reason = "fuel.order",
-		category = "expense",
-	})
-	if not ok then
+	if not place(player, profile, liters, fuel, "notify.fuel.ordered") then
 		notify(player, "notify.noFunds")
-		return
 	end
-	shop.fuel = shop.fuel or FuelLogic.new()
-	FuelLogic.order(shop.fuel, liters, os.time(), Fuel, fuel)
-	notify(player, "notify.fuel.ordered", {
-		l = liters,
-		amount = cost,
-		name = `@fuel.type.{fuel}`,
-	})
-	StateService.markDirty(player)
 end
 
 -- Modo de teste: tanques cheios.
@@ -405,6 +485,8 @@ function FuelService.init()
 			way = way,
 			count = s.count,
 			sold = saved.s,
+			store = s.store,
+			visits = saved.v or 0,
 			lure = math.floor((s.lure - 1) * 100 + 0.5),
 		}
 	end)

@@ -33,6 +33,19 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   3. Esperar uns 5 minutos: Finanças mostra "Venda de etanol" e "Venda de diesel".
   4. Na aba Diesel, comprar 250 L: o aviso diz o combustível e o caminhão-tanque vem.
 
+0pg. Gerente do posto e óleo (Modo de teste, montar o shopping de novo; uns 5 minutos; junto com 0pv).
+  1. Ao lado do tanque da gasolina, o gerente de camisa vermelha com prancheta no crachá. Ele fica fora da rua e não está dentro de outra peça. Print.
+  2. Depois de alguns minutos de vendas, aviso "Gerente do posto: ... L comprados" e o caminhão-tanque chega. Print do aviso.
+  3. "Ver posto": a linha "Óleo" aparece depois da primeira venda (até uns 8 minutos). O painel inteiro cabe na tela.
+  4. Empresa, Equipe: demitir o gerente. O tanque baixa e ninguém compra. Isso também permite refazer a compra à mão do 0ps.
+
+0pv. Aspirador e conveniência (Modo de teste, montar o shopping de novo; loja aberta; uns 5 minutos; junto com 0ps).
+  1. Ao lado do carregador branco, uma baia com o aspirador laranja no fundo. O motorista desce, a mangueira liga no carro e o visor mostra $10. Print.
+  2. Atrás do posto, placa verde e branca com copo e sacola. Print.
+  3. Ficar olhando as bombas: cerca de 1 em cada 3 carros, depois de pagar, vai da baia para uma vaga em vez de ir embora (no shopping ele encosta na calçada entre as duas entradas e volta para dentro). Ele não atravessa outras peças e não gira no lugar. O motorista desce e entra na loja. Print do trajeto.
+  4. "Ver posto": a linha "Conveniência" conta os motoristas, e o painel inteiro cabe na tela.
+  5. O drive-thru continua andando: a baia nova fica ao lado da pista dele.
+
 0px. Posto, segunda parte (Modo de teste, montar o shopping de novo; uns 5 minutos; junto com 0ps e 0dt).
   1. Sobre as duas baias de gasolina, cobertura vermelha e branca com dois pilares no fundo; atrás, totem escuro com três preços legíveis. Os pilares não atravessam carro nem bomba. Print de dia e, se der, à noite com a cobertura acesa.
   2. Frentista de macacão vermelho: quando um carro para, ele vai até lá e abastece. Nenhum motorista desce na gasolina. Ele não fica preso nem parado na frente do carro. Print.

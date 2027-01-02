@@ -11150,6 +11150,44 @@ function ItemModel.build(
 		end
 		part("Hose", 0.15, 1.6, 0.15, 0.8, 1.4, 0.55, { 30, 30, 32 }, "Rubber")
 		part("Nozzle", 0.2, 0.5, 0.2, 0.8, 2.4, 0.55, { 200, 206, 214 }, "Metal")
+	elseif shape == "carVacuum" then
+		-- Aspirador: tambor com domo, braço alto e mangueira com bocal.
+		local cyl = { Shape = rbx.Enum.PartType.Cylinder }
+		local up = rbx.CFrame.Angles(0, 0, math.pi / 2)
+		part("Base", 2.4, 0.3, 2.2, 0, 0.15, 0, { 150, 150, 150 }, "Concrete")
+		part("Drum", 2.6, 1.7, 1.7, 0, 0, 0, c, "Metal", cyl).CFrame = base
+			* rbx.CFrame.new(0, 1.6, 0)
+			* up
+		part("Band", 0.3, 1.8, 1.8, 0, 0, 0, { 245, 246, 250 }, "Metal", cyl).CFrame = base
+			* rbx.CFrame.new(0, 2.3, 0)
+			* up
+		part("Dome", 0.6, 1.5, 1.5, 0, 0, 0, { 60, 64, 74 }, "Metal", cyl).CFrame = base
+			* rbx.CFrame.new(0, 3.2, 0)
+			* up
+		part("Coin", 0.9, 1.1, 0.3, 0, 1.6, 0.85, { 32, 36, 48 }, "Metal")
+		part("Screen", 0.6, 0.4, 0.06, 0, 1.8, 1.02, { 120, 230, 160 }, "Neon")
+		part("Mast", 0.22, h - 3.4, 0.22, 0, (h + 3.4) / 2, 0, { 200, 206, 214 }, "Metal")
+		part("Arm", 1.2, 0.22, 0.22, 0.5, h - 0.1, 0, { 200, 206, 214 }, "Metal")
+		part("Hose", 0.26, h - 2.4, 0.26, 1.05, (h + 2.2) / 2, 0, { 30, 30, 32 }, "Rubber")
+		part("Nozzle", 0.4, 0.9, 0.5, 1.05, 1.9, 0, { 240, 205, 60 }, "SmoothPlastic")
+	elseif shape == "convenienceSign" then
+		-- Placa de conveniência: poste com caixa de luz dos dois lados, copo de
+		-- café e sacola em relevo (sem texto, vale em qualquer idioma).
+		part("Base", 1.8, 0.5, 1.8, 0, 0.25, 0, { 110, 114, 124 }, "Concrete")
+		part("Pole", 0.5, h - 4, 0.5, 0, (h - 4) / 2 + 0.3, 0, { 205, 208, 214 }, "Metal")
+		part("Box", 3.8, 3.6, 0.7, 0, h - 1.9, 0, c, "SmoothPlastic")
+		part("Light", 3.4, 3.2, 0.78, 0, h - 1.9, 0, { 250, 250, 245 }, "Neon")
+		for _, s in { -1, 1 } do
+			local z = s * 0.44
+			part("Cup", 0.9, 1.2, 0.14, -0.8, h - 2.2, z, { 120, 72, 40 }, "SmoothPlastic")
+			part("CupLid", 1.1, 0.22, 0.16, -0.8, h - 1.5, z, { 60, 40, 28 }, "SmoothPlastic")
+			part("CupBand", 0.92, 0.4, 0.16, -0.8, h - 2.25, z, { 250, 205, 50 }, "SmoothPlastic")
+			part("Bag", 1.1, 1.3, 0.14, 0.8, h - 2.15, z, c, "SmoothPlastic")
+			part("HandleL", 0.12, 0.6, 0.14, 0.5, h - 1.2, z, c, "SmoothPlastic")
+			part("HandleR", 0.12, 0.6, 0.14, 1.1, h - 1.2, z, c, "SmoothPlastic")
+			part("HandleT", 0.72, 0.12, 0.14, 0.8, h - 0.9, z, c, "SmoothPlastic")
+		end
+		part("Stripe", 3.8, 0.25, 0.8, 0, h - 3.6, 0, { 250, 205, 50 }, "SmoothPlastic")
 	elseif shape == "fuelCanopy" then
 		-- Cobertura do posto: laje clara com testeira colorida, pilares nos
 		-- cantos e luminárias embaixo, que acendem à noite.

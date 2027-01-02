@@ -31,6 +31,7 @@ local DriverLogic = require(ReplicatedStorage.Shared.Logic.DriverLogic)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local City = require(ReplicatedStorage.Shared.Config.City)
 local DriveThru = require(ReplicatedStorage.Shared.Config.DriveThru)
+local Fuel = require(ReplicatedStorage.Shared.Config.Fuel)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local ProfileSchema = require(script.Parent.Parent.Core.ProfileSchema)
@@ -3276,6 +3277,7 @@ local function staffLabel(role: string, n: number): string
 		boxoffice = "Bilheteiro",
 		drivethru = "Atendente",
 		attendant = "Frentista",
+		stationmanager = "Gerente",
 		baker = "Padeiro",
 		cupmaker = "Atendente",
 	}
@@ -3497,6 +3499,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 					elseif role == "boxoffice" then spotAt(Store.CINEMA_SCREENS, i)
 					elseif role == "drivethru" then DriveThruService.post(player, layout)
 					elseif role == "attendant" then FuelService.post(player, layout, rt)
+					elseif role == Fuel.MANAGER then FuelService.managerPost(player, layout)
 					elseif role == "baker" then spotAt(Store.STAFF_NEEDS.baker, i)
 					elseif role == "cupmaker" then AttendantPost.of(player, layout, i)
 					else storagePos
@@ -3834,6 +3837,60 @@ local function setPrice(player: Player, productId: string, pct: number)
 	end
 end
 
+-- Vaga livre para um cliente. Depende do asfalto e das paredes: só o layout
+-- completo serve. As ruas ficam prontas até a planta mudar.
+local function freeSpot(territory: any, profile: any, rt: any): any
+	local plan = profile.estate.layout
+	local revision = LayoutView.revision(plan)
+	if not rt.roads or rt.roads.plan ~= plan or rt.roads.revision ~= revision then
+		rt.roads = { plan = plan, revision = revision, shared = {} }
+	end
+	return ShopService.carTrip(territory, plan, rt.visuals.busy, nil, rt.roads.shared)
+end
+
+-- O carro do cliente ficou com uma vaga: conta a permanência e o totem.
+local function parked(player: Player, profile: any, rt: any, id: number)
+	PaidParkingService.arrived(profile, id)
+	local car = rt.visuals.cars[id]
+	if car then
+		car.payAt = function(from: Vector3): Vector3?
+			return PaidParkingService.payPoint(player, id, from)
+		end
+	end
+end
+
+-- Conveniência: o motorista que acabou no posto estaciona e entra na loja.
+-- false = sem vaga ou sem lugar; ele vai embora como sempre.
+local function fromStation(player: Player, profile: any, rt: any, car: number): boolean
+	local territory = EstateService.territoryOf(player)
+	if not territory or rt.solo then
+		return false
+	end
+	local trip = freeSpot(territory, profile, rt)
+	local id = trip
+		and ShopLogic.guest(
+			rt.sim,
+			profile.shop,
+			ShopService.servableLayout(profile),
+			Products,
+			rt.rng,
+			Store
+		)
+	if not id then
+		return false
+	end
+	profile.shop.stats.customers += 1
+	noteVisit(rt, "entered")
+	local seconds = CustomerVisuals.moveCar(rt.visuals, car, id, trip.pid, trip.route, trip.out)
+	local visitor = findVisitor(rt, id)
+	if visitor then
+		visitor.t += seconds
+	end
+	parked(player, profile, rt, id)
+	CustomerVisuals.spawn(rt.visuals, id)
+	return true
+end
+
 local function simulate(player: Player, dt: number)
 	local profile = DataService.getProfile(player)
 	if not profile or not EstateService.territoryId(player) then
@@ -3893,7 +3950,14 @@ local function simulate(player: Player, dt: number)
 		rt,
 		dt,
 		ShopService.carTrip,
-		working(shop, rt, "attendant") > 0
+		working(shop, rt, "attendant") > 0,
+		function(car: number): boolean
+			return fromStation(player, profile, rt, car)
+		end,
+		function(): (number?, number?)
+			return ShopLogic.takeUnit(rt.sim, shop, layout, Fuel.OIL, Products, Store)
+		end,
+		working(shop, rt, Fuel.MANAGER) > 0
 	)
 	BakeryService.tick(player, profile, dt)
 	DriveThruService.tick(player, profile, rt, dt, working(shop, rt, DriveThru.ROLE))
@@ -3925,13 +3989,6 @@ local function simulate(player: Player, dt: number)
 	)
 	local changed = false
 	syncDirty(player, rt, layout)
-	-- A vaga depende do asfalto e das paredes: só o layout completo serve. As
-	-- ruas ficam prontas até a planta mudar.
-	local plan = profile.estate.layout
-	local revision = LayoutView.revision(plan)
-	if not rt.roads or rt.roads.plan ~= plan or rt.roads.revision ~= revision then
-		rt.roads = { plan = plan, revision = revision, shared = {} }
-	end
 	for _, e in events do
 		if e.kind == "arrive" then
 			shop.stats.customers += 1
@@ -3945,9 +4002,7 @@ local function simulate(player: Player, dt: number)
 			end
 			local territory = territoryEntry(player)
 			-- A cena de compra única começa na calçada (sem carro), perto da porta.
-			local trip = if territory and not rt.solo
-				then ShopService.carTrip(territory, plan, rt.visuals.busy, nil, rt.roads.shared)
-				else nil
+			local trip = if territory and not rt.solo then freeSpot(territory, profile, rt) else nil
 			if trip then
 				local delayTime =
 					CustomerVisuals.arrival(rt.visuals, e.id, trip.pid, trip.route, trip.out)
@@ -3956,13 +4011,7 @@ local function simulate(player: Player, dt: number)
 						visitor.t += delayTime
 					end
 				end
-				PaidParkingService.arrived(profile, e.id)
-				local car = rt.visuals.cars[e.id]
-				if car then
-					car.payAt = function(from: Vector3): Vector3?
-						return PaidParkingService.payPoint(player, e.id, from)
-					end
-				end
+				parked(player, profile, rt, e.id)
 			end
 			CustomerVisuals.spawn(rt.visuals, e.id)
 		elseif e.kind == "shop" then

@@ -1969,6 +1969,84 @@ local function cabinsOf(layout: { [string]: any }, config: any): { [string]: boo
 	return out
 end
 
+-- Tira uma unidade de um expositor, sem mexer no que está reservado para quem
+-- já pegou. Devolve preço e custo (nil = nada livre).
+function ShopLogic.takeUnit(
+	sim: Sim,
+	shop: any,
+	layout: { [string]: any },
+	id: string,
+	products: any,
+	config: any
+): (number?, number?)
+	local product = products.get(id)
+	for _, d in ShopLogic.displays(layout, config) do
+		local shelf = shop.shelves[d.pid]
+		if product and shelf and shelf.p == id and available(sim, shop, d.pid) >= 1 then
+			shelf.u -= 1
+			return ShopLogic.unitPrice(shop, product), ShopLogic.unitCost(id, products)
+		end
+	end
+	return nil, nil
+end
+
+-- Um cliente novo entra na loja. Devolve o número dele.
+local function enter(
+	sim: Sim,
+	shop: any,
+	layout: { [string]: any },
+	products: any,
+	rng: () -> number,
+	config: any,
+	as: string?
+): number
+	sim.seq += 1
+	local kind = as or ShopLogic.visitorKind(sim.seq, config)
+	local wants: { string } = pickWants(shop, layout, products, rng, config, sim.hot)
+	if kind == "browse" then
+		wants = {} -- só olha: compra só se algo chamar a atenção
+	elseif kind == "quick" then
+		wants = { wants[1] } -- retirada rápida: um item, pouca paciência
+	end
+	table.insert(sim.customers, {
+		id = sim.seq,
+		state = "walkIn",
+		t = config.WALK_IN,
+		wants = wants,
+		basket = {},
+		missing = 0,
+		waited = 0,
+		expensive = 0,
+		kind = kind,
+		patience = if kind == "quick" then 0.5 elseif kind == "regular" then 1.5 else 1,
+		born = sim.clock,
+	})
+	return sim.seq
+end
+
+-- Quem já está no terreno (motorista do posto) quer entrar: compra rápida, com
+-- o mesmo teto de clientes e o mesmo portão de fila. nil = não cabe agora.
+function ShopLogic.guest(
+	sim: Sim,
+	shop: any,
+	layout: { [string]: any },
+	products: any,
+	rng: () -> number,
+	config: any
+): number?
+	local door = sim.gateNow
+	if
+		not shop.open
+		or not door
+		or door.pipeline >= door.gate
+		or #sim.customers >= (sim.crowdCap or sim.spotCap or config.MAX_CUSTOMERS)
+	then
+		return nil
+	end
+	door.pipeline += 1
+	return enter(sim, shop, layout, products, rng, config, "quick")
+end
+
 -- Avança a simulação dt segundos. Devolve eventos para o servidor aplicar
 -- (venda -> livro-caixa; abandono/venda -> nota). Não mexe em dinheiro.
 function ShopLogic.step(
@@ -2095,28 +2173,8 @@ function ShopLogic.step(
 		do
 			sim.acc -= 1
 			pipeline += 1
-			sim.seq += 1
-			local kind = ShopLogic.visitorKind(sim.seq, config)
-			local wants: { string } = pickWants(shop, layout, products, rng, config, sim.hot)
-			if kind == "browse" then
-				wants = {} -- só olha: compra só se algo chamar a atenção
-			elseif kind == "quick" then
-				wants = { wants[1] } -- retirada rápida: um item, pouca paciência
-			end
-			table.insert(sim.customers, {
-				id = sim.seq,
-				state = "walkIn",
-				t = config.WALK_IN,
-				wants = wants,
-				basket = {},
-				missing = 0,
-				waited = 0,
-				expensive = 0,
-				kind = kind,
-				patience = if kind == "quick" then 0.5 elseif kind == "regular" then 1.5 else 1,
-				born = sim.clock,
-			})
-			table.insert(events, { kind = "arrive", id = sim.seq })
+			local id = enter(sim, shop, layout, products, rng, config)
+			table.insert(events, { kind = "arrive", id = id })
 		end
 		sim.acc = math.min(sim.acc, 1)
 	else

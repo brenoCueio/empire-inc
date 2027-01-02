@@ -94,7 +94,8 @@ local function render()
 		)
 	end
 	if (fuel.lure or 0) > 0 then
-		table.insert(lines, t("fuel.lure", { pct = fuel.lure }))
+		-- Na linha das baias, para o painel caber na altura do celular.
+		lines[1] ..= ` ({t("fuel.lure", { pct = fuel.lure })})`
 	end
 	-- Só os caminhões do combustível escolhido, numa linha.
 	local coming, soon = 0, math.huge
@@ -128,6 +129,16 @@ local function render()
 				})
 			)
 		end
+	end
+	local oil = fuel.sold and fuel.sold.oil
+	if oil then
+		table.insert(
+			lines,
+			t("fuel.oil", { n = Format.integer(oil.n, locale), amount = money(oil.r) })
+		)
+	end
+	if fuel.store then
+		table.insert(lines, t("fuel.visits", { n = Format.integer(fuel.visits or 0, locale) }))
 	end
 	info.Text = table.concat(lines, "\n")
 	local problem = fuel.missing
@@ -317,7 +328,7 @@ function FuelController.init()
 		end)
 		tabs[kind] = tab
 	end
-	info = Theme.label(panel, "Info", 14, Theme.fonts.body, Theme.colors.text)
+	info = Theme.label(panel, "Info", 13, Theme.fonts.body, Theme.colors.text)
 	info.LayoutOrder = 3
 	info.Size = UDim2.fromScale(1, 0)
 	info.AutomaticSize = Enum.AutomaticSize.Y
@@ -384,6 +395,7 @@ function FuelController.start()
 				or Fuel.SELF[itemId] ~= nil
 				or Fuel.TANKS[itemId] ~= nil
 				or Fuel.SIGNS[itemId] ~= nil
+				or Fuel.STORE_SIGNS[itemId] ~= nil
 		end,
 		open = FuelController.open,
 	})

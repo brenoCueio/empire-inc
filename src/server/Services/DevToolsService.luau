@@ -38,6 +38,7 @@ local Bakery = require(ReplicatedStorage.Shared.Config.Bakery)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local City = require(ReplicatedStorage.Shared.Config.City)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
+local Fuel = require(ReplicatedStorage.Shared.Config.Fuel)
 local PartCount = require(ReplicatedStorage.Shared.Build.PartCount)
 local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
 local DemoFill = require(ReplicatedStorage.Shared.Logic.DemoFill)
@@ -464,6 +465,10 @@ buildMall = function(player: Player, data: any, fill: number?)
 						break
 					end
 				end
+				-- Óleo no primeiro expositor: o frentista vende o que está exposto.
+				if d.kind == "shelf" and not used.shelf then
+					pick = Fuel.OIL
+				end
 				if pick then
 					used[d.kind] = (used[d.kind] or 0) + 1
 					local key = if sections > 1 then `{pid}-s{k}` else pid
@@ -520,6 +525,7 @@ buildMall = function(player: Player, data: any, fill: number?)
 			boxoffice = 1,
 			drivethru = 1,
 			attendant = 1,
+			stationmanager = 1,
 			baker = 1,
 			cupmaker = 3,
 		} :: { [string]: number })

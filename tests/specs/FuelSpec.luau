@@ -144,12 +144,18 @@ return function(t: any)
 				b = { i = "fuel_bay", x = 30, z = 20, r = 0 },
 				air = { i = "air_pump", x = 33, z = 22, r = 0 },
 				w = { i = "wash_bay", x = 40, z = 20, r = 0 },
+				c = { i = "fuel_bay", x = 50, z = 20, r = 0 },
+				vac = { i = "car_vacuum", x = 51, z = 25, r = 0 },
 			}
 			local s = survey(layout)
 			t.eq(s.missing, nil)
 			t.eq(s.kinds.a, "ev")
 			t.eq(s.kinds.b, "air")
 			t.eq(s.kinds.w, "wash")
+			t.eq(s.kinds.c, "vacuum")
+			t.eq(s.store, false)
+			layout.sign = { i = "convenience_sign", x = 10, z = 10, r = 0 }
+			t.eq(survey(layout).store, true)
 			local saved, sim = FuelLogic.new(), FuelLogic.newSim()
 			run(sim, saved, s, 1200)
 			for kind, service in Fuel.SERVICES do
@@ -161,6 +167,10 @@ return function(t: any)
 				)
 			end
 			t.eq(saved.n, 0)
+			t.truthy(FuelLogic.isValid(saved))
+			saved.v = 1.5
+			t.truthy(not FuelLogic.isValid(saved))
+			saved.v = 3
 			t.truthy(FuelLogic.isValid(saved))
 			saved.s = { ev = { n = -1, r = 0 } }
 			t.truthy(not FuelLogic.isValid(saved))
@@ -240,6 +250,24 @@ return function(t: any)
 			t.truthy(FuelLogic.isValid(saved))
 			saved.t = { diesel = { l = -5, n = 0, r = 0, c = 0 } }
 			t.truthy(not FuelLogic.isValid(saved))
+		end)
+		t.it("gerente pede o tipo mais vazio, cabe no tanque e respeita a reserva", function()
+			local saved = FuelLogic.new()
+			local tanks = { fuel = 1000, diesel = 1000 }
+			saved.l = 300
+			local liters, kind = FuelLogic.restock(saved, tanks, 50_000, Fuel)
+			t.eq(kind, "diesel")
+			t.eq(liters, 1000)
+			FuelLogic.order(saved, 1000, 0, Fuel, "diesel")
+			liters, kind = FuelLogic.restock(saved, tanks, 50_000, Fuel)
+			t.eq(kind, "fuel")
+			t.eq(liters, 500)
+			-- Saldo curto: pedido menor; sem folga, nenhum.
+			liters = FuelLogic.restock(saved, tanks, 2500, Fuel)
+			t.eq(liters, 250)
+			t.eq(FuelLogic.restock(saved, tanks, 2349, Fuel), nil)
+			saved.l = 350
+			t.eq(FuelLogic.restock(saved, tanks, 50_000, Fuel), nil)
 		end)
 		t.it("dois carros nunca vão para a mesma baia", function()
 			local layout = station(23, 22)

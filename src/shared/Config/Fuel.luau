@@ -60,10 +60,17 @@ Fuel.SERVICES = table.freeze({
 	ev = table.freeze({ min = 15, max = 35, price = 1, pull = 0.3, flow = 1, hose = true }),
 	air = table.freeze({ min = 1, max = 1, price = 6, pull = 0.5, seconds = 12, hose = true }),
 	wash = table.freeze({ min = 1, max = 1, price = 25, pull = 0.6, seconds = 18 }),
+	vacuum = table.freeze({ min = 1, max = 1, price = 10, pull = 0.4, seconds = 25, hose = true }),
 }) :: { [string]: Service }
-Fuel.ORDER_KINDS = table.freeze({ "fuel", "ethanol", "diesel", "ev", "air", "wash" }) :: { string }
+Fuel.ORDER_KINDS =
+	table.freeze({ "fuel", "ethanol", "diesel", "ev", "air", "wash", "vacuum" }) :: { string }
 -- Equipamento encostado na baia -> serviço.
-Fuel.EQUIPMENT = table.freeze({ gas_pump = "fuel", ev_charger = "ev", air_pump = "air" }) :: {
+Fuel.EQUIPMENT = table.freeze({
+	gas_pump = "fuel",
+	ev_charger = "ev",
+	air_pump = "air",
+	car_vacuum = "vacuum",
+}) :: {
 	[string]: string,
 }
 -- Baias que já são o equipamento.
@@ -75,12 +82,32 @@ Fuel.ROLE = "attendant"
 Fuel.HELP_PULL = 1.5
 Fuel.HELP_FLOW = 2
 
+-- Óleo: com frentista, parte dos motoristas de combustível aceita uma unidade
+-- deste produto, que sai do expositor da loja ao preço de tabela.
+Fuel.OIL = "part_oil"
+Fuel.OIL_CHANCE = 0.1
+
+-- Gerente do posto (Store.STAFF): pede combustível quando o que há no tanque e
+-- a caminho fica abaixo de LOW. Nunca deixa o saldo abaixo de RESERVE.
+Fuel.MANAGER = "stationmanager"
+Fuel.LOW = 0.35
+Fuel.RESERVE = 1000
+
 -- Atrativos, somados e valendo para o posto inteiro. A cobertura vale na
 -- proporção das baias cobertas; o totem de preços, uma vez.
 Fuel.CANOPIES = table.freeze({ fuel_canopy = true }) :: { [string]: boolean }
 Fuel.SIGNS = table.freeze({ price_totem = true }) :: { [string]: boolean }
 Fuel.CANOPY_LURE = 0.15
 Fuel.SIGN_LURE = 0.1
+
+-- Conveniência: com a placa, parte de quem abastece ou recarrega leva o carro
+-- para uma vaga e entra na loja como cliente de compra rápida. Precisa da
+-- empresa aberta, de vaga livre ligada à rua e de lugar na fila.
+Fuel.STORE_SIGNS = table.freeze({ convenience_sign = true }) :: { [string]: boolean }
+Fuel.VISIT_CHANCE = 0.35
+Fuel.VISITORS = table.freeze({ fuel = true, ethanol = true, diesel = true, ev = true }) :: {
+	[string]: boolean,
+}
 
 -- Combustíveis. "fuel" é a gasolina (nome antigo, está nos perfis salvos).
 -- price e cost por litro; pull como o de Fuel.PULL. Todos usam as mesmas
