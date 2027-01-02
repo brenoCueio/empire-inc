@@ -29,6 +29,7 @@ que a integração mantém. Atualizado em 2027-01-01.
 | Caminhões nas rampas | 🟡 | Barra de altura e inclinação; a física só pode ser vista no Studio (cenas 0ca, depois 0cr) |
 | Estacionamento no subsolo | 🔵 | Regras prontas e desligadas; faltam chão, interface e perfil (docs/BASEMENT_PLAN.md) |
 | Drive-thru, ciclo básico | 🟡 | Caminho, fila, pedido, cobrança e saída testados no servidor. Falta ver na tela carros, atendente e painel (0dt) |
+| Posto: recarga, lavagem, calibrador, cobertura, totem e frentista | 🟡 | Regras, vendas e salário testados no servidor. Falta ver na tela (0px) |
 | Posto de combustível, ciclo básico | 🟡 | Regras, venda e compra testadas no servidor. Falta ver na tela carro, mangueira, caminhão e painel (0ps) |
 | Estacionamento pago (totem, parquímetro, cancela) | 🟡 | Cobrança testada no servidor. Falta ver na tela o cliente no totem e o painel (0ep) |
 | Cancelas, faixas de pedestre e iluminação de garagem | 🟡 | Peças na aba Ruas, com teste de passagem de carro e pedestre. Já no shopping. Falta ver na tela (0rs). |

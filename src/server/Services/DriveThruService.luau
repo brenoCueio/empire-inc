@@ -20,7 +20,6 @@ local DriveThruLogic = require(ReplicatedStorage.Shared.Logic.DriveThruLogic)
 local LayoutView = require(ReplicatedStorage.Shared.Logic.LayoutView)
 local Parking = require(ReplicatedStorage.Shared.Logic.Parking)
 local ShopLogic = require(ReplicatedStorage.Shared.Logic.ShopLogic)
-local StaffLogic = require(ReplicatedStorage.Shared.Logic.StaffLogic)
 local ProfileSchema = require(script.Parent.Parent.Core.ProfileSchema)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
 local RoadPoints = require(script.Parent.Parent.World.RoadPoints)
@@ -140,20 +139,14 @@ local function beside(player: Player, layout: any, pid: string, gap: number): Ve
 	return (cf * CFrame.new(0, 0, if gap > 0 then depth + gap else -depth + gap)).Position
 end
 
--- Lugar do atendente i: atrás da janela de retirada; o segundo, na de
--- pagamento, se houver.
-function DriveThruService.post(player: Player, layout: any, i: number): Vector3?
-	local pickup, pay = nil, nil
+-- Lugar do atendente: atrás da janela de retirada.
+function DriveThruService.post(player: Player, layout: any): Vector3?
 	for _, pid in ShopLogic.sortedPids(layout) do
-		local stage = DriveThru.STAGES[layout[pid].i]
-		if stage == "pickup" then
-			pickup = pickup or pid
-		elseif stage == "pay" then
-			pay = pay or pid
+		if DriveThru.STAGES[layout[pid].i] == "pickup" then
+			return beside(player, layout, pid, -1.5)
 		end
 	end
-	local pid = if i > 1 and pay then pay else pickup
-	return if pid then beside(player, layout, pid, -1.5) else nil
+	return nil
 end
 
 local function charge(player: Player, profile: any, line: any): number?
@@ -180,7 +173,7 @@ local function charge(player: Player, profile: any, line: any): number?
 	return res.price
 end
 
--- workers: atendentes trabalhando agora (salário em dia).
+-- workers: atendente trabalhando (0 = ninguém ou salário atrasado).
 function DriveThruService.tick(player: Player, profile: any, rt: any, dt: number, workers: number)
 	local layout, shop = profile.estate.layout, profile.shop
 	local cache = planOf(profile)
@@ -227,7 +220,7 @@ function DriveThruService.tick(player: Player, profile: any, rt: any, dt: number
 	local events = DriveThruLogic.step(rt.drive, shop.drive, {
 		plan = cache.plan,
 		ready = trouble == nil,
-		rate = StaffLogic.rate(workers - 1, DriveThru.HELPER_RATE),
+		rate = 1,
 		demand = DriveThru.PULL
 			* math.min(1, #cache.choices / DriveThru.MENU_FULL)
 			* (rt.sim.boost or 1),
@@ -309,6 +302,7 @@ function DriveThruService.init()
 			off = saved ~= nil and saved.off == true,
 			queue = queue,
 			menu = #cache.choices,
+			full = DriveThru.MENU_FULL,
 			n = if saved then saved.n else 0,
 			r = if saved then saved.r else 0,
 		}

@@ -398,6 +398,7 @@ buildMall = function(player: Player, data: any, fill: number?)
 			cleaner = 1,
 			boxoffice = 1,
 			drivethru = 1,
+			attendant = 1,
 			baker = 1,
 		} :: { [string]: number })
 	do

@@ -28,6 +28,7 @@ local panel: Frame
 local title: TextLabel
 local info: TextLabel
 local close: TextButton
+local orders: Frame
 local warning: TextLabel
 local options: { [number]: TextButton } = {}
 
@@ -49,13 +50,28 @@ local function render()
 	close.Text = t("common.close")
 	local locale = ClientState.locale()
 	local lines = {
-		t("fuel.tank", {
-			l = Format.integer(fuel.l or 0, locale),
-			cap = Format.integer(fuel.capacity or 0, locale),
-		}),
 		t("fuel.bays", { ok = fuel.working or 0, total = fuel.bays or 0 }),
-		t("fuel.price", { price = money(Fuel.PRICE), cost = Format.unitMoney(Fuel.COST, locale) }),
 	}
+	local tank = (fuel.capacity or 0) > 0
+	if tank then
+		table.insert(
+			lines,
+			t("fuel.tank", {
+				l = Format.integer(fuel.l or 0, locale),
+				cap = Format.integer(fuel.capacity, locale),
+			})
+		)
+		table.insert(
+			lines,
+			t("fuel.price", {
+				price = money(Fuel.PRICE),
+				cost = Format.unitMoney(Fuel.COST, locale),
+			})
+		)
+	end
+	if (fuel.lure or 0) > 0 then
+		table.insert(lines, t("fuel.lure", { pct = fuel.lure }))
+	end
 	for _, o in fuel.way or {} do
 		table.insert(lines, t("fuel.way", { l = Format.integer(o.l, locale), s = o.eta }))
 	end
@@ -69,13 +85,31 @@ local function render()
 			})
 		)
 	end
+	for _, kind in Fuel.ORDER_KINDS do
+		local sold = fuel.sold and fuel.sold[kind]
+		if Fuel.SERVICES[kind] and (sold or fuel.count[kind]) then
+			table.insert(
+				lines,
+				t(`fuel.service.{kind}`, {
+					n = Format.integer(if sold then sold.n else 0, locale),
+					amount = money(if sold then sold.r else 0),
+				})
+			)
+		end
+	end
 	info.Text = table.concat(lines, "\n")
 	local problem = fuel.missing
-	if not problem and (fuel.l or 0) < Fuel.MIN_LITERS and #(fuel.way or {}) == 0 then
+	if
+		not problem
+		and fuel.count.fuel
+		and (fuel.l or 0) < Fuel.MIN_LITERS
+		and #(fuel.way or {}) == 0
+	then
 		problem = "empty"
 	end
 	warning.Visible = problem ~= nil
 	warning.Text = if problem then t(`notify.fuel.{problem}`) else ""
+	orders.Visible = tank
 	local coming = 0
 	for _, o in fuel.way or {} do
 		coming += o.l
@@ -101,7 +135,12 @@ local function decorate(model: Instance)
 	if
 		not model:IsA("Model")
 		or type(itemId) ~= "string"
-		or not (Fuel.PUMPS[itemId] or Fuel.TANKS[itemId])
+		or not (
+			Fuel.EQUIPMENT[itemId]
+			or Fuel.SELF[itemId]
+			or Fuel.TANKS[itemId]
+			or Fuel.SIGNS[itemId]
+		)
 	then
 		return
 	end
@@ -145,6 +184,49 @@ local function watch()
 	end
 end
 
+-- Lavagem: escovas girando e jato de água enquanto dura.
+local function wash(model: Instance, seconds: number, since: number)
+	local brushes: { { part: BasePart, at: CFrame, flat: boolean } } = {}
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") and string.sub(p.Name, 1, 5) == "Brush" then
+			table.insert(brushes, { part = p, at = p.CFrame, flat = p.Name == "BrushH" })
+		end
+	end
+	local jet = model:FindFirstChild("Jet")
+	local spray: ParticleEmitter? = nil
+	if jet then
+		local e = Instance.new("ParticleEmitter")
+		e.Color = ColorSequence.new(Color3.fromRGB(200, 230, 255))
+		e.Size = NumberSequence.new(0.35, 0.9)
+		e.Transparency = NumberSequence.new(0.35, 1)
+		e.Lifetime = NumberRange.new(0.5, 0.8)
+		e.Rate = 50
+		e.Speed = NumberRange.new(9, 12)
+		e.SpreadAngle = Vector2.new(35, 35)
+		e.EmissionDirection = Enum.NormalId.Bottom
+		e.Parent = jet
+		spray = e
+	end
+	task.spawn(function()
+		while model.Parent and Workspace:GetServerTimeNow() - since < seconds do
+			local turn = os.clock() * 9
+			for _, b in brushes do
+				b.part.CFrame = b.at
+					* (if b.flat then CFrame.Angles(turn, 0, 0) else CFrame.Angles(0, turn, 0))
+			end
+			task.wait(1 / 30)
+		end
+		for _, b in brushes do
+			b.part.CFrame = b.at
+		end
+		if spray then
+			spray.Enabled = false
+			task.wait(1)
+			spray:Destroy()
+		end
+	end)
+end
+
 -- Visor da bomba: sobe de 0 até o pedido no tempo do abastecimento.
 local function gauge(model: Instance)
 	local serial = 0
@@ -162,6 +244,12 @@ local function gauge(model: Instance)
 		-- Chegou pelo streaming depois de abastecer: não repete a cena.
 		if Workspace:GetServerTimeNow() - since > seconds then
 			return
+		end
+		local kind = (model:GetAttribute("FuelKind") :: string?) or "fuel"
+		local service = Fuel.SERVICES[kind]
+		local price = if service then service.price else Fuel.PRICE
+		if kind == "wash" then
+			wash(model, seconds, since)
 		end
 		local old = anchor:FindFirstChild("FuelGauge")
 		if old then
@@ -194,7 +282,11 @@ local function gauge(model: Instance)
 			while gui.Parent and mine == serial and done < 1 do
 				done = math.clamp((Workspace:GetServerTimeNow() - since) / seconds, 0, 1)
 				local l = math.floor(liters * done)
-				text.Text = t("fuel.pump", { l = l, amount = money(l * Fuel.PRICE) })
+				-- Preço fixo: mostra o valor desde o começo.
+				text.Text = t(`fuel.pump.{kind}`, {
+					l = l,
+					amount = money(if liters == 1 then price else l * price),
+				})
 				bar.Size = UDim2.new(done, 0, 0, 5)
 				task.wait(0.1)
 			end
@@ -244,11 +336,24 @@ function FuelController.init()
 	warning.AutomaticSize = Enum.AutomaticSize.Y
 	warning.TextWrapped = true
 	warning.TextXAlignment = Enum.TextXAlignment.Left
+	-- Lado a lado, para o painel caber na altura do celular.
+	local row = Instance.new("Frame")
+	row.Name = "Orders"
+	row.BackgroundTransparency = 1
+	row.LayoutOrder = 4
+	row.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN + 8)
+	row.Parent = panel
+	orders = row
+	local across = Instance.new("UIListLayout")
+	across.FillDirection = Enum.FillDirection.Horizontal
+	across.SortOrder = Enum.SortOrder.LayoutOrder
+	across.Padding = UDim.new(0, 8)
+	across.Parent = row
 	for i, liters in Fuel.ORDERS do
-		local b = Theme.button(panel, `Buy_{liters}`, Theme.colors.action)
-		b.LayoutOrder = 3 + i
-		b.Size = UDim2.new(1, 0, 0, Theme.TOUCH_MIN)
-		b.TextSize = 15
+		local b = Theme.button(row, `Buy_{liters}`, Theme.colors.action)
+		b.LayoutOrder = i
+		b.Size = UDim2.new(1 / #Fuel.ORDERS, -6, 1, 0)
+		b.TextSize = 14
 		Theme.onPress(b, function()
 			Net.fire("BuyFuel", liters)
 		end)

@@ -2,6 +2,7 @@
 local Catalog = require("../../src/shared/Config/Catalog")
 local Fuel = require("../../src/shared/Config/Fuel")
 local Infra = require("../../src/shared/Config/Infra")
+local Store = require("../../src/shared/Config/Store")
 local Build = require("../../src/shared/Logic/BuildLogic")
 local FuelLogic = require("../../src/shared/Logic/FuelLogic")
 local Parking = require("../../src/shared/Logic/Parking")
@@ -135,6 +136,77 @@ return function(t: any)
 				FuelLogic.demand(1, Fuel), FuelLogic.demand(2, Fuel), FuelLogic.demand(3, Fuel)
 			t.truthy(two > one and two - one < one)
 			t.truthy(three - two < two - one)
+		end)
+		t.it("carregador, calibrador e lavagem atendem sem bomba nem tanque", function()
+			local layout: any = {
+				a = { i = "fuel_bay", x = 20, z = 20, r = 0 },
+				ev = { i = "ev_charger", x = 21, z = 25, r = 0 },
+				b = { i = "fuel_bay", x = 30, z = 20, r = 0 },
+				air = { i = "air_pump", x = 33, z = 22, r = 0 },
+				w = { i = "wash_bay", x = 40, z = 20, r = 0 },
+			}
+			local s = survey(layout)
+			t.eq(s.missing, nil)
+			t.eq(s.kinds.a, "ev")
+			t.eq(s.kinds.b, "air")
+			t.eq(s.kinds.w, "wash")
+			local saved, sim = FuelLogic.new(), FuelLogic.newSim()
+			run(sim, saved, s, 1200)
+			for kind, service in Fuel.SERVICES do
+				local c = (saved.s :: any)[kind]
+				t.truthy(c.n >= 3, kind)
+				t.truthy(
+					c.r >= c.n * service.min * service.price
+						and c.r <= c.n * service.max * service.price
+				)
+			end
+			t.eq(saved.n, 0)
+			t.truthy(FuelLogic.isValid(saved))
+			saved.s = { ev = { n = -1, r = 0 } }
+			t.truthy(not FuelLogic.isValid(saved))
+		end)
+		t.it("bomba sem tanque não vende, mas não para os serviços", function()
+			local layout = station(23, 22)
+			layout.tank = nil
+			layout.w = { i = "wash_bay", x = 40, z = 20, r = 0 }
+			local s = survey(layout)
+			t.eq(s.missing, "tank")
+			local saved, sim = FuelLogic.new(), FuelLogic.newSim()
+			run(sim, saved, s, 600)
+			t.eq(saved.n, 0)
+			t.truthy((saved.s :: any).wash.n > 0)
+		end)
+		t.it("cobertura vale pela parte coberta e o totem de preços uma vez", function()
+			local layout = station(21, 25)
+			layout.sign = { i = "price_totem", x = 10, z = 10, r = 0 }
+			layout.sign2 = { i = "price_totem", x = 12, z = 10, r = 0 }
+			t.truthy(math.abs(survey(layout).lure - (1 + Fuel.SIGN_LURE)) < 1e-9)
+			layout.roof = { i = "fuel_canopy", x = 19, z = 20, r = 0 }
+			t.truthy(math.abs(survey(layout).lure - (1 + Fuel.SIGN_LURE + Fuel.CANOPY_LURE)) < 1e-9)
+			layout.w = { i = "wash_bay", x = 40, z = 20, r = 0 }
+			t.truthy(
+				math.abs(survey(layout).lure - (1 + Fuel.SIGN_LURE + Fuel.CANOPY_LURE / 2)) < 1e-9
+			)
+		end)
+		t.it("o frentista paga o próprio salário até com uma baia só", function()
+			local s = survey(station(23, 22))
+			local function profit(boost: number, attended: boolean): number
+				local saved, sim = FuelLogic.new(), FuelLogic.newSim()
+				local minutes = 300
+				for _ = 1, minutes * 60 do
+					saved.l = 1000
+					for _, e in FuelLogic.step(sim, saved, s, 1, half, Fuel, boost, attended) do
+						if e.kind == "arrive" then
+							FuelLogic.setDrive(sim, e.id, 11)
+						end
+					end
+				end
+				return (saved.r - saved.c) / minutes
+			end
+			for _, boost in { 0.92, 1.3, 2 } do
+				local gain = profit(boost, true) - profit(boost, false)
+				t.truthy(gain >= Store.STAFF.attendant.salary, `{boost}: {gain}`)
+			end
 		end)
 		t.it("perfil sem posto vale; número inventado não", function()
 			t.truthy(FuelLogic.isValid(nil))

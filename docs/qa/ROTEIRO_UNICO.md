@@ -27,13 +27,21 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
   5. No Construir, tirar um trecho da pista depois das janelas: o painel diz que os carros não voltam à rua, e nenhum carro novo entra. Desfazer.
   6. Finanças: no extrato aparece "Venda do drive-thru".
 
+0px. Posto, segunda parte (Modo de teste, montar o shopping de novo; uns 5 minutos; junto com 0ps e 0dt).
+  1. Sobre as duas baias de gasolina, cobertura vermelha e branca com dois pilares no fundo; atrás, totem escuro com três preços legíveis. Os pilares não atravessam carro nem bomba. Print de dia e, se der, à noite com a cobertura acesa.
+  2. Frentista de macacão vermelho: quando um carro para, ele vai até lá e abastece. Nenhum motorista desce na gasolina. Ele não fica preso nem parado na frente do carro. Print.
+  3. Mais à direita, na mesma rua: uma baia com carregador branco. O motorista desce, o cabo liga no carro e o visor conta kWh.
+  4. No canto direito, a lavagem azul: o carro para dentro do arco, as escovas giram e cai água por uns 18 segundos. A escova não atravessa o carro. Print durante a lavagem.
+  5. "Ver posto" no totem ou na lavagem: o painel mostra recarga, lavagem e "20% mais carros" ou perto disso.
+  6. Construir, Ruas, "Posto e drive-thru": as peças aparecem juntas. Comprar um calibrador e encostar numa baia nova ligada à rua: o carro para e paga $6.
+
 0ps. Posto de combustível (Modo de teste com o shopping; uns 5 minutos; dá para fazer junto com o 0ep).
   1. Canto da frente do terreno, à direita: duas baias cinza com faixa amarela, uma bomba vermelha no fundo de cada uma e o tanque branco atrás. Print.
-  2. Esperar um carro: entra pela rua da frente, para dentro da baia sem atravessar a bomba. O motorista aparece ao lado, a mangueira liga a bomba ao carro e o visor sobe litros e valor. Depois ele some, a mangueira some e o carro sai de ré. Print durante o abastecimento, de perto.
-  3. Chegar na bomba: aviso "Ver posto". O painel mostra tanque, baias 2 de 2, preço e as três compras. Com o tanque quase cheio, comprar 1.000 L deve avisar que não cabe.
+  2. Esperar um carro: entra pela rua da frente, para dentro da baia sem atravessar a bomba. O frentista vai até o carro (sem frentista, o motorista desce), a mangueira liga a bomba ao carro e o visor sobe litros e valor. Depois a mangueira some e o carro sai de ré. Print durante o abastecimento, de perto.
+  3. Chegar na bomba: aviso "Ver posto". O painel mostra tanque, baias 4 de 4 (duas de gasolina, recarga e lavagem), preço e as três compras. Com o tanque quase cheio, comprar 1.000 L deve avisar que não cabe.
   4. Depois de vender mais de 250 L (uns 6 minutos), comprar 250 L. Em 2 minutos o caminhão-tanque vermelho e branco entra, para perto das baias, espera e sai de ré. O aviso diz quantos litros chegaram. Print do caminhão.
   5. Finanças mostra "Posto de combustível" com receita e despesa.
-  6. No Construir, tirar a bomba de uma baia: o painel passa a mostrar 1 de 2.
+  6. No Construir, tirar a bomba de uma baia: o painel passa a mostrar 3 de 4.
 
 0ep. Estacionamento pago (Modo de teste com o shopping e clientes em 60 ou mais; uns 3 minutos; só cliques, pode ser durante outro teste).
   1. Totem azul com "P" no corredor de pedestres, entre as vagas e a porta. Chegar perto: aviso "Configurar". Abrir: tarifa, vagas, três opções e a escolhida em azul. Tocar em "Todos pagam": o botão muda e aparece o aviso do movimento.

@@ -81,6 +81,7 @@ Infra.SPOTS = {
 -- entram na curva de preço nem na contagem; ver Config/Fuel).
 Infra.BAYS = {
 	fuel_bay = { vehicle = "car" },
+	wash_bay = { vehicle = "car" },
 } :: { [string]: { vehicle: string } }
 
 -- Qualquer lugar onde um carro de cliente para.

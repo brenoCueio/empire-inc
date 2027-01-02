@@ -5957,6 +5957,58 @@ local ITEMS: { Item } = {
 		material = "Metal",
 	},
 	{
+		-- Lavagem automática: baia com arco próprio (Fuel.SELF).
+		id = "wash_bay",
+		category = "infra",
+		layer = "object",
+		shape = "washBay",
+		w = 3,
+		d = 5,
+		h = 0.2,
+		price = 6_500,
+		color = { 176, 178, 184 },
+		material = "Concrete",
+	},
+	{
+		-- Calibrador: encostado numa fuel_bay.
+		id = "air_pump",
+		category = "infra",
+		layer = "object",
+		shape = "airPump",
+		w = 1,
+		d = 1,
+		h = 6,
+		price = 600,
+		color = { 50, 120, 210 },
+		material = "SmoothPlastic",
+	},
+	{
+		-- Cobertura de duas baias, com pilares (camada teto: não ocupa o chão).
+		id = "fuel_canopy",
+		category = "infra",
+		layer = "ceiling",
+		shape = "fuelCanopy",
+		w = 6,
+		d = 6,
+		h = 1,
+		price = 2_400,
+		color = { 210, 40, 40 },
+		material = "Metal",
+	},
+	{
+		-- Totem de preços do posto.
+		id = "price_totem",
+		category = "infra",
+		layer = "object",
+		shape = "priceTotem",
+		w = 1,
+		d = 1,
+		h = 14,
+		price = 1_200,
+		color = { 210, 40, 40 },
+		material = "Metal",
+	},
+	{
 		-- Estacionamento pago (Config/PaidParking).
 		id = "parking_kiosk",
 		category = "infra",

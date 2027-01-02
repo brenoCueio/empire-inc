@@ -45,14 +45,21 @@ local function render()
 	local missing = drive.missing
 	status.Text = t(if missing then `drive.why.{missing}` else "drive.state.ok")
 	status.TextColor3 = if missing then Theme.colors.negative else Theme.colors.positive
-	info.Text = table.concat({
+	local lines = {
 		t("drive.queue", { n = drive.queue }),
 		t("drive.menu", { n = drive.menu }),
+	}
+	if drive.menu < drive.full then
+		table.insert(lines, t("drive.few", { full = drive.full }))
+	end
+	table.insert(
+		lines,
 		t("drive.total", {
 			n = Format.integer(drive.n, locale),
 			amount = Format.money(drive.r, locale),
-		}),
-	}, "\n")
+		})
+	)
+	info.Text = table.concat(lines, "\n")
 	toggle.Text = t(if drive.off then "drive.button.open" else "drive.button.close")
 	toggle.BackgroundColor3 = if drive.off then Theme.colors.action else Theme.colors.panelLight
 end
