@@ -899,6 +899,56 @@ function CustomerVisuals.driveOut(ctx: Context, id: number)
 	end
 end
 
+-- Drive-thru: anda um trecho a partir de onde o carro está. last: some no fim.
+-- A regra só pede o trecho seguinte depois do tempo do anterior; se o desenho
+-- atrasar, espera o trecho acabar.
+function CustomerVisuals.driveAlong(ctx: Context, id: number, points: { Vector3 }, last: boolean?)
+	local trip = ctx.cars[id]
+	if not trip then
+		return
+	end
+	task.spawn(function()
+		while trip.moving do
+			task.wait(0.05)
+			if ctx.cars[id] ~= trip then
+				return
+			end
+		end
+		trip.moving = true
+		follow(trip, points, 0)
+		trip.moving = false
+		if last and ctx.cars[id] == trip then
+			release(ctx, id)
+		end
+	end)
+end
+
+-- Saquinho que passa da janela para o carro.
+function CustomerVisuals.handBag(ctx: Context, from: Vector3, to: Vector3)
+	if not supported then
+		return
+	end
+	local bag = Instance.new("Part")
+	bag.Anchored = true
+	bag.CanCollide, bag.CanTouch, bag.CanQuery = false, false, false
+	bag.Size = Vector3.new(0.9, 1.1, 0.6)
+	bag.Color = Color3.fromRGB(196, 150, 96)
+	bag.Material = Enum.Material.Cardboard
+	bag.CFrame = CFrame.new(from)
+	bag.Parent = ctx.folder
+	task.spawn(function()
+		local since = os.clock()
+		local done = 0
+		while done < 1 and bag.Parent do
+			done = math.min(1, (os.clock() - since) / 1.2)
+			bag.CFrame =
+				CFrame.new(from:Lerp(to, done) + Vector3.new(0, math.sin(done * math.pi) * 0.8, 0))
+			task.wait(1 / 30)
+		end
+		bag:Destroy()
+	end)
+end
+
 function CustomerVisuals.carAt(ctx: Context, id: number): CFrame?
 	local trip = ctx.cars[id]
 	return trip and trip.pose
@@ -1267,6 +1317,7 @@ local UNIFORM = {
 	receptionist = Color3.fromRGB(235, 235, 230),
 	seller = Color3.fromRGB(40, 44, 56),
 	boxoffice = Color3.fromRGB(230, 110, 150),
+	drivethru = Color3.fromRGB(200, 50, 40),
 }
 
 -- Funcionário: uniforme da função, nome em cima e anda pela empresa.

@@ -54,6 +54,7 @@ local COMMANDS = {
 	buildDemo = true,
 	rushDeliveries = true,
 	stockDemo = true,
+	stockPlaced = true,
 	sandbox = true,
 	sandboxExit = true,
 	scene = true,
@@ -391,7 +392,7 @@ buildMall = function(player: Player, data: any, fill: number?)
 	end
 	for role, n in
 		pairs(
-			{ cashier = 6, restocker = 3, stocker = 1, cleaner = 1, boxoffice = 1 } :: { [string]: number }
+			{ cashier = 6, restocker = 3, stocker = 1, cleaner = 1, boxoffice = 1, drivethru = 1 } :: { [string]: number }
 		)
 	do
 		local spec = (Store.STAFF :: any)[role]
@@ -781,6 +782,13 @@ function DevToolsService.start()
 				return
 			end
 			ShopService.devStock(player)
+		elseif command == "stockPlaced" then
+			local pieces, units = ShopService.devFillPlaced(player)
+			NetService.get("Notify"):FireClient(
+				player,
+				if pieces > 0 then "notify.dev.stockPlaced" else "notify.dev.stockPlacedNone",
+				{ n = pieces, units = units }
+			)
 		elseif command == "rushDeliveries" then
 			ShopService.devRush(player)
 		elseif command == "sandbox" then

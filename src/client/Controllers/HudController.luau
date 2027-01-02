@@ -52,6 +52,7 @@ local buttons: { [string]: TextButton } = {}
 local devCash: TextButton
 local devPremium: TextButton
 local devDemo: TextButton
+local devStock: TextButton
 local devRush: TextButton
 local devPerf: TextButton
 local devSandbox: TextButton
@@ -419,6 +420,16 @@ local function buildCard()
 		task.delay(1, function()
 			Net.fire("DevCommand", "stockDemo")
 		end)
+	end)
+
+	-- Abastece o que já está colocado, sem montar nada (testar móvel novo).
+	devStock = Theme.button(dev, "DevStock", Theme.colors.actionDark)
+	devStock.LayoutOrder = 3
+	devStock.Size = UDim2.new(1, 0, 0, 32)
+	devStock.TextSize = 13
+	devStock.Visible = false
+	Theme.onPress(devStock, function()
+		Net.fire("DevCommand", "stockPlaced")
 	end)
 
 	-- Modo de teste: monta oficina, cinema, academia e a loja demo num perfil
@@ -912,6 +923,7 @@ local function render(state: Types.ClientState)
 	devCash.Text = t("dev.addCash")
 	devPremium.Text = t("dev.unlockPremium")
 	devDemo.Text = t("dev.buildDemo")
+	devStock.Text = t("dev.stockPlaced")
 	devRush.Text = t("dev.rushDeliveries")
 	devPerf.Text = t("dev.perf")
 	devSandbox.Text = t(if state.sandbox then "dev.sandboxExit" else "dev.sandbox")
@@ -956,6 +968,7 @@ function renderMode(mode: Mode.Name)
 	devFrame.Size = if devCash.Visible then UDim2.new(0, 212, 1, -20) else UDim2.fromOffset(212, 40)
 	devPremium.Visible = devCash.Visible
 	devDemo.Visible = devCash.Visible
+	devStock.Visible = devCash.Visible
 	devRush.Visible = devCash.Visible
 	devPerf.Visible = devCash.Visible
 	devSandbox.Visible = devCash.Visible

@@ -6,6 +6,8 @@ Versões publicadas na experiência pública só existem com autorização do do
 
 
 ## 2027-01-02
+- Shopping demonstrativo: 4 cadeiras em volta de cada mesa do restaurante e da praça de alimentação (de cima só apareciam as mesas).
+- Drive-thru, ciclo básico: totem de pedidos ($2.400), janela de retirada ($3.600) e janela de pagamento opcional ($2.800). O carro entra pela rua, espera na fila, pede no totem, paga, recebe o saquinho na janela e sai pela pista. A pista passa dois blocos à frente das peças, tem 3 blocos de largura e precisa chegar e voltar à rua sem ré; sem isso não funciona, e o painel diz em que trecho parou. Vende o que as estações de lanches, pratos, açaí e sorvete têm, com o mesmo cardápio, preço e ingredientes, e a receita entra no negócio da comida. Precisa do novo atendente do drive-thru ($6/min). Uma volta completa no shopping de teste, na parcela da frente à direita. Roteiro 0dt.
 - Finanças: além do lucro (caixa), o "lucro sobre o vendido" por negócio e no total. A mercadoria conta só quando vende, pelo preço de tabela do fornecedor; a comprada e parada fica fora. Campos opcionais cogs e bought em cada negócio, só estatística (o saldo e os preços não mudam). O "?" de Finanças explica a diferença.
 - Medidor de Desempenho mostra "filas:" (EmpireLanes: ritmo de cada caixa, tempo escolhendo, portão).
 - Açaiteria completa, na estação de açaí que já existia: seis tamanhos (150 ml a 1 litro), nove sabores e dezesseis complementos, com 21 ingredientes novos no fornecedor. O sabor é um creme que entra no lugar do tradicional e soma no preço; cada copo aceita até três complementos. Preços dos tamanhos antigos não mudaram. Faltou ingrediente na hora: o cliente leva outro sabor antes de diminuir o copo.
@@ -22,6 +24,9 @@ Versões publicadas na experiência pública só existem com autorização do do
 - "Comprar e abastecer empresa demo" recusa quando a área já está ocupada (montava por cima do shopping).
 
 ## 2027-01-01
+- Fornecedor: botão "Voltar" no canto esquerdo, segunda saída do painel, longe da faixa direita onde o X perde cliques. A tecla P também fecha.
+- Painel Dev: botão "Abastecer móveis colocados" enche os expositores, estações, máquinas e tanques que já estão no terreno, com reposição no depósito, sem montar nada. Só DEV e TESTE, conferido no servidor.
+- Campos de texto: a letra digitada no mesmo quadro do clique também volta ("banca" virava "anca" com digitação muito rápida).
 - Campos de texto: as letras digitadas logo depois do clique são devolvidas mesmo quando o campo demora a receber o teclado ("banca" virava "nca").
 - Cliques engolidos na faixa direita da tela: os botões de fechar e as setas de andar respondem mesmo quando o Roblox não entrega o clique ao jogo, e o log de teste registra "engolido". O medidor de desempenho some por inteiro ao ser desligado e sai da frente quando um painel ou o Construir abre; ele passou da direita para a esquerda da tela. O botão do guia da retirada (Chamar veículo) também responde ao clique engolido.
 - Painel Dev: botão que prende a lista de jogadores do Roblox ligada ou desligada, para achar quem engole os cliques da faixa direita.

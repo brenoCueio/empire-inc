@@ -30,6 +30,7 @@ local StaffLogic = require(ReplicatedStorage.Shared.Logic.StaffLogic)
 local DriverLogic = require(ReplicatedStorage.Shared.Logic.DriverLogic)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local City = require(ReplicatedStorage.Shared.Config.City)
+local DriveThru = require(ReplicatedStorage.Shared.Config.DriveThru)
 local Estate = require(ReplicatedStorage.Shared.Config.Estate)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local ProfileSchema = require(script.Parent.Parent.Core.ProfileSchema)
@@ -37,6 +38,8 @@ local Store = require(ReplicatedStorage.Shared.Config.Store)
 local Parking = require(ReplicatedStorage.Shared.Logic.Parking)
 local SpotLogic = require(ReplicatedStorage.Shared.Logic.SpotLogic)
 local BuildLogic = require(ReplicatedStorage.Shared.Logic.BuildLogic)
+local DevFill = require(ReplicatedStorage.Shared.Logic.DevFill)
+local RecipeLogic = require(ReplicatedStorage.Shared.Logic.RecipeLogic)
 local ShopLogic = require(ReplicatedStorage.Shared.Logic.ShopLogic)
 local NavLogic = require(ReplicatedStorage.Shared.Logic.NavLogic)
 local Format = require(ReplicatedStorage.Shared.Logic.Format)
@@ -57,7 +60,9 @@ local StockLogic = require(ReplicatedStorage.Shared.Logic.StockLogic)
 local OrderLogic = require(ReplicatedStorage.Shared.Logic.OrderLogic)
 local SupplyBook = require(ReplicatedStorage.Shared.Logic.SupplyBook)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
+local DriveThruService = require(script.Parent.DriveThruService)
 local FuelService = require(script.Parent.FuelService)
+local RoadPoints = require(script.Parent.Parent.World.RoadPoints)
 local PaidParkingService = require(script.Parent.PaidParkingService)
 local AccessService = require(script.Parent.AccessService)
 local BuildService = require(script.Parent.BuildService)
@@ -3212,6 +3217,7 @@ local function staffLabel(role: string, n: number): string
 		receptionist = "Recepcionista",
 		seller = "Vendedor",
 		boxoffice = "Bilheteiro",
+		drivethru = "Atendente",
 	}
 	return `{names[role] or role} {n}`
 end
@@ -3348,6 +3354,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 					elseif role == "receptionist" then spotAt(Store.HOTEL_ROOMS, i)
 					elseif role == "seller" then spotAt(Store.DEALER_SPOTS, i)
 					elseif role == "boxoffice" then spotAt(Store.CINEMA_SCREENS, i)
+					elseif role == "drivethru" then DriveThruService.post(player, layout, i)
 					else storagePos
 				if not CustomerVisuals.has(rt.visuals, key) then
 					local member = shop.crew[role] and shop.crew[role][i]
@@ -3679,6 +3686,7 @@ local function simulate(player: Player, dt: number)
 	gymTick(player, profile, rt, dt)
 	MachineService.tick(player, profile, rt, dt)
 	FuelService.tick(player, profile, rt, dt, ShopService.carTrip)
+	DriveThruService.tick(player, profile, rt, dt, working(shop, rt, DriveThru.ROLE))
 	contractTick(player, profile)
 	driverTick(player, profile)
 	local now = os.time()
@@ -4115,6 +4123,30 @@ function ShopService.devStock(player: Player)
 	StateService.markDirty(player)
 end
 
+-- Painel Dev: enche os expositores e estações já colocados, sem montar nada.
+function ShopService.devFillPlaced(player: Player): (number, number)
+	local profile = DataService.getProfile(player)
+	if not profile then
+		return 0, 0
+	end
+	local shop, layout = profile.shop, layoutOf(profile)
+	local pieces, units = DevFill.shelves(shop, layout, ShopLogic.levelOf(profile), Products, Store)
+	for _, st in ShopLogic.stations(layout, Store) do
+		local stock = {}
+		for key in RecipeLogic.MENUS[st.menu].cost do
+			stock[key] = (Store.STATION_CAP :: any)[key] or 0
+		end
+		shop.station = shop.station or {}
+		shop.station[st.pid] = stock
+		pieces += 1
+	end
+	MachineService.devFill(profile)
+	FuelService.devFill(profile)
+	refreshVisual(player)
+	StateService.markDirty(player)
+	return pieces, units
+end
+
 -- Atualiza o visual do depósito e dos expositores (ex.: depois da picape descarregar).
 function ShopService.refresh(player: Player)
 	refreshVisual(player)
@@ -4223,23 +4255,12 @@ function ShopService.carTrip(
 	if not spot then
 		return nil
 	end
-	local function waypoint(x, z, y: number?): Vector3
-		local wx, wz = City.localToWorld(territory, x, z)
-		return Vector3.new(wx, City.GROUND_Y + (if z >= 0 then 1.22 else 0.25) + (y or 0), wz)
-	end
-	local function trail(points: { Parking.Point }): { Vector3 }
-		local list = {}
-		for _, p in points do
-			table.insert(list, waypoint((p.x + 0.5) * Estate.CELL, (p.z + 0.5) * Estate.CELL, p.y))
-		end
-		return list
-	end
-	local street = waypoint(City.TERRITORY / 2, -math.min(65, territory.driveLength + 16))
-	local route = trail(spot.route)
+	local street = RoadPoints.street(territory)
+	local route = RoadPoints.of(territory, spot.route)
 	table.insert(route, 1, street)
 	local out = nil
 	if spot.exit then
-		local points = trail(spot.exit)
+		local points = RoadPoints.of(territory, spot.exit)
 		table.insert(points, street)
 		out = { points = points, reverse = Parking.backing(spot.exit) }
 	end

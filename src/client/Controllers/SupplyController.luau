@@ -106,6 +106,7 @@ function SupplyController.init()
 		size = SIZE,
 		order = 8,
 		title = "supply.title",
+		back = "supply.back",
 		tabKey = "supply.tab.",
 		help = "supplier",
 		tabs = {

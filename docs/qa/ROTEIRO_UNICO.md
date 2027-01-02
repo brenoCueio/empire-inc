@@ -19,6 +19,14 @@ Saldo: use o código BRENODINHEIROTESTE (só a conta do Breno, +$100.000 por res
 
 0cb. Carro de cliente na rampa, de novo (Modo de teste, botão da cena 12; 2 minutos). Na TESTE c4b61f1 nenhum carro apareceu. Agora copie do log todas as linhas "[Rampa] car" (servidor) e "[Cena]" (F9, aba do cliente). Certo: "saiu da rua", uns 40 s depois o carro em cima, e "ok subiu 13.0 de 13.0, voltou a 0.0" quando ele volta.
 
+0dt. Drive-thru (Modo de teste, montar o shopping de novo; uns 5 minutos; dá para fazer junto com 0ps e 0ep).
+  1. Parcela da frente, bem à direita, depois do posto: pista em volta completa, totem vermelho com cardápio aceso e duas janelas com toldo listrado. Um atendente de vermelho atrás da janela com o saquinho na placa. Print de cima.
+  2. Seguir um carro: entra pela rua, para em frente ao totem uns 6 segundos, para na janela da moeda, para na janela do saquinho, um saquinho vai da janela até o carro e ele sai pela pista até a rua. Não atravessa peça nem outro carro. Print no totem e na entrega.
+  3. Com vários carros, eles esperam um atrás do outro antes do totem.
+  4. Chegar no totem: aviso "Ver drive-thru". O painel diz "Aberto e recebendo carros", o cardápio e as vendas. Tocar em "Parar de receber carros" e depois em "Voltar a receber carros".
+  5. No Construir, tirar um trecho da pista depois das janelas: o painel diz que os carros não voltam à rua, e nenhum carro novo entra. Desfazer.
+  6. Finanças: no extrato aparece "Venda do drive-thru".
+
 0ps. Posto de combustível (Modo de teste com o shopping; uns 5 minutos; dá para fazer junto com o 0ep).
   1. Canto da frente do terreno, à direita: duas baias cinza com faixa amarela, uma bomba vermelha no fundo de cada uma e o tanque branco atrás. Print.
   2. Esperar um carro: entra pela rua da frente, para dentro da baia sem atravessar a bomba. O motorista aparece ao lado, a mangueira liga a bomba ao carro e o visor sobe litros e valor. Depois ele some, a mangueira some e o carro sai de ré. Print durante o abastecimento, de perto.

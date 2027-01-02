@@ -189,12 +189,14 @@ Store.STAFF_BUSINESS = table.freeze({
 	receptionist = "hotel",
 	seller = "dealer",
 	boxoffice = "cinema",
+	drivethru = "snack",
 	mechanic = "workshop",
 } :: { [string]: string })
 Store.STAFF_NEEDS = table.freeze({
 	receptionist = Store.HOTEL_ROOMS,
 	seller = Store.DEALER_SPOTS,
 	boxoffice = Store.CINEMA_SCREENS,
+	drivethru = { drive_window = true },
 	mechanic = Store.WORKSHOP_BAYS,
 } :: { [string]: { [string]: any } })
 Store.DEALER_VISIT_SECONDS = 40
@@ -379,6 +381,8 @@ Store.STAFF = table.freeze({
 	receptionist = table.freeze({ salary = 6, max = 2, icon = "🔑" }),
 	seller = table.freeze({ salary = 8, max = 2, icon = "🚗" }),
 	boxoffice = table.freeze({ salary = 5, max = 2, icon = "🎬" }),
+	-- Drive-thru: sem ninguém na janela ele não abre (Config/DriveThru).
+	drivethru = table.freeze({ salary = 6, max = 2, icon = "🍔" }),
 })
 Store.STAFF_ROLES = table.freeze({
 	"cashier",
@@ -389,6 +393,7 @@ Store.STAFF_ROLES = table.freeze({
 	"receptionist",
 	"seller",
 	"boxoffice",
+	"drivethru",
 })
 -- Diretriz 2027-01-01 ("tudo por categorias"): funções agrupadas no painel
 -- da equipe. Toda função de STAFF_ROLES está em exatamente uma categoria.
@@ -396,7 +401,7 @@ Store.STAFF_CATEGORIES = table.freeze({
 	table.freeze({
 		id = "service",
 		icon = "💵",
-		roles = table.freeze({ "cashier", "boxoffice", "receptionist", "seller" }),
+		roles = table.freeze({ "cashier", "drivethru", "boxoffice", "receptionist", "seller" }),
 	}),
 	table.freeze({ id = "stock", icon = "📦", roles = table.freeze({ "stocker", "restocker" }) }),
 	table.freeze({ id = "upkeep", icon = "🔧", roles = table.freeze({ "cleaner", "mechanic" }) }),
