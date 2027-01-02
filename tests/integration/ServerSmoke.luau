@@ -3412,20 +3412,35 @@ do
 			end,
 		}
 		-- Sem bonecos no teste: o desenho não faz nada e a regra anda sozinha.
-		local function run(seconds: number)
+		local function run(seconds: number, attended: boolean?)
 			for _ = 1, seconds do
 				Station.tick(p2, mall, rt, 1, function()
 					return nil
-				end)
+				end, attended)
 			end
 		end
 		mall.shop.fuel = FuelLogicT.new()
 		mall.shop.fuel.l = 100
 		local sold0, spent0 = books()
-		run(240)
+		run(240, true)
 		local sold = books() - sold0
+		local services = mall.shop.fuel.s or {}
+		local extra = (services.ev and services.ev.r or 0)
+			+ (services.wash and services.wash.r or 0)
 		check(
-			mall.shop.fuel.n > 0 and sold == mall.shop.fuel.r,
+			services.ev ~= nil
+				and services.ev.n > 0
+				and services.wash ~= nil
+				and services.wash.n > 0,
+			`posto: recarga e lavagem venderam {extra} sem combustível`
+		)
+		check((mall.shop.staff.attendant or 0) == 1, "posto: shopping tem frentista")
+		check(
+			Station.post(p2, mall.estate.layout, rt) ~= nil,
+			"posto: frentista tem lugar ao lado da bomba"
+		)
+		check(
+			mall.shop.fuel.n > 0 and sold == mall.shop.fuel.r + extra,
 			`posto: {mall.shop.fuel.n} carros pagaram {sold}`
 		)
 		check(

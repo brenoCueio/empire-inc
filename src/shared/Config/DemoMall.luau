@@ -105,7 +105,7 @@ function DemoMall.entries(): { Entry }
 	add("asphalt_dark_3", 20, 16)
 	-- Drive-thru na parcela da direita: entra e sai pela rua da frente, sobe
 	-- pela pista de fora (totem), passa pelas janelas em cima e desce.
-	for x = 80, 92, 3 do
+	for x = 80, 95, 3 do
 		add("road_3", x, 0)
 	end
 	for z = 3, 9, 3 do
@@ -117,6 +117,14 @@ function DemoMall.entries(): { Entry }
 	add("road_3", 80, 3)
 	add("road_3", 80, 6)
 	add("drive_menu", 91, 5, 3)
+	-- Serviços do posto com entrada pela mesma rua: recarga e lavagem.
+	for _, x in { 86, 95 } do
+		add("road_3", x, 3)
+		add("road_3", x, 6)
+	end
+	add("fuel_bay", 86, 3)
+	add("ev_charger", 89, 5, 3)
+	add("wash_bay", 95, 3)
 	add("drive_pay", 88, 8)
 	add("drive_window", 84, 8)
 	-- Corredor de pedestres da rua até a entrada, e calçada da fachada.
@@ -141,6 +149,8 @@ function DemoMall.entries(): { Entry }
 		add("gas_pump", x + 1, 8, 2)
 	end
 	add("fuel_tank", 74, 10)
+	add("fuel_canopy", 74, 3)
+	add("price_totem", 79, 10, 2)
 	add("palm_tree", 74, 14)
 	add("brand_pylon", 78, 16)
 	add("billboard", 74, 18)

@@ -35,6 +35,9 @@ local RampPath = if script ~= nil
 	then require(script.Parent.Parent.Logic.RampPath)
 	else (require :: any)("../Logic/RampPath")
 
+local Fuel = if script ~= nil
+	then require(script.Parent.Parent.Config.Fuel)
+	else (require :: any)("../Config/Fuel")
 local DecorKits = if script ~= nil
 	then require(script.Parent.Parent.Config.DecorKits)
 	else (require :: any)("../Config/DecorKits")
@@ -11094,6 +11097,158 @@ function ItemModel.build(
 				* rbx.CFrame.Angles(0, -sx * math.pi / 4, 0)
 		end
 		part("Stop", W - 3, 0.5, 0.6, 0, h + 0.25, D / 2 - 1, { 250, 205, 50 }, "Concrete")
+	elseif shape == "washBay" then
+		-- Lavagem automática: piso molhado com ralo, arco azul com três escovas
+		-- (o FuelController gira "Brush*" e liga o jato) e luz de espera.
+		local blue = { 40, 120, 210 }
+		part("Slab", W - 0.1, h, D - 0.1, 0, h / 2, 0, c, "Concrete")
+		part("Wet", W - 2, 0.05, D - 4, 0, h + 0.02, 0.5, { 120, 130, 145 }, "SmoothPlastic")
+		part("Drain", W - 4, 0.06, 0.6, 0, h + 0.05, 1, { 60, 64, 72 }, "DiamondPlate")
+		for _, sx in { -1, 1 } do
+			part(
+				"Curb",
+				0.5,
+				0.5,
+				D - 1,
+				sx * (W / 2 - 0.3),
+				h + 0.25,
+				0,
+				{ 250, 205, 50 },
+				"Concrete"
+			)
+			for _, z in { -3, 5 } do
+				part("Post", 0.8, 9, 0.8, sx * (W / 2 - 0.5), 4.7, z, blue, "Metal")
+			end
+			part("Side", 0.3, 2, 7.4, sx * (W / 2 - 0.5), 8.2, 1, { 245, 246, 250 }, "Metal")
+			part("Axle", 0.3, 7.6, 0.3, sx * 4.3, 5, 1, { 120, 124, 134 }, "Metal")
+			part(`BrushV{sx}`, 1.9, 6, 1.9, sx * 4.3, 3.6, 1, { 60, 160, 235 }, "Fabric")
+			part(`BrushW{sx}`, 1.5, 6.02, 1.5, sx * 4.3, 3.6, 1, { 235, 70, 80 }, "Fabric").CFrame = base
+				* rbx.CFrame.new(sx * 4.3, 3.6, 1)
+				* rbx.CFrame.Angles(0, math.pi / 4, 0)
+		end
+		part("Roof", W - 0.4, 0.5, 9, 0, 9.3, 1, blue, "Metal")
+		part("BrushH", 6, 1.5, 1.5, 0, 7.6, -1.6, { 60, 160, 235 }, "Fabric")
+		part("Jet", 6.4, 0.3, 0.3, 0, 8.7, 3, { 200, 206, 214 }, "Metal")
+		part("Sign", 6, 1.5, 0.3, 0, 10.2, -3.2, { 245, 246, 250 }, "SmoothPlastic")
+		for k = -1, 1 do
+			part("Drop", 0.7, 0.7, 0.2, 0, 0, 0, { 60, 160, 235 }, "Neon").CFrame = base
+				* rbx.CFrame.new(k * 1.6, 10.2, -3.4)
+				* rbx.CFrame.Angles(0, 0, math.pi / 4)
+		end
+		part("Stop", W - 5, 0.5, 0.6, 0, h + 0.25, D / 2 - 1, { 250, 205, 50 }, "Concrete")
+	elseif shape == "airPump" then
+		-- Calibrador: coluna com visor, mostrador de pressão e mangueira enrolada.
+		local cyl = { Shape = rbx.Enum.PartType.Cylinder }
+		part("Base", 2, 0.3, 1.8, 0, 0.15, 0, { 150, 150, 150 }, "Concrete")
+		part("Body", 1.4, h - 1.2, 1, 0, (h - 1.2) / 2 + 0.3, 0, c, "Metal")
+		part("Cap", 1.6, 0.3, 1.2, 0, h - 0.75, 0, { 245, 246, 250 }, "Metal")
+		part("Screen", 1, 0.5, 0.06, 0, h - 1.5, 0.52, { 120, 230, 160 }, "Neon")
+		for _, reel in { { 1.5, 0.3, { 30, 30, 32 } }, { 0.7, 0.4, { 250, 205, 50 } } } do
+			part("Reel", reel[2], reel[1], reel[1], 0, 0, 0, reel[3], "Rubber", cyl).CFrame = base
+				* rbx.CFrame.new(0, 2.3, 0.6)
+				* rbx.CFrame.Angles(0, math.pi / 2, 0)
+		end
+		part("Hose", 0.15, 1.6, 0.15, 0.8, 1.4, 0.55, { 30, 30, 32 }, "Rubber")
+		part("Nozzle", 0.2, 0.5, 0.2, 0.8, 2.4, 0.55, { 200, 206, 214 }, "Metal")
+	elseif shape == "fuelCanopy" then
+		-- Cobertura do posto: laje clara com testeira colorida, pilares nos
+		-- cantos e luminárias embaixo, que acendem à noite.
+		local top = ((opts and opts.floorHeight) or 12) - 0.9
+		local function air(...): any
+			local p = part(...)
+			p.CanCollide = false
+			return p
+		end
+		air("Roof", W - 0.2, 0.5, D - 0.2, 0, top, 0, { 245, 246, 250 }, "Metal")
+		for _, s in { -1, 1 } do
+			air("FasciaZ", W, 1.1, 0.3, 0, top + 0.1, s * (D / 2 - 0.15), c, "SmoothPlastic")
+			air("FasciaX", 0.3, 1.1, D, s * (W / 2 - 0.15), top + 0.1, 0, c, "SmoothPlastic")
+			air("StripeZ", W, 0.2, 0.34, 0, top - 0.3, s * (D / 2 - 0.15), { 250, 205, 50 }, "Neon")
+			air(
+				"Pillar",
+				0.7,
+				top,
+				0.7,
+				s * (W / 2 - 0.5),
+				top / 2,
+				D / 2 - 0.6,
+				{ 205, 208, 214 },
+				"Metal"
+			)
+			air(
+				"Foot",
+				1.1,
+				0.8,
+				1.1,
+				s * (W / 2 - 0.6),
+				0.4,
+				D / 2 - 0.6,
+				{ 250, 205, 50 },
+				"Concrete"
+			)
+			for _, z in { -5, 3 } do
+				local lamp = air(
+					"Lamp",
+					3,
+					0.15,
+					1.4,
+					s * W / 4,
+					top - 0.32,
+					z,
+					{ 255, 250, 235 },
+					"SmoothPlastic"
+				)
+				lamp:SetAttribute("NightGlow", true)
+				local light = rbx.Instance.new("SurfaceLight")
+				light.Face = rbx.Enum.NormalId.Bottom
+				light.Range = 16
+				light.Angle = 110
+				light.Brightness = 1
+				light.Shadows = false
+				light.Enabled = false
+				light:SetAttribute("Night", true)
+				light.Parent = lamp
+			end
+		end
+	elseif shape == "priceTotem" then
+		-- Totem de preços: três linhas (gota, raio e carro) com o valor de
+		-- Config/Fuel, acesas à noite.
+		part("Base", W - 0.6, 0.5, D - 1, 0, 0.25, 0, { 110, 114, 124 }, "Concrete")
+		part("Body", W - 0.9, h - 0.5, 0.9, 0, h / 2 + 0.25, 0, { 32, 36, 48 }, "Metal")
+		part("Top", W - 0.5, 1.6, 1.1, 0, h - 0.8, 0, c, "SmoothPlastic")
+		part("TopBand", W - 0.5, 0.25, 1.14, 0, h - 1.8, 0, { 250, 205, 50 }, "SmoothPlastic")
+		local rows = {
+			{ `{"$"}{Fuel.PRICE}/L`, { 255, 150, 40 } },
+			{ `{"$"}{Fuel.SERVICES.ev.price}/kWh`, { 76, 201, 122 } },
+			{ `{"$"}{Fuel.SERVICES.wash.price}`, { 60, 160, 235 } },
+		}
+		for n, row in rows do
+			local y = h - 1.3 - n * 2.3
+			local board = part("Row", W - 1.2, 1.9, 1, 0, y, 0, { 16, 18, 26 }, "SmoothPlastic")
+			part("Mark", 0.45, 0.45, 1.06, -1.05, 0, 0, row[2], "Neon").CFrame = base
+				* rbx.CFrame.new(-1.05, y, 0)
+				* rbx.CFrame.Angles(0, 0, if n == 1 then math.pi / 4 else 0)
+			local UDim2, Vector2 = rbx.UDim2, rbx.Vector2
+			if UDim2 and Vector2 then
+				for _, face in { "Back", "Front" } do
+					local gui = rbx.Instance.new("SurfaceGui")
+					gui.Name = "Price"
+					gui.Face = rbx.Enum.NormalId[face]
+					gui.CanvasSize = Vector2.new(280, 190)
+					gui.LightInfluence = 0
+					local label = rbx.Instance.new("TextLabel")
+					label.BackgroundTransparency = 1
+					label.Size = UDim2.fromScale(0.72, 0.7)
+					label.Position = UDim2.fromScale(if face == "Back" then 0.26 else 0.02, 0.15)
+					label.TextScaled = true
+					label.Font = rbx.Enum.Font.GothamBold
+					label.TextColor3 = rbx.Color3.fromRGB(255, 255, 255)
+					label.Text = row[1]
+					label.Parent = gui
+					gui.Parent = board
+				end
+			end
+		end
 	elseif shape == "fuelTank" then
 		-- Tanque de combustível: cilindro branco deitado sobre berços, dentro
 		-- de uma bacia de contenção, com faixa, tampa, respiro e medidor.
