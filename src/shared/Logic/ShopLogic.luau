@@ -84,6 +84,7 @@ export type Sim = {
 	-- teste) vale antes dele.
 	spotCap: number?,
 	crowdBoost: number?,
+	attended: { [string]: boolean }?, -- balcões com atendente no lugar
 	hot: { string }?, -- produtos em alta no evento
 	customers: { Customer },
 	queue: { number },
@@ -1515,6 +1516,37 @@ local function findStation(
 	return nil
 end
 
+-- Com atendente: às vezes o cliente aceita o próximo produto mais caro que o
+-- balcão monta (o copo maior, o especial).
+local function upgrade(
+	shop: any,
+	st: { pid: string, menu: string },
+	sizeId: string,
+	rng: () -> number,
+	config: any
+): string
+	if rng() >= (config.ATTENDANT_UPGRADE or 0) then
+		return sizeId
+	end
+	local prices: { [string]: number } = {}
+	for _, s in (RecipeLogic.MENUS[st.menu] :: any).sizes do
+		prices[s.id] = s.price
+	end
+	local best, bestPrice = sizeId, math.huge
+	for _, s in ShopLogic.servable(shop, st.pid, st.menu) do
+		local price = prices[s.id]
+		if
+			s.n > 0
+			and price > prices[sizeId]
+			and price < bestPrice
+			and ShopLogic.menuOn(shop, st.pid, s.id)
+		then
+			best, bestPrice = s.id, price
+		end
+	end
+	return best
+end
+
 -- Pedido por receita: um copo, com sabor quando o cardápio tem, e às vezes
 -- com complementos (20 g de cada). O cliente só pede o que a estação tem. O
 -- estoque só baixa no pagamento (montagem atômica).
@@ -1524,7 +1556,8 @@ local function orderRecipe(
 	st: { pid: string, menu: string },
 	sizeId: string,
 	rng: () -> number,
-	config: any
+	config: any,
+	attended: boolean?
 )
 	local menu = RecipeLogic.MENUS[st.menu] :: any
 	local stock = shop.station[st.pid]
@@ -1543,7 +1576,8 @@ local function orderRecipe(
 	table.sort(keys)
 	for n = 1, menu.extraPicks or 1 do
 		local chance = if n == 1 then config.RECIPE_EXTRA_CHANCE else config.RECIPE_MORE_CHANCE
-		if #keys == 0 or rng() >= (chance or 0) then
+		local bonus = if attended then config.ATTENDANT_EXTRA or 0 else 0
+		if #keys == 0 or rng() >= (chance or 0) + bonus then
 			break
 		end
 		local extras = table.clone(order.extras or {})
@@ -2213,7 +2247,11 @@ function ShopLogic.step(
 							c.missedId = c.missedId or productId
 						end
 					elseif station then
-						orderRecipe(shop, c, station, productId, rng, config)
+						local attended = sim.attended ~= nil and sim.attended[station.pid] == true
+						local sizeId = if attended
+							then upgrade(shop, station, productId, rng, config)
+							else productId
+						orderRecipe(shop, c, station, sizeId, rng, config, attended)
 						table.insert(visited, station.pid)
 					elseif pid then
 						take(sim, shop, c, pid, products, rng, config)

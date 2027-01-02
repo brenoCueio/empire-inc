@@ -234,6 +234,12 @@ local function wearUniform(model: Model, role: string, spec: UniformLogic.Spec)
 		if p and piece.shape then
 			p.Shape = (Enum.PartType :: any)[piece.shape]
 		end
+		if p and piece.brand then
+			-- Ponto de marca: cada aparelho decide qual mostrar (BrandController).
+			p:SetAttribute("Brand", piece.brand)
+			p:SetAttribute("BrandFace", "Front")
+			p:AddTag("EmpireBrand")
+		end
 	end
 end
 
@@ -1333,6 +1339,7 @@ local UNIFORM = {
 	drivethru = Color3.fromRGB(200, 50, 40),
 	attendant = Color3.fromRGB(210, 60, 60),
 	baker = Color3.fromRGB(235, 235, 230),
+	cupmaker = Color3.fromRGB(235, 235, 230),
 }
 
 -- Funcionário: uniforme da função, nome em cima e anda pela empresa.
@@ -1529,7 +1536,7 @@ end
 
 -- Gesto curto (o cliente anima os braços por ~1 s): "pick" (cliente pega
 -- da prateleira), "scan" (caixa passa
--- item), "stock" (repositor alcança a prateleira), "wipe" (faxineiro limpa).
+-- item), "make" (atendente monta o copo), "serve" (entrega), "stock" (repositor alcança a prateleira), "wipe" (faxineiro limpa).
 function CustomerVisuals.gesture(ctx: Context, key: any, name: string)
 	local npc = ctx.npcs[key]
 	if npc and npc.model.Parent then

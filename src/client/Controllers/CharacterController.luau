@@ -58,6 +58,14 @@ local function gestureArms(gesture: string, age: number): (CFrame?, CFrame?)
 		-- Alcança a prateleira com os dois braços.
 		local lift = math.rad(110 + 15 * wave)
 		return CFrame.Angles(lift, 0, 0), CFrame.Angles(lift, 0, 0)
+	elseif gesture == "make" then
+		-- Atendente: uma mão segura o copo no balcão, a outra serve por cima.
+		return CFrame.Angles(math.rad(75 + 20 * wave), 0, math.rad(-12)),
+			CFrame.Angles(math.rad(55), 0, math.rad(14))
+	elseif gesture == "serve" then
+		-- Entrega: estende o copo ao cliente e volta.
+		local reach = math.sin(math.min(age / GESTURE_TIME, 1) * math.pi)
+		return CFrame.Angles(math.rad(40 + 50 * reach), 0, 0), nil
 	elseif gesture == "wipe" then
 		-- Pano em círculos sobre a mesa.
 		return CFrame.Angles(

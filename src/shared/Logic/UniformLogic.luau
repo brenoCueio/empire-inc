@@ -12,9 +12,16 @@
 	CustomerVisuals montar; os testes conferem a mesma descrição.
 ]]
 
+local function need(name: string): any
+	return if script ~= nil
+		then (require :: any)((script.Parent :: any).Parent.Config[name])
+		else (require :: any)(`../Config/{name}`)
+end
+local Brands = need("Brands")
+
 local UniformLogic = {}
 
-UniformLogic.PIECES = table.freeze({ "apron", "vest", "shirt", "overall" })
+UniformLogic.PIECES = table.freeze({ "apron", "vest", "shirt", "overall", "tee" })
 UniformLogic.COLORS = table.freeze({
 	{ 210, 60, 60 },
 	{ 240, 150, 40 },
@@ -24,7 +31,11 @@ UniformLogic.COLORS = table.freeze({
 	{ 40, 44, 56 },
 	{ 235, 235, 230 },
 	{ 230, 110, 150 },
+	table.clone(Brands.LIST.bigacai.main), -- cor da marca (BRAND_COLORS)
 })
+-- Cor que traz a marca: quem a veste leva o logotipo no uniforme e no boné.
+-- Qual marca aparece é decidido só em Config/Brands.
+UniformLogic.BRAND_COLORS = table.freeze({ [9] = Brands.LIST.bigacai.id } :: { [number]: string })
 UniformLogic.SYMBOLS = table.freeze({
 	cashier = "coin",
 	stocker = "box",
@@ -37,6 +48,7 @@ UniformLogic.SYMBOLS = table.freeze({
 	drivethru = "burger",
 	attendant = "flame",
 	baker = "loaf",
+	cupmaker = "cup",
 })
 
 export type Spec = { p: string, c: number, h: boolean }
@@ -53,6 +65,7 @@ local DEFAULTS: { [string]: Spec } = {
 	drivethru = { p = "apron", c = 1, h = true },
 	attendant = { p = "overall", c = 1, h = true },
 	baker = { p = "apron", c = 6, h = true },
+	cupmaker = { p = "apron", c = 9, h = true },
 }
 
 local function isPiece(p: any): boolean
@@ -101,6 +114,7 @@ export type Piece = {
 	color: { number },
 	shape: string?, -- "Ball" ou "Cylinder"; nil = bloco
 	angle: number?, -- giro em Z (graus), para a seta
+	brand: string?, -- marca estampada na frente (Config/Brands)
 }
 
 local function shade(c: { number }, k: number): { number }
@@ -116,7 +130,7 @@ function UniformLogic.body(spec: Spec): ({ number }, { number })
 	local color = UniformLogic.COLORS[spec.c]
 	if spec.p == "overall" then
 		return color, color
-	elseif spec.p == "shirt" then
+	elseif spec.p == "shirt" or spec.p == "tee" then
 		return color, { 40, 44, 56 }
 	end
 	-- Avental e colete vão por cima de uma camisa clara.
@@ -175,6 +189,24 @@ function UniformLogic.parts(spec: Spec, role: string): { Piece }
 			offset = { 0, 0.1, -0.53 },
 			color = shade(color, 0.55),
 		})
+	elseif spec.p == "tee" then
+		-- Camiseta: gola e barra das mangas claras.
+		table.insert(out, {
+			anchor = "UpperTorso",
+			name = "UniNeck",
+			size = { 0.9, 0.14, 0.85 },
+			offset = { 0, 0.76, -0.05 },
+			color = { 245, 245, 245 },
+		})
+		for _, side in { "LeftUpperArm", "RightUpperArm" } do
+			table.insert(out, {
+				anchor = side,
+				name = "UniSleeve",
+				size = { 1.06, 0.14, 1.06 },
+				offset = { 0, -0.3, 0 },
+				color = { 245, 245, 245 },
+			})
+		end
 	else
 		-- Macacão: alças e bolso no peito.
 		for _, x in { -1, 1 } do
@@ -209,6 +241,31 @@ function UniformLogic.parts(spec: Spec, role: string): { Piece }
 			offset = { 0, 0.5, -0.8 },
 			color = color,
 		})
+	end
+	local brand = UniformLogic.BRAND_COLORS[spec.c]
+	if brand then
+		-- Sobre quadrado claro, para o logotipo não perder o contorno.
+		local paper = Brands.LIST[brand].paper
+		local function stamp(anchor: string, size: number, offset: { number })
+			table.insert(out, {
+				anchor = anchor,
+				name = "UniBrand",
+				size = { size, size, 0.04 },
+				offset = offset,
+				color = paper,
+				brand = brand,
+			})
+		end
+		if spec.p == "apron" then
+			stamp("LowerTorso", 1, { 0, -0.5, -0.56 })
+		elseif spec.p == "tee" then
+			stamp("UpperTorso", 0.85, { -0.25, 0, -0.55 })
+		else
+			stamp("UpperTorso", 0.5, { -0.5, 0.25, -0.61 })
+		end
+		if spec.h then
+			stamp("Head", 0.38, { 0, 0.66, -0.64 })
+		end
 	end
 	-- Crachá branco com o símbolo da função (forma diferente por função).
 	table.insert(out, {
@@ -349,6 +406,24 @@ function UniformLogic.parts(spec: Spec, role: string): { Piece }
 				size = { 0.2, 0.05, 0.04 },
 				offset = { 0.5, 0.35 + (2 - k) * 0.055, -0.64 },
 				color = c,
+			})
+		end
+	elseif symbol == "cup" then
+		-- Copo: corpo claro, açaí roxo em cima e canudo inclinado.
+		for _, p in
+			{
+				{ 0.14, 0.14, 0.5, 0.31, { 200, 204, 214 }, 0 },
+				{ 0.18, 0.06, 0.5, 0.41, { 92, 30, 78 }, 0 },
+				{ 0.03, 0.12, 0.54, 0.47, { 230, 56, 59 }, -20 },
+			} :: { any }
+		do
+			table.insert(out, {
+				anchor = "UpperTorso",
+				name = "UniSymbol",
+				size = { p[1], p[2], 0.04 },
+				offset = { p[3], p[4], -0.64 },
+				color = p[5],
+				angle = p[6],
 			})
 		end
 	elseif symbol == "gear" then

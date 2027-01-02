@@ -1,6 +1,7 @@
 -- Escreve as peças dos itens pedidos em JSON, para o render.py.
 -- Uso: lune run tools/model-preview/dump -- saida.json id1 id2 ...
 -- Com `@` antes, o resto é um pedido de açaí (RecipeLogic.code): desenha o copo.
+-- Com `~` antes, uma função com uniforme: ~funcao:peca:cor:bone (boneco simples).
 -- Com `+` antes do id, desenha também a mercadoria do expositor cheio.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -15,6 +16,7 @@ local ItemModel = require("../../src/shared/Build/ItemModel")
 local Products = require("../../src/shared/Config/Products")
 local Store = require("../../src/shared/Config/Store")
 local Strings = require("../../src/shared/Localization/Strings")
+local UniformLogic = require("../../src/shared/Logic/UniformLogic")
 
 local rbx = {
 	Instance = roblox.Instance,
@@ -72,6 +74,56 @@ local function dumpParts(list: { any }): { any }
 	return parts
 end
 
+-- Boneco R15 aproximado, de frente para +Z, com o uniforme por cima.
+local BODY = {
+	{ "Head", { 1.2, 1.2, 1.2 }, { 0, 4.7, 0 } },
+	{ "UpperTorso", { 2, 1.6, 1 }, { 0, 3.3, 0 } },
+	{ "LowerTorso", { 2, 0.4, 1 }, { 0, 2.3, 0 } },
+	{ "LeftUpperArm", { 1, 1.2, 1 }, { -1.5, 3.4, 0 } },
+	{ "RightUpperArm", { 1, 1.2, 1 }, { 1.5, 3.4, 0 } },
+	{ "LeftLowerArm", { 1, 1.1, 1 }, { -1.5, 2.3, 0 } },
+	{ "RightLowerArm", { 1, 1.1, 1 }, { 1.5, 2.3, 0 } },
+	{ "LeftLeg", { 1, 2.1, 1 }, { -0.5, 1.05, 0 } },
+	{ "RightLeg", { 1, 2.1, 1 }, { 0.5, 1.05, 0 } },
+} :: { any }
+local function worker(role: string, spec: any): { any }
+	local base = roblox.CFrame.Angles(0, math.pi, 0)
+	local shirt, legs = UniformLogic.body(spec)
+	local list, at = {}, {}
+	local function add(size: any, cf: any, c: any, shape: string?): any
+		local p = roblox.Instance.new("Part")
+		p.Size = roblox.Vector3.new(size[1], size[2], size[3])
+		p.CFrame = cf
+		p.Color = roblox.Color3.fromRGB(c[1], c[2], c[3])
+		if shape then
+			p.Shape = (roblox.Enum.PartType :: any)[shape]
+		end
+		table.insert(list, p)
+		return p
+	end
+	for _, b in BODY do
+		local cf = base * roblox.CFrame.new(b[3][1], b[3][2], b[3][3])
+		at[b[1]] = cf
+		local c = if string.find(b[1], "Leg") or b[1] == "LowerTorso"
+			then legs
+			elseif b[1] == "UpperTorso" or string.find(b[1], "UpperArm") then shirt
+			else { 224, 172, 128 }
+		add(b[2], cf, c)
+	end
+	for _, piece in UniformLogic.parts(spec, role) do
+		local o = piece.offset
+		local cf = at[piece.anchor]
+			* roblox.CFrame.new(o[1], o[2], o[3])
+			* roblox.CFrame.Angles(0, 0, math.rad(piece.angle or 0))
+		local p = add(piece.size, cf, piece.color, piece.shape)
+		if piece.brand then
+			p:SetAttribute("Brand", piece.brand)
+			p:SetAttribute("BrandFace", "Front")
+		end
+	end
+	return list
+end
+
 local out = {}
 for i = 2, #args do
 	local id = args[i]
@@ -88,6 +140,21 @@ for i = 2, #args do
 			w = 1,
 			d = 1,
 			parts = dumpParts(CupBuild.parts(rbx, look, cf)),
+		})
+		continue
+	end
+	if string.sub(id, 1, 1) == "~" then
+		local role, piece, color, cap = string.match(id, "^~([%w_]+):(%a+):(%d+):(%d)")
+		assert(role and piece, `uniforme desconhecido: {id}`)
+		local spec = { p = piece, c = tonumber(color) :: number, h = cap == "1" }
+		local pt = Strings.TABLES["pt-br"] :: any
+		table.insert(out, {
+			id = id,
+			name = `{pt[`staff.{role}`]}: {pt[`staff.uniform.{piece}`]}`,
+			price = Store.STAFF[role].salary,
+			w = 3,
+			d = 2,
+			parts = dumpParts(worker(role, spec)),
 		})
 		continue
 	end

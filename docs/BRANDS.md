@@ -59,12 +59,19 @@ Implementado e com testes automáticos; falta ver na tela (docs/qa/v50-marcas/RO
 - 7 produtos especiais e 3 complementos novos (confetes, flocos de arroz, cereais
   coloridos). Simulação: lucro bruto de $63 para $67 por minuto (`lune run tools/acai_sim`).
 - Copo montado no balcão por etapas, na mão do cliente e à mesa, com gesto de consumo.
+- Atendente de açaí ($5/min, até 3, um por balcão): fica atrás do balcão ou dentro do
+  quiosque, monta e entrega com gestos. O balcão funciona sem ele. Com ele, o pedido tem
+  mais complementos (+25 pontos de chance) e 65% aceitam o próximo produto mais caro.
+  Simulação com 1 caixa: lucro bruto de $67,0 para $72,8 por minuto, $0,8 depois do salário.
+- Uniforme: a cor 9 da paleta é a da marca. Quem a veste (qualquer função) leva o logotipo
+  no peito ou no avental e no boné. Peça nova: camiseta. A marca mostrada sai de
+  `Config/Brands`, como em todo o resto.
 - Cor de embalagem fixa para as 19 marcas fictícias das mercadorias.
 
 Falta, nesta ordem:
 
-1. Atendente na estação: hoje o copo se monta sozinho sobre o balcão.
-2. Uniformes (avental, camiseta, boné) e sacola, tampa, guardanapo e caixa da marca.
+1. Sacola, tampa, guardanapo e caixa da marca.
+2. Copo na mão do atendente antes da entrega (hoje ele é montado sobre o balcão).
 3. Papel de parede e fachada; balde de 10 litros e Big na Festa (encomenda).
 4. Logotipo e rótulo das marcas fictícias, por família de produto.
 5. Moto, mochila térmica, van e caminhão (com a frente de delivery).

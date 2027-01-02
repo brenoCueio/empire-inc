@@ -400,6 +400,7 @@ buildMall = function(player: Player, data: any, fill: number?)
 			drivethru = 1,
 			attendant = 1,
 			baker = 1,
+			cupmaker = 3,
 		} :: { [string]: number })
 	do
 		local spec = (Store.STAFF :: any)[role]

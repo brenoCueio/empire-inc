@@ -62,6 +62,7 @@ local SupplyBook = require(ReplicatedStorage.Shared.Logic.SupplyBook)
 local CustomerVisuals = require(script.Parent.Parent.World.CustomerVisuals)
 local DriveThruService = require(script.Parent.DriveThruService)
 local FuelService = require(script.Parent.FuelService)
+local AttendantPost = require(script.Parent.Parent.World.AttendantPost)
 local RoadPoints = require(script.Parent.Parent.World.RoadPoints)
 local PaidParkingService = require(script.Parent.PaidParkingService)
 local AccessService = require(script.Parent.AccessService)
@@ -3261,6 +3262,7 @@ local function staffLabel(role: string, n: number): string
 		drivethru = "Atendente",
 		attendant = "Frentista",
 		baker = "Padeiro",
+		cupmaker = "Atendente",
 	}
 	return `{names[role] or role} {n}`
 end
@@ -3376,6 +3378,14 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 		return nil
 	end
 	local changed = false
+	rt.sim.attended = AttendantPost.attended(
+		player,
+		layout,
+		working(shop, rt, "cupmaker"),
+		function(i: number): Vector3?
+			return CustomerVisuals.positionOf(rt.visuals, `staff_cupmaker_{i}`)
+		end
+	)
 	for roleIndex, role in Store.STAFF_ROLES do
 		local spec = Store.STAFF[role]
 		local count = if rt.unpaid then 0 else shop.staff[role] or 0
@@ -3403,6 +3413,7 @@ local function workStaff(player: Player, profile: any, rt: Runtime, dt: number)
 					elseif role == "drivethru" then DriveThruService.post(player, layout)
 					elseif role == "attendant" then FuelService.post(player, layout, rt)
 					elseif role == "baker" then spotAt(Store.STAFF_NEEDS.baker, i)
+					elseif role == "cupmaker" then AttendantPost.of(player, layout, i)
 					else storagePos
 				if not CustomerVisuals.has(rt.visuals, key) then
 					local member = shop.crew[role] and shop.crew[role][i]
@@ -3893,6 +3904,21 @@ local function simulate(player: Player, dt: number)
 					item:SetAttribute("Making", cup)
 					item:SetAttribute("MakingAt", serverNow())
 					item:AddTag(Store.CUP_TAG)
+					local i, front = AttendantPost.at(player, layout, pid)
+					if i and rt.sim.attended and rt.sim.attended[pid] then
+						-- O atendente vira para o cliente, monta e entrega.
+						local key = `staff_cupmaker_{i}`
+						CustomerVisuals.pose(rt.visuals, key, nil, front)
+						for k = 0, 3 do
+							task.delay(k * 1.1, function()
+								CustomerVisuals.gesture(
+									rt.visuals,
+									key,
+									if k < 3 then "make" else "serve"
+								)
+							end)
+						end
+					end
 				end
 				local product = item and item:GetAttribute("Product")
 				if type(product) == "string" and product ~= "" then

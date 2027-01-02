@@ -88,6 +88,19 @@ Store.STATIONS = table.freeze({
 	griddle = table.freeze({ menu = "snack" }),
 	kitchen_line = table.freeze({ menu = "dish" }),
 })
+-- Balcões de açaí: onde o atendente monta os copos.
+Store.ACAI_STATIONS = table.freeze({
+	acai_station = true,
+	acai_station_wood = true,
+	bigacai_station = true,
+	bigacai_kiosk = true,
+})
+-- Quiosque: o atendente fica dentro (x, z a partir do centro; frente = +z).
+Store.STATION_POSTS = table.freeze({ bigacai_kiosk = table.freeze({ 0, -0.6 }) })
+-- Atendente no balcão: soma à chance de cada complemento do pedido.
+Store.ATTENDANT_EXTRA = 0.25
+-- Chance de o cliente aceitar a sugestão do próximo produto mais caro.
+Store.ATTENDANT_UPGRADE = 0.65
 -- Quanto cabe de cada ingrediente numa estação (ml, g ou copos).
 Store.STATION_CAP = table.freeze({
 	acai = 8000,
@@ -206,6 +219,7 @@ Store.STAFF_BUSINESS = table.freeze({
 	attendant = "fuel",
 	mechanic = "workshop",
 	baker = "bakery",
+	cupmaker = "acai",
 } :: { [string]: string })
 Store.STAFF_NEEDS = table.freeze({
 	receptionist = Store.HOTEL_ROOMS,
@@ -215,6 +229,7 @@ Store.STAFF_NEEDS = table.freeze({
 	attendant = { gas_pump = true },
 	mechanic = Store.WORKSHOP_BAYS,
 	baker = Bakery.OVENS,
+	cupmaker = Store.ACAI_STATIONS,
 } :: { [string]: { [string]: any } })
 Store.DEALER_VISIT_SECONDS = 40
 Store.DEALER_LOOK_SECONDS = 10
@@ -404,6 +419,9 @@ Store.STAFF = table.freeze({
 	attendant = table.freeze({ salary = 4, max = 1, icon = "⛽" }),
 	-- Padaria: põe a fornada no forno e leva a pronta para a vitrine.
 	baker = table.freeze({ salary = 7, max = 3, seconds = 6, icon = "🍞" }),
+	-- Açaiteria: fica atrás do balcão i e monta os copos. O balcão funciona sem
+	-- ele (o copo se monta sozinho); com ele saem mais complementos.
+	cupmaker = table.freeze({ salary = 5, max = 3, icon = "🥤" }),
 })
 Store.STAFF_ROLES = table.freeze({
 	"cashier",
@@ -417,6 +435,7 @@ Store.STAFF_ROLES = table.freeze({
 	"drivethru",
 	"attendant",
 	"baker",
+	"cupmaker",
 })
 -- Diretriz 2027-01-01 ("tudo por categorias"): funções agrupadas no painel
 -- da equipe. Toda função de STAFF_ROLES está em exatamente uma categoria.
@@ -434,7 +453,11 @@ Store.STAFF_CATEGORIES = table.freeze({
 		}),
 	}),
 	table.freeze({ id = "stock", icon = "📦", roles = table.freeze({ "stocker", "restocker" }) }),
-	table.freeze({ id = "production", icon = "🍞", roles = table.freeze({ "baker" }) }),
+	table.freeze({
+		id = "production",
+		icon = "🍞",
+		roles = table.freeze({ "baker", "cupmaker" }),
+	}),
 	table.freeze({ id = "upkeep", icon = "🔧", roles = table.freeze({ "cleaner", "mechanic" }) }),
 })
 -- Box com mecânico anda MECHANIC_SPEED vezes mais rápido.

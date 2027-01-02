@@ -115,7 +115,7 @@ do
 		box("Top", { 11, 0.2, 2.6 }, { 0, 3.25, 2.4 }, PAPER, "Marble"),
 		branded(box("FrontLogo", { 2.4, 2.4, 0.08 }, { 0, 1.6, 3.46 }, PAPER)),
 		box("SideL", { 0.5, 3, 4.4 }, { -5.3, 1.6, -0.8 }, PURPLE),
-		box("SideR", { 0.5, 3, 4.4 }, { 5.3, 1.6, -0.8 }, PURPLE),
+		-- A lateral direita (+x) fica aberta: é por onde o atendente entra.
 		box("Back", { 7, 5.6, 0.3 }, { 0, 2.9, -3.5 }, DEEP),
 		box("Fridge", { 2.4, 5, 1.2 }, { -2, 2.6, -2.7 }, STEEL, "Metal"),
 		branded(box("FridgeLogo", { 1.8, 1.8, 0.06 }, { -2, 3.4, -2.06 }, PAPER)),

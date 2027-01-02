@@ -11,6 +11,7 @@ local RecipeLogic = require("../../src/shared/Logic/RecipeLogic")
 local ShopLogic = require("../../src/shared/Logic/ShopLogic")
 local Store = require("../../src/shared/Config/Store")
 local Strings = require("../../src/shared/Localization/Strings")
+local UniformLogic = require("../../src/shared/Logic/UniformLogic")
 
 local rbx = {
 	Instance = roblox.Instance,
@@ -137,8 +138,8 @@ return function(t: any)
 
 	t.describe("Açaí à mesa", function()
 		-- Meia hora de loja com a estação sempre cheia.
-		local function play(withTable: boolean): any
-			local x = 7919
+		local function play(withTable: boolean, attended: boolean?, seed: number?): any
+			local x = 7919 * (seed or 1)
 			local function rng(): number
 				x = (x * 16807) % 2147483647
 				return x / 2147483647
@@ -163,7 +164,8 @@ return function(t: any)
 				layout.mesa = { i = "bigacai_table", x = 9, z = 6, r = 0, t = 1 }
 			end
 			local sim = ShopLogic.newSim()
-			local out = { sales = 0, cups = 0, dine = 0, dirty = 0, bad = 0 }
+			sim.attended = if attended then { ac = true } else nil
+			local out = { income = 0, sales = 0, cups = 0, dine = 0, dirty = 0, bad = 0 }
 			for _ = 1, 1800 do
 				for k in RecipeLogic.ACAI.cost do
 					shop.station.ac[k] = Store.STATION_CAP[k]
@@ -171,6 +173,7 @@ return function(t: any)
 				for _, e in ShopLogic.step(sim, shop, layout, 1, rng, Products, Store) :: any do
 					if e.kind == "sale" and e.units > 0 then
 						out.sales += 1
+						out.income += e.amount
 						for _, code in e.cups or {} do
 							out.cups += 1
 							out.bad += if CupBuild.decode(code) then 0 else 1
@@ -183,6 +186,44 @@ return function(t: any)
 			end
 			return out
 		end
+
+		t.it("atendente no balcão faz cada pedido render mais", function()
+			-- Quatro sorteios: um só varia mais que o próprio ganho.
+			local function average(attended: boolean): number
+				local income, sales = 0, 0
+				for seed = 1, 4 do
+					local r = play(false, attended, seed)
+					income, sales = income + r.income, sales + r.sales
+					t.eq(r.bad, 0)
+				end
+				return income / sales
+			end
+			local a, b = average(false), average(true)
+			t.truthy(b > a * 1.05, `{b} por venda contra {a}`)
+		end)
+
+		t.it("uniforme na cor da marca leva o logotipo; nas outras cores, não", function()
+			local function stamps(c: number, piece: string, cap: boolean): number
+				local n = 0
+				for _, p in UniformLogic.parts({ p = piece, c = c, h = cap }, "cupmaker") do
+					if p.brand then
+						t.truthy(Brands.LIST[p.brand], p.brand)
+						t.eq(p.size[1], p.size[2], "logo quadrada, sem esticar")
+						n += 1
+					end
+				end
+				return n
+			end
+			for _, piece in UniformLogic.PIECES do
+				t.eq(stamps(9, piece, true), 2, piece)
+				t.eq(stamps(9, piece, false), 1, piece)
+				t.eq(stamps(1, piece, true), 0, piece)
+			end
+			t.eq(UniformLogic.get(nil, "cupmaker").c, 9)
+			for id in Store.ACAI_STATIONS do
+				t.truthy(Store.STATIONS[id] and Store.STATIONS[id].menu == "acai", id)
+			end
+		end)
 
 		t.it("venda leva o copo; com mesa alguns sentam e a mesa fica limpa", function()
 			local bare, seated = play(false), play(true)

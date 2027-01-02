@@ -20,5 +20,10 @@ peça mostra "BIG" vermelho e "AÇAÍ" roxo.
 8. Cliente que desiste sai sem o copo.
 9. Fornecedor: copos e cremes de açaí em roxo, com a faixa na cor do conteúdo. O mesmo
    produto na ficha e na prateleira tem a mesma cor. Repetir com três marcas do mercado.
-10. Medidor de desempenho com 60 clientes no shopping: fps com a açaiteria na tela e fora
+10. Empresa > Equipe: contratar o Atendente de açaí. Ele para atrás do balcão (no quiosque,
+    entra pela lateral aberta), vira para o cliente, monta e entrega. Balcão encostado na
+    parede: fica ao lado. Conferir se não atravessa móvel nem fica andando sem parar.
+11. Uniforme: avental, camiseta e os outros, com e sem boné. Com a cor "Marca", o logotipo
+    aparece no peito ou no avental e no boné, sem cobrir o crachá. Repetir com o caixa.
+12. Medidor de desempenho com 60 clientes no shopping: fps com a açaiteria na tela e fora
     dela. Repetir no celular.
