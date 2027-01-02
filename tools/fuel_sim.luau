@@ -11,8 +11,16 @@ local MINUTES = 600
 local DRIVE = 11 -- segundos da rua à baia no shopping de teste
 local MOVES = { 0.92, 1, 1.3, 2 } -- só estacionamento pago; normal; campanha; teto
 
-local function play(count, boost: number, lure: number, attended: boolean): number
-	local s = { bays = {}, kinds = {}, count = count, lure = lure, total = 0, capacity = 1000 }
+local function play(count, boost: number, lure: number, attended: boolean, tanks): number
+	local s = {
+		bays = {},
+		kinds = {},
+		count = count,
+		lure = lure,
+		total = 0,
+		capacity = 1000,
+		tanks = tanks or { fuel = 1000 },
+	}
 	for kind, n in count do
 		for k = 1, n do
 			s.bays[kind .. k], s.kinds[kind .. k] = "pump", kind
@@ -25,7 +33,9 @@ local function play(count, boost: number, lure: number, attended: boolean): numb
 	end
 	local sim, saved = FuelLogic.newSim(), FuelLogic.new()
 	for _ = 1, MINUTES * 60 do
-		saved.l = 1000
+		for kind in s.tanks do
+			FuelLogic.tank(saved, kind, true).l = 1000
+		end
 		for _, e in FuelLogic.step(sim, saved, s, 1, rng, Fuel, boost, attended) do
 			if e.kind == "arrive" then
 				FuelLogic.setDrive(sim, e.id, DRIVE)
@@ -33,6 +43,9 @@ local function play(count, boost: number, lure: number, attended: boolean): numb
 		end
 	end
 	local profit = saved.r - saved.c
+	for _, c in saved.t or {} do
+		profit += c.r - c.c
+	end
 	for _, c in saved.s or {} do
 		profit += c.r
 	end
@@ -69,5 +82,25 @@ for n = 1, 4 do
 	end)
 	row(`totem, {n} baia(s)`, function(b)
 		return play({ fuel = n }, b, 1 + Fuel.SIGN_LURE, false) - play({ fuel = n }, b, 1, false)
+	end)
+end
+
+print("\nO que cada combustível a mais acrescenta a quem já vende gasolina")
+local GAS = { fuel = 1000 }
+for n = 1, 4 do
+	for _, more in
+		{
+			{ "etanol", { fuel = 1, ethanol = 1 } },
+			{ "diesel", { fuel = 1, diesel = 1 } },
+			{ "os dois", { fuel = 1, ethanol = 1, diesel = 1 } },
+		}
+	do
+		row(`{more[1]}, {n} baia(s)`, function(b)
+			return play({ fuel = n }, b, 1, false, more[2]) - play({ fuel = n }, b, 1, false, GAS)
+		end)
+	end
+	row(`frentista com os três, {n} baia(s)`, function(b)
+		local all = { fuel = 1, ethanol = 1, diesel = 1 }
+		return play({ fuel = n }, b, 1, true, all) - play({ fuel = n }, b, 1, false, all)
 	end)
 end

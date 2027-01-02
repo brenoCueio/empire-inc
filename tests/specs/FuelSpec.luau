@@ -123,8 +123,8 @@ return function(t: any)
 			t.eq(FuelLogic.refuse(saved, 1000, 1000, Fuel), nil)
 			FuelLogic.order(saved, 500, 100, Fuel)
 			t.eq(FuelLogic.refuse(saved, 1000, 1000, Fuel), "full")
-			t.eq(FuelLogic.deliver(saved, 101), 0)
-			t.eq(FuelLogic.deliver(saved, 100 + Fuel.DELIVERY_SECONDS), 500)
+			t.eq(next(FuelLogic.deliver(saved, 101)), nil)
+			t.eq(FuelLogic.deliver(saved, 100 + Fuel.DELIVERY_SECONDS).fuel, 500)
 			t.eq(saved.l, 500)
 			t.eq(#saved.due, 0)
 			for _, l in Fuel.ORDERS do
@@ -206,6 +206,56 @@ return function(t: any)
 			for _, boost in { 0.92, 1.3, 2 } do
 				local gain = profit(boost, true) - profit(boost, false)
 				t.truthy(gain >= Store.STAFF.attendant.salary, `{boost}: {gain}`)
+			end
+		end)
+		t.it("etanol e diesel: tanque, pedido e conta próprios, nas mesmas baias", function()
+			local layout = station(23, 22)
+			layout.eth = { i = "ethanol_tank", x = 30, z = 40, r = 0 }
+			layout.die = { i = "diesel_tank", x = 30, z = 50, r = 0 }
+			local s = survey(layout)
+			t.eq(s.tanks.fuel, 1000)
+			t.eq(s.tanks.ethanol, 1000)
+			t.eq(s.capacity, 3000)
+			local saved, sim = FuelLogic.new(), FuelLogic.newSim()
+			t.eq(FuelLogic.refuse(saved, 250, 0, Fuel, "diesel"), "tank")
+			t.eq(FuelLogic.refuse(saved, 1000, 1000, Fuel, "diesel"), nil)
+			FuelLogic.order(saved, 1000, 0, Fuel, "diesel")
+			FuelLogic.order(saved, 500, 0, Fuel, "ethanol")
+			t.truthy(FuelLogic.isValid(saved))
+			-- O que está a caminho de um não ocupa o tanque do outro.
+			t.eq(FuelLogic.refuse(saved, 1000, 1000, Fuel, "fuel"), nil)
+			t.eq(FuelLogic.refuse(saved, 250, 1000, Fuel, "diesel"), "full")
+			local landed = FuelLogic.deliver(saved, Fuel.DELIVERY_SECONDS)
+			t.eq(landed.diesel, 1000)
+			t.eq(landed.ethanol, 500)
+			t.eq(saved.l, 0)
+			run(sim, saved, s, 1800)
+			t.eq(saved.n, 0) -- sem gasolina, ninguém pede gasolina
+			for kind, start in { ethanol = 500, diesel = 1000 } do
+				local tank = FuelLogic.tank(saved, kind)
+				t.truthy(tank.n >= 2 and tank.l >= 0, kind)
+				t.eq(tank.r, (start - tank.l) * Fuel.TYPES[kind].price)
+				t.truthy(tank.c < tank.r)
+			end
+			t.truthy(FuelLogic.isValid(saved))
+			saved.t = { diesel = { l = -5, n = 0, r = 0, c = 0 } }
+			t.truthy(not FuelLogic.isValid(saved))
+		end)
+		t.it("dois carros nunca vão para a mesma baia", function()
+			local layout = station(23, 22)
+			layout.eth = { i = "ethanol_tank", x = 30, z = 40, r = 0 }
+			layout.die = { i = "diesel_tank", x = 30, z = 50, r = 0 }
+			local s = survey(layout)
+			local saved, sim = FuelLogic.new(), FuelLogic.newSim()
+			for _ = 1, 1800 do
+				for kind in s.tanks do
+					FuelLogic.tank(saved, kind, true).l = 1000
+				end
+				FuelLogic.step(sim, saved, s, 1, half, Fuel, 2)
+				t.truthy(#sim.cars <= 1)
+			end
+			for _, kind in Fuel.TYPE_ORDER do
+				t.truthy(FuelLogic.tank(saved, kind).n >= 5, kind)
 			end
 		end)
 		t.it("perfil sem posto vale; número inventado não", function()

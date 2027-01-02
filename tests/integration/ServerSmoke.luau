@@ -3212,15 +3212,37 @@ do
 		end
 		want = math.max(want, mall.shop.stock[pick :: string])
 		mall.shop.stock[pick :: string] = 0
-		local cashBefore = mall.personal.cash
+		-- O saldo também sobe com as vendas: a cobrança se confere no extrato.
+		local old, paid = {}, false
+		for _, e in mall.ledger.log do
+			old[e] = true
+		end
 		for _ = 1, 122 do
 			ShopService._simulate(p2, 1)
+			for _, e in mall.ledger.log do
+				paid = paid or (not old[e] and e.reason == "supply.order")
+			end
 		end
 		check(
-			mall.shop.stock[pick :: string] >= math.floor(want / 2)
-				and mall.personal.cash < cashBefore,
+			mall.shop.stock[pick :: string] >= math.floor(want / 2) and paid,
 			`modo de teste: depósito se repõe e paga ({pick} {mall.shop.stock[pick :: string]}/{want})`
 		)
+	end
+	-- Shopping de teste: as fornadas ficavam presas no forno (sem vitrine e com o
+	-- depósito cheio) e nenhuma saía. Agora o padeiro repõe a vitrine.
+	do
+		local function baked(): number
+			local n = 0
+			for _, u in mall.shop.baked and mall.shop.baked.n or {} do
+				n += u
+			end
+			return n
+		end
+		local before = baked()
+		for _ = 1, 600 do
+			ShopService._simulate(p2, 1)
+		end
+		check(baked() > before, `shopping: fornadas saem do forno ({before} para {baked()})`)
 	end
 	-- Botão "Abastecer móveis colocados": enche a peça vazia e não monta nada.
 	do
@@ -3664,19 +3686,28 @@ do
 				end, attended)
 			end
 		end
+		-- Conta zerada, mas contagem à frente da loja viva: o número da venda é
+		-- a contagem, e o livro-caixa recusa número repetido.
+		local N = 1000
 		mall.shop.fuel = FuelLogicT.new()
 		mall.shop.fuel.l = 100
+		mall.shop.fuel.n = N
+		mall.shop.fuel.s = {
+			ev = { n = N, r = 0 },
+			air = { n = N, r = 0 },
+			wash = { n = N, r = 0 },
+		}
+		mall.shop.fuel.t = {
+			ethanol = { l = 0, n = N, r = 0, c = 0 },
+			diesel = { l = 0, n = N, r = 0, c = 0 },
+		}
 		local sold0, spent0 = books()
 		run(240, true)
 		local sold = books() - sold0
-		local services = mall.shop.fuel.s or {}
-		local extra = (services.ev and services.ev.r or 0)
-			+ (services.wash and services.wash.r or 0)
+		local services = mall.shop.fuel.s
+		local extra = services.ev.r + services.wash.r
 		check(
-			services.ev ~= nil
-				and services.ev.n > 0
-				and services.wash ~= nil
-				and services.wash.n > 0,
+			services.ev.n > N and services.wash.n > N,
 			`posto: recarga e lavagem venderam {extra} sem combustível`
 		)
 		check((mall.shop.staff.attendant or 0) == 1, "posto: shopping tem frentista")
@@ -3685,8 +3716,8 @@ do
 			"posto: frentista tem lugar ao lado da bomba"
 		)
 		check(
-			mall.shop.fuel.n > 0 and sold == mall.shop.fuel.r + extra,
-			`posto: {mall.shop.fuel.n} carros pagaram {sold}`
+			mall.shop.fuel.n > N and sold == mall.shop.fuel.r + extra,
+			`posto: {mall.shop.fuel.n - N} carros pagaram {sold}`
 		)
 		check(
 			mall.shop.fuel.l >= 0 and mall.shop.fuel.l < 10,
@@ -3710,6 +3741,27 @@ do
 		mall.shop.fuel.due[1].at = 0
 		run(1)
 		check(mall.shop.fuel.l == tank + 500, "posto: caminhão descarregou no tanque")
+		-- Diesel: pedido, entrega e venda próprios.
+		local _, before = books()
+		task.wait(3) -- limite de pedidos por segundo
+		A:fire(p2, "BuyFuel", 250, "querosene")
+		A:fire(p2, "BuyFuel", 250, "diesel")
+		task.wait(0.2)
+		local _, after = books()
+		local due = mall.shop.fuel.due
+		check(
+			#due == 1 and due[1].k == "diesel" and after - before == 1550,
+			`posto: diesel pedido, tipo inventado recusado ({after - before})`
+		)
+		due[1].at = 0
+		rt.fuel = nil
+		mall.shop.fuel.l = 0
+		run(600, true)
+		local diesel = mall.shop.fuel.t.diesel
+		check(
+			diesel.n > N and diesel.r == (250 - diesel.l) * 7,
+			`posto: {diesel.n - N} carros a diesel pagaram {diesel.r}`
+		)
 	end
 	-- Drive-thru: caminho de verdade no shopping, comida da estação, venda no
 	-- livro-caixa do negócio da comida, e fecha sem atendente ou sem caminho.
@@ -3914,39 +3966,6 @@ do
 		check(Premium.buy(p2, "diamonds") == "off", "oferta desconhecida recusada")
 		check(real.store == nil and real.personal.cash == realCash, "perfil de verdade intacto")
 	end
-	-- Terreno cheio (limite de itens): monta aos poucos, a loja continua girando
-	-- e sair devolve o progresso de verdade.
-	task.wait(3)
-	A:fire(p2, "DevCommand", "fill", 2500)
-	A:fire(p2, "DevCommand", "fill", 3000)
-	local function fillCount(): number
-		local n = 0
-		for _ in DataService.getProfile(p2).estate.layout do
-			n += 1
-		end
-		return n
-	end
-	waitFor(function()
-		return fillCount() == 3000
-	end, 150, "terreno cheio de teste com 3.000 itens")
-	do
-		local Build = A:service("BuildService")
-		local filled = DataService.getProfile(p2)
-		local _, model = A:service("EstateService").territoryOf(p2)
-		local items = model:FindFirstChild("Items")
-		local missing = 0
-		for pid in filled.estate.layout do
-			missing += if Build.modelOf(items, pid) then 0 else 1
-		end
-		check(
-			#items:GetChildren() == 3000,
-			`terreno cheio: nenhuma peça do terreno anterior sobrou ({#items:GetChildren()})`
-		)
-		check(missing == 0, `terreno cheio: toda peça tem modelo ({missing} sem)`)
-		local pid = next(Build.workingLayout(filled))
-		check(pid ~= nil, "terreno cheio: a loja enxerga as peças que funcionam")
-		task.wait(2)
-	end
 	-- Vitrine das marcas: monta tudo, abastece e põe a câmera em cada conjunto.
 	do
 		local DemoBrands = require("../../src/shared/Config/DemoBrands")
@@ -3994,13 +4013,118 @@ do
 			`vitrine aberta e vendendo ({data.shop.stats.sales - sales})`
 		)
 	end
+	-- Terreno cheio (limite de itens): monta aos poucos, a loja continua girando
+	-- e sair devolve o progresso de verdade.
+	task.wait(3)
+	A:fire(p2, "DevCommand", "fill", 2500)
+	A:fire(p2, "DevCommand", "fill", 3000)
+	local function fillCount(): number
+		local n = 0
+		for _ in DataService.getProfile(p2).estate.layout do
+			n += 1
+		end
+		return n
+	end
+	waitFor(function()
+		return fillCount() == 3000
+	end, 150, "terreno cheio de teste com 3.000 itens")
+	do
+		local Build = A:service("BuildService")
+		local filled = DataService.getProfile(p2)
+		local _, model = A:service("EstateService").territoryOf(p2)
+		local items = model:FindFirstChild("Items")
+		local missing = 0
+		for pid in filled.estate.layout do
+			missing += if Build.modelOf(items, pid) then 0 else 1
+		end
+		check(
+			#items:GetChildren() == 3000,
+			`terreno cheio: nenhuma peça do terreno anterior sobrou ({#items:GetChildren()})`
+		)
+		check(missing == 0, `terreno cheio: toda peça tem modelo ({missing} sem)`)
+		local pid = next(Build.workingLayout(filled))
+		check(pid ~= nil, "terreno cheio: a loja enxerga as peças que funcionam")
+		task.wait(2)
+	end
+	-- Studio, c9cbdf1: tirar 6.000 itens de uma vez estourou o tempo do servidor
+	-- e deixou o perfil real sem terreno. Agora sai em pedaços.
+	local sawCleaning, sawHalf = false, false
+	local DataA, EstateA = A:service("DataService"), A:service("EstateService")
+	local homeId = EstateA.territoryId(p2)
 	A:fire(p2, "DevCommand", "sandboxExit")
 	waitFor(function()
-		return not A:service("DataService").inSandbox(p2)
-	end, 5, "modo de teste desligado")
+		sawCleaning = sawCleaning or EstateA.isCleaning(homeId)
+		sawHalf = sawHalf or (not DataA.inSandbox(p2) and EstateA.territoryId(p2) == nil)
+		return not DataA.inSandbox(p2)
+	end, 30, "modo de teste desligado")
+	check(sawCleaning, "terreno cheio sai em vários quadros")
+	check(not sawHalf, "o perfil real nunca fica valendo sem o terreno")
+	check(EstateA.territoryId(p2) == homeId, "volta para o mesmo território")
 	check(
 		DataService.getProfile(p2) == real and real.personal.cash == realCash,
 		"progresso volta igual"
+	)
+	local _, homeModel = EstateA.territoryOf(p2)
+	local homeItems = homeModel:FindFirstChild("Items")
+	waitFor(function()
+		return #homeItems:GetChildren() == realItems
+	end, 10, "terreno real remontado, sem peça de teste")
+end
+print("Terreno grande de verdade: sair e voltar na hora")
+do
+	local EstateA, Build = A:service("EstateService"), A:service("BuildService")
+	local shared = A.place:GetService("ReplicatedStorage").Shared
+	local BIG = 2000
+	local big = A.players:add(909, "Gil", "pt-br")
+	waitFor(function()
+		return EstateA.territoryId(big) ~= nil
+	end, 5, "Gil com território")
+	local id = EstateA.territoryId(big)
+	local entries = A.require(shared.Logic.DemoFill).entries(
+		A.require(shared.Config.DemoMall).entries(),
+		A.require(shared.Logic.BuildLogic),
+		A.require(shared.Config.Catalog).get,
+		A.require(shared.Config.Estate).gridCells(),
+		A.require(shared.Config.Estate).MAX_FLOORS,
+		BIG
+	)
+	check(Build.devFill(big, entries) == BIG, "Gil tem 2.000 itens no perfil real")
+	local _, model = EstateA.territoryOf(big)
+	local items = model:FindFirstChild("Items")
+	local function count(layout: any): number
+		local n = 0
+		for _ in layout do
+			n += 1
+		end
+		return n
+	end
+	A.players:remove(big)
+	check(EstateA.isCleaning(id), "ao sair, o terreno grande é limpo aos poucos")
+	check(EstateA.ownerOf(id) == nil, "o território fica sem dono na hora")
+	local back = A.players:add(909, "Gil", "pt-br")
+	waitFor(function()
+		return EstateA.territoryId(back) ~= nil
+	end, 30, "Gil volta com a limpeza em andamento")
+	check(EstateA.territoryId(back) == id, "Gil volta para o mesmo território")
+	local saved = DataService.getProfile(back)
+	check(saved ~= nil and count(saved.estate.layout) == BIG, "nenhum item se perde ao sair")
+	waitFor(function()
+		return #items:GetChildren() == BIG
+	end, 60, "terreno grande remontado inteiro")
+	-- Sai no meio da própria espera: o território não fica preso a ele.
+	A.players:remove(back)
+	local third = A.players:add(909, "Gil", "pt-br")
+	waitFor(function()
+		return DataService.getProfile(third) ~= nil
+	end, 5, "perfil de Gil carregado de novo")
+	A.players:remove(third)
+	waitFor(function()
+		return not EstateA.isCleaning(id)
+	end, 30, "limpeza termina")
+	task.wait(0.2)
+	check(
+		EstateA.ownerOf(id) == nil and #items:GetChildren() == 0,
+		"saiu durante a limpeza: território livre e vazio"
 	)
 end
 do

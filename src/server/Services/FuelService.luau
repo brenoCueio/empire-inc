@@ -246,10 +246,10 @@ function FuelService.tick(
 	end
 	assert(saved, "posto sem dados")
 	truck(player, profile, rt, s, carTrip)
-	local landed = FuelLogic.deliver(saved, os.time())
-	if landed > 0 then
-		rt.fuelEmpty = nil
-		notify(player, "notify.fuel.delivered", { l = landed })
+	rt.fuelEmpty = rt.fuelEmpty or {}
+	for kind, liters in FuelLogic.deliver(saved, os.time()) do
+		rt.fuelEmpty[kind] = nil
+		notify(player, "notify.fuel.delivered", { l = liters, name = `@fuel.type.{kind}` })
 		StateService.markDirty(player)
 	end
 	rt.fuel = rt.fuel or FuelLogic.newSim()
@@ -275,21 +275,24 @@ function FuelService.tick(
 		elseif e.kind == "pay" then
 			CustomerVisuals.gesture(visuals, `fuel_{e.id}`, "pick")
 		elseif e.kind == "sale" then
-			local fuel = e.service == "fuel"
+			local kind = e.service :: string
+			local fuel = Fuel.TYPES[kind] ~= nil
+			-- A gasolina mantém o número antigo das vendas.
+			local count = if fuel then FuelLogic.tank(saved, kind).n else (saved.s :: any)[kind].n
 			business(profile)
 			EconomyService.transact(player, {
-				id = if fuel
-					then `fuel_{player.UserId}_{saved.n}`
-					else `fuel_{e.service}_{player.UserId}_{(saved.s :: any)[e.service].n}`,
+				id = if kind == "fuel"
+					then `fuel_{player.UserId}_{count}`
+					else `fuel_{kind}_{player.UserId}_{count}`,
 				to = "personal",
 				business = Fuel.BUSINESS,
 				amount = e.amount :: number,
-				reason = if fuel then "fuel.sale" else `fuel.{e.service}`,
+				reason = if kind == "fuel" then "fuel.sale" else `fuel.{kind}`,
 				category = "revenue",
 			})
 			local b = profile.businesses[Fuel.BUSINESS] :: any
 			if fuel and b and e.l then
-				b.cogs = (b.cogs or 0) + FuelLogic.cost(e.l :: number, Fuel)
+				b.cogs = (b.cogs or 0) + FuelLogic.cost(e.l :: number, Fuel, kind)
 			end
 			local car = CustomerVisuals.carAt(visuals, id)
 			notify(player, "fx.sale", { amount = e.amount, point = car and car.Position })
@@ -303,32 +306,36 @@ function FuelService.tick(
 		end
 	end
 	-- Acabou: avisa uma vez, até a próxima entrega.
-	if
-		s.count.fuel
-		and not s.missing
-		and saved.n > 0
-		and saved.l < Fuel.MIN_LITERS
-		and #saved.due == 0
-		and not rt.fuelEmpty
-	then
-		rt.fuelEmpty = true
-		notify(player, "notify.fuel.empty")
+	for kind in s.tanks do
+		local tank = FuelLogic.tank(saved, kind)
+		if
+			s.count.fuel
+			and not s.missing
+			and tank.n > 0
+			and tank.l < Fuel.TYPES[kind].min
+			and FuelLogic.onTheWay(saved, kind) == 0
+			and not rt.fuelEmpty[kind]
+		then
+			rt.fuelEmpty[kind] = true
+			notify(player, "notify.fuel.empty", { name = `@fuel.type.{kind}` })
+		end
 	end
 end
 
-function FuelService.buy(player: Player, liters: number)
+function FuelService.buy(player: Player, liters: number, kind: string?)
 	local profile = DataService.getProfile(player)
 	if not profile then
 		return
 	end
 	local s = survey(profile)
 	local shop = profile.shop
-	local err = FuelLogic.refuse(shop.fuel, liters, s.capacity, Fuel)
+	local fuel = kind or "fuel"
+	local err = FuelLogic.refuse(shop.fuel, liters, s.tanks[fuel] or 0, Fuel, fuel)
 	if err then
 		notify(player, `notify.fuel.{err}`)
 		return
 	end
-	local cost = FuelLogic.cost(liters, Fuel)
+	local cost = FuelLogic.cost(liters, Fuel, fuel)
 	business(profile)
 	local ok = EconomyService.transact(player, {
 		from = "personal",
@@ -342,15 +349,21 @@ function FuelService.buy(player: Player, liters: number)
 		return
 	end
 	shop.fuel = shop.fuel or FuelLogic.new()
-	FuelLogic.order(shop.fuel, liters, os.time(), Fuel)
-	notify(player, "notify.fuel.ordered", { l = liters, amount = cost })
+	FuelLogic.order(shop.fuel, liters, os.time(), Fuel, fuel)
+	notify(player, "notify.fuel.ordered", {
+		l = liters,
+		amount = cost,
+		name = `@fuel.type.{fuel}`,
+	})
 	StateService.markDirty(player)
 end
 
 -- Modo de teste: tanques cheios.
 function FuelService.devFill(profile: any)
 	profile.shop.fuel = profile.shop.fuel or FuelLogic.new()
-	profile.shop.fuel.l = survey(profile).capacity
+	for kind, liters in survey(profile).tanks do
+		FuelLogic.tank(profile.shop.fuel, kind, true).l = liters
+	end
 end
 
 function FuelService.init()
@@ -361,7 +374,7 @@ function FuelService.init()
 		end
 		local s = survey(profile)
 		if s.total == 0 and s.capacity == 0 and not profile.shop.fuel then
-			state.fuel = { missing = s.missing, count = {} }
+			state.fuel = { missing = s.missing, count = {}, types = {} }
 			return
 		end
 		local saved: FuelLogic.Saved = profile.shop.fuel or FuelLogic.new()
@@ -370,17 +383,25 @@ function FuelService.init()
 			working += 1
 		end
 		for _, o in saved.due do
-			table.insert(way, { l = o.l, eta = math.max(0, o.at - os.time()) })
+			table.insert(way, { l = o.l, k = o.k or "fuel", eta = math.max(0, o.at - os.time()) })
+		end
+		-- Por tipo com tanque; n, r e c somam todos.
+		local types, n, r, c = {}, 0, 0, 0
+		for _, kind in Fuel.TYPE_ORDER do
+			local tank = FuelLogic.tank(saved, kind)
+			n, r, c = n + tank.n, r + tank.r, c + tank.c
+			if s.tanks[kind] then
+				types[kind] = { l = tank.l, cap = s.tanks[kind] }
+			end
 		end
 		state.fuel = {
-			l = saved.l,
-			capacity = s.capacity,
+			types = types,
 			bays = s.total,
 			working = working,
 			missing = s.missing,
-			n = saved.n,
-			r = saved.r,
-			c = saved.c,
+			n = n,
+			r = r,
+			c = c,
 			way = way,
 			count = s.count,
 			sold = saved.s,
@@ -393,10 +414,11 @@ function FuelService.start()
 	SecurityService.listen("BuyFuel", {
 		capacity = 4,
 		perSecond = 1,
-		validate = function(liters: any, ...)
+		validate = function(liters: any, kind: any, ...)
 			return select("#", ...) == 0
 				and type(liters) == "number"
 				and table.find(Fuel.ORDERS, liters) ~= nil
+				and (kind == nil or (type(kind) == "string" and Fuel.TYPES[kind] ~= nil))
 		end,
 	}, FuelService.buy)
 end
